@@ -10259,45 +10259,6 @@ initFrame:SetScript("OnEvent", function(self)
             else UNIT_DB_MAP[selectedUnit]().castbarHeight = v end
         end
 
-        -- Player-only hint: this is the compact mini cast bar under the player frame;
-        -- the full-size one belongs to Resource & Cast Bars, deep-linked here. The page
-        -- fully rebuilds on unit change, so gating on selectedUnit re-evaluates per unit.
-        if selectedUnit == "player" then
-            local ar, ag, ab = EllesmereUI.GetAccentColor()
-            ar, ag, ab = ar or 12/255, ag or 210/255, ab or 157/255
-            local accentHex = EllesmereUI.HexColor(ar, ag, ab)
-            local hintText = EllesmereUI.Lf("For player frame, this provides a simple, mini castbar below player frame. To edit the main player cast bar, %sclick here|r", accentHex)
-            -- Full-width label (nil right slot expands the left region) renders text
-            -- through the panel's own widget path; a transparent button over the row
-            -- click-throughs to Resource & Cast Bars > Cast Bar (accent "click here").
-            local hintRow
-            hintRow, h = W:DualRow(parent, y, { type = "label", text = hintText }, nil)
-            -- Labels are single-line by default; wrap this hint inside the full-width
-            -- row so "click here" stays on screen.
-            local lbl = hintRow._leftRegion and hintRow._leftRegion._label
-            if lbl then
-                lbl:SetJustifyH("LEFT")
-                lbl:SetWordWrap(true)
-                local rw = hintRow._leftRegion:GetWidth()
-                if not rw or rw < 80 then rw = 300 end
-                lbl:SetWidth(rw - 40)
-            end
-            if not EllesmereUI._prebuilding then
-            local clickRgn = hintRow._leftRegion or hintRow
-            local linkBtn = CreateFrame("Button", nil, clickRgn)
-            linkBtn:SetAllPoints(clickRgn)
-            linkBtn:SetFrameLevel(clickRgn:GetFrameLevel() + 5)
-            linkBtn:SetScript("OnClick", function()
-                EllesmereUI:NavigateToElementSettings("EllesmereUIResourceBars", "Cast Bar")
-            end)
-            linkBtn:SetScript("OnEnter", function(self)
-                EllesmereUI.ShowWidgetTooltip(self, "Open Resource & Cast Bars > Cast Bar")
-            end)
-            linkBtn:SetScript("OnLeave", function() EllesmereUI.HideWidgetTooltip() end)
-            end
-            y = y - h
-        end
-
         -- Row 1: Show Cast Bar (toggle + fill swatch) | Height (slider). This row and
         -- the player hint stay visible while the cast bar is off; the rows below hide
         -- entirely. Height composes the castbar-off disable into the size-match guard.
@@ -12155,14 +12116,6 @@ initFrame:SetScript("OnEvent", function(self)
               disabledValues=function(k)
                   if k == "blizzard" and EllesmereUI.IS_FOREVER and not EllesmereUI.BlizzStyle.Forever("unitframes") then
                       return "This option requires the WoW Forever style."
-                  end
-                  -- One owner for Blizzard's class resource frame: while Resource
-                  -- Bars' Blizzard Class Resource Art is on, Blizzard is greyed here.
-                  -- Only while not already chosen, so it can still be changed away.
-                  if k == "blizzard" and SValSupported("classPowerStyle", "none") ~= "blizzard" then
-                      if _G._ERB_BlizzArtWanted and _G._ERB_BlizzArtWanted() then
-                          return "This option can't be used while Blizzard Class Resource Art is enabled in Resource Bars."
-                      end
                   end
               end,
               getValue=function() return SCPStyle() end,

@@ -19,9 +19,8 @@ do
     local SYNC_EXEMPT = { EllesmereUIPartyMode = true }
     EllesmereUI._syncExempt = SYNC_EXEMPT
 
-    -- Modules with a sync icon but no per-profile data (always "synced"). BlizzardSkin hosts
-    -- Dragon Riding's per-profile DB; its sync icon routes to EllesmereUIDragonRiding via syncFolder.
-    local SYNC_GLOBAL_ONLY = { EllesmereUIForeverEssentials = true }
+    -- Modules with a sync icon but no per-profile data (always "synced"): none ship on 3.3.5.
+    local SYNC_GLOBAL_ONLY = {}
     EllesmereUI._syncGlobalOnly = SYNC_GLOBAL_ONLY
 
     -- Exclusion registry: keys NOT copied during sync (flat or dot-wildcard, see banner)
@@ -411,59 +410,15 @@ EllesmereUI.RegisterSyncExclusions("EllesmereUIUnitFrames", {
     "boss.frameWidth", "boss.healthHeight",
 })
 
-EllesmereUI.RegisterSyncExclusions("EllesmereUICooldownManager", {
-    "cdmBarPositions",
-    "cdmBars.bars.*.iconSize",
-    "cdmBars.bars.*.numRows",
-    "cdmBars.bars.*.anchorFirstRow",
-    "cdmBars.bars.*.rowGrowDirection",
-    "cdmBars.bars.*.spacing",
-    "cdmBars.bars.*.verticalOrientation",
-    "cdmBars.bars.*.anchorTo",
-    "cdmBars.bars.*.anchorPosition",
-    "cdmBars.bars.*.anchorOffsetX",
-    "cdmBars.bars.*.anchorOffsetY",
-    "cdmBars.bars.*.keybindOffsetX",
-    "cdmBars.bars.*.keybindOffsetY",
-    "cdmBars.bars.*.keybindAnchor",
-    -- Rotation Assist Icon: unlock position, size and keybind placement
-    "rotationAssistIcon.position",
-    "rotationAssistIcon.iconSize",
-    "rotationAssistIcon.keybindAnchor",
-    "rotationAssistIcon.keybindOffsetX",
-    "rotationAssistIcon.keybindOffsetY",
-})
 
-EllesmereUI.RegisterSyncExclusions("EllesmereUIResourceBars", {
-    "health.width", "health.height", "health.offsetX", "health.offsetY", "health.orientation",
-    "primary.width", "primary.height", "primary.offsetX", "primary.offsetY", "primary.orientation",
-    "secondary.pipWidth", "secondary.pipHeight", "secondary.pipSpacing", "secondary.pipOrientation",
-    "secondary.offsetX", "secondary.offsetY",
-    "castBar.width", "castBar.height", "castBar.anchorX", "castBar.anchorY", "castBar.unlockPos",
-    "totemBar.iconSize", "totemBar.spacing", "totemBar.unlockPos",
-    "callTotemBar.iconSize", "callTotemBar.spacing", "callTotemBar.unlockPos",
-    "general.anchorX", "general.anchorY", "general.orientation",
-})
 
-EllesmereUI.RegisterSyncExclusions("EllesmereUIAuraBuffReminders", {
-    "unlockPos",
-    "display.xOffset", "display.yOffset",
-})
 
 EllesmereUI.RegisterSyncExclusions("EllesmereUIRaidFrames", {
     "unlockPos",
 })
 
-EllesmereUI.RegisterSyncExclusions("EllesmereUIMythicTimer", {
-    "standalonePos",
-    "scale",
-    "frameWidth",
-})
 
 -- Dragon Riding HUD position (unlockPos) stays per-profile on sync, like every module.
-EllesmereUI.RegisterSyncExclusions("EllesmereUIDragonRiding", {
-    "unlockPos",
-})
 
 -- QoL Secondary Stats/FPS positions and the cursor slice (GCD ring, cast circle, at
 -- profile.cursor) stay per-profile on sync: exported intact, never push-overwritten.
@@ -490,12 +445,6 @@ EllesmereUI.RegisterSyncExclusions("EllesmereUIChat", {
 })
 
 -- Damage Meters settings nest under profile.dm.
-EllesmereUI.RegisterSyncExclusions("EllesmereUIDamageMeters", {
-    "dm.standaloneTimerPos",  -- drag-written standalone timer position
-    "dm.windows.*.position",  -- per-window drag position
-    "dm.windows.*.width",     -- per-window drag-resize width
-    "dm.windows.*.height",    -- per-window drag-resize height
-})
 
 -- DataBars per-bar geometry lives in the top-level bars array (wildcard shape as ActionBars).
 EllesmereUI.RegisterSyncExclusions("EllesmereUIDataBars", {
@@ -724,9 +673,6 @@ do
         local WARN_MODULES = {
             EllesmereUIActionBars = true,
             EllesmereUIUnitFrames = true,
-            EllesmereUICooldownManager = true,
-            EllesmereUIResourceBars = true,
-            EllesmereUIMythicTimer = true,
             EllesmereUIRaidFrames = true,
         }
         local hasWarning = WARN_MODULES[folder]

@@ -256,22 +256,12 @@ EllesmereUI._addonKeyToFolder = {
     actionBars   = "EllesmereUIActionBars",
     nameplates   = "EllesmereUINameplates",
     unitFrames   = "EllesmereUIUnitFrames",
-    cdm          = "EllesmereUICooldownManager",
-    resourceBars = "EllesmereUIResourceBars",
-    auraBuff     = "EllesmereUIAuraBuffReminders",
     extras       = "EllesmereUIQoL",
-    essentials   = "EllesmereUIForeverEssentials",
-    friends      = "EllesmereUIFriends",
     minimap      = "EllesmereUIMinimap",
     chat         = "EllesmereUIChat",
-    questTracker = "EllesmereUIQuestTracker",
-    mythicTimer  = "EllesmereUIMythicTimer",
-    blizzardSkin = "EllesmereUIBlizzardSkin",
-    damageMeters = "EllesmereUIDamageMeters",
     dataBars     = "EllesmereUIDataBars",
     raidFrames   = "EllesmereUIRaidFrames",
     bags         = "EllesmereUIBags",
-    quickdraw    = "EllesmereUIQuickdraw",
 }
 EllesmereUI._moduleFontCache = {}
 EllesmereUI._moduleFontCacheVer = 0
@@ -509,30 +499,6 @@ function EllesmereUI.ApplyModuleFontFailsafe()
     -- Chat: the module fonts the frames + edit boxes directly; ChatFontNormal backstops the rest (menus, copy/URL windows, channel buttons, etc.).
     if IsLoaded("EllesmereUIChat") then
         swap(_G.ChatFontNormal, GetPath("chat"), GetOutline and GetOutline("chat"))
-    end
-
-    -- Quest Tracker: the skin region-walks live blocks; these shared objects catch fontstrings
-    -- Blizzard re-templates after the walk. ONLY ObjectiveTracker*-prefixed objects, so the world-map quest log (QuestFont*) stays untouched.
-    -- Skipped under the module's stock styles, which keep Blizzard's own tracker text.
-    local qtNS = EllesmereUI._ModuleNS and EllesmereUI._ModuleNS.EllesmereUIQuestTracker
-    local qtStock = qtNS and qtNS.QT_Style and qtNS.QT_Style() ~= "eui"
-    if IsLoaded("EllesmereUIQuestTracker") and not qtStock then
-        local p = GetPath("questTracker")
-        local po = GetOutline and GetOutline("questTracker")
-        swap(_G.ObjectiveTrackerHeaderFont, p, po)
-        swap(_G.ObjectiveTrackerLineFont, p, po)
-        for i = 12, 22 do
-            swap(_G["ObjectiveTrackerFont" .. i], p, po)
-        end
-    end
-
-    -- Tooltips (Blizz UI Enhanced): only when customTooltips is on. _ttFonts styles each visible line (size + outline + scale) on show; these only backstop what it misses.
-    if IsLoaded("EllesmereUIBlizzardSkin") and (not EllesmereUIDB or EllesmereUIDB.customTooltips ~= false) then
-        local p = GetPath("blizzardSkin")
-        local po = GetOutline and GetOutline("blizzardSkin")
-        swap(_G.GameTooltipText, p, po)
-        swap(_G.GameTooltipHeaderText, p, po)
-        swap(_G.GameTooltipTextSmall, p, po)
     end
 end
 

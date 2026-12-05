@@ -28,67 +28,6 @@ local PROFILES_KEY     = "_EUIProfiles"
 local IS_STANDALONE = type(ADDON_NAME) == "string" and ADDON_NAME:find("Standalone") ~= nil
 
 -------------------------------------------------------------------------------
---  Shared CDM spell-layout export flow (full-profile AND per-addon export).
---  Asks to bundle the CDM spell layout (bar assignments + per-spell settings);
---  Yes opens the spec picker, then calls exportFn(includeCDM, cdmSpecs).
---  Exports ONLY on explicit "No" or a completed picker pick -- escaping
---  either popup produces NO export.
--------------------------------------------------------------------------------
-function EllesmereUI.RunCDMSpellExportFlow(activeName, exportFn)
-    local function pickThenExport()
-        local specs = {}
-        local sp = EllesmereUIDB and EllesmereUIDB.spellAssignments
-            and EllesmereUIDB.spellAssignments.profiles
-            and EllesmereUIDB.spellAssignments.profiles[activeName]
-            and EllesmereUIDB.spellAssignments.profiles[activeName].specProfiles
-        local n = EllesmereUI.IS_FOREVER and 0 or ((GetNumSpecializations and GetNumSpecializations()) or 0)
-        for i = 1, n do
-            local specID = GetSpecializationInfo and GetSpecializationInfo(i)
-            if specID then
-                local key = tostring(specID)
-                local d = sp and sp[key]
-                specs[#specs + 1] = {
-                    key = key,
-                    checked = (d and type(d.barSpells) == "table" and next(d.barSpells) ~= nil) and true or false,
-                }
-            end
-        end
-        -- WoW Forever: one row, the store key the player's class uses.
-        if EllesmereUI.IS_FOREVER then
-            local id = EllesmereUI.ForeverClassSpec(nil, EllesmereUI.SpecHasStringEntry, sp or {}, true)
-            if id then
-                local key = tostring(id)
-                local d = sp and sp[key]
-                specs[1] = {
-                    key = key,
-                    checked = (d and type(d.barSpells) == "table" and next(d.barSpells) ~= nil) and true or false,
-                }
-            end
-        end
-        EllesmereUI:ShowCDMSpecPickerPopup({
-            title         = EllesmereUI.L("Export CDM Spells"),
-            foreverAllKeys = true,
-            subtitle      = EllesmereUI.L("This can't change which spells the user tracks in Blizzard's CDM.\nIt's recommended to also share your Blizzard CDM layout for any spec you choose here."),
-            subtitleColor = { 1, 0.82, 0.2 },
-            subtitleAtBottom = true,
-            confirmText   = EllesmereUI.L("Export"),
-            specs         = specs,
-            onConfirm     = function(selectedSpecs) exportFn(true, selectedSpecs) end,
-            onCancel      = function() end,  -- cancel / Esc / click-off: just close, NO export
-        })
-    end
-    EllesmereUI:ShowConfirmPopup({
-        title       = EllesmereUI.L("Include CDM Spell Layout?"),
-        message     = EllesmereUI.L("Include your Cooldown Manager spell layout (which spells sit on which bars) plus all per-spell settings for any specs you choose."),
-        confirmText = EllesmereUI.L("Yes"),
-        cancelText  = EllesmereUI.L("No"),
-        onConfirm   = function() pickThenExport() end,
-        onCancel    = function() exportFn(false, nil) end,  -- "No": export WITHOUT layout
-        onDismiss   = function() end,  -- Esc / click-off: just close, NO export
-    })
-end
-
--------------------------------------------------------------------------------
 --  FCT font -- handled by EllesmereUI_Startup.lua which runs earlier.
 -------------------------------------------------------------------------------
 
@@ -885,7 +824,6 @@ initFrame:SetScript("OnEvent", function(self)
                       EllesmereUIDB.brightenSwiftmend = v
                       if v then
                           if _G._EAB_ScanSwiftmend then _G._EAB_ScanSwiftmend() end
-                          if _G._ECDM_ScanSwiftmend then _G._ECDM_ScanSwiftmend() end
                       end
                   end },
                 { type="label", text="" }
@@ -899,35 +837,30 @@ initFrame:SetScript("OnEvent", function(self)
         --  (Suppress Lua Errors) and Blizzard UI Enhanced (Show Spell ID on
         --  Tooltip): hidden here when BOTH modules are loaded, shown if either is missing so the settings stay reachable.
         -------------------------------------------------------------------
-        local _devDupesAvailable = IsAddOnLoaded
-            and IsAddOnLoaded("EllesmereUIQoL")
-            and IsAddOnLoaded("EllesmereUIBlizzardSkin")
-        if not _devDupesAvailable then
-            _, h = W:SectionHeader(parent, "DEVELOPER", y);  y = y - h
+        _, h = W:SectionHeader(parent, "DEVELOPER", y);  y = y - h
 
-            _, h = W:DualRow(parent, y,
-                { type="toggle", text="Suppress Lua Errors",
-                  getValue=function()
-                    return not (EllesmereUIDB and EllesmereUIDB.suppressErrors == false)
-                  end,
-                  setValue=function(v)
-                    if not EllesmereUIDB then EllesmereUIDB = {} end
-                    EllesmereUIDB.suppressErrors = v
-                    SetCVarSafe("scriptErrors", v and "0" or "1")
-                  end },
-                { type="toggle", text="Show Spell ID on Tooltip",
-                  getValue=function()
-                    return EllesmereUIDB and EllesmereUIDB.showSpellID or false
-                  end,
-                  setValue=function(v)
-                    if not EllesmereUIDB then EllesmereUIDB = {} end
-                    EllesmereUIDB.showSpellID = v
-                    -- Engine-side combat aura-ID CVar rides this setting.
-                    if EllesmereUI.SyncAuraSpellIDCVar then EllesmereUI.SyncAuraSpellIDCVar() end
-                  end });  y = y - h
+        _, h = W:DualRow(parent, y,
+            { type="toggle", text="Suppress Lua Errors",
+              getValue=function()
+                return not (EllesmereUIDB and EllesmereUIDB.suppressErrors == false)
+              end,
+              setValue=function(v)
+                if not EllesmereUIDB then EllesmereUIDB = {} end
+                EllesmereUIDB.suppressErrors = v
+                SetCVarSafe("scriptErrors", v and "0" or "1")
+              end },
+            { type="toggle", text="Show Spell ID on Tooltip",
+              getValue=function()
+                return EllesmereUIDB and EllesmereUIDB.showSpellID or false
+              end,
+              setValue=function(v)
+                if not EllesmereUIDB then EllesmereUIDB = {} end
+                EllesmereUIDB.showSpellID = v
+                -- Engine-side combat aura-ID CVar rides this setting.
+                if EllesmereUI.SyncAuraSpellIDCVar then EllesmereUI.SyncAuraSpellIDCVar() end
+              end });  y = y - h
 
-            _, h = W:Spacer(parent, y, 20);  y = y - h
-        end
+        _, h = W:Spacer(parent, y, 20);  y = y - h
 
         -- Reset ALL EUI Addon Settings (wide warning button)
         y = y - 30  -- spacer
@@ -2055,21 +1988,11 @@ initFrame:SetScript("OnEvent", function(self)
                 EllesmereUIActionBars        = "Modern action bars built for performance and clarity.",
                 EllesmereUINameplates        = "Clean, lightweight nameplates with endless customization.",
                 EllesmereUIUnitFrames        = "Simple unit frames with a modern visual style.",
-                EllesmereUICooldownManager   = "A CDM replacement focused on performance, customizations and alerts.",
-                EllesmereUIResourceBars      = "Custom Resource Bars with thresholds, hash lines and more.",
                 EllesmereUIRaidFrames        = "Incredibly light performance, modern raid frames with endless flexibility.",
-                EllesmereUIAuraBuffReminders = "Simple raid buff, auras, consumables and talent reminders.",
                 EllesmereUIQoL               = "Lightweight quality of life tools and enhancements.",
-                EllesmereUIDragonRiding      = "Skyriding HUD with speed, vigor and second wind tracking.",
-                EllesmereUIBlizzardSkin       = "Clean and beautiful visual refreshes for Blizzard UI elements.",
-                EllesmereUIFriends           = "A modern friends list with built-in organization tools.",
-                EllesmereUIMythicTimer       = "Mythic+ timer, targeted spell bars, and standalone cast bars.",
-                EllesmereUIQuestTracker      = "A clean, updated reskin of Blizzard's Quest Tracker.",
                 EllesmereUIMinimap           = "A new age minimap with clean styling and square layout options.",
-                EllesmereUIDamageMeters      = "Lightweight damage meters with simple but powerful customization.",
                 EllesmereUIChat              = "Modern chat enhancements with useful utilities.",
                 EllesmereUIBags              = "A beautiful visual refresh of Blizzard Bags with intuitive organization.",
-                EllesmereUIQuickdraw         = "Hold a key to open a menu of actions; point or scroll to choose, release to fire.",
             }
 
             local iy = -30
@@ -2665,13 +2588,6 @@ initFrame:SetScript("OnEvent", function(self)
                         end
                     end
                 end
-                -- CDM spell allocation is top-level (the per-module loop misses it): kept ONLY when the CDM module is selected, and then every
-                -- spec in the string imports as-is (no spec picker).
-                if filteredPayload and filteredPayload.data then
-                    if not selectedImports["EllesmereUICooldownManager"] then
-                        filteredPayload.data.cdmSpells = nil
-                    end
-                end
                 -- Spec->profile assignments: top-level, applied by ImportProfile when present. Dropped wholesale unless "Auto Assign to Specs"
                 -- is on (default off leaves the recipient's assignments alone).
                 if filteredPayload and filteredPayload.data and not autoAssignImport then
@@ -2762,16 +2678,14 @@ initFrame:SetScript("OnEvent", function(self)
                             title   = EllesmereUI.L("Profile Imported"),
                             content = EllesmereUI.Lf("\"%1$s\" was saved but cannot be loaded because this spec has an assigned profile. Switch specs or remove the spec assignment to use it.", name),
                         })
-                        EllesmereUI.RequestReload(EllesmereUI.L("Profile Imported"), EllesmereUI.ImportReloadMessage(filteredPayload))
+                        EllesmereUI.RequestReload(EllesmereUI.L("Profile Imported"), EllesmereUI.ImportReloadMessage())
                     elseif ok then
-                        EllesmereUI.RequestReload(EllesmereUI.L("Profile Imported"), EllesmereUI.ImportReloadMessage(filteredPayload))
+                        EllesmereUI.RequestReload(EllesmereUI.L("Profile Imported"), EllesmereUI.ImportReloadMessage())
                     else
                         EllesmereUI:ShowInfoPopup({ title = EllesmereUI.L("Import Failed"), content = err or EllesmereUI.L("Unknown error") })
                     end
                 end
 
-                -- CDM spell layouts (gated above) import as-is, no spec picker: they are per-profile (spellAssignments.profiles[profileName]),
-                -- so only the NEW profile's store is populated (others untouched) and any spec not in the string falls back to default bars.
                 commit()
             end)
             importBtn._flashError = BuildErrorFlash(importBtn, impBrd)
@@ -2958,10 +2872,7 @@ initFrame:SetScript("OnEvent", function(self)
                             pastePage:Hide()
                             EllesmereUI:ShowConfirmPopup({
                                 title = EllesmereUI.L("Import Full Account Data"),
-                                message = EllesmereUI.L("This string is a FULL ACCOUNT export. It replaces your account-wide settings with the sender's, including Quality of Life, HoverCast bindings, Cooldown Manager spell setups, unlock anchors, UI scale, and profile keybinds -- not just a profile. Your other profiles are kept, but a profile with the same name is replaced.")
-                                    .. ((EllesmereUI.PayloadFromOtherClient(payload) and type(payload.data) == "table"
-                                        and payload.data.spellAssignments ~= nil)
-                                        and ("\n\n" .. EllesmereUI.L("Its Cooldown Manager spells come from the other game client and will not be imported.")) or ""),
+                                message = EllesmereUI.L("This string is a FULL ACCOUNT export. It replaces your account-wide settings with the sender's, including Quality of Life, HoverCast bindings, Cooldown Manager spell setups, unlock anchors, UI scale, and profile keybinds -- not just a profile. Your other profiles are kept, but a profile with the same name is replaced."),
                                 disclaimer = EllesmereUI.L("This cannot be undone. Export your own profile as a backup first."),
                                 typeToConfirm = "Confirm",
                                 confirmText = EllesmereUI.L("Import & Reload"),
@@ -3519,21 +3430,11 @@ initFrame:SetScript("OnEvent", function(self)
                 EllesmereUIActionBars        = "Modern action bars built for performance and clarity.",
                 EllesmereUINameplates        = "Clean, lightweight nameplates with endless customization.",
                 EllesmereUIUnitFrames        = "Simple unit frames with a modern visual style.",
-                EllesmereUICooldownManager   = "A CDM replacement focused on performance, customizations and alerts.",
-                EllesmereUIResourceBars      = "Custom Resource Bars with thresholds, hash lines and more.",
                 EllesmereUIRaidFrames        = "Incredibly light performance, modern raid frames with endless flexibility.",
-                EllesmereUIAuraBuffReminders = "Simple raid buff, auras, consumables and talent reminders.",
                 EllesmereUIQoL               = "Lightweight quality of life tools and enhancements.",
-                EllesmereUIDragonRiding      = "Skyriding HUD with speed, vigor and second wind tracking.",
-                EllesmereUIBlizzardSkin       = "Clean and beautiful visual refreshes for Blizzard UI elements.",
-                EllesmereUIFriends           = "A modern friends list with built-in organization tools.",
-                EllesmereUIMythicTimer       = "Mythic+ timer, targeted spell bars, and standalone cast bars.",
-                EllesmereUIQuestTracker      = "A clean, updated reskin of Blizzard's Quest Tracker.",
                 EllesmereUIMinimap           = "A new age minimap with clean styling and square layout options.",
-                EllesmereUIDamageMeters      = "Lightweight damage meters with simple but powerful customization.",
                 EllesmereUIChat              = "Modern chat enhancements with useful utilities.",
                 EllesmereUIBags              = "A beautiful visual refresh of Blizzard Bags with intuitive organization.",
-                EllesmereUIQuickdraw         = "Hold a key to open a menu of actions; point or scroll to choose, release to fire.",
             }
 
             local SCROLL_MAX_H = 285
@@ -3822,14 +3723,12 @@ initFrame:SetScript("OnEvent", function(self)
                 incLbl:SetText(EllesmereUI.L("Include:"))
 
                 -- The Window & Tooltip Skins row only exists when the Blizz UI Enhanced module is loaded (its bundle can't be built otherwise).
-                local hasBlizzSkinRow = EllesmereUI.IsModuleAddonLoaded("EllesmereUIBlizzardSkin")
 
                 local function Summary()
                     local parts = {}
-                    local total = hasBlizzSkinRow and 3 or 2
+                    local total = 2
                     if includeLayoutExport then parts[#parts + 1] = EllesmereUI.L("Layout") end
                     if includeGlobalsExport then parts[#parts + 1] = EllesmereUI.L("Globals") end
-                    if hasBlizzSkinRow and includeWindowSkinsExport then parts[#parts + 1] = EllesmereUI.L("Window Skins") end
                     if #parts == 0 then return EllesmereUI.L("Nothing Extra") end
                     if #parts == total then return EllesmereUI.L("Everything") end
                     return table.concat(parts, ", ")
@@ -3846,13 +3745,6 @@ initFrame:SetScript("OnEvent", function(self)
                       get   = function() return includeGlobalsExport end,
                       set   = function() includeGlobalsExport = not includeGlobalsExport end },
                 }
-                if hasBlizzSkinRow then
-                    rowDefs[#rowDefs + 1] = {
-                        label = "Window & Tooltip Skins",
-                        tip   = "Include your Blizz UI Enhanced settings from the Window Skins and Tooltips, Menus & Popups tabs. These are account-wide: if the importer opts in, they overwrite that player's settings across ALL of their profiles.",
-                        get   = function() return includeWindowSkinsExport end,
-                        set   = function() includeWindowSkinsExport = not includeWindowSkinsExport end }
-                end
                 local menu = MakeDropdownMenu(ddBtn, 240)
                 menu:SetSize(240, #rowDefs * 26 + 8)
                 local marks = {}
@@ -3926,16 +3818,8 @@ initFrame:SetScript("OnEvent", function(self)
                     if item.loaded and not selectedAddons[item.folder] then allSelected = false; break end
                 end
                 local exportFolders = (not allSelected) and folders or nil
-                local function finishExport(includeCDM, cdmSpecs)
-                    local str = EllesmereUI.ExportProfile(activeName, exportFolders, includeLayoutExport, includeCDM, cdmSpecs, includeGlobalsExport, nil, includeWindowSkinsExport)
-                    if str then EllesmereUI:ShowExportPopup(str) end
-                end
-                -- If the CDM module is selected, run the shared flow (ask -> spec picker); otherwise export straight away with no CDM spell layout.
-                if folders["EllesmereUICooldownManager"] then
-                    EllesmereUI.RunCDMSpellExportFlow(activeName, finishExport)
-                else
-                    finishExport(false, nil)
-                end
+                local str = EllesmereUI.ExportProfile(activeName, exportFolders, includeLayoutExport, includeGlobalsExport, nil, includeWindowSkinsExport)
+                if str then EllesmereUI:ShowExportPopup(str) end
             end)
             exportSelBtn._flashError = BuildErrorFlash(exportSelBtn, eaBrd)
 

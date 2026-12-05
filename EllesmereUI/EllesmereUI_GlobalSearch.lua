@@ -207,9 +207,6 @@ local function BuildModuleAliases()
     -- how players actually abbreviate the modules. Folders that never
     -- registered a module simply don't get their shorthands.
     local EXTRA_ALIASES = {
-        EllesmereUIMythicTimer     = { "m+ timer", "m+", "m+ tools", "mythic+ timer" },
-        EllesmereUICooldownManager = { "cdm" },
-        EllesmereUIQuickdraw       = { "radial", "wheel", "ring menu", "palette", "grid", "arc", "fan", "action wheel", "action palette", "action menu" },
     }
     for folder, list in pairs(EXTRA_ALIASES) do
         if EllesmereUI._modules and EllesmereUI._modules[folder] then

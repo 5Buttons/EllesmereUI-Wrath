@@ -65,7 +65,6 @@ initFrame:SetScript("OnEvent", function(self)
     --  Refresh helpers
     ---------------------------------------------------------------------------
     local function RefreshChat()
-        if _G._EBS_ApplyChat then _G._EBS_ApplyChat() end
     end
 
     local function RefreshMinimap()
@@ -78,11 +77,9 @@ initFrame:SetScript("OnEvent", function(self)
     end
 
     local function RefreshFriends()
-        if _G._EBS_ApplyFriends then _G._EBS_ApplyFriends() end
     end
 
     local function RefreshAll()
-        if _G._EBS_ApplyAll then _G._EBS_ApplyAll() end
     end
 
     ---------------------------------------------------------------------------

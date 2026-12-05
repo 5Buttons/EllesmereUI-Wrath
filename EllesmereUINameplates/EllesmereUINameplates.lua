@@ -6101,17 +6101,13 @@ local function EnableClassPowerWatcher()
             elseif event == "UNIT_SPELLCAST_SUCCEEDED" then
                 -- Route to manual trackers so they work standalone.
                 -- Skip if EllesmereUIResourceBars is loaded (it handles routing).
-                if _G._ERB_AceDB then
-                    RefreshClassPower()
-                    return
-                end
                 local unit, castGUID, spellID = ...
                 if unit == "player" and EllesmereUI then
                     EllesmereUI.HandleTipOfTheSpear(event, unit, castGUID, spellID)
                 end
                 RefreshClassPower()
             elseif event == "PLAYER_DEAD" or event == "PLAYER_ALIVE" then
-                if not _G._ERB_AceDB and EllesmereUI then
+                if EllesmereUI then
                     EllesmereUI.HandleTipOfTheSpear(event)
                 end
                 RefreshClassPower()

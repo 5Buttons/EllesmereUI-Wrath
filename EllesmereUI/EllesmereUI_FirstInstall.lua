@@ -49,8 +49,6 @@ local GROUPS = {
             { label = "Action Bars",      addon = "EllesmereUIActionBars" },
             { label = "Nameplates",       addon = "EllesmereUINameplates" },
             { label = "Unit Frames",      addon = "EllesmereUIUnitFrames" },
-            { label = "Cooldown Manager", addon = "EllesmereUICooldownManager" },
-            { label = "Resource Bars",    addon = "EllesmereUIResourceBars" },
             { label = "Raid Frames",      addon = "EllesmereUIRaidFrames" },
         },
     },
@@ -58,10 +56,7 @@ local GROUPS = {
         header = "QoL Addons",
         entries = {
             { label = "Quality of Life",     addon = "EllesmereUIQoL" },
-            { label = "Forever Essentials",  addon = "EllesmereUIForeverEssentials" },
-            { label = "AuraBuff Reminders",  addon = "EllesmereUIAuraBuffReminders" },
             { label = "DataBars",            addon = "EllesmereUIDataBars" },
-            { label = "Quickdraw",           addon = "EllesmereUIQuickdraw" },
             -- Cursor Circle is a feature inside the QoL addon (cursor.enabled).
             -- The checkbox here is a front-end shortcut that writes directly to
             -- the QoL profile so users get a sensible default on first install.
@@ -71,13 +66,8 @@ local GROUPS = {
     {
         header = "UI Reskin Addons",
         entries = {
-            { label = "Blizz UI Enhanced", addon = "EllesmereUIBlizzardSkin" },
-            { label = "Friends List",      addon = "EllesmereUIFriends" },
-            { label = "Damage Meters",     addon = "EllesmereUIDamageMeters" },
             { label = "Chat",              addon = "EllesmereUIChat" },
             { label = "Bags",              addon = "EllesmereUIBags" },
-            { label = "Mythic+ Tools",     addon = "EllesmereUIMythicTimer" },
-            { label = "Quest Tracker",     addon = "EllesmereUIQuestTracker" },
         },
     },
 }

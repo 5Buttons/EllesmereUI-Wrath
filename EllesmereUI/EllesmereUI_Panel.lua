@@ -1471,17 +1471,6 @@ local function CreateMainFrame()
         label:SetText(EllesmereUI.L(info.display))
         btn._label = label
 
-        -- One-time tutorial tip on the Cooldown Manager row: play badge in the indent
-        -- gutter opening the CDM video guide, retired once clicked. VideoGuides owns all
-        -- gating (seen map + Enable Tutorial Tips); nil-guarded for standalone builds.
-        if info.folder == "EllesmereUICooldownManager"
-            and EllesmereUI.VideoGuides and EllesmereUI.VideoGuides.AttachTip then
-            EllesmereUI.VideoGuides.AttachTip(btn, "cooldown_manager", {
-                tooltip = "Video Guide: Cooldown Manager",
-                point = "RIGHT", relPoint = "LEFT",
-                x = CHILD_INDENT_X - 6,
-            })
-        end
 
         -- Download icon (shown for uninstalled addons)
         local dlIcon = btn:CreateTexture(nil, "ARTWORK")
@@ -3696,26 +3685,16 @@ function EllesmereUI:RegisterModule(folderName, config)
         EllesmereUI = true,
         EllesmereUIOptions = true,  -- the LoadOnDemand options surface: every module's options file registers from here
         EllesmereUIActionBars = true,
-        EllesmereUIAuraBuffReminders = true,
-        EllesmereUICooldownManager = true,
         EllesmereUINameplates = true,
         EllesmereUIPartyMode = true,
         EllesmereUIRaidFrames = true,
-        EllesmereUIResourceBars = true,
         EllesmereUIUnitFrames = true,
-        EllesmereUIMythicTimer = true,
         -- v6.6 split
         EllesmereUIQoL = true,
-        EllesmereUIBlizzardSkin = true,
-        EllesmereUIQuestTracker = true,
         EllesmereUIMinimap = true,
-        EllesmereUIFriends = true,
         EllesmereUIChat = true,
-        EllesmereUIDamageMeters = true,
         EllesmereUIBags = true,
         EllesmereUIDataBars = true,
-        EllesmereUIQuickdraw = true,
-        EllesmereUIForeverEssentials = true,
     }
     if callerFolder and not ALLOWED[callerFolder] then return end
     -- Suite-core marker (module key is a suite folder), gating the toolbar whitelists:
