@@ -1600,86 +1600,7 @@ function EllesmereUI.UnitEffectiveRole(unit)
     return UnitGroupRolesAssigned(unit)
 end
 
--------------------------------------------------------------------------------
---  Manual resource trackers (secret-value safe)
---  Track stacks via UNIT_SPELLCAST_SUCCEEDED instead of reading aura data, which
---  returns secret values in combat. Maelstrom Weapon (344179) and Devourer soul
---  fragment auras (1225789, 1227702) are Blizzard-whitelisted and stay readable.
--------------------------------------------------------------------------------
-
--- Tip of the Spear tracker (Survival Hunter), talent 260285. Kill Command (259489)
--- grants 1 stack (2 with Primal Surge 1272154). Takedown (1250646) grants 3 when Twin
--- Fangs (1272139) is known and spends one on its impact (1253859), netting 2. Spender
--- abilities consume 1 each. Buff: 10s duration, max 3 stacks.
-do
-    local stacks, expiresAt = 0, nil
-    local MAX = 3
-    local DURATION = 10
-    local TALENT     = 260285
-    local KILL_CMD   = 259489
-    local PRIMAL     = 1272154
-    local TAKEDOWN     = 1250646
-    local TAKEDOWN_HIT = 1253859
-    local TWIN_FANG    = 1272139
-    local TWIN_FANG_GAIN = 3
-
-    local SPENDERS = {
-        [186270]  = true,  -- Raptor Strike
-        [265189]  = true,  -- Raptor Strike (ranged)
-        [1262293] = true,  -- Raptor Swipe
-        [1262343] = true,  -- Raptor Swipe (ranged)
-        [259495]  = true,  -- Wildfire Bomb
-        [193265]  = true,  -- Hatchet Toss
-        [1264949] = true,  -- Chakram
-        [1261193] = true,  -- Boomstick
-        [TAKEDOWN_HIT] = true,  -- Takedown's impact (only spends without Twin Fangs)
-        [1251592] = true,  -- Flamefang Pitch
-    }
-
-    function EllesmereUI.HandleTipOfTheSpear(event, unit, _, spellID)
-        if event == "PLAYER_DEAD" or event == "PLAYER_ALIVE" then
-            stacks, expiresAt = 0, nil
-            return
-        end
-        if event ~= "UNIT_SPELLCAST_SUCCEEDED" or unit ~= "player" then return end
-        if not (C_SpellBook and C_SpellBook.IsSpellKnown(TALENT)) then return end
-
-        if spellID == KILL_CMD then
-            local gain = (C_SpellBook.IsSpellKnown(PRIMAL) and 2 or 1)
-            stacks = min(MAX, stacks + gain)
-            expiresAt = GetTime() + DURATION
-        elseif spellID == TAKEDOWN and C_SpellBook.IsSpellKnown(TWIN_FANG) then
-            -- Twin Fangs grants 3 and the impact spends one: the cast nets 2 from any
-            -- starting count (the grant alone always caps). Both halves resolve here
-            -- instead of on the impact event: at melee range both arrive the same frame
-            -- and an impact handled first is swallowed by an empty tracker, leaving the
-            -- bar a stack high for the buff's full duration.
-            stacks = min(MAX, stacks + TWIN_FANG_GAIN) - 1
-            expiresAt = GetTime() + DURATION
-        elseif SPENDERS[spellID] and stacks > 0 then
-            -- With Twin Fangs the cast above already spent for this impact.
-            if spellID == TAKEDOWN_HIT and C_SpellBook.IsSpellKnown(TWIN_FANG) then
-                return
-            end
-            stacks = stacks - 1
-            if stacks == 0 then expiresAt = nil end
-        end
-    end
-
-    function EllesmereUI.GetTipOfTheSpear()
-        if expiresAt and GetTime() >= expiresAt then
-            stacks, expiresAt = 0, nil
-        end
-        return stacks, MAX
-    end
-end
-
--- DH Soul Fragment count (current, max). Vengeance: C_Spell.GetSpellCastCount(228477)
--- returns a SECRET value the caller must handle (StatusBar or similar). Devourer (hero
--- spec 1480): auras 1225789/1227702 are WHITELISTED, safe to read.
--- Cached spec ID: GetSoulFragments is polled EVERY FRAME and GetSpecialization +
--- GetSpecializationInfo allocate fresh strings per call (~1.9 kb garbage/call, the
--- dominant memory churn). Spec changes only on swap: cache it, refresh on spec events.
+-- Cached spec ID (spec changes only on swap: cache it, refresh on spec events).
 EllesmereUI._RefreshSpecID = function()
     local spec = C_SpecializationInfo and C_SpecializationInfo.GetSpecialization()
     EllesmereUI._specID = (spec and C_SpecializationInfo.GetSpecializationInfo(spec)) or 0
@@ -1690,46 +1611,11 @@ EllesmereUI._specWatcher:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
 EllesmereUI._specWatcher:RegisterEvent("PLAYER_ENTERING_WORLD")
 EllesmereUI._specWatcher:SetScript("OnEvent", EllesmereUI._RefreshSpecID)
 
-function EllesmereUI.GetSoulFragments()
-    local specID = EllesmereUI._specID
-    if not specID then           -- pre-login / not resolved yet: resolve once
-        EllesmereUI._RefreshSpecID()
-        specID = EllesmereUI._specID
-    end
-    if specID == 581 then -- Vengeance
-        local cur = C_Spell and C_Spell.GetSpellCastCount and C_Spell.GetSpellCastCount(228477) or 0
-        return cur, 6
-    elseif specID == 1480 then -- Devourer (hero spec)
-        -- In Void Metamorphosis (1217607): stacks from Silence the Whispers (1227702),
-        -- max 40. Outside: Dark Heart (1225789), max 50 (35 with Soul Glutton 1247534).
-        -- Surrender to the Void (PvP talent 1261423) adds 50 to whichever value applies.
-        local inMeta = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID(1217607)
-        local aura, max
-        if inMeta then
-            aura = C_UnitAuras.GetPlayerAuraBySpellID(1227702)
-            max = 40
-        else
-            aura = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID(1225789)
-            max = (C_SpellBook and C_SpellBook.IsSpellKnown and C_SpellBook.IsSpellKnown(1247534)) and 35 or 50
-            if C_SpellBook and C_SpellBook.IsSpellKnown and C_SpellBook.IsSpellKnown(1261423) then
-                max = max + 50
-            end
-        end
-        return (aura and aura.applications or 0), max
-    end
-    -- Havoc or unknown spec: no soul fragments
-    return 0, 0
-end
-
--- Enhancement Shaman Maelstrom Weapon stacks (current, max). Buff 344179 is WHITELISTED,
--- safe to read in combat. Base max 5 (10 with Raging Maelstrom talent 384143).
+-- Enhancement Shaman Maelstrom Weapon stacks (current, max 5): buff 53817.
 function EllesmereUI.GetMaelstromWeapon()
-    local aura = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID(344179)
-    local max = 5
-    if C_SpellBook and C_SpellBook.IsSpellKnown and C_SpellBook.IsSpellKnown(384143) then
-        max = 10
-    end
-    return (aura and aura.applications or 0), max
+    local name = GetSpellInfo(53817)
+    local count = name and select(4, UnitBuff("player", name))
+    return count or 0, 5
 end
 
 EllesmereUI.RESOURCE_BAR_ANCHOR_KEYS = {
