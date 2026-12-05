@@ -667,22 +667,11 @@ local ADDON_ROSTER = {
     { folder = "EllesmereUINameplates",        display = "Nameplates",           search_name = "EllesmereUI Nameplates"              },
     { folder = "EllesmereUIUnitFrames",        display = "Unit Frames",          search_name = "EllesmereUI Unit Frames"             },
     { folder = "EllesmereUIRaidFrames",        display = "Raid Frames",          search_name = "EllesmereUI Raid Frames"             },
-    { folder = "EllesmereUICooldownManager",   display = "Cooldown Manager",     search_name = "EllesmereUI Cooldown Manager"        },
-    { folder = "EllesmereUIResourceBars",      display = "Resource & Cast Bars", search_name = "EllesmereUI Resource Bars Cast Bars" },
-    { folder = "EllesmereUIAuraBuffReminders", display = "AuraBuff Reminders",   search_name = "EllesmereUI AuraBuff Reminders"      },
     { folder = "EllesmereUIQoL",               display = "Quality of Life",      search_name = "EllesmereUI Quality of Life"         },
-    { folder = "EllesmereUIForeverEssentials", display = "Forever Essentials",   search_name = "EllesmereUI Forever Essentials"      },
-    { folder = "EllesmereUIBlizzardSkin",      display = "Blizz UI Enhanced",    search_name = "EllesmereUI Blizz UI Enhanced",      syncFolder = "EllesmereUIDragonRiding", syncDisplay = "Dragon Riding" },
-    { folder = "EllesmereUIFriends",           display = "Friends List",         search_name = "EllesmereUI Friends List"            },
-    { folder = "EllesmereUIMythicTimer",       display = "Mythic+ Tools",        search_name = "EllesmereUI Mythic+ Tools Timer"     },
-    { folder = "EllesmereUIQuestTracker",      display = "Quest Tracker",        search_name = "EllesmereUI Quest Tracker"           },
     { folder = "EllesmereUIMinimap",           display = "Minimap",              search_name = "EllesmereUI Minimap"                 },
     { folder = "EllesmereUIChat",              display = "Chat",                 search_name = "EllesmereUI Chat"                    },
-    { folder = "EllesmereUIDamageMeters",      display = "Damage Meters",        search_name = "EllesmereUI Damage Meters"           },
     { folder = "EllesmereUIBags",              display = "Bags",                 search_name = "EllesmereUI Bags"                    },
     { folder = "EllesmereUIDataBars",          display = "DataBars",             search_name = "EllesmereUI DataBars"                },
-    { folder = "EllesmereUIQuickdraw",         display = "Quickdraw",            search_name = "EllesmereUI Quickdraw"               },
-    { folder = "EllesmereUIPartyMode",         display = "Party Mode",           search_name = "EllesmereUI Party Mode",             alwaysLoaded = true },
 }
 
 -------------------------------------------------------------------------------
@@ -698,8 +687,6 @@ EllesmereUI.ADDON_GROUPS = {
             "EllesmereUIActionBars",
             "EllesmereUINameplates",
             "EllesmereUIUnitFrames",
-            "EllesmereUICooldownManager",
-            "EllesmereUIResourceBars",
             "EllesmereUIRaidFrames",
         },
     },
@@ -708,22 +695,13 @@ EllesmereUI.ADDON_GROUPS = {
         label   = "QoL Addons",
         members = {
             "EllesmereUIQoL",
-            "EllesmereUIForeverEssentials",
-            "EllesmereUIAuraBuffReminders",
             "EllesmereUIDataBars",
-            "EllesmereUIQuickdraw",
-            "EllesmereUIPartyMode",
         },
     },
     {
         key     = "reskin",
         label   = "UI Reskin Addons",
         members = {
-            "EllesmereUIBlizzardSkin",
-            "EllesmereUIDamageMeters",
-            "EllesmereUIMythicTimer",
-            "EllesmereUIQuestTracker",
-            "EllesmereUIFriends",
             "EllesmereUIMinimap",
             "EllesmereUIChat",
             "EllesmereUIBags",
@@ -3094,30 +3072,6 @@ SlashCmdList.EUIQUICK = function()
     end)
 end
 
--- Quick-access: /epm opens directly to Party Mode settings
-SLASH_EUIPARTYMODE1 = "/epm"
-SlashCmdList.EUIPARTYMODE = function()
-    C_Timer.After(0, function()
-        if InCombatLockdown() then
-            EllesmereUI.PrintError("Cannot open options during combat.")
-            return
-        end
-        EllesmereUI:ShowModule("EllesmereUIPartyMode")
-    end)
-end
-
--- Toggle party mode on/off
-SLASH_PARTYMODETOGGLE1 = "/partymode"
-SlashCmdList.PARTYMODETOGGLE = function()
-    C_Timer.After(0, function()
-        if EllesmereUI_TogglePartyMode then
-            EllesmereUI_TogglePartyMode()
-        else
-            EllesmereUI.PrintError("Party Mode addon is not loaded.")
-        end
-    end)
-end
-
 -- Quick-access: /unlock opens Unlock Mode directly
 SLASH_EUIUNLOCK1 = "/unlock"
 SlashCmdList.EUIUNLOCK = function()
@@ -3631,218 +3585,53 @@ initFrame:SetScript("OnEvent", function(self, event)
     -- Create native minimap button
     EllesmereUI.CreateMinimapButton()
 
-    -- Add EllesmereUI + Unlock Mode buttons to the Game Menu (pause menu); both share a single Layout hook to avoid double-push conflicts.
+    -- EllesmereUI + Unlock Mode buttons in the 3.3.5 game menu. The menu is a
+    -- static XML layout: insert below Macros (or Ratings), push Logout down.
     if GameMenuFrame and not EllesmereUI._GetFFD(GameMenuFrame).euiBtn then
-        -- Game menu frame+button skinning lives in EllesmereUIBlizzardSkin.lua so it only
-        -- applies when that addon is enabled; detect whether the skin is active so EUI's own buttons match the skinned menu style.
-        local _blizzSkinLoaded = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("EllesmereUIBlizzardSkin")
-        -- "Reskin Pause Menu" is an independent toggle (default on); the migration blizzskin_reskin_master_split_v1 seeds reskinGameMenu for existing users.
-        local _reskinMenu = _blizzSkinLoaded and (not EllesmereUIDB or EllesmereUIDB.reskinGameMenu ~= false)
-
-        local btn = CreateFrame("Button", "EllesmereUI_GameMenuButton", GameMenuFrame, "MainMenuFrameButtonTemplate")
-        btn:SetSize(200, 35)
-        btn:SetScript("OnClick", function()
-            if InCombatLockdown() then
-                EllesmereUI.PrintError("Cannot open options during combat.")
-                return
-            end
-            HideUIPanel(GameMenuFrame)
+        local function MakeMenuButton(name, label, onClick)
+            local b = CreateFrame("Button", name, GameMenuFrame, "GameMenuButtonTemplate")
+            b:SetText(label)
+            b:SetScript("OnClick", function()
+                PlaySound("igMainMenuOption")
+                if InCombatLockdown() then
+                    EllesmereUI.PrintError("Cannot do that during combat.")
+                    return
+                end
+                HideUIPanel(GameMenuFrame)
+                onClick()
+            end)
+            return b
+        end
+        local btn = MakeMenuButton("EllesmereUI_GameMenuButton", "EllesmereUI", function()
             EllesmereUI:Toggle()
-            -- Controller cursor: the pause menu turned the gamepad pointer off as it
-            -- hid; unfolding the mini window fires no OnShow, so raise it here too.
-            if EllesmereUI.PadNative() and EllesmereUI:IsShown() then
-                EllesmereUI.RaiseGamePadCursor()
-            end
+        end)
+        local unlockBtn = MakeMenuButton("EllesmereUI_UnlockMenuButton", "EUI Unlock Mode", function()
+            if EllesmereUI.ToggleUnlockMode then EllesmereUI:ToggleUnlockMode() end
         end)
         EllesmereUI._GetFFD(GameMenuFrame).euiBtn = btn
-
-        local unlockBtn = CreateFrame("Button", "EllesmereUI_UnlockMenuButton", GameMenuFrame, "MainMenuFrameButtonTemplate")
-        unlockBtn:SetSize(200, 35)
-        unlockBtn:SetScript("OnClick", function()
-            if InCombatLockdown() then
-                EllesmereUI.PrintError("Cannot toggle Unlock Mode during combat.")
-                return
-            end
-            HideUIPanel(GameMenuFrame)
-            if EllesmereUI.ToggleUnlockMode then
-                EllesmereUI:ToggleUnlockMode()
-            end
-            -- Controller cursor: the pause menu turned the gamepad pointer off as it hid.
-            if EllesmereUI.PadNative() and EllesmereUI._unlockActive then
-                EllesmereUI.RaiseGamePadCursor()
-            end
-        end)
         EllesmereUI._GetFFD(GameMenuFrame).unlockBtn = unlockBtn
 
-        -- Skin our custom buttons the same way as pooled Blizzard buttons
-        if _reskinMenu then
-            for _, customBtn in ipairs({ btn, unlockBtn }) do
-                local regions = { customBtn:GetRegions() }
-                for j = 1, #regions do
-                    local r = regions[j]
-                    if r and r:IsObjectType("Texture") and r ~= customBtn:GetFontString() then
-                        r:SetAlpha(0)
-                    end
-                end
-                if customBtn.Left then customBtn.Left:SetAlpha(0) end
-                if customBtn.Middle then customBtn.Middle:SetAlpha(0) end
-                if customBtn.Right then customBtn.Right:SetAlpha(0) end
-                for _, texKey in ipairs({ "Left", "Middle", "Right" }) do
-                    local tex = customBtn[texKey]
-                    if tex and tex.SetAlpha then
-                        hooksecurefunc(tex, "SetAlpha", function(self, a)
-                            if a > 0 then self:SetAlpha(0) end
-                        end)
-                    end
-                end
-                local inset = CreateFrame("Frame", nil, customBtn)
-                inset:SetPoint("TOPLEFT", 2, -2)
-                inset:SetPoint("BOTTOMRIGHT", -2, 2)
-                inset:SetFrameLevel(customBtn:GetFrameLevel())
-                local cBg = inset:CreateTexture(nil, "BACKGROUND", nil, -6)
-                cBg:SetAllPoints()
-                local c=EllesmereUIDB and EllesmereUIDB.popupMenuButtonBackgroundColor or {r=.1,g=.1,b=.1,a=.8}
-                cBg:SetColorTexture(c.r,c.g,c.b,c.a == nil and .8 or c.a)
-                EllesmereUI._GetFFD(customBtn).gameMenuInset=inset
-                EllesmereUI._GetFFD(customBtn).gameMenuButtonBg=cBg
-                if EllesmereUI._applyBlizzardConfiguredBorder then EllesmereUI._applyBlizzardConfiguredBorder(inset,"popupMenuButton",1) end
-                local hl = customBtn:CreateTexture(nil, "HIGHLIGHT")
-                hl:SetAllPoints(inset)
-                hl:SetColorTexture(1, 1, 1, 0.1)
-                local cfs = customBtn:GetFontString()
-                if cfs then
-                    local euiFont = EllesmereUI.GetFontPath() or nil
-                    local _, size, flags = cfs:GetFont()
-                    cfs:SetFont(euiFont or "Fonts\\FRIZQT__.TTF", (size or 14) - 2, flags or "")
-                    -- Native mode keeps the branded inline-code labels set by
-                    -- the Layout hook; only explicit modes flat-recolor.
-                    if EllesmereUI._getPopupMenuElementMode
-                       and EllesmereUI._getPopupMenuElementMode() ~= "native"
-                       and EllesmereUI._getPopupMenuButtonTextColor then
-                        local r,g,b=EllesmereUI._getPopupMenuButtonTextColor()
-                        cfs:SetTextColor(r,g,b,1)
-                    end
-                end
-            end
-        end
-
-        local _gameMenuBaseHeight = nil
-        hooksecurefunc(GameMenuFrame, "Layout", function()
-            if InCombatLockdown() then
-                btn:Hide()
-                unlockBtn:Hide()
-                return
-            end
-
-            -- Re-apply accent color to header text on every open (only when skinned)
-            if _reskinMenu then
-                local header = GameMenuFrame.Header
-                if header then
-                    local headerText = header.Text
-                    if headerText and headerText.SetTextColor then
-                        if EllesmereUI._getPopupMenuButtonTextColor then
-                            local r,g,b=EllesmereUI._getPopupMenuButtonTextColor()
-                            headerText:SetTextColor(r,g,b,1)
-                        end
-                    end
-                end
-            end
-
-            -- Determine which buttons are visible
-            local showEUI = not (EllesmereUIDB and EllesmereUIDB.hideGameMenuButton)
-            local showUnlock = EllesmereUIDB and EllesmereUIDB.hideUnlockMenuButton == false
-
-            if not showEUI then btn:Hide() end
-            if not showUnlock then unlockBtn:Hide() end
-            if not showEUI and not showUnlock then return end
-
-            -- Find the Shop button to anchor below (fall back to Options)
-            local anchorBtn
-            for menuBtn in GameMenuFrame.buttonPool:EnumerateActive() do
-                local text = menuBtn:GetText()
-                if text == BLIZZARD_STORE then
-                    anchorBtn = menuBtn
-                    break
-                elseif text == GAMEMENU_OPTIONS then
-                    anchorBtn = menuBtn
-                end
-            end
-            if not anchorBtn then return end
-
-            -- Match our buttons to the Blizzard button size
-            local anchorW, anchorH = anchorBtn:GetWidth(), anchorBtn:GetHeight()
-            if anchorW and anchorW > 0 then
-                btn:SetSize(anchorW, anchorH or 35)
-                unlockBtn:SetSize(anchorW, anchorH or 35)
-            end
-
-            -- Position our buttons in a chain below the anchor
-            local extraH = 0
-            local lastBtn = anchorBtn
-            local euiFont = EllesmereUI.GetFontPath() or "Fonts\\FRIZQT__.TTF"
-            local btnFontSize = 13
-            -- Branded two-tone labels are the default (native mode, or when BlizzardSkin is not
-            -- loaded) -- applied via inline color codes in SetText, which works with the
-            -- pause-menu reskin off too. Only an explicitly chosen Element & Text Color mode switches to a plain label + whole-string recolor (inline codes would override SetTextColor otherwise).
-            local elemMode = EllesmereUI._getPopupMenuElementMode
-                and EllesmereUI._getPopupMenuElementMode() or "native"
-            local brandHex
-            if elemMode == "native" then
-                local EG = EllesmereUI.ELLESMERE_GREEN or { r = .27, g = .86, b = .49 }
-                brandHex = EllesmereUI.HexColor(EG.r, EG.g, EG.b)
-            end
-
-            if showEUI then
-                btn:Show()
-                if brandHex then
-                    btn:SetText(brandHex .. "Ellesmere|r|cffffffffUI|r")
+        local baseHeight = GameMenuFrame:GetHeight()
+        -- Runs after Logout's own OnShow, which re-anchors it below Ratings.
+        GameMenuButtonLogout:HookScript("OnShow", function(logout)
+            local last = GameMenuButtonRatings:IsShown() and GameMenuButtonRatings or GameMenuButtonMacros
+            local added = 0
+            for _, b in ipairs({ btn, unlockBtn }) do
+                local hidden = (b == btn) and (EllesmereUIDB and EllesmereUIDB.hideGameMenuButton)
+                    or (b == unlockBtn) and not (EllesmereUIDB and EllesmereUIDB.hideUnlockMenuButton == false)
+                if hidden then
+                    b:Hide()
                 else
-                    btn:SetText("EllesmereUI")
-                end
-                if _reskinMenu then
-                    local fs = btn:GetFontString()
-                    if fs then fs:SetFont(euiFont, btnFontSize, ""); if not brandHex and EllesmereUI._getPopupMenuButtonTextColor then local r,g,b=EllesmereUI._getPopupMenuButtonTextColor(); fs:SetTextColor(r,g,b,1) end end
-                end
-                btn:ClearAllPoints()
-                btn:SetPoint("TOP", lastBtn, "BOTTOM", 0, -12)
-                lastBtn = btn
-                extraH = extraH + 40
-            end
-            if showUnlock then
-                unlockBtn:Show()
-                if brandHex then
-                    unlockBtn:SetText(brandHex .. "EUI|r |cffffffffUnlock Mode|r")
-                else
-                    unlockBtn:SetText("EUI Unlock Mode")
-                end
-                if _reskinMenu then
-                    local fs2 = unlockBtn:GetFontString()
-                    if fs2 then fs2:SetFont(euiFont, btnFontSize, ""); if not brandHex and EllesmereUI._getPopupMenuButtonTextColor then local r,g,b=EllesmereUI._getPopupMenuButtonTextColor(); fs2:SetTextColor(r,g,b,1) end end
-                end
-                unlockBtn:ClearAllPoints()
-                unlockBtn:SetPoint("TOP", lastBtn, "BOTTOM", 0, showEUI and -4 or -12)
-                extraH = extraH + (showEUI and 40 or 40)
-            end
-
-            -- Push all Blizzard buttons below the anchor down
-            local anchorBottom = anchorBtn:GetBottom()
-            if anchorBottom then
-                for menuBtn in GameMenuFrame.buttonPool:EnumerateActive() do
-                    local top = menuBtn:GetTop()
-                    if top and top < anchorBottom + 2 then
-                        local p, rel, rp, x, y = menuBtn:GetPoint(1)
-                        if p then
-                            menuBtn:ClearAllPoints()
-                            menuBtn:SetPoint(p, rel, rp, x, (y or 0) - extraH)
-                        end
-                    end
+                    b:ClearAllPoints()
+                    b:SetPoint("TOP", last, "BOTTOM", 0, -1)
+                    b:Show()
+                    last = b
+                    added = added + b:GetHeight() + 1
                 end
             end
-
-            if not _gameMenuBaseHeight then
-                _gameMenuBaseHeight = GameMenuFrame:GetHeight()
-            end
-            GameMenuFrame:SetHeight(_gameMenuBaseHeight + extraH)
+            logout:ClearAllPoints()
+            logout:SetPoint("TOP", last, "BOTTOM", 0, -1)
+            GameMenuFrame:SetHeight(baseHeight + added)
         end)
     end
 
@@ -4120,16 +3909,11 @@ initFrame:SetScript("OnEvent", function(self, event)
             EllesmereUI.PrintError("Cannot open options during combat.")
             return
         end
-        -- Close Blizzard settings first, then open ours on next frame to avoid taint
-        if SettingsPanel and SettingsPanel:IsShown() then
-            HideUIPanel(SettingsPanel)
-        end
-        C_Timer.After(0, function()
-            if EllesmereUI then EllesmereUI:Show() end
-        end)
+        HideUIPanel(InterfaceOptionsFrame)
+        HideUIPanel(GameMenuFrame)
+        EllesmereUI:Show()
     end)
-    local category = Settings.RegisterCanvasLayoutCategory(panel, "EllesmereUI")
-    Settings.RegisterAddOnCategory(category)
+    InterfaceOptions_AddCategory(panel)
 
     local dT, dS, dD = {}, {}, {}
     local demoConfigs = {

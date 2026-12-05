@@ -18,7 +18,6 @@ local ADDON_NAME = ...
 --                    the user's current Blizzard scale and save it.
 -------------------------------------------------------------------------------
 do
-    local GetPhysicalScreenSize = GetPhysicalScreenSize
     local dbReady = false
     local scaleKnown = false   -- true when ppUIScale was already saved
 
@@ -56,7 +55,7 @@ do
 
             if not EllesmereUIDB then EllesmereUIDB = {} end
 
-            local _, physH = GetPhysicalScreenSize()
+            local _, physH = EllesmereUI.GetScreenSize()
             local perfect = 768 / physH
             local function PixelBestSize()
                 return max(0.4, min(perfect, 1.15))
@@ -159,7 +158,7 @@ do
                 -- (returning users return at scaleKnown above) and are seeded by
                 -- the panel_scale_highdpi_reset_v3 migration instead.
                 if EllesmereUIDB.panelScale == nil then
-                    local _, physH = GetPhysicalScreenSize()
+                    local _, physH = EllesmereUI.GetScreenSize()
                     if type(physH) == "number" and physH > 0 then
                         local seeded = max(1, min(physH / 1440, 2))
                         EllesmereUIDB.panelScale =

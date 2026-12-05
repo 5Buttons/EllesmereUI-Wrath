@@ -11277,7 +11277,7 @@ local function CreateHUD(parent)
     snapEnabled = (EllesmereUIDB and EllesmereUIDB.unlockSnapEnabled ~= false) or true
 
     -- Pixel-perfect scale: 1 frame unit = 1 physical screen pixel
-    local physW = (GetPhysicalScreenSize())
+    local physW = (EllesmereUI.GetScreenSize())
     local uiScale = GetScreenWidth() / physW
     -- At very low UI scales the top bar gets too small to read; enlarge it 15%.
     -- Bumping the base here propagates through every downstream scale use
@@ -12552,7 +12552,7 @@ local function DoClose(closeAction)
     -- Restore panel scale and show options
     local panelRealScale
     do
-        local physW = (GetPhysicalScreenSize())
+        local physW = (EllesmereUI.GetScreenSize())
         local baseScale = GetScreenWidth() / physW
         local userScale = (EllesmereUIDB and EllesmereUIDB.panelScale) or 1.0
         panelRealScale = baseScale * userScale
@@ -13011,7 +13011,7 @@ function ns.ShowUnlockTip()
         tip:EnableMouse(true)
 
         -- Pixel-perfect scale (match banner)
-        local physW = (GetPhysicalScreenSize())
+        local physW = (EllesmereUI.GetScreenSize())
         local ppScale = GetScreenWidth() / physW
         tip:SetScale(ppScale)
 

@@ -19,7 +19,6 @@ local PP
 --    PP.DisablePixelSnap(texture), PP.Scale(x) -> snapped value
 -------------------------------------------------------------------------------
 do
-    local GetPhysicalScreenSize = GetPhysicalScreenSize
     local InCombatLockdown = InCombatLockdown
     local type = type
 
@@ -30,9 +29,9 @@ do
     --  Core pixel-perfect values
     ---------------------------------------------------------------------------
     -- perfect = 1 physical pixel in WoW's 768-based coords at scale 1.0. Keep the last known-
-    -- good height when GetPhysicalScreenSize() reports 0/nil mid display-mode change (768/0 is infinite, and perfect divides every pixel snap -> NaN sizes suite-wide).
+    -- good height when EllesmereUI.GetScreenSize() reports 0/nil mid display-mode change (768/0 is infinite, and perfect divides every pixel snap -> NaN sizes suite-wide).
     function PP.RefreshPhysical()
-        local pw, ph = GetPhysicalScreenSize()
+        local pw, ph = EllesmereUI.GetScreenSize()
         if ph and ph > 0 then
             PP.physicalWidth, PP.physicalHeight = pw, ph
         elseif not PP.physicalHeight then
@@ -58,6 +57,32 @@ do
         PP.mult = PP.perfect / uiScale
     end
 
+    --- Snap the stored x/y offsets of a profile (unlock anchors, unit frame and
+    --- action bar positions) to whole physical pixels at the current mult.
+    function PP.SnapProfilePositions(prof)
+        local px = PP.mult
+        local function snap(v)
+            if type(v) ~= "number" or v == 0 then return v end
+            local r = floor(v / px + 0.5 + 0.001) * px
+            local whole = floor(r + 0.5)
+            return math.abs(r - whole) < 0.001 and whole or r
+        end
+        local function snapMap(map, kx, ky)
+            if type(map) ~= "table" then return end
+            for _, pos in pairs(map) do
+                if type(pos) == "table" then
+                    if pos[kx] then pos[kx] = snap(pos[kx]) end
+                    if pos[ky] then pos[ky] = snap(pos[ky]) end
+                end
+            end
+        end
+        if prof.unlockLayout then snapMap(prof.unlockLayout.anchors, "offsetX", "offsetY") end
+        local addons = prof.addons
+        if type(addons) ~= "table" then return end
+        if addons.EllesmereUIUnitFrames then snapMap(addons.EllesmereUIUnitFrames.positions, "x", "y") end
+        if addons.EllesmereUIActionBars then snapMap(addons.EllesmereUIActionBars.barPositions, "x", "y") end
+    end
+
     --- Apply a new UI scale. Stores it, sets UIParent, recalculates mult.
     --- Defers to PLAYER_REGEN_ENABLED if called during combat.
     function PP.SetUIScale(newScale)
@@ -75,12 +100,9 @@ do
             -- Exact-size borders are pixels at UIParent scale (this path never fires
             -- UI_SCALE_CHANGED, so the watcher below cannot do it).
             if EllesmereUI.ReapplyPxBorders then EllesmereUI.ReapplyPxBorders() end
-            -- Re-snap all stored values to the new pixel grid
-            if EllesmereUI.SnapProfilePositions then
-                local activeName = EllesmereUIDB.activeProfile or "Default"
-                local profData = EllesmereUIDB.profiles and EllesmereUIDB.profiles[activeName]
-                if profData then EllesmereUI.SnapProfilePositions(profData) end
-            end
+            -- Re-snap all stored positions to the new pixel grid
+            local profData = EllesmereUIDB.profiles and EllesmereUIDB.profiles[EllesmereUIDB.activeProfile or "Default"]
+            if profData then PP.SnapProfilePositions(profData) end
             if _G._EUF_ReloadFrames then _G._EUF_ReloadFrames() end
             if _G._ERB_Apply then _G._ERB_Apply() end
             if _G._EAB_Apply then _G._EAB_Apply() end
@@ -283,116 +305,8 @@ do
         obj:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", outset, -outsetY)
     end
 
-    ---------------------------------------------------------------------------
-    --  DisablePixelSnap -- stop WoW rounding texture coords to the nearest pixel (blurs sub-pixel-sized elements).
-    ---------------------------------------------------------------------------
-    -- External weak-keyed set: NEVER write custom keys onto Blizzard's secure widget
-    -- tables (taints them -> "secret value" errors).
-    local _pixelSnapDisabled = setmetatable({}, { __mode = "k" })
-
-    function PP.DisablePixelSnap(obj)
-        if not obj then return end
-        if issecretvalue and issecretvalue(obj) then return end
-        if issecrettable and issecrettable(obj) then return end
-        if _pixelSnapDisabled[obj] then return end
-        if obj.IsForbidden and obj:IsForbidden() then return end
-
-        -- Textures and FontStrings expose SetSnapToPixelGrid directly
-        local target = obj
-        if not obj.SetSnapToPixelGrid and obj.GetStatusBarTexture then
-            -- StatusBars need their inner texture unsnapped instead
-            target = obj:GetStatusBarTexture()
-            if type(target) ~= "table" or not target.SetSnapToPixelGrid then
-                _pixelSnapDisabled[obj] = true
-                return
-            end
-        end
-
-        if target.SetSnapToPixelGrid then
-            target:SetSnapToPixelGrid(false)
-            target:SetTexelSnappingBias(0)
-        end
-        _pixelSnapDisabled[obj] = true
-    end
-
-    ---------------------------------------------------------------------------
-    --  Global Pixel Snap Prevention -- pixel-snap is a persistent property of each
-    --  texture OBJECT: defaults ON at creation, when SetStatusBarTexture mints a new
-    --  inner texture, or when foreign code calls SetSnapToPixelGrid(true). Image setters
-    --  (SetTexture/SetColorTexture/SetAtlas) do NOT reset snap; tint/UV changes never do.
-    --  So hook only: image setters (one-time first-touch disable), SetStatusBarTexture
-    --  (fill swaps), and SetSnapToPixelGrid via WatchPixelSnap (re-catch Blizzard
-    --  re-enabling). NOT hooked: SetVertexColor/SetTexCoord -- fire constantly (nameplate
-    --  recolor churn) yet never blur a texture, so skipping them is the CPU win.
-    --  PP.DisablePixelSnap caches into _pixelSnapDisabled (snap C-calls run once each).
-    --  INVARIANT: cache keys on the StatusBar OBJECT, so re-calling SetStatusBarTexture
-    --  on a cached bar does NOT re-disable snap on the new inner texture -- runtime
-    --  bar-fill swaps MUST call PP.DisablePixelSnap on the new GetStatusBarTexture() themselves.
-    ---------------------------------------------------------------------------
-    local function WatchPixelSnap(frame, snap)
-        if issecrettable and issecrettable(frame) then return end
-        if (frame and not frame:IsForbidden()) and _pixelSnapDisabled[frame] and snap then
-            _pixelSnapDisabled[frame] = nil
-        end
-    end
-
-    local _hookedMetatables = {}
-    local function HookPixelSnap(object)
-        local mk = getmetatable(object)
-        if not mk then return end
-        mk = mk.__index
-        if not mk or _hookedMetatables[mk] then return end
-
-        if mk.SetSnapToPixelGrid or mk.SetStatusBarTexture or mk.SetColorTexture
-           or mk.SetAtlas or mk.SetTexture then
-            -- Rationale in the banner. CreateTexture is NOT hooked: hooksecurefunc
-            -- passes the parent frame, not the new texture, so it would be a no-op.
-            if mk.SetSnapToPixelGrid then hooksecurefunc(mk, "SetSnapToPixelGrid", WatchPixelSnap) end
-            if mk.SetStatusBarTexture then hooksecurefunc(mk, "SetStatusBarTexture", PP.DisablePixelSnap) end
-            if mk.SetColorTexture then hooksecurefunc(mk, "SetColorTexture", PP.DisablePixelSnap) end
-            if mk.SetAtlas then hooksecurefunc(mk, "SetAtlas", PP.DisablePixelSnap) end
-            if mk.SetTexture then hooksecurefunc(mk, "SetTexture", PP.DisablePixelSnap) end
-            _hookedMetatables[mk] = true
-        end
-    end
-
-    -- Hook all known widget types by creating one of each and hooking its metatable
-    local hookFrame = CreateFrame("Frame")
-    do
-        -- Raw ORIGINAL image setters captured BEFORE HookPixelSnap wraps the Texture
-        -- metatable. Pooled hot-path textures (nameplate aura slots) snap once at
-        -- creation then use these to skip wrapper + guard + cache lookup per swap.
-        -- Only legal when the texture had PP.DisablePixelSnap applied once and nothing
-        -- can re-enable snap on it afterwards (our own pooled textures qualify).
-        local mt = getmetatable(hookFrame:CreateTexture())
-        if mt and mt.__index then
-            PP.RawSetTexture = mt.__index.SetTexture
-            PP.RawSetColorTexture = mt.__index.SetColorTexture
-        end
-    end
-    HookPixelSnap(hookFrame)
-    HookPixelSnap(hookFrame:CreateTexture())
-    HookPixelSnap(hookFrame:CreateFontString())
-    HookPixelSnap(hookFrame:CreateMaskTexture())
-
-    -- No frame-tree enumeration here, deliberately. An EnumerateFrames() walk
-    -- used to run at this point "to catch any type we missed": 11,305 frames,
-    -- 248 ms of a 419 ms load, and its only new metatable was StatusBar, which
-    -- the explicit hook below already covers (measured 2026-09-07, identical in
-    -- open world and in a M+ key). It also never saw ItemButton,
-    -- ScrollingMessageFrame or AuraContainer, which this suite creates later, so
-    -- it was not the net it claimed to be. HookPixelSnap dedupes by metatable,
-    -- so every type sharing one hooked here is covered anyway.
-
-    -- Also hook ScrollFrame and StatusBar metatables
-    HookPixelSnap(CreateFrame("ScrollFrame"))
-    do
-        local sb = CreateFrame("StatusBar")
-        sb:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
-        HookPixelSnap(sb)
-        local sbt = sb:GetStatusBarTexture()
-        if sbt then HookPixelSnap(sbt) end
-    end
+    -- 3.3.5 has no texture pixel snapping; no-op so existing callers stay valid.
+    function PP.DisablePixelSnap() end
 
     ---------------------------------------------------------------------------
     --  UNIFIED BORDER SYSTEM -- the single border API for every EllesmereUI addon. 4 manual
@@ -846,7 +760,7 @@ do
         -- Re-sync panel scale after loading screens / resolution / UI scale changes
         local mf = EllesmereUI._mainFrame
         if mf and mf:IsShown() then
-            local physW = (GetPhysicalScreenSize())
+            local physW = (EllesmereUI.GetScreenSize())
             local sw = GetScreenWidth()
             if physW and physW > 0 and sw and sw > 0 then
                 local baseScale = sw / physW

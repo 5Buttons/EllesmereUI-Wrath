@@ -19118,28 +19118,6 @@ do
     end
 end
 
--------------------------------------------------------------------------------
---  Party Mode: spinning unit frames. Every EUI unit frame (player, target,
---  focus, pet, target-of-target, focus target, boss) orbits the centre of the
---  screen, so player and target swing round each other like a carousel.
---  Unit frames are secure, so this pauses in combat exactly like the action
---  bar spin. Driver and rest tracking live in the shared engine
---  (EllesmereUI.PartySpin_Create, EllesmereUI_PartyMode.lua).
--------------------------------------------------------------------------------
-do
-    local list = {}
-    local groups = { { pivot = UIParent, frames = list } }
-    EllesmereUI.PartySpin_Create({
-        target = "unitFrames",
-        collect = function()
-            wipe(list)
-            for _, f in pairs(frames) do
-                if type(f) == "table" and f.GetCenter then list[#list + 1] = f end
-            end
-            return groups
-        end,
-    })
-end
 
 -- Party Mode visibility axis (Visibility > Party Mode): no game event, so the
 -- core fires its own edge (re-fired after combat for the secure frames).
