@@ -2726,12 +2726,12 @@ local function CreateAbsorbBar(button, healthBar)
                 if osm == nil then osm = (db.profile.showOvershield == false) and "never" or "always" end
                 if osm == "fromleft" and db.profile.absorbStyle ~= "blizzardModern" then
                     backfillBar:SetReverseFill(false)
-                    backfillBar:SetPoint("TOPLEFT", fill, hpA, 0, 0)
-                    backfillBar:SetPoint("TOPRIGHT", fill, hpB, 0, 0)
+                    backfillBar:SetPoint("BOTTOMLEFT", healthBar, "BOTTOMLEFT", 0, 0)
+                    backfillBar:SetPoint("BOTTOMRIGHT", healthBar, "BOTTOMRIGHT", 0, 0)
                 else
                     backfillBar:SetReverseFill(true)
-                    backfillBar:SetPoint("TOPLEFT", healthBar, "TOPLEFT", 0, 0)
-                    backfillBar:SetPoint("TOPRIGHT", healthBar, "TOPRIGHT", 0, 0)
+                    backfillBar:SetPoint("TOPLEFT", fill, hpA, 0, 0)
+                    backfillBar:SetPoint("TOPRIGHT", fill, hpB, 0, 0)
                 end
             end
 
@@ -2816,15 +2816,18 @@ local function CreateAbsorbBar(button, healthBar)
             -- backfill -- its overshield spark machinery rides those anchors.
             local osm = db.profile.overshieldMode
             if osm == nil then osm = (db.profile.showOvershield == false) and "never" or "always" end
+            -- 3.3.5 has no child clipping: UpdateAbsorb sizes the overshield to the excess
+            -- (capped at current health), so it hangs off the HP edge into the fill (retail
+            -- look), or grows from the frame's origin edge with From Left.
             backfillBar:ClearAllPoints()
             if osm == "fromleft" and db.profile.absorbStyle ~= "blizzardModern" then
                 backfillBar:SetReverseFill(false)
-                backfillBar:SetPoint("TOPRIGHT", fill, hpA, 0, 0)
-                backfillBar:SetPoint("BOTTOMRIGHT", fill, hpB, 0, 0)
+                backfillBar:SetPoint("TOPLEFT", healthBar, "TOPLEFT", 0, 0)
+                backfillBar:SetPoint("BOTTOMLEFT", healthBar, "BOTTOMLEFT", 0, 0)
             else
                 backfillBar:SetReverseFill(true)
-                backfillBar:SetPoint("TOPRIGHT", healthBar, "TOPRIGHT", 0, 0)
-                backfillBar:SetPoint("BOTTOMRIGHT", healthBar, "BOTTOMRIGHT", 0, 0)
+                backfillBar:SetPoint("TOPRIGHT", fill, hpA, 0, 0)
+                backfillBar:SetPoint("BOTTOMRIGHT", fill, hpB, 0, 0)
             end
         end
 
@@ -3153,6 +3156,10 @@ local function UpdateAbsorb(button, unit, now)
     else
         maxHealth = UnitHealthMax(unit) or 0
     end
+    -- No child clipping on 3.3.5: every in-frame bar is sized in Lua to the room it may use.
+    local curHealth = UnitHealth(unit) or 0
+    if curHealth > maxHealth then curHealth = maxHealth end
+    local missing = maxHealth - curHealth
     -- Bars get the FULL absorb so the overflow/backfill renders correctly.
     absorbAmt = (UnitGetTotalAbsorbs and UnitGetTotalAbsorbs(unit)) or 0
     local maxPlain = true
@@ -3202,13 +3209,13 @@ local function UpdateAbsorb(button, unit, now)
     elseif ab._mAbs == absorbAmt and ab._mHeal == healAbsorbAmt
        and ab._mMax == maxHealth and ab._mClamp == isClamped
        and ab._mW == hpW and ab._mH == hpH
-       and ab._mPred == incomingHeals
+       and ab._mPred == incomingHeals and ab._mCur == curHealth
        and ab._mGen == ns._absorbGen then
         return
     else
         ab._mAbs, ab._mHeal, ab._mMax = absorbAmt, healAbsorbAmt, maxHealth
         ab._mClamp, ab._mW, ab._mH = isClamped, hpW, hpH
-        ab._mPred = incomingHeals
+        ab._mPred, ab._mCur = incomingHeals, curHealth
         ab._mGen = ns._absorbGen
     end
 
@@ -3318,7 +3325,9 @@ local function UpdateAbsorb(button, unit, now)
                 ha:SetWidth(hpW); ha:SetHeight(hpH)
             end
             PushRange(ha, maxHealth, maxPlain)
-            ha:SetValue(healAbsorbAmt)
+            -- Overlay eats into current health only; the edge modes span the whole bar.
+            local hem = s.healAbsorbEdgeMode or "overlay"
+            ha:SetValue((hem == "right" or hem == "left") and healAbsorbAmt or math.min(healAbsorbAmt, curHealth))
             RFShow(ha)
             local hbg = ha._bg
             if hbg then RFShow(hbg) end
@@ -3380,19 +3389,28 @@ local function UpdateAbsorb(button, unit, now)
         ab._overshieldOn = osm ~= "never"
         ab._overlayLike = absStyle == "blizzardModern" or (s.absorbEdgeMode or "overlay") == "overlay"
         ab._edgeOverlay = (s.absorbEdgeMode or "overlay") == "overlay"
+        ab._edgeReverse = (s.absorbEdgeMode or "overlay") == "overlayReverse"
     end
     local absStyle = ab._absStyle
-    local abValue = absorbAmt
-    if not ab._overshieldOn and ab._overlayLike then abValue = 0 end
+    -- Overlay: the forward bar fills missing health, the overshield (backfill) only the excess,
+    -- capped at current health. Overlay Reverse: the whole absorb inside current health.
+    local abValue, fwValue = absorbAmt, absorbAmt
+    if ab._edgeOverlay then
+        fwValue = math.min(absorbAmt, missing)
+        abValue = ab._overshieldOn and math.min(absorbAmt - fwValue, curHealth) or 0
+    elseif ab._edgeReverse then
+        abValue = math.min(absorbAmt, curHealth)
+    elseif not ab._overshieldOn and ab._overlayLike then
+        abValue = 0
+    end
 
-    -- Both bars get the raw absorb value and maxHealth; clip frames do the visual math, so no secret comparisons.
     PushRange(ab, maxHealth, maxPlain)
     ab:SetValue(abValue)
     RFShow(ab)
 
     if fw then
         PushRange(fw, maxHealth, maxPlain)
-        fw:SetValue(absorbAmt)
+        fw:SetValue(fwValue)
         -- Edge modes (right/left): the full-bar backfill shows the whole absorb, so the
         -- overlay-only forward bar is not needed.
         if ab._edgeOverlay then RFShow(fw) else RFHide(fw) end
@@ -3492,7 +3510,7 @@ local function UpdateAbsorb(button, unit, now)
                 hpd:SetWidth(hpW); hpd:SetHeight(hpH)
             end
             PushRange(hpd, maxHealth, maxPlain)
-            hpd:SetValue(incomingHeals)
+            hpd:SetValue(math.min(incomingHeals, missing))
             RFShow(hpd)
         end
     end
