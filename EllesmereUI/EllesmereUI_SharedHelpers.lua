@@ -390,7 +390,6 @@ function EllesmereUI.GetLevelDifficultyColor(level, attackable)
         return 1, 0.82, 0
     end
     local mine = UnitEffectiveLevel("player")
-    if issecretvalue and issecretvalue(mine) then return nil end
     if EllesmereUI.IS_FOREVER then
         -- WoW Forever's own nameplate rule (the vanilla one): grey past the
         -- trivial range, green 3+ below, yellow within 2, orange 3-4 above, red 5+.
@@ -411,11 +410,9 @@ end
 -- For a unit; nil when the level or attackability cannot be read (secret).
 -- includeFriendly: friendly units get their difficulty color too, not gold.
 function EllesmereUI.GetLevelColor(unit, level, includeFriendly)
-    local sv = issecretvalue
-    if level == nil or (sv and sv(level)) then return nil end
+    if level == nil then return nil end
     if includeFriendly then return EllesmereUI.GetLevelDifficultyColor(level, true) end
     local attackable = UnitCanAttack("player", unit)
-    if sv and sv(attackable) then return nil end
     return EllesmereUI.GetLevelDifficultyColor(level, attackable)
 end
 function EllesmereUI.ColorText(text, r, g, b)

@@ -640,8 +640,7 @@ do
         -- cached (the compare errors on a secret, and caching one breaks the NEXT clean call's
         -- compare too); secrets skip the guard, leave the cache on the last CLEAN color, and mark dirty so the next clean color repaints.
         local col = bd.borderColor
-        local secret = issecretvalue
-            and (issecretvalue(r) or issecretvalue(g) or issecretvalue(b) or issecretvalue(a))
+        local secret = false
         if secret then
             bd.colDirty = true
         elseif col then
@@ -893,7 +892,6 @@ do
     local function ReadBorderSize(frame)
         local ok, w, h = pcall(frame.GetSize, frame)
         if not ok then return false end
-        if issecretvalue and (issecretvalue(w) or issecretvalue(h)) then return true end
         return true, w, h
     end
 

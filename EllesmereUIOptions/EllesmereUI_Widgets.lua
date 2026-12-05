@@ -1950,9 +1950,7 @@ local function ClampRowLabel(label, rightFrame, rightPoint, gap, text, tooltip)
 
     local truncated = false
     local nw, bw = label:GetStringWidth(), label:GetWidth()
-    if not (issecretvalue and (issecretvalue(nw) or issecretvalue(bw))) then
-        truncated = (nw or 0) > (bw or 0) + 0.5
-    end
+    truncated = (nw or 0) > (bw or 0) + 0.5
 
     if truncated and tooltip then
         -- Both parts pre-localized; the composite is not a catalog key, so ShowWidgetTooltip's L() leaves it untouched.
@@ -1993,7 +1991,7 @@ local function _FlushLabelClamps()
         if label and bound and label:IsShown() then
             local truncated = false
             local ll, bl, sw = label:GetLeft(), bound:GetLeft(), label:GetStringWidth()
-            if ll and bl and sw and not (issecretvalue and (issecretvalue(ll) or issecretvalue(bl) or issecretvalue(sw))) then
+            if ll and bl and sw then
                 truncated = sw > (bl - 12 - ll) + 0.5
             end
             -- Bound ONLY when overflowing: a right anchor stretches the rect and displaces label-edge-anchored subtitles on short labels.

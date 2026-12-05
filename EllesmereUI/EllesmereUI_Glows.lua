@@ -126,8 +126,6 @@ local function _DriverOnUpdate(self, elapsed)
             if not okv then
                 _Unregister(wrapper)
                 vis = false
-            elseif issecretvalue and issecretvalue(vis) then
-                vis = false
             end
         end
         if vis then
@@ -190,12 +188,8 @@ local function _AntsResolveSize(self, d)
     local w, h = self:GetSize()
     -- A secret size (the wrapper sits in a restricted layout) never reaches tostring or
     -- arithmetic: it takes the start-time fallback. Plain sizes keep the taint strip.
-    if issecretvalue(w) or issecretvalue(h) then
-        w, h = 0, 0
-    else
-        w = tonumber(tostring(w)) or 0
-        h = tonumber(tostring(h)) or 0
-    end
+    w = tonumber(tostring(w)) or 0
+    h = tonumber(tostring(h)) or 0
     if w * h == 0 and d.fallbackW and d.fallbackW > 0 then
         w = d.fallbackW; h = d.fallbackH or d.fallbackW
     end
@@ -213,7 +207,7 @@ local function _AntsResolveSize(self, d)
     -- Same subtree class the GetSize taint-strip above exists for: a secret
     -- effective scale would hard-error on the comparison below, so take the
     -- retry path instead. No-op for normal values.
-    if not es or (issecretvalue and issecretvalue(es)) or es < 0.1 then return false end
+    if not es or es < 0.1 then return false end
     local onePixel = PP.perfect / es
     w = floor(w / onePixel + 0.5) * onePixel
     h = floor(h / onePixel + 0.5) * onePixel
@@ -505,12 +499,8 @@ local function _AutoCastOnUpdate(self, elapsed)
         w, h = self:GetSize()
         -- A secret size never reaches tostring or arithmetic: it takes the
         -- start-time fallback below. Plain sizes keep the taint strip.
-        if issecretvalue(w) or issecretvalue(h) then
-            w, h = 0, 0
-        else
-            w = tonumber(tostring(w)) or 0
-            h = tonumber(tostring(h)) or 0
-        end
+        w = tonumber(tostring(w)) or 0
+        h = tonumber(tostring(h)) or 0
         -- Fallback to the w/h passed at start time (SetAllPoints wrappers
         -- may return 0 before layout resolves)
         if w * h == 0 and d.fallbackW and d.fallbackW > 0 then

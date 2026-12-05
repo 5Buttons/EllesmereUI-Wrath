@@ -1173,7 +1173,7 @@ function ns.NP_UpdateClassicLevel(plate)
     local unit = plate.unit
     if not unit or not UnitExists(unit) then fs:Hide(); sk:Hide(); return end
     local lvl = UnitEffectiveLevel(unit)
-    local secret = issecretvalue and issecretvalue(lvl)
+    local secret = false
     if not secret and type(lvl) == "number" and lvl < 0 then
         fs:Hide(); sk:Show()
         return
@@ -1184,10 +1184,9 @@ function ns.NP_UpdateClassicLevel(plate)
     -- something: a unit you cannot attack is never colour-ranked.
     local r, g, b = 1, 0.82, 0
     local canAttack = UnitCanAttack("player", unit)
-    if issecretvalue and issecretvalue(canAttack) then canAttack = false end
     if canAttack and not secret and C_PlayerInfo and C_PlayerInfo.GetContentDifficultyCreatureForPlayer then
         local diff = C_PlayerInfo.GetContentDifficultyCreatureForPlayer(unit)
-        if not (issecretvalue and issecretvalue(diff)) and GetDifficultyColor then
+        if GetDifficultyColor then
             local color = GetDifficultyColor(diff)
             if color then r, g, b = color.r, color.g, color.b end
         end
@@ -1614,11 +1613,10 @@ function ns.NP_UpdateForeverLevel(plate)
     local unit = plate.unit
     if not unit or not UnitExists(unit) then box:Hide(); return end
     local off = UnitIsGameObject(unit)
-    if issecretvalue and issecretvalue(off) then off = false end
     if off then box:Hide(); return end
     local fs, sk = box._fs, box._skull
     local lvl = UnitEffectiveLevel(unit)
-    local secret = issecretvalue and issecretvalue(lvl)
+    local secret = false
     if not secret and (type(lvl) ~= "number" or lvl <= 0) then
         fs:Hide()
         sk:Show()
@@ -2291,13 +2289,12 @@ function ns.NP_FactionBadge(unit)
     -- Both toggles default off, so an unset key reads the same as its default.
     if p and p.factionPlayersOnly then
         local isPlayer = UnitIsPlayer(unit)
-        if issecretvalue(isPlayer) or not isPlayer then return nil end
+        if not isPlayer then return nil end
     end
     local fac = UnitFactionGroup(unit)
-    if issecretvalue(fac) or (fac ~= "Horde" and fac ~= "Alliance") then return nil end
+    if (fac ~= "Horde" and fac ~= "Alliance") then return nil end
     if p and p.factionOppositeOnly then
         local mine = UnitFactionGroup("player")
-        if issecretvalue(mine) then return nil end
         -- Mercenary mode: the player fights for the other faction.
         if UnitIsMercenary("player") then
             if mine == "Horde" then mine = "Alliance" elseif mine == "Alliance" then mine = "Horde" end
@@ -2308,7 +2305,7 @@ function ns.NP_FactionBadge(unit)
     local pvpMode = (p and p.factionPvP) or defaults.factionPvP
     if pvpMode ~= "ignore" then
         local pvp = UnitIsPVP(unit)
-        local unflagged = not issecretvalue(pvp) and not pvp
+        local unflagged = not pvp
         if unflagged and pvpMode == "only" then return nil end
         dim = unflagged and pvpMode == "dim"
     end
@@ -2390,7 +2387,7 @@ do
     function ns.GetUnitLevelText(unit, plain)
         local lvl = UnitEffectiveLevel(unit)
         local col = not plain and p and p.levelDifficultyColor
-        if type(lvl) ~= "number" or (issecretvalue and issecretvalue(lvl)) then
+        if type(lvl) ~= "number" then
             return "??"
         end
         if lvl < 0 then
@@ -5553,7 +5550,7 @@ local function UpdateClassPowerOnPlate(plate)
         local bar = plate._cpBar
         local staggerCur = UnitStagger("player")
         local staggerMax = UnitHealthMax("player")
-        local isSecretVal = issecretvalue and (issecretvalue(staggerCur) or issecretvalue(staggerMax))
+        local isSecretVal = false
         if not staggerCur then staggerCur = 0 end
         if not staggerMax or staggerMax <= 0 then staggerMax = 1 end
 
@@ -5602,7 +5599,6 @@ local function UpdateClassPowerOnPlate(plate)
         local bar = plate._cpBar
         local cur = UnitPower("player", 13) or 0  -- Enum.PowerType.Insanity = 13
         local maxI = UnitPowerMax("player", 13) or 100
-        if issecretvalue and issecretvalue(maxI) then maxI = 100 end
         if not maxI or maxI <= 0 then maxI = 100 end
 
         local scaledW = CP_PIP_W * cpScale * 6
@@ -5637,7 +5633,6 @@ local function UpdateClassPowerOnPlate(plate)
         local bar = plate._cpBar
         local cur = UnitPower("player", 2) or 0  -- Enum.PowerType.Focus = 2
         local maxF = UnitPowerMax("player", 2) or 100
-        if issecretvalue and issecretvalue(maxF) then maxF = 100 end
         if not maxF or maxF <= 0 then maxF = 100 end
 
         local scaledW = CP_PIP_W * cpScale * 6
@@ -5760,10 +5755,6 @@ local function UpdateClassPowerOnPlate(plate)
             end
         end
     end
-    -- The resource kind alone does not decide this: which values the client
-    -- classifies depends on the client, and combo points come back secret on
-    -- Forever. The pip fill below compares against cur, which raises on one.
-    if not isSecret and issecretvalue and issecretvalue(cur) then isSecret = true end
     if maxP <= 0 then
         for i = 1, #plate._cpPips do
             plate._cpPips[i]:Hide()
@@ -6405,7 +6396,7 @@ local function IsQuestMob(unit)
         local kind = line.type
         if kind == LT.QuestTitle then
             local id = line.id
-            if id and not (issecretvalue and issecretvalue(id)) then
+            if id then
                 questID = id
             else
                 questID = nil
@@ -6415,13 +6406,12 @@ local function IsQuestMob(unit)
             -- An incomplete objective the player is actually on: their quest log scopes out a
             -- group member's objectives. Fail open when the id is unreadable so a real quest
             -- mob is never silently skipped.
-            if not (issecretvalue and issecretvalue(done)) and done == false
+            if done == false
                and (not questID or not onQuest or onQuest(questID)) then
                 isQuest = true
                 if wantText then
                     local have, need = line.numFulfilled, line.numRequired
-                    if have and need
-                       and not (issecretvalue and (issecretvalue(have) or issecretvalue(need))) then
+                    if have and need then
                         -- Percent-style objectives (area progress bars)
                         -- degenerate to 0/1 in the structured fields; the
                         -- real progress lives only in the line text. Show
@@ -6429,7 +6419,7 @@ local function IsQuestMob(unit)
                         -- count (real 0/1 kill objectives keep their count).
                         local lt = line.leftText
                         local pct
-                        if lt and not (issecretvalue and issecretvalue(lt))
+                        if lt
                            and type(lt) == "string" then
                             pct = lt:match("(%d+)%s*%%")
                         end
@@ -6618,7 +6608,7 @@ function ns.NP_PaintSlotClassColors(plate, unit, skipName)
         local tok = false
         if UnitIsPlayer(unit) then
             local _, t = UnitClass(unit)
-            if issecretvalue(t) then tok = true elseif t then tok = t end
+            if t then tok = t end
         end
         plate._scTok = tok
     end
@@ -6781,8 +6771,7 @@ function ns.ResolveThreatColor(unit, status)
     local unitTarget = unit .. "target"
     if UnitExists(unitTarget) then
         local r = UnitGroupRolesAssigned(unitTarget)
-        if issecretvalue(r) then roleSecret = true
-        elseif r then targetRole = r end
+        if r then targetRole = r end
     end
     if otE and roleSecret then
         local otc = _C("offTankAggro")
@@ -6790,7 +6779,7 @@ function ns.ResolveThreatColor(unit, status)
         -- Secret when an isTanking read was: those components reach setters only. A
         -- plain fold goes through the caller's memos like any other colour.
         if folded then
-            return fr, fg, fb, (issecretvalue(fr) or issecretvalue(fg) or issecretvalue(fb))
+            return fr, fg, fb, false
         end
         return base.r, base.g, base.b, false
     end
@@ -6895,8 +6884,7 @@ local function GetReactionColor(unit)
                     local roleSecret = false
                     if UnitExists(unitTarget) then
                         local r = UnitGroupRolesAssigned(unitTarget)
-                        if issecretvalue(r) then roleSecret = true
-                        elseif r then targetRole = r end
+                        if r then targetRole = r end
                     end
                     -- Role unreadable (identity restriction): the plain path
                     -- below lands on tankNoAggro, but mark the frame so
@@ -6964,19 +6952,6 @@ local function GetReactionColor(unit)
     -- 6. Enemy player class colors
     if UnitIsPlayer(unit) and UnitCanAttack("player", unit) then
         local _, class = UnitClass(unit)
-        -- A secret class token (identity-restricted, i.e. instanced PvP) cannot key a
-        -- color table. Blizzard resolves the same lookup UNTAINTED on its own plate and
-        -- its bar keeps updating under our suppression, so flag the plate here and let
-        -- UpdateHealthColor copy that color across without ever inspecting it. We still
-        -- fall through to the reaction color so every plain-number consumer downstream
-        -- (the skip-if-unchanged compare, the No Tint overlay tints) keeps plain numbers.
-        -- Gated on the CVar because that is what decides whether Blizzard's bar is a class
-        -- color at all: with it off the bar carries a selection/threat color, and copying
-        -- that would overwrite the user's Enemy Types color with red.
-        if issecretvalue(class) then
-            ns._reactionMirrorClass = GetCVarBool("nameplateShowClassColor") == true
-            class = nil
-        end
         local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
         if c then
             return c.r, c.g, c.b
@@ -7008,10 +6983,10 @@ local function GetReactionColor(unit)
         -- Effective level (handles scaling / Chromie time), not raw level, so
         -- the tier tracks how the game ranks the mob against the player.
         local level = UnitEffectiveLevel(unit)
-        local lvlClean = level and not (issecretvalue and issecretvalue(level))
+        local lvlClean = level
         local isSkull = lvlClean and level == -1
         local playerLevel = UnitEffectiveLevel("player")
-        local plvlClean = playerLevel and not (issecretvalue and issecretvalue(playerLevel))
+        local plvlClean = playerLevel
         -- A skull, or an elite ranked at least one effective level above the
         -- player, gets a tier; ordinary same/lower-level elites are left alone.
         local aboveOne = plvlClean and lvlClean and level >= playerLevel + 1
@@ -7293,7 +7268,6 @@ local function HideBlizzardFrame(nameplate, unit)
                 -- Hide only for attackable enemies. NPCs and non-attackable
                 -- objects, even hostile ones, keep the icon.
                 local canAttack = UnitCanAttack("player", ufUnit)
-                if issecretvalue and issecretvalue(canAttack) then return end
                 if canAttack then self:Hide() end
             end)
         end
@@ -7892,13 +7866,7 @@ function NameplateFrame:UpdateToT()
     local tok
     if UnitIsPlayer(tu) then tok = UnitClassBase(tu) end
     if type(tok) ~= "nil" then
-        if issecretvalue(tok) then
-            -- Same order as the slot painter: the restricted-unit palette, then Blizzard's.
-            local ok, r, g, b = EllesmereUI.GetClassColorForRestrictedUnit(tu, tok)
-            if ok then fs:SetTextColor(r, g, b, 1); return end
-            local c = C_ClassColor.GetClassColor(tok)
-            if c then fs:SetTextColor(c:GetRGB()); return end
-        else
+        do
             local c = EllesmereUI.GetClassColor(tok)
             if c then fs:SetTextColor(c.r, c.g, c.b, 1); return end
         end
@@ -8481,7 +8449,7 @@ function NameplateFrame:UpdateHealthValues()
         maxWithAbsorbs = maxHealth
     end
 
-    local absorbIsSecret = issecretvalue and issecretvalue(absorbAmt)
+    local absorbIsSecret = false
 
     -- PERF: skip ALL absorb work when absorbs are 0 and were already 0 (most M+ mobs have none).
     local absorbZero = not absorbIsSecret and (not absorbAmt or absorbAmt <= 0)
@@ -8626,7 +8594,6 @@ function NameplateFrame:UpdateHealthValues()
         -- ONLY when a slot renders it (number/combo): a percent-only layout then keeps its hits
         -- through raw churn. Secret values cannot be compared or floored: any secret input
         -- fails open to writing and clears its key.
-        local isSec = issecretvalue
         local dead = UnitIsDeadOrGhost(unit)
         local anyDec = ca._anyDecimal
         local pctVal
@@ -8636,7 +8603,7 @@ function NameplateFrame:UpdateHealthValues()
         local pctKey
         if dead then
             pctKey = -1
-        elseif pctVal ~= nil and not (isSec and isSec(pctVal)) then
+        elseif pctVal ~= nil then
             pctKey = anyDec and math.floor(pctVal * 10 + 0.5) or math.floor(pctVal)
         end
         local anyNum = ca._anyNum
@@ -8661,7 +8628,7 @@ function NameplateFrame:UpdateHealthValues()
             hpKey = 0
         elseif dead then
             hpKey = -1
-        elseif curHealth ~= nil and not (isSec and isSec(curHealth)) then
+        elseif curHealth ~= nil then
             hpKey = curHealth
         end
         local skipText = pctKey ~= nil and hpKey ~= nil
@@ -10587,7 +10554,7 @@ end
 function NameplateFrame:HandleInterrupted(interrupterGUID)
     local protected = self._kickProtected
     if type(interrupterGUID) ~= "nil"
-        and ((issecretvalue and issecretvalue(protected)) or not protected) then
+        and (not protected) then
         self:ShowCastLockout()
     end
     self:ShowInterrupted(interrupterGUID)
@@ -11511,7 +11478,7 @@ do
                 -- Only a READABLY-false flag skips -- a secret answer falls
                 -- through to the probes, whose own gates fail open.
                 local okAtt, att = pcall(UnitCanAttack, "player", unit)
-                local skip = okAtt and not (issecretvalue and issecretvalue(att)) and att == false
+                local skip = okAtt and att == false
                 if not skip then
                     beyond = EllesmereUI.Range_SweepBeyond(unit, cutoff)
                 end

@@ -2458,7 +2458,6 @@ local function SetParentShownSafe(key, parent, want, recompute)
     want = want and true or false
     local locked = InCombatLockdown()
     local shown = parent:IsShown()
-    if issecretvalue and issecretvalue(shown) then shown = nil end
     local alpha = (pabSuppressed or (locked and not want)) and 0 or 1
     if parent:GetAlpha() ~= alpha then parent:SetAlpha(alpha) end
     if shown == want then return end
@@ -6518,7 +6517,7 @@ local function PabAssistProbe()
     local probe = UnitUsingVehicle or UnitInVehicle
     if probe("player") then return false end
     local ok, canSelf = pcall(UnitCanAssist, "player", "player")
-    if ok and not (issecretvalue and issecretvalue(canSelf)) and canSelf == false then
+    if ok and canSelf == false then
         return false
     end
     return true

@@ -1980,7 +1980,7 @@ local IncGate = { state = {}, hooked = setmetatable({}, { __mode = "k" }) }
 
 function IncGate.Assistable(unit)
     local ok, can = pcall(UnitCanAssist, "player", unit, true, true)
-    if ok and not (issecretvalue and issecretvalue(can)) and can == true then return true end
+    if ok and can == true then return true end
     return false
 end
 

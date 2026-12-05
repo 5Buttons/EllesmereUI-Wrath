@@ -246,7 +246,7 @@ local function RungInRange(rung, unit)
         local sid = spells[i]
         local live = (FindOvr and FindOvr(sid)) or sid
         local res = C_Spell.IsSpellInRange(live, unit)
-        if not (issecretvalue and issecretvalue(res)) and res ~= nil then
+        if res ~= nil then
             return res
         end
     end
@@ -261,16 +261,13 @@ local function ItemEntryInRange(entry, unit)
         local sawFalse = false
         for i = 1, #ids do
             local res = C_Item.IsItemInRange(ids[i], unit)
-            if not (issecretvalue and issecretvalue(res)) then
-                if res == true then return true end
-                if res == false then sawFalse = true end
-            end
+            if res == true then return true end
+            if res == false then sawFalse = true end
         end
         if sawFalse then return false end
         return nil
     end
     local res = C_Item.IsItemInRange(entry.id, unit)
-    if issecretvalue and issecretvalue(res) then return nil end
     return res
 end
 
@@ -285,7 +282,6 @@ local function ItemChecksAllowed(unit)
         return true
     end
     local can = UnitCanAttack("player", unit)
-    if issecretvalue and issecretvalue(can) then return false end
     return can == true
 end
 -- Shared with any other item-range reader (Quickdraw's usability tint) so the
@@ -408,7 +404,7 @@ function EllesmereUI.Range_BeyondCutoff(unit, cutoff)
         local sid = RG.probes[i]
         local live = (FindOvr and FindOvr(sid)) or sid
         local res = C_Spell.IsSpellInRange(live, unit)
-        if not (issecretvalue and issecretvalue(res)) and res ~= nil then
+        if res ~= nil then
             return res == false
         end
     end

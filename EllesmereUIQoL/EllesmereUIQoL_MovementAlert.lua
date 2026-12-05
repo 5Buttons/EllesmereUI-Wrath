@@ -26,7 +26,7 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 local ns = select(2, ...)
 
 local function IsSecret(value)
-    return issecretvalue and issecretvalue(value) or false
+    return false
 end
 
 local inCombat = false
@@ -1178,7 +1178,6 @@ local function ShowMovementSlot(index, cdInfo, spellEntry, duration)
     -- first (relational compares on secret numbers throw); a secret recovery
     -- falls through to the main path, whose engine sinks accept secrets.
     local recov = cdInfo and cdInfo.timeUntilEndOfStartRecovery
-    if issecretvalue and issecretvalue(recov) then recov = nil end
     if type(recov) == "number" and recov > 0 and not IsLockoutWindow(spellEntry, recov) then
         if displayMode == "icon" and spellIcon then
             slot.icon.tex:SetTexture(spellIcon)

@@ -106,7 +106,6 @@ local function GetNPCTitle(unit)
     -- string under nameplate taint, and "text == ''" throws on a secret value.
     -- A truthiness check (not text) is secret-safe, so the nil-guard stays first.
     if not text then return nil end
-    if issecretvalue and issecretvalue(text) then return nil end
     if text == "" then return nil end
     -- Filter out level strings (e.g. "Level 70 Humanoid")
     if text:lower():match(LEVEL_PATTERN) then return nil end
@@ -589,14 +588,6 @@ end
 -- instead, for callers that need numbers they can do arithmetic on.
 local function ClassRGB(unit, plainOnly)
     local _, tok = UnitClass(unit)
-    if issecretvalue(tok) then
-        if plainOnly then return false end
-        local ok, r, g, b = EllesmereUI.GetClassColorForRestrictedUnit(unit, tok)
-        if ok then return true, r, g, b end
-        local c = C_ClassColor.GetClassColor(tok)
-        if c then return true, c:GetRGB() end
-        return false
-    end
     if not tok then return false end
     local c = EllesmereUI.GetClassColor(tok)
     return true, c.r, c.g, c.b
@@ -665,7 +656,6 @@ local function GetTitledName(unit)
     if not UnitPVPName then return nil end
     local titled = UnitPVPName(unit)
     if not titled then return nil end
-    if issecretvalue and issecretvalue(titled) then return nil end
     return titled
 end
 
@@ -730,7 +720,7 @@ local function UpdateNameOnlyText(nameFS)
     local want
     if ModeHasTitle(mode) and isPlayer then want = GetTitledName(unit) end
     if not want then want = EllesmereUI.WithSurname(UnitName(unit)) end
-    if not want or (issecretvalue and issecretvalue(want)) then return end
+    if not want then return end
 
     local guild
     if ModeHasGuild(mode) and isPlayer then
@@ -742,7 +732,6 @@ local function UpdateNameOnlyText(nameFS)
     -- rather than the next hook fire, which is a fair trade for never
     -- touching a secret with ==.
     local guildKey = guild
-    if guildKey ~= nil and issecretvalue and issecretvalue(guildKey) then guildKey = true end
     local st = nameFSText[nameFS]
     if st and st.name == want and st.guild == guildKey then return end
     if not st then st = {}; nameFSText[nameFS] = st end

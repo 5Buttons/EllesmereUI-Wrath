@@ -63,11 +63,6 @@ ns.BlockFactories.ilvl = function(blockCfg, slot, content, barCtx)
     -- stats block). Strip them here, once, and every consumer below is safe.
     local function AvgIlvl()
         local total, equipped, pvp = GetAverageItemLevel()
-        if issecretvalue then
-            if issecretvalue(total) then total = nil end
-            if issecretvalue(equipped) then equipped = nil end
-            if issecretvalue(pvp) then pvp = nil end
-        end
         return total, equipped, pvp
     end
 
