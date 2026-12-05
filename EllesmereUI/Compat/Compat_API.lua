@@ -882,10 +882,40 @@ do
     end
     C.FixMacro = FixMacro
 
-    local nativeState, nativeAttr, nativeParse = RegisterStateDriver, RegisterAttributeDriver, SecureCmdOptionParse
+    local nativeState, nativeParse = RegisterStateDriver, SecureCmdOptionParse
     Def("RegisterStateDriver", function(f, state, values) return nativeState(f, state, FixMacro(values)) end)
-    Def("RegisterAttributeDriver", function(f, attr, values) return nativeAttr(f, attr, FixMacro(values)) end)
     Def("SecureCmdOptionParse", function(macro) return nativeParse(FixMacro(macro)) end)
+
+    -- Attribute drivers: 3.3.5 only drives "state-<name>" attributes. state-visibility
+    -- maps to the native visibility driver; any other attribute gets a relay: a secure
+    -- state frame whose snippet writes the evaluated value (numbers as numbers, like
+    -- retail) onto the target. Registration is out of combat, as on retail.
+    local relays = setmetatable({}, { __mode = "k" })   -- frame -> attr -> relay
+    local RELAY = [[
+        local v = tonumber(newstate) or newstate
+        local t = self:GetFrameRef("target")
+        local a = self:GetAttribute("attr")
+        if t:GetAttribute(a) ~= v then t:SetAttribute(a, v) end
+    ]]
+    Def("RegisterAttributeDriver", function(f, attr, values)
+        if attr == "state-visibility" then return nativeState(f, "visibility", FixMacro(values)) end
+        local byAttr = relays[f]
+        if not byAttr then byAttr = {}; relays[f] = byAttr end
+        local r = byAttr[attr]
+        if not r then
+            r = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
+            SecureHandlerSetFrameRef(r, "target", f)
+            r:SetAttribute("attr", attr)
+            r:SetAttribute("_onstate-v", RELAY)
+            byAttr[attr] = r
+        end
+        nativeState(r, "v", FixMacro(tostring(values)))
+    end)
+    Def("UnregisterAttributeDriver", function(f, attr)
+        if attr == "state-visibility" then return UnregisterStateDriver(f, "visibility") end
+        local r = relays[f] and relays[f][attr]
+        if r then UnregisterStateDriver(r, "v") end
+    end)
 end
 
 --------------------------------------------------------------------------------

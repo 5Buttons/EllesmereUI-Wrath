@@ -54,10 +54,6 @@ initFrame:SetScript("OnEvent", function(self)
         return (Cfg("mode") or "never") == "never"
     end
 
-    local function QuickFireDisabled()
-        return Disabled() or Cfg("quickFire") ~= true
-    end
-
     -- The runtime owns the normalize (unknown values retain One Window).
     local function ShowAsVal()
         if ns.ShowAs then return ns.ShowAs() end
@@ -66,9 +62,6 @@ initFrame:SetScript("OnEvent", function(self)
 
     local function LegacyDisabled()
         return Disabled() or ShowAsVal() == "compact"
-    end
-    local function RoleCheckDisabled()
-        return Disabled() or ShowAsVal() == "markers"
     end
     local function FullPanelButtonDisabled()
         local mode = ShowAsVal()
@@ -209,63 +202,6 @@ initFrame:SetScript("OnEvent", function(self)
               end }
         );  y = y - h
 
-        -- QUICK FIRE
-        -- An explicitly enabled, empty-by-default set of world-marker binds.
-        _, h = W:SectionHeader(parent, "QUICK FIRE", y);  y = y - h
-
-        local qfEnableRow
-        qfEnableRow, h = W:DualRow(parent, y,
-            { type = "toggle", text = "Enable Quick Fire",
-              tooltip = "Adds three optional world-marker keybinds that remain usable in combat. Place drops the first free marker at the cursor in Star to Skull order; Undo removes the last marker placed through Quick Fire; Clear removes all world markers. Every binding starts empty. Marker changes made elsewhere during combat are picked up afterward.",
-              disabled = Disabled,
-              getValue = function() return Cfg("quickFire") == true end,
-              setValue = function(v)
-                  Set("quickFire", v)
-                  Refresh()
-                  EllesmereUI:RefreshPage()
-              end },
-            { type = "label", text = "Place World Marker" }
-        );  y = y - h
-
-        local qfKeysRow
-        qfKeysRow, h = W:DualRow(parent, y,
-            { type = "label", text = "Undo Last Marker" },
-            { type = "label", text = "Clear All Markers" }
-        );  y = y - h
-
-        if not EllesmereUI._prebuilding then
-            local PP = EllesmereUI.PanelPP
-
-            local function AddQuickFireKeybind(region, key)
-                local button, refresh = EllesmereUI.BuildKeybindButton(region, {
-                    w = 126, h = 29, level = 4, mouse = true,
-                    get = function() return Cfg(key) end,
-                    set = function(v)
-                        Set(key, v or false)
-                        Refresh()
-                    end,
-                    disabled = QuickFireDisabled,
-                    disabledTip = function() return Disabled() and "Show Raid Tools" or "Enable Quick Fire" end,
-                })
-                PP.Point(button, "RIGHT", region, "RIGHT", -20, 0)
-                EllesmereUI.RegisterWidgetRefresh(refresh)
-                EllesmereUI.AddCaptureAccessor(region, {
-                    type = "keybind",
-                    text = region._label and region._label:GetText() or key,
-                    getValue = function() return Cfg(key) end,
-                    setValue = function(v)
-                        Set(key, v)
-                        Refresh()
-                        refresh()
-                    end,
-                })
-            end
-
-            AddQuickFireKeybind(qfEnableRow._rightRegion, "quickFirePlaceKey")
-            AddQuickFireKeybind(qfKeysRow._leftRegion, "quickFireUndoKey")
-            AddQuickFireKeybind(qfKeysRow._rightRegion, "quickFireClearKey")
-        end
-
         -- GROUP BUTTONS
         --
         -- One switch per optional action. Ready Check has none: it is the
@@ -284,18 +220,12 @@ initFrame:SetScript("OnEvent", function(self)
         end
 
         _, h = W:DualRow(parent, y,
-            ButtonToggle("showRoleCheck", "Show Role Check",
-                "Shows the Role Check button in window layouts and enables Right Click: Role Check on Compact Band.",
-                RoleCheckDisabled),
             ButtonToggle("showConvert", "Show Convert to Raid",
-                "Shows the Convert to Raid button, which reads Convert to Party while you are in a raid.",
-                FullPanelButtonDisabled)
-        );  y = y - h
-        _, h = W:DualRow(parent, y,
+                "Shows the Convert to Raid button (party only).",
+                FullPanelButtonDisabled),
             ButtonToggle("showDisband", "Show Disband",
                 "Shows the Disband button. It always asks before disbanding, but hiding it puts it out of misclick range for good.",
-                FullPanelButtonDisabled),
-            { type = "spacer" }
+                FullPanelButtonDisabled)
         );  y = y - h
 
         -- PULL TIMER

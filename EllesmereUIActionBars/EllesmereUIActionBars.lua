@@ -1307,8 +1307,8 @@ end
 -------------------------------------------------------------------------------
 --  Central Action Button Controller: a SecureHandlerAttributeTemplate that
 --  manages ALL action buttons. Tracks button-to-action mappings in a secure
---  table, implements bitwise showgrid, and defers visibility flush so rapid
---  state changes batch into a single update pass.
+--  table, implements bitwise showgrid and re-evaluates a button's visibility
+--  when its action changes.
 -------------------------------------------------------------------------------
 local ActionButtonController = CreateFrame("Frame", "EABActionButtonController", UIParent, "SecureHandlerAttributeTemplate")
 
@@ -1325,7 +1325,6 @@ local _controllerButtons = {}
 
 ActionButtonController:Execute([[
     _eabBtnMap = newtable()
-    _eabPendingVis = newtable()
 ]])
 
 -- Secure method: SetShowGrid (bitwise flag toggle). Restricted Lua has no bit
@@ -1357,18 +1356,6 @@ ActionButtonController:SetAttributeNoHandler("ForActionSlot", [[
     end
 ]])
 
--- Deferred visibility: "flush"=0 marks dirty; the attribute driver resets it
--- to 1 after ~200ms, applying pending changes in one batch instead of per-change.
-RegisterAttributeDriver(ActionButtonController, "flush", 1)
-
-ActionButtonController:SetAttributeNoHandler("_onattributechanged", [[
-    if name == "flush" and value == 1 then
-        for btn in pairs(_eabPendingVis) do
-            control:RunFor(btn, btn:GetAttribute("UpdateShown"))
-            _eabPendingVis[btn] = nil
-        end
-    end
-]])
 
 -- Per-button secure snippets (installed via WrapScript during registration)
 local BTN_ON_ATTRIBUTE_CHANGED = [[
@@ -1376,8 +1363,7 @@ local BTN_ON_ATTRIBUTE_CHANGED = [[
         local prev = _eabBtnMap[self]
         if prev ~= value then
             _eabBtnMap[self] = value
-            _eabPendingVis[self] = value
-            control:SetAttribute("flush", 0)
+            control:RunFor(self, self:GetAttribute("UpdateShown"))
         end
     end
 ]]

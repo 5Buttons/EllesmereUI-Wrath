@@ -3,9 +3,8 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --  EllesmereUIQoL_RaidTools.lua -- Raid control panels (QoL: Raid Tools page)
 --
 --  COMPACT BAND is an opt-in layout: one resizable row with eight marker
---  symbols, clear, Ready/Role and pull controls. Target and world actions share
---  each symbol through mouse-button/modifier attributes, so every secure
---  action remains placeable mid-combat without duplicating the row.
+--  symbols, clear, Ready Check and pull controls. Target markers only: 3.3.5
+--  has no world markers.
 --
 --  The original Group & Pull and Markers content groups remain available as
 --  legacy window modes for existing profiles and low-frequency Convert /
@@ -252,7 +251,6 @@ local applyPending             -- true when combat blocked an Apply()
 local previewOn = false        -- Raid Tools settings page is in front (see ApplyVisibility)
 local lastSuppressed           -- assist gate verdict currently ON SCREEN (see AssistSuppressed)
 local toggleButton             -- keybind target; also the out-of-combat path
-local runtime = {}             -- Quick Fire's lazily-created secure state
 local sections = {}            -- key -> shell frame
 local shellTitle = {}          -- key -> title fontstring
 local groupHolder, markersHolder, compactHolder   -- plain content holders (see header)
@@ -408,7 +406,7 @@ local markerButtons = {}       -- secure buttons, dimmed on assist
 local pullButtons = {}         -- fixed set of 3; only the ones above 0s show
 -- Created once at build; the layout pass decides which reach the screen. Ready
 -- Check has no switch by design.
-local readyButton, roleButton, convertButton, disbandButton, stopButton
+local readyButton, convertButton, disbandButton, stopButton
 local compactReadyButton, compactPullButton, compactDivider
 local compactMarkerButtons = {}
 local ShowCompactTip, HideCompactTip
@@ -417,25 +415,16 @@ local ShowCompactTip, HideCompactTip
 -- rest of the suite already uses for markers, in nameplates and raid frames.
 local MARKER_SHEET = "Interface\\TargetingFrame\\UI-RaidTargetingIcons"
 
--- The sheet's SYMBOL order (1 Star, 2 Circle, 3 Diamond, 4 Triangle, 5 Moon, 6 Square,
--- 7 Cross, 8 Skull) is NOT the WORLD marker ID order (1 Blue, 2 Green, 3 Purple, 4 Red,
--- 5 Yellow, 6 Orange, 7 Silver, 8 White). Each flare carries its symbol, so the button
--- shows the symbol and this maps it to the flare that actually wears it -- without it,
--- clicking Star (symbol 1) dropped the BLUE flare (world ID 1).
-local SYMBOL_TO_WORLD = { 5, 6, 3, 2, 7, 1, 4, 8 }
 local MARKER_NAME = {
     "Star", "Circle", "Diamond", "Triangle",
     "Moon", "Square", "Cross", "Skull",
 }
 local COMPACT_MARKER_TIP_ROWS = {
     { "Left Click",          "Toggle target marker" },
-    { "Right Click",         "Place world marker" },
     { "Shift + Left Click",  "Clear target marker" },
-    { "Shift + Right Click", "Clear world marker" },
 }
 local COMPACT_CLEAR_TIP_ROWS = {
     { "Left Click",  "Clear target marker" },
-    { "Right Click", "Clear all world markers" },
 }
 -- One slice of the shared EllesmereUIQoLDB profile, the same arrangement
 -- BattleRes and Bloodlust use: each QoL feature merges its own defaults into
@@ -449,12 +438,6 @@ local DB_DEFAULTS = {
         -- Toggle Raid Tools key ("SHIFT-R" form). Profile-stored and applied
         -- as an override binding, exactly like Action Bars' toggleVisKey.
         toggleKey     = false,
-        -- Opt-in world-marker bindings. Empty defaults mean enabling Quick
-        -- Fire alone never claims a key.
-        quickFire         = false,
-        quickFirePlaceKey = false,
-        quickFireUndoKey  = false,
-        quickFireClearKey = false,
         -- Default to Collapsed When Shown: EVERY show (driver, settings pass,
         -- keybind) starts as the small icon; click it to expand. Turning this
         -- off makes the keybind a plain full-window toggle.
@@ -473,7 +456,6 @@ local DB_DEFAULTS = {
         -- 0 = slot hidden; all three at 0 removes the pull row, Stop included.
         pullTimes     = { PULL_DEFAULTS[1], PULL_DEFAULTS[2], PULL_DEFAULTS[3] },
         -- Per-button switches (Ready Check has none); hidden buttons close up.
-        showRoleCheck = true,
         showConvert   = true,
         showDisband   = true,
         -- Per-section: pos[key] = { point, relPoint, x, y }
@@ -568,10 +550,7 @@ end
 -- The attribute names are SecureActionButtonTemplate's own contract, so two
 -- details are dictated rather than chosen:
 --   * slash commands are read from the SLASH_* globals. They are localized --
---     writing "/tm" or "/cwm" as a literal breaks every non-English client,
---     including this one.
---   * the worldmarker type takes `marker` as a STRING, and splits placing from
---     clearing across action1 and action2.
+--     writing "/tm" as a literal breaks every non-English client.
 local function MakeMarkerButton(parent, index, kind)
     local b = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate")
     local compact = kind == "compact" or kind == "compact-clear"
@@ -590,27 +569,15 @@ local function MakeMarkerButton(parent, index, kind)
     b.icon = icon
 
     if kind == "compact" then
-        local worldID = SYMBOL_TO_WORLD[index]
-        -- One symbol, four combat-safe actions. The ordinary clicks perform
-        -- the frequent actions; Shift exposes their explicit clear variants.
+        -- Left toggles the marker on the target; Shift clears it.
         b:SetAttribute("type1", "macro")
         b:SetAttribute("macrotext1", (SLASH_TARGET_MARKER1 or "/tm") .. " !" .. index)
-        b:SetAttribute("type2", "worldmarker")
-        b:SetAttribute("marker2", tostring(worldID))
-        b:SetAttribute("action2", "set")
         b:SetAttribute("shift-type1", "macro")
         b:SetAttribute("shift-macrotext1", (SLASH_TARGET_MARKER1 or "/tm") .. " 0")
-        b:SetAttribute("shift-type2", "worldmarker")
-        b:SetAttribute("shift-marker2", tostring(worldID))
-        b:SetAttribute("shift-action2", "clear")
-        b._worldID = worldID
     elseif kind == "compact-clear" then
         b:SetAttribute("type1", "macro")
         b:SetAttribute("macrotext1", (SLASH_TARGET_MARKER1 or "/tm") .. " 0")
-        b:SetAttribute("type2", "macro")
-        b:SetAttribute("macrotext2",
-            (SLASH_CLEAR_WORLD_MARKER1 or "/cwm") .. " " .. (ALL or "All"))
-    elseif kind == "target" then
+    else
         -- Left: toggle this marker on the target. Right: clear it.
         b:SetAttribute("type", "macro")
         if index == 0 then
@@ -619,19 +586,6 @@ local function MakeMarkerButton(parent, index, kind)
             b:SetAttribute("macrotext1", (SLASH_TARGET_MARKER1 or "/tm") .. " !" .. index)
             b:SetAttribute("macrotext2", (SLASH_TARGET_MARKER1 or "/tm") .. " 0")
         end
-    elseif index == 0 then
-        -- Clear-all is a macro, not a worldmarker action: the attribute form
-        -- clears one index at a time.
-        b:SetAttribute("type", "macro")
-        b:SetAttribute("macrotext",
-            (SLASH_CLEAR_WORLD_MARKER1 or "/cwm") .. " " .. (ALL or "All"))
-    else
-        b:SetAttribute("type", "worldmarker")
-        -- `index` is the SYMBOL the button shows; the attribute wants the
-        -- world-marker ID of the flare carrying that symbol (see the map).
-        b:SetAttribute("marker", tostring(SYMBOL_TO_WORLD[index]))
-        b:SetAttribute("action1", "set")
-        b:SetAttribute("action2", "clear")
     end
 
     if index == 0 then
@@ -648,24 +602,6 @@ local function MakeMarkerButton(parent, index, kind)
     -- (our CreateFrame'd button); RefreshPermissions owns its value.
     icon:SetAlpha(0.8)
     b._baseAlpha = 0.8
-    if kind == "compact" then
-        -- The "marker is down" underline rides its own child FRAME: its
-        -- visibility follows an answer that can be secret (see
-        -- RefreshCompactMarkerState), and SetAlphaFromBoolean -- the
-        -- secret-safe switch -- renders nothing on a texture. A plain frame
-        -- takes no mouse input, so the host never eats the button's clicks.
-        local host = CreateFrame("Frame", nil, b)
-        host:SetAllPoints(b)
-        host:SetAlpha(0)
-        local active = host:CreateTexture(nil, "OVERLAY")
-        active:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 2, -2)
-        active:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, -2)
-        active:SetHeight(2)
-        local ar, ag, ab = 0.05, 0.82, 0.62
-        if EllesmereUI.GetAccentColor then ar, ag, ab = EllesmereUI.GetAccentColor() end
-        active:SetTexture(ar, ag, ab, 0.95)
-        b._activeHost = host
-    end
     b:SetScript("OnEnter", function(self)
         if (self._baseAlpha or 0.8) >= 0.8 then self.icon:SetAlpha(1) end
         if compact and ShowCompactTip then
@@ -769,8 +705,7 @@ local function RefreshPermissions(force)
     end
 
     if convertButton then
-        convertButton._lbl:SetText(raid and EllesmereUI.L("Convert to Party")
-                                         or EllesmereUI.L("Convert to Raid"))
+        convertButton._lbl:SetText(EllesmereUI.L("Convert to Raid"))
     end
 end
 
@@ -957,7 +892,6 @@ local function LayoutGroupContent()
         if #pair == 2 then rows[#rows + 1] = pair; pair = {} end
     end
     Add(readyButton)
-    if ButtonShown("showRoleCheck") then Add(roleButton) end
     if ButtonShown("showConvert")   then Add(convertButton) end
     if ButtonShown("showDisband")   then Add(disbandButton) end
     if #pair > 0 then rows[#rows + 1] = pair end
@@ -1010,10 +944,9 @@ local function BuildGroupContent()
     local full = PANEL_W - PAD * 2
 
     readyButton = MakeGroupButton(f, "Ready Check", full, function() DoReadyCheck() end)
-    roleButton  = MakeGroupButton(f, "Role Check", full, function() InitiateRolePoll() end)
 
     convertButton = MakeGroupButton(f, "Convert to Raid", full, function()
-        if IsInRaid() then C_PartyInfo.ConvertToParty() else C_PartyInfo.ConvertToRaid() end
+        if not IsInRaid() then ConvertToRaid() end
     end, true)
 
     disbandButton = MakeGroupButton(f, "Disband", full, function()
@@ -1034,11 +967,9 @@ local function BuildGroupContent()
     LayoutGroupContent()
 end
 
--- Row order matches how they are used: unit markers first, ground markers
--- under them. Labels reach L as variables (see the SECTIONS comment).
+-- Labels reach L as variables (see the SECTIONS comment).
 local MARKER_ROWS = {
     { kind = "target", label = "Target" },
-    { kind = "world",  label = "World"  },
 }
 
 local function BuildMarkersContent()
@@ -1277,31 +1208,6 @@ local function RefreshCompactPullState()
     LayoutCompactMarkers()
 end
 
--- The compact band's marker state: a symbol greys out, and the accent line
--- under it lights, while that world marker is on the ground.
---
--- IsRaidMarkerActive answers a SECRET boolean during chat messaging lockdown:
--- on every dungeon and raid map, in or out of combat, and through boss
--- encounters, keystones and PvP matches. So the answer is never tested here.
--- It goes through C_CurveUtil into the icon's desaturation and into the line
--- host's SetAlphaFromBoolean, both of which take a secret from our code, and
--- the client resolves it; a plain answer takes the same calls. Nothing is
--- kept, so the next RAID_TARGET_UPDATE repaints from scratch.
-local function RefreshCompactMarkerState()
-    -- Hidden buttons are left alone: switching back to the band runs
-    -- ApplyLayout, which ends by calling this.
-    if ShowAs() ~= "compact" then return end
-    for _, b in ipairs(compactMarkerButtons) do
-        -- The clear button carries no world marker and never greys out.
-        local id = b._worldID
-        if id and IsRaidMarkerActive then
-            local active = IsRaidMarkerActive(id)
-            b.icon:SetDesaturation(C_CurveUtil.EvaluateColorValueFromBoolean(active, 1, 0))
-            b._activeHost:SetAlphaFromBoolean(active, 1, 0)
-        end
-    end
-end
-
 local function BuildCompactContent()
     compactHolder = CreateFrame("Frame", nil, sections.Group)
     compactHolder:SetHeight(COMPACT_H)
@@ -1319,23 +1225,11 @@ local function BuildCompactContent()
     compactReadyButton = MakeCompactActionButton(compactHolder,
         "RC",
         function()
-            if ButtonShown("showRoleCheck") then
-                return "Ready Check", {
-                    { "Left Click", "Ready Check" },
-                    { "Right Click", "Role Check" },
-                }
-            end
             return "Ready Check", {
                 { "Left Click", "Ready Check" },
             }
         end,
-        function(_, button)
-            if button == "RightButton" then
-                if ButtonShown("showRoleCheck") then InitiateRolePoll() end
-            else
-                DoReadyCheck()
-            end
-        end)
+        function() DoReadyCheck() end)
 
     compactPullButton = MakeCompactActionButton(compactHolder,
         "PT",
@@ -1378,7 +1272,6 @@ local function BuildCompactContent()
         -COMPACT_DIVIDER_OFFSET, 2)
 
     RefreshCompactPullState()
-    RefreshCompactMarkerState()
 end
 
 -- The collapsed-state square: bg + border + the icon, expanding on click.
@@ -1582,7 +1475,6 @@ local function ApplyLayout()
     if winGroup._bgFit then winGroup._bgFit() end
     if winMarkers._bgFit then winMarkers._bgFit() end
     RefreshCompactPullState()
-    RefreshCompactMarkerState()
 end
 
 -- Positions round-trip through unlock mode's CENTER/CENTER convention.
@@ -1764,193 +1656,6 @@ local function ApplyToggleKeybind()
     end
 end
 
--- Build the first-free run from live marker state. Protected attributes cannot
--- be changed during combat, so the secure Place button consumes the last run
--- prepared out of combat and PLAYER_REGEN_ENABLED refreshes it afterward.
---
--- IsRaidMarkerActive answers a SECRET boolean during chat messaging lockdown:
--- on every dungeon and raid map, in or out of combat, and through boss
--- encounters, keystones and PvP matches. A secret cannot choose which
--- attributes to write; no snippet can read marker state, and the one secure
--- action that tests it (the worldmarker toggle) flips a single fixed marker,
--- so it cannot pick the first free one. While the answer is secret the run
--- already prepared is kept, and Place, Undo and Clear carry on by position
--- exactly as they do in combat. A full Star to Skull run starts instead when
--- the instance changed (runtime.qfZonedPending, latched at PLAYER_ENTERING_WORLD
--- so a zone-in during combat still lands here), when no run exists yet, or
--- when the run is used up -- clears are invisible while secret (ours, /cwm,
--- another player's), so an exhausted run starts over rather than going dead.
--- Markers already on the ground are not skipped then. The answers are all
--- read before anything is written, so a secret never leaves a half-built run.
--- An instance change also empties the Undo stack: its markers are gone.
-local function PrimeQuickFire(place)
-    if not place or InCombatLockdown() then return end
-    local zoned = runtime.qfZonedPending
-    local free = runtime.qfFree
-    if not free then free = {}; runtime.qfFree = free end
-    for i = 1, 8 do
-        local active = IsRaidMarkerActive and IsRaidMarkerActive(SYMBOL_TO_WORLD[i])
-        free[i] = not active
-    end
-    local count = 0
-    for i = 1, 8 do
-        if free[i] then
-            count = count + 1
-            place:SetAttribute("qfAvail" .. count, i)
-        end
-    end
-    for i = count + 1, 8 do place:SetAttribute("qfAvail" .. i, nil) end
-    place:SetAttribute("qfAvailCount", count)
-    place:SetAttribute("qfAvailPos", 0)
-    if zoned then place:SetAttribute("qfDepth", 0) end
-    runtime.qfZonedPending = nil
-end
-
--- The three invisible buttons are created only after Quick Fire is enabled.
--- Their secure click snippets keep Place, Undo and Clear usable in combat;
--- changing the bindings themselves still follows WoW's normal combat lock.
-local function BuildQuickFire()
-    if runtime.qfPlace then return end
-
-    runtime.qfHeader = CreateFrame("Frame", "EllesmereUIRaidToolsQuickFireHeader",
-        UIParent, "SecureHandlerBaseTemplate")
-
-    local place = CreateFrame("Button", "EllesmereUIRaidToolsQuickFirePlace",
-        UIParent, "SecureActionButtonTemplate")
-    place:RegisterForClicks("AnyDown")
-    place:SetAttribute("useOnKeyDown", true)
-    place:EnableMouse(false)
-    place:SetSize(1, 1)
-    place:SetAlpha(0)
-    place:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", -120, -120)
-    place:Show()
-    place:SetAttribute("qfCount", 8)
-    place:SetAttribute("qfDepth", 0)
-    for i = 1, 8 do
-        place:SetAttribute("qfMarker" .. i, SYMBOL_TO_WORLD[i])
-        place:SetAttribute("qfPlaceMacro" .. i,
-            (SLASH_WORLD_MARKER1 or "/wm") .. " [@cursor] " .. SYMBOL_TO_WORLD[i])
-    end
-    place:SetScript("PreClick", function(self) PrimeQuickFire(self) end)
-    SecureHandlerWrapScript(place, "OnClick", runtime.qfHeader, [[
-        self:SetAttribute("type", nil)
-        self:SetAttribute("macrotext", nil)
-        local n = tonumber(self:GetAttribute("qfCount")) or 8
-        local available = tonumber(self:GetAttribute("qfAvailCount")) or 0
-        local nextPos = (tonumber(self:GetAttribute("qfAvailPos")) or 0) + 1
-        if nextPos > available then return end
-        local pos = tonumber(self:GetAttribute("qfAvail" .. nextPos))
-        if not pos then return end
-        self:SetAttribute("qfAvailPos", nextPos)
-
-        local depth = tonumber(self:GetAttribute("qfDepth")) or 0
-        if depth >= n then
-            for i = 1, n - 1 do
-                self:SetAttribute("qfStack" .. i,
-                    self:GetAttribute("qfStack" .. (i + 1)))
-            end
-            depth = n - 1
-        end
-        depth = depth + 1
-        self:SetAttribute("qfDepth", depth)
-        self:SetAttribute("qfStack" .. depth, pos)
-        self:SetAttribute("macrotext", self:GetAttribute("qfPlaceMacro" .. pos))
-        self:SetAttribute("type", "macro")
-    ]], [[
-        self:SetAttribute("type", nil)
-        self:SetAttribute("macrotext", nil)
-    ]])
-
-    local undo = CreateFrame("Button", "EllesmereUIRaidToolsQuickFireUndo",
-        UIParent, "SecureActionButtonTemplate")
-    undo:RegisterForClicks("AnyDown")
-    undo:SetAttribute("useOnKeyDown", true)
-    undo:EnableMouse(false)
-    undo:SetSize(1, 1)
-    undo:SetAlpha(0)
-    undo:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", -124, -120)
-    undo:Show()
-    SecureHandlerSetFrameRef(undo, "place", place)
-    SecureHandlerWrapScript(undo, "OnClick", runtime.qfHeader, [[
-        self:SetAttribute("type", nil)
-        self:SetAttribute("action", nil)
-        self:SetAttribute("marker", nil)
-        local place = self:GetFrameRef("place")
-        local depth = place and (tonumber(place:GetAttribute("qfDepth")) or 0) or 0
-        if depth < 1 then return end
-        local pos = tonumber(place:GetAttribute("qfStack" .. depth))
-        if not pos then return end
-        place:SetAttribute("qfStack" .. depth, nil)
-        place:SetAttribute("qfDepth", depth - 1)
-        local availablePos = tonumber(place:GetAttribute("qfAvailPos")) or 0
-        if availablePos > 0
-           and tonumber(place:GetAttribute("qfAvail" .. availablePos)) == pos then
-            place:SetAttribute("qfAvailPos", availablePos - 1)
-        end
-        self:SetAttribute("marker", place:GetAttribute("qfMarker" .. pos))
-        self:SetAttribute("action", "clear")
-        self:SetAttribute("type", "worldmarker")
-    ]], [[
-        self:SetAttribute("type", nil)
-        self:SetAttribute("action", nil)
-        self:SetAttribute("marker", nil)
-    ]])
-
-    local clear = CreateFrame("Button", "EllesmereUIRaidToolsQuickFireClear",
-        UIParent, "SecureActionButtonTemplate")
-    clear:RegisterForClicks("AnyDown")
-    clear:SetAttribute("useOnKeyDown", true)
-    clear:EnableMouse(false)
-    clear:SetSize(1, 1)
-    clear:SetAlpha(0)
-    clear:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", -128, -120)
-    clear:Show()
-    SecureHandlerSetFrameRef(clear, "place", place)
-    SecureHandlerWrapScript(clear, "OnClick", runtime.qfHeader, [[
-        local place = self:GetFrameRef("place")
-        if place then
-            local n = tonumber(place:GetAttribute("qfCount")) or 8
-            place:SetAttribute("qfDepth", 0)
-            place:SetAttribute("qfAvailCount", n)
-            place:SetAttribute("qfAvailPos", 0)
-            for i = 1, n do
-                place:SetAttribute("qfAvail" .. i, i)
-                place:SetAttribute("qfStack" .. i, nil)
-            end
-        end
-        self:SetAttribute("macrotext", self:GetAttribute("qfClearMacro"))
-        self:SetAttribute("type", "macro")
-    ]], [[
-        self:SetAttribute("type", nil)
-        self:SetAttribute("macrotext", nil)
-    ]])
-    clear:SetAttribute("qfClearMacro",
-        (SLASH_CLEAR_WORLD_MARKER1 or "/cwm") .. " " .. (ALL or "All"))
-
-    runtime.qfPlace, runtime.qfUndo, runtime.qfClear = place, undo, clear
-    runtime.qfBindingOwner = CreateFrame("Frame")
-    PrimeQuickFire(place)
-end
-
-local function ApplyQuickFireBindings()
-    local p = P()
-    if runtime.qfBindingOwner then ClearOverrideBindings(runtime.qfBindingOwner) end
-    if not p or p.quickFire ~= true or Mode() == "never" or AssistSuppressed() then return end
-
-    BuildQuickFire()
-    PrimeQuickFire(runtime.qfPlace)
-    local bindings = {
-        { p.quickFirePlaceKey, "EllesmereUIRaidToolsQuickFirePlace" },
-        { p.quickFireUndoKey,  "EllesmereUIRaidToolsQuickFireUndo" },
-        { p.quickFireClearKey, "EllesmereUIRaidToolsQuickFireClear" },
-    }
-    for _, binding in ipairs(bindings) do
-        if binding[1] and binding[1] ~= "" then
-            SetOverrideBindingClick(runtime.qfBindingOwner, false, binding[1], binding[2])
-        end
-    end
-end
-
 -------------------------------------------------------------------------------
 --  Lifecycle
 --
@@ -1987,30 +1692,6 @@ local function EnsureEvents()
                 return
             end
             if Mode() == "never" then return end
-            -- A zone change repaints the band too: the markers it showed belong
-            -- to the ground just left.
-            if (event == "RAID_TARGET_UPDATE" or event == "PLAYER_ENTERING_WORLD")
-               and ShowAs() == "compact" then
-                RefreshCompactMarkerState()
-            end
-            -- Both features share these events, but each only does work while
-            -- enabled. An old Quick Fire frame can survive being disabled. An
-            -- instance change is latched for the next prime out of combat (see
-            -- PrimeQuickFire); a loading screen inside the same instance is not one.
-            if event == "PLAYER_ENTERING_WORLD" then
-                local zone = select(8, GetInstanceInfo())
-                if zone ~= runtime.qfZone then
-                    runtime.qfZone = zone
-                    runtime.qfZonedPending = true
-                end
-            end
-            if event == "RAID_TARGET_UPDATE" or event == "PLAYER_REGEN_ENABLED"
-               or event == "PLAYER_ENTERING_WORLD" then
-                local p = P()
-                if p and p.quickFire == true and runtime.qfPlace then
-                    PrimeQuickFire(runtime.qfPlace)
-                end
-            end
             RefreshPermissions()
             RefreshAssistGate()
         end)
@@ -2019,12 +1700,6 @@ local function EnsureEvents()
     ev:RegisterEvent("PARTY_LEADER_CHANGED")
     ev:RegisterEvent("PLAYER_ENTERING_WORLD")
     ev:RegisterEvent("PLAYER_REGEN_ENABLED")
-    local p = P()
-    if Mode() ~= "never" and (ShowAs() == "compact" or (p and p.quickFire == true)) then
-        ev:RegisterEvent("RAID_TARGET_UPDATE")
-    else
-        ev:UnregisterEvent("RAID_TARGET_UPDATE")
-    end
 end
 local function DropEvents()
     if ev then ev:UnregisterAllEvents() end
@@ -2202,7 +1877,6 @@ function Apply()
             iconBtn:Hide()
             ClearOverrideBindings(toggleButton)
         end
-        if runtime.qfBindingOwner then ClearOverrideBindings(runtime.qfBindingOwner) end
         -- Fully off and nothing pending: no reason to keep hearing roster
         -- spam. Never-activated sessions never created the frame at all.
         DropEvents()
@@ -2224,7 +1898,6 @@ function Apply()
     ApplyPositions()
     ApplyVisibility()
     ApplyToggleKeybind()
-    ApplyQuickFireBindings()
     ApplyFonts()
     RefreshPermissions(true)
 end
