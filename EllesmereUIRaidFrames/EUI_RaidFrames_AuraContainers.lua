@@ -547,27 +547,9 @@ end
 local GRADIENT_TEXTURE = "Interface\\AddOns\\EllesmereUI\\media\\textures\\gradient-tb.tga"
 local GRADIENT_SHARP_TEXTURE = "Interface\\AddOns\\EllesmereUI\\media\\textures\\gradient-sharp.tga"
 
--- RAID_PLAYER_DISPELLABLE knows class and spec dispels only, so it never matches
--- Poison for a shaman whose poison removal is Poison Cleansing Totem (a talent).
--- That slot keeps the plain filter in only-dispellable mode; its include-Poison
--- candidate already narrows it to poison debuffs.
--- The capability is CACHED: IsPlayerSpell can lag both addon load and the trait
--- event that announces a change, so the shaman watcher on bmRegen (below)
--- re-checks on trait and spellbook events and forces a reload on a flip.
--- rfcTotemGen lets a button whose shells baked filters under the old value
--- reconcile at finalize.
-local POISON_CLEANSING_TOTEM = 383013
-local _, rfcPlayerClass = UnitClass("player")
-local rfcTotemKnown = rfcPlayerClass == "SHAMAN"
-    and IsPlayerSpell(POISON_CLEANSING_TOTEM) or false
-local rfcTotemGen = 0
-
-local function TokenBlindDispel(token)
-    return token == "Poison" and rfcTotemKnown
-end
-
-local function DispelSlotFilter(s, token)
-    if s.dispelShowAll == false and not TokenBlindDispel(token) then
+-- Only-dispellable mode: HARMFUL|RAID is the native "debuffs I can dispel" filter.
+local function DispelSlotFilter(s)
+    if s.dispelShowAll == false then
         return { "HARMFUL", "RAID_PLAYER_DISPELLABLE" }
     end
     return { "HARMFUL" }
@@ -576,7 +558,7 @@ end
 local function DispelSlotFilters(s)
     local parts = {}
     for i = 1, #DISPEL_SLOTS do
-        parts[i] = AK.Filter(unpack(DispelSlotFilter(s, DISPEL_SLOTS[i].token)))
+        parts[i] = AK.Filter(unpack(DispelSlotFilter(s)))
     end
     return parts
 end
@@ -2290,7 +2272,7 @@ local function BmAcquireChain(button, d, health, ch, iscale, counters)
     end
     AnchorBmChainContainer(cc, ns.RF_AnchorHost and ns.RF_AnchorHost(health, ProxyFor(d)) or health,
         anchorMembers, iscale)
-    cc:SetShown(d.rfcAssist ~= false)
+    cc:Show()
     return cc, styleKeys, anchorMembers
 end
 
@@ -2477,9 +2459,7 @@ local function BmRebindPendingChains(button, d, cls)
     BmParkUnbound(d, counters)
     d.rfcBmMeta = meta
     d.rfcBmChainsPending = pending or nil
-    -- Newly-bound chains default to full alpha; re-drive the trust gate so
-    -- the secret range alpha and SetShown state apply immediately instead
-    -- of waiting for the next assist sweep.
+    -- Newly-bound chains: re-run the show pass.
     if chainContainers then
         d.rfcAssist = nil
         if ns.RFC_ApplyAssistGate then
@@ -2564,9 +2544,7 @@ local function ReloadBm(button, d, s, cls)
             if InCombatLockdown() then d.rfcBmPending = true; return end
             local unit = button:GetAttribute("unit") or NO_UNIT
             CreateBmContainer(button, d.rfcHealth, d, unit)
-            -- Fresh/retargeted containers may default shown at alpha 1;
-            -- clear the readable state cache and re-drive the trust gate so
-            -- SetShown and the secret range alpha re-apply immediately.
+            -- Fresh/retargeted containers: re-run the show pass.
             d.rfcAssist = nil
             if ns.RFC_ApplyAssistGate then ns.RFC_ApplyAssistGate(button, d, unit) end
         end, "rf:bm-rebuild")
@@ -2654,7 +2632,7 @@ local function CreateButtonShells(button, health, d)
                 local def = DISPEL_SLOTS[i]
                 AK.AddSlotToContainer(c, {
                     key = def.key,
-                    filter = DispelSlotFilter(s, def.token),
+                    filter = DispelSlotFilter(s),
                     candidateFilters = { includeDispelTypes = { [def.token] = true } },
                     style = dispelStyleKey,
                     extraInit = function(slotButton, dd)
@@ -2675,7 +2653,6 @@ local function CreateButtonShells(button, health, d)
             -- NO unit yet: an unbound shell registers no events and parses
             -- nothing. The finish job binds the real unit.
             d.rfcDispelShell = c
-            d.rfcTotemGen = rfcTotemGen
             -- The filters baked above, checked at finalize: a setting changed while
             -- this shell waited (raid shells wait for a raid) must not latch.
             d.rfcDispelFilterFP = DispelFilterFP(s)
@@ -2835,28 +2812,25 @@ local function QueueButtonGroups(button, health, d)
         local unit = button:GetAttribute("unit") or NO_UNIT
         CreateBmContainer(button, health, d, unit)
         d.rfcUnit = unit
-        -- Shells baked the dispel filters (settings + rfcTotemKnown) at build time; if
-        -- a totem flip or a settings change landed since, re-apply the current filters
+        -- Shells baked the dispel filters at build time; if a settings change
+        -- landed since, re-apply the current filters
         -- before the fingerprint below is primed as current (which would otherwise
         -- latch the stale filters as already-applied).
         if d.rfcDispel then
             local sNow = ProxyFor(d) or s
-            if d.rfcTotemGen ~= rfcTotemGen or d.rfcDispelFilterFP ~= DispelFilterFP(sNow) then
+            if d.rfcDispelFilterFP ~= DispelFilterFP(sNow) then
                 local parts = DispelSlotFilters(sNow)
                 for i = 1, #DISPEL_SLOTS do
                     d.rfcDispel:SetAuraSlotFilterString(DISPEL_SLOTS[i].key, parts[i])
                 end
             end
         end
-        d.rfcTotemGen = nil
         d.rfcDispelFilterFP = nil
         -- Everything above was configured from current settings; prime the class
         -- fingerprints so the first reload doesn't re-drive it all (class resolved
         -- here, not at queue time -- party self button).
         PrimeClassFP(StyleKeyFor(d), ProxyFor(d) or s)
-        -- Clear state cached while this button was mid-build (unit assignments run
-        -- the gate against partial containers): fresh containers need a full
-        -- SetShown/range-alpha pass.
+        -- Fresh containers: re-run the show pass (unit assignments ran it mid-build).
         d.rfcAssist = nil
         -- (ns indirection: the gate is defined below this function.)
         ns.RFC_ApplyAssistGate(button, d, unit)
@@ -2895,117 +2869,18 @@ function ns.RFC_SetupButton(button, health, d)
     end
 end
 
--- Trust gate for helpful spell-ID-filtered containers. The engine SILENTLY SKIPS
--- spell-ID candidate filters for helpful auras on units that fail its identity
--- gate, so an include-list display would degrade to "any buff" there; the gate
--- hides such displays instead (token-only groups -- debuffs, CC -- are unaffected).
--- Degradation is NOT directly queryable, so the non-group probe below approximates
--- it: connected, alive, visible, not phased, assistable. RANGE is deliberately NOT
--- a disqualifier: aura data streams fine for members merely out of 40yd spell
--- range (the unit frame's own oorAlpha fade already dims the containers).
--- Identity APIs can return SECRET booleans under teardown; any secret errors
--- inside the pcall and reads fail-closed.
---
--- GROUP TOKENS NEVER GATE (12.1.0 build 69497+): CanApplyIdentityCandidateFilters
--- short-circuits on `isHelpful and UnitIsPlayerControlledOrGroupMember`, a
--- token-SHAPE test that is unconditionally true for player/partyN/raidN, so a
--- helpful spell-ID filter can no longer degrade on a group frame -- vehicle and
--- cinematic included. Every term below was a heuristic for that degradation, and
--- the liveness terms (connected/alive/visible/unphased) had no dedicated recovery
--- edge of their own: a sweep landing while a member was dead, out of render
--- range, or phased hid that member's buff containers, and only an UNRELATED
--- event (range crossing, roster, flags) could ever re-show them -- field-reported
--- three times as "a buff missing on one player's frame". Staleness while a unit
--- is ghosted is Blizzard parity and is owned by the ghost ticker's regain
--- reparse, so the probe answers true for every group token and the gate can
--- never hide a raid/party/extra display. Friendly Boss slots host bossN, outside
--- the exemption, and clients without the call keep the full probe.
-local function AssistProbe(unit)
-    if UnitIsPlayerControlledOrGroupMember and UnitIsPlayerControlledOrGroupMember(unit) then
-        return true
-    end
-    if UnitIsUnit(unit, "player") then
-        -- UsingVehicle over InVehicle: it is also true during the boarding and
-        -- exiting TRANSITIONS, and the filters already degrade while boarding
-        -- (field: a second of "any buff" before the seated state landed).
-        local probe = UnitUsingVehicle or UnitInVehicle
-        if probe("player") then return false end
-        -- Cinematics fire UNIT_FACTION for every unit and briefly make even
-        -- the LOCAL PLAYER non-assistable (authors-channel consensus
-        -- 2026-08-13) -- the engine drops spell-ID filters for self exactly
-        -- like the vehicle case. A CLEANLY-false self-assist hides the
-        -- filtered displays for the transition; unreadable answers stay
-        -- fail-open (the historical self-exemption).
-        local okSelf, canSelf = pcall(UnitCanAssist, "player", "player")
-        if okSelf and canSelf == false then
-            return false
-        end
-        return true
-    end
-    -- Non-group tokens only from here (bossN slots, pre-69497 clients): the
-    -- engine's identity gate can still degrade a helpful spell-ID filter to
-    -- "any buff" on these, so hide while the unit is not live or assistable.
-    if not (UnitIsConnected(unit)
-        and not UnitIsDeadOrGhost(unit)
-        and UnitIsVisible(unit)
-        and not UnitPhaseReason(unit)) then
-        return false
-    end
-    -- Evaluated in here so a secret answer errors inside the caller's pcall.
-    if not UnitCanAssist("player", unit) then return false end
-    return true
-end
-
--- NOTE: the range alpha-slaving lane (containers hard-hidden at alpha 0 for
--- out-of-range units via SetAlphaFromBoolean on the range boolean) was REMOVED
--- 2026-08-12: it made buffs and health-color effects vanish for members merely
--- out of 40yd spell range, while aura data still streams for them. The
--- containers are children of the unit button and inherit its oorAlpha range
--- fade, which is the wanted presentation. Do not re-add a range hide here
--- without fresh evidence of out-of-range filter degradation on the live client.
-
-local function ApplyAssistGate(button, d, unit)
-    -- Group tokens always trust (see AssistProbe): on raid/party/extra buttons
-    -- this only ever flips true and re-shows fresh containers. The hide branch
-    -- is live for Friendly Boss slots (bossN) and pre-69497 clients only.
-    local assist = false
-    if unit then
-        local ok, res = pcall(AssistProbe, unit)
-        if ok and res then assist = true end
-    end
-    -- Same state as last applied: every write below is assist-driven, so re-applying
-    -- is redundant (settings changes re-drive via reload paths); keeps event-sweep
-    -- watchers near-free.
-    if d.rfcAssist == assist then return end
-    -- Explicit-false only: the login initialization is nil->true and must NOT
-    -- take the regain refresh below (a full-group UpdateAllAuras storm on the
-    -- login hot path -- the normal build owns first content).
-    local wasDenied = d.rfcAssist == false
-    d.rfcAssist = assist
+-- Shows freshly built containers (dispel only when its display is enabled). Retail
+-- hid spell-ID-filtered buff displays on units whose engine filters degraded to
+-- "any buff"; the AuraEngine always filters, so there is nothing to gate here.
+-- d.rfcAssist = nil re-arms it after a (re)build.
+local function ApplyAssistGate(button, d)
+    if d.rfcAssist then return end
+    d.rfcAssist = true
     local s = ProxyFor(d)
-    if d.rfcDispel and s then
-        d.rfcDispel:SetShown(assist and DispelVisible(s))
-    end
-    if d.rfcBm then d.rfcBm:SetShown(assist) end
+    if d.rfcDispel and s then d.rfcDispel:SetShown(DispelVisible(s)) end
+    if d.rfcBm then d.rfcBm:Show() end
     if d.rfcBmChain then
-        for _, cc in pairs(d.rfcBmChain) do cc:SetShown(assist) end
-    end
-    -- The Debuff Manager takes no part: candidate booleans are never
-    -- identity-gated, so its records and tiles render on every unit.
-    -- Regain refresh: content parsed during the degraded window is WRONG
-    -- ("any buff"), and no aura edge is guaranteed to follow the transition
-    -- back (cinematic end, vehicle exit) -- the display would show stale
-    -- degraded content until the unit's next real aura change. Force one
-    -- reparse of the filtered containers on the explicit false->true flip
-    -- (wasDenied: never the login nil->true initialization). Bounded: runs
-    -- only on actual transitions, so a cinematic end costs one pass across
-    -- the group and a vehicle exit one button.
-    if assist and wasDenied then
-        if d.rfcDispel then d.rfcDispel:UpdateAllAuras() end
-        if d.rfcBm then d.rfcBm:UpdateAllAuras() end
-        if d.rfcBmChain then
-            for _, cc in pairs(d.rfcBmChain) do cc:UpdateAllAuras() end
-        end
+        for _, cc in pairs(d.rfcBmChain) do cc:Show() end
     end
 end
 ns.RFC_ApplyAssistGate = ApplyAssistGate
@@ -3241,7 +3116,7 @@ function ns.RFC_ReloadAll()
                                 flags.dispelFilter[j])
                         end
                     end
-                    d.rfcDispel:SetShown(d.rfcAssist ~= false and DispelVisible(s))
+                    d.rfcDispel:SetShown(DispelVisible(s))
                 end
                 local cls = clsCache[styleKey]
                 if not cls then
@@ -3277,19 +3152,6 @@ do
     end)
 end
 
--- Full assist-gate sweep over every live button. Per-unit matching is
--- unsafe (UnitIsUnit can return a SECRET boolean during group teardown),
--- and the gate's same-state early-out makes a sweep near-free.
-local function AssistSweep()
-    for i = 1, #registry do
-        local button = registry[i]
-        local d = ns.GetFFD and ns.GetFFD(button)
-        if d and d.rfcDebuffs then
-            local unit = button:GetAttribute("unit")
-            if unit then ApplyAssistGate(button, d, unit) end
-        end
-    end
-end
 
 -- Indicator-set changes (spec swap, add/remove spell, mode toggle) need a container
 -- swap, deferred to out-of-combat. Spec changes swap the whole indicator set, so they
@@ -3297,46 +3159,11 @@ end
 local bmRegen = CreateFrame("Frame")
 bmRegen:RegisterEvent("PLAYER_REGEN_ENABLED")
 bmRegen:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
-bmRegen:RegisterEvent("PLAYER_ENTERING_WORLD")
--- The poison dispel-slot filter depends on Poison Cleansing Totem being talented
--- (see DispelSlotFilter). Talent edits fire no spec event, and IsPlayerSpell can
--- lag the trait event itself (the spellbook grant lands with SPELLS_CHANGED), so
--- shamans re-check on both; the reload runs only on an actual flip, and a flip
--- seen in combat latches for the regen branch below.
-local function RecheckTotem()
-    local known = rfcPlayerClass == "SHAMAN"
-        and IsPlayerSpell(POISON_CLEANSING_TOTEM) or false
-    if known == rfcTotemKnown then ns._rfcTotemDirty = nil; return end
-    if InCombatLockdown() then ns._rfcTotemDirty = true; return end
-    ns._rfcTotemDirty = nil
-    rfcTotemKnown = known
-    rfcTotemGen = rfcTotemGen + 1
-    -- Stale by construction now: force the next compare to re-apply the slot
-    -- filters instead of trusting a fingerprint stamped under the old value.
-    for _, st in pairs(classFP) do st.dispelFilter = nil end
-    ns.RFC_ReloadAll()
-end
-if rfcPlayerClass == "SHAMAN" then
-    bmRegen:RegisterEvent("TRAIT_CONFIG_UPDATED")
-    bmRegen:RegisterEvent("SPELLS_CHANGED")
-end
 bmRegen:SetScript("OnEvent", function(_, event, arg1)
     if event == "PLAYER_SPECIALIZATION_CHANGED" then
         if arg1 == "player" and not InCombatLockdown() then ns.RFC_ReloadAll() end
         return
     end
-    if event == "TRAIT_CONFIG_UPDATED" or event == "SPELLS_CHANGED" then
-        RecheckTotem()
-        return
-    end
-    if event == "PLAYER_ENTERING_WORLD" then
-        -- Assistability can flip on zone transitions without a unit
-        -- re-assignment (cross-faction members become assistable inside
-        -- instances); re-evaluate the gate for every live button.
-        AssistSweep()
-        return
-    end
-    if ns._rfcTotemDirty then RecheckTotem() end
     local any = false
     for i = 1, #registry do
         local d = ns.GetFFD and ns.GetFFD(registry[i])
@@ -3348,56 +3175,3 @@ bmRegen:SetScript("OnEvent", function(_, event, arg1)
     if any then ns.RFC_ReloadAll() end
 end)
 
--- Event-driven gate re-evaluation (no polling): UNIT_PHASE fires exactly
--- when a member's phase/distance relationship to us changes (the eye-icon
--- transitions), UNIT_CONNECTION on connect state, UNIT_IN_RANGE_UPDATE on
--- the range boundary, GROUP_ROSTER_UPDATE on membership churn.
-local assistWatch = CreateFrame("Frame")
-assistWatch:RegisterEvent("UNIT_PHASE")
-assistWatch:RegisterEvent("UNIT_CONNECTION")
-assistWatch:RegisterEvent("UNIT_IN_RANGE_UPDATE")
-assistWatch:RegisterEvent("GROUP_ROSTER_UPDATE")
--- Vehicle occupancy flips assistability for the occupant (the one state where
--- even the local player's own flags degrade -- see AssistProbe). ENTERING as
--- well as ENTERED: degradation starts with the boarding transition.
-assistWatch:RegisterEvent("UNIT_ENTERING_VEHICLE")
-assistWatch:RegisterEvent("UNIT_ENTERED_VEHICLE")
-assistWatch:RegisterEvent("UNIT_EXITED_VEHICLE")
--- Cinematics (in-world cutscenes included) fire UNIT_FACTION for EVERY unit
--- at start and end while assistability flips -- and UNIT_FLAGS does NOT fire
--- for that transition, so without this edge the gate misses it entirely
--- (authors-channel etrace, 2026-08-13). The coalescer below flattens the
--- all-units burst into one sweep. CINEMATIC_STOP joins it for the
--- addon-cancelled skip path (same trigger set as the PAB and UF player
--- lanes); its faction restore usually fires UNIT_FACTION too, this just
--- closes any ordering gap.
-assistWatch:RegisterEvent("UNIT_FACTION")
-assistWatch:RegisterEvent("CINEMATIC_STOP")
--- Death/release/resurrection transitions (the alive requirement of the probe)
--- signal through UNIT_FLAGS; chatty in combat, but the coalescer below reduces any
--- burst to one deferred sweep.
-assistWatch:RegisterEvent("UNIT_FLAGS")
--- Coalesced: UNIT_IN_RANGE_UPDATE fires continuously in a moving raid (every member
--- crossing the range boundary), and each sweep probes three identity APIs per button.
--- One deferred sweep per burst covers every trigger in the window; a quarter-second
--- of latency is invisible on a display-trust gate.
-local assistSweepPending = false
-local function AssistSweepDrain()
-    assistSweepPending = false
-    AssistSweep()
-end
-assistWatch:SetScript("OnEvent", function(_, event)
-    -- Vehicle and cinematic-skip edges sweep IMMEDIATELY: they are rare (no
-    -- storm to coalesce) and the quarter-second defer reads as a visible
-    -- flash of degraded "any buff" content on the player's own frame.
-    if event == "UNIT_ENTERING_VEHICLE"
-        or event == "UNIT_ENTERED_VEHICLE"
-        or event == "UNIT_EXITED_VEHICLE"
-        or event == "CINEMATIC_STOP" then
-        AssistSweep()
-        return
-    end
-    if assistSweepPending then return end
-    assistSweepPending = true
-    C_Timer.After(0.25, AssistSweepDrain)
-end)
