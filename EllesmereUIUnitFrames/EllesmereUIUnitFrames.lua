@@ -1673,18 +1673,11 @@ end
 --  a party frame set to the same mode paint the same color at the same health.
 --  Keep the two in step if either side's stops or curve shape ever change.
 --
---  Secret-value safe by construction: the curve is handed to UnitHealthPercent
---  and evaluated ENGINE-side, so a restricted unit's health never reaches Lua.
---  The returned ColorMixin's channels may themselves be secret -- they are only
---  ever passed to a setter, never inspected or arithmetic'd.
---
 --  Per-unit settings (all nil-defaulted, so an untouched profile keeps the
 --  existing flat class/custom fill):
 --    healthColorMode  "none" | "classic" | "customDynamic" | "classReactive"
 --    dynamicColor100 / dynamicColor50 / dynamicColor0   gradient stops
 --
---  Wrapped in do/end: the caches are state these functions own, and the block
---  releases its registers at the close so the main chunk pays nothing.
 -------------------------------------------------------------------------------
 do
     -- Stop defaults, shared with the options page's swatch fallbacks. Same
@@ -1694,117 +1687,28 @@ do
     local DEF0   = { r = 0xE3/255, g = 0x30/255, b = 0x30/255 }
     ns.UF_DYN_DEF100, ns.UF_DYN_DEF50, ns.UF_DYN_DEF0 = DEF100, DEF50, DEF0
 
-    -- Classic: red (dead) -> yellow (mid) -> green (full). One curve, forever.
-    local classicCurve
-    local function GetClassicCurve()
-        if classicCurve then return classicCurve end
-        local curve = C_CurveUtil.CreateColorCurve()
-        curve:SetType(Enum.LuaCurveType.Linear)
-        curve:AddPoint(0, CreateColor(1, 0, 0, 1))
-        curve:AddPoint(0.5, CreateColor(1, 1, 0, 1))
-        curve:AddPoint(1, CreateColor(0, 1, 0, 1))
-        classicCurve = curve
-        return curve
-    end
-
-    -- Custom Dynamic: the Classic path with the unit's three chosen stops.
-    -- ONE cached curve keyed by the stop colors, not by unit: unit frames are
-    -- repainted one at a time, and a rebuild is only the cost of three AddPoint
-    -- calls. Frames configured differently therefore rebuild as they alternate;
-    -- that is bounded by the number of DISTINCT palettes in use (nearly always
-    -- one), not by the paint rate.
-    local dynCurve
-    local d0r, d0g, d0b, d50r, d50g, d50b, d100r, d100g, d100b
-    local function GetDynamicCurve(s)
-        local c0   = s.dynamicColor0   or DEF0
-        local c50  = s.dynamicColor50  or DEF50
-        local c100 = s.dynamicColor100 or DEF100
-        if not (dynCurve
-            and d0r   == c0.r   and d0g   == c0.g   and d0b   == c0.b
-            and d50r  == c50.r  and d50g  == c50.g  and d50b  == c50.b
-            and d100r == c100.r and d100g == c100.g and d100b == c100.b) then
-            dynCurve = C_CurveUtil.CreateColorCurve()
-            dynCurve:SetType(Enum.LuaCurveType.Linear)
-            dynCurve:AddPoint(0,   CreateColor(c0.r,   c0.g,   c0.b,   1))
-            dynCurve:AddPoint(0.5, CreateColor(c50.r,  c50.g,  c50.b,  1))
-            dynCurve:AddPoint(1,   CreateColor(c100.r, c100.g, c100.b, 1))
-            d0r, d0g, d0b       = c0.r, c0.g, c0.b
-            d50r, d50g, d50b    = c50.r, c50.g, c50.b
-            d100r, d100g, d100b = c100.r, c100.g, c100.b
-        end
-        return dynCurve
-    end
-
-    -- Class Color Reactive: the same gradient whose 100% stop is the unit's
-    -- CLASS color, so full health reads as class identity and wounds bleed into
-    -- the reactive palette (fully reactive by 40%). Cached per class token; the
-    -- fingerprint names every input, so a Custom Class Colors edit rebuilds too.
     local GRAY = { r = 0.5, g = 0.5, b = 0.5 }
-    local reactiveCurves = {}   -- classToken -> { curve, r, g, b } (class color used)
-    local r0r, r0g, r0b, r50r, r50g, r50b
-    local function GetClassReactiveCurve(s, classToken)
-        local c0  = s.dynamicColor0  or DEF0
-        local c50 = s.dynamicColor50 or DEF50
-        if not (r0r == c0.r and r0g == c0.g and r0b == c0.b
-            and r50r == c50.r and r50g == c50.g and r50b == c50.b) then
-            wipe(reactiveCurves)
-            r0r, r0g, r0b    = c0.r, c0.g, c0.b
-            r50r, r50g, r50b = c50.r, c50.g, c50.b
-        end
-        local cc = EllesmereUI.GetClassColor(classToken) or GRAY
-        local e = reactiveCurves[classToken]
-        if not (e and e.r == cc.r and e.g == cc.g and e.b == cc.b) then
-            local curve = C_CurveUtil.CreateColorCurve()
-            curve:SetType(Enum.LuaCurveType.Linear)
-            -- Front-loaded class return: fully reactive at 40% health, and the
-            -- 0.75 stop already carries 75% class weight so identity snaps back
-            -- quickly (40->75% climbs 0->75% class, 75->100% eases in the rest).
-            curve:AddPoint(0,    CreateColor(c0.r,  c0.g,  c0.b,  1))
-            curve:AddPoint(0.4,  CreateColor(c50.r, c50.g, c50.b, 1))
-            curve:AddPoint(0.75, CreateColor(
-                c50.r + (cc.r - c50.r) * 0.75,
-                c50.g + (cc.g - c50.g) * 0.75,
-                c50.b + (cc.b - c50.b) * 0.75, 1))
-            curve:AddPoint(1,    CreateColor(cc.r,  cc.g,  cc.b,  1))
-            e = { curve = curve, r = cc.r, g = cc.g, b = cc.b }
-            reactiveCurves[classToken] = e
-        end
-        return e.curve
-    end
 
-    -- Resolved fill color for a unit under the settings table `s`.
-    -- Returns  ok, r, g, b, secret  -- ok false means "not on a dynamic mode"
-    -- (or the mode could not resolve) and the caller keeps whatever it had.
-    --
-    -- `ok` and `secret` are PLAIN booleans on purpose: on an identity-restricted
-    -- unit r/g/b are SECRET numbers, and both truthiness-testing and comparing
-    -- one throw. They may only ever be handed to a setter -- and `secret` marks
-    -- exactly that case, because SetGradient refuses secrets where
-    -- SetStatusBarColor accepts them.
-    --
-    -- classReactive needs a readable class token; a restricted unit has none, so
-    -- it declines and the flat class/reaction fill already on the bar stands.
-    -- (The Raid Frames twin greys out instead; keeping the real color is
-    -- strictly better here, and only differs on focus/ToT-style units.)
+    -- Resolved fill color for a unit under the settings table `s`:
+    -- ok, r, g, b, secret. ok false = not on a dynamic mode (the caller keeps
+    -- its flat fill). The live bar and the option previews share the math below.
     function ns.UF_DynamicHealthColor(unit, s)
         local mode = s and s.healthColorMode
         if not mode or mode == "none" or not unit then return false end
-        if not (C_CurveUtil and UnitHealthPercent) then return false end
-        local curve
+        local maxHP = UnitHealthMax(unit) or 0
+        local pct = maxHP > 0 and (UnitHealth(unit) or 0) / maxHP or 0
+        local r, g, b
         if mode == "classic" then
-            curve = GetClassicCurve()
+            r, g, b = ns.UF_ResolveClassicColor(pct)
         elseif mode == "customDynamic" then
-            curve = GetDynamicCurve(s)
+            r, g, b = ns.UF_ResolveDynamicColor(s, pct)
         elseif mode == "classReactive" then
             local _, classToken = UnitClass(unit)
             if not classToken then return false end
-            curve = GetClassReactiveCurve(s, classToken)
+            r, g, b = ns.UF_ResolveClassReactiveColor(s, classToken, pct)
         else
             return false
         end
-        local color = UnitHealthPercent(unit, true, curve)
-        if not (color and color.GetRGB) then return false end
-        local r, g, b = color:GetRGB()
         return true, r, g, b, false
     end
 
@@ -2409,25 +2313,16 @@ do
         return cfg
     end
 end
--- "Hide Trailing Zeros": AbbreviateNumbers drops a zero fraction ("100") but keeps a
--- real one ("99.5"), which "%.1f" cannot do and a SECRET percent forbids doing with
--- Lua string ops. It TRUNCATES though, so a fractional significandDivisor reads a tenth
--- low (0.1 renders 33.3 as "33.2"); the curve scales instead, handing over whole
--- tenths/hundredths, +0.5 so truncation lands where "%.1f" would have rounded.
-local function MakePctTrim(scale, fractionDivisor)
-    local curve = C_CurveUtil.CreateCurve()
-    curve:SetType(Enum.LuaCurveType.Linear)
-    curve:AddPoint(0.0, 0.5)
-    curve:AddPoint(1.0, scale + 0.5)
-    return {
-        curve = curve,
-        cfg = { breakpointData = {
-            { breakpoint = 0, abbreviation = "", significandDivisor = 1, fractionDivisor = fractionDivisor, abbreviationIsGlobal = false },
-        } },
-    }
+-- "Hide Trailing Zeros": the percent with 1 (2 for boss) decimals and the zero
+-- fraction dropped ("100", "99.5"). Format(pct) takes 0..100.
+local function MakePctTrim(places)
+    local fmt = "%." .. places .. "f"
+    return { Format = function(pct)
+        return (string_format(fmt, pct):gsub("%.?0+$", ""))
+    end }
 end
-ns._pctTrim  = MakePctTrim(1000, 10)
-ns._pctTrim2 = MakePctTrim(10000, 100)
+ns._pctTrim  = MakePctTrim(1)
+ns._pctTrim2 = MakePctTrim(2)
 function ns.ApplyTextDecimalGlobals()
     if db and db.profile and db.profile.showDecimalOnText then
         -- Built on first use, not at file load: a standalone build reads the Language
@@ -2490,8 +2385,7 @@ do
 end
 
 do
-  -- Health percent under the decimal options. "Hide Trailing Zeros" reads the percent
-  -- through a scaling curve so AbbreviateNumbers can drop the zero "%.1f" would pad.
+  -- Health percent under the decimal options ("Hide Trailing Zeros" drops a zero fraction).
   local function PercentHP(unit)
     -- Predicted percent (incoming heals) can outlive the unit: a corpse fires no
     -- further UNIT_HEALTH and the text channel never hears UNIT_HEAL_PREDICTION.
@@ -2501,13 +2395,9 @@ do
     local boss = _G._EUI_BossExtraDecimal and string.sub(unit, 1, 4) == "boss"
     local trim = _G._EUI_PctTrim
     if boss then trim = _G._EUI_PctTrim2 end
-    if trim then
-      local scaled = UnitHealthPercent(unit, true, trim.curve)
-      if not scaled then return "0" end
-      return AbbreviateNumbers(scaled, trim.cfg)
-    end
-    local pct = UnitHealthPercent(unit, true, CurveConstants.ScaleTo100)
-    if not pct then return "0" end
+    local maxHP = UnitHealthMax(unit) or 0
+    local pct = maxHP > 0 and (UnitHealth(unit) or 0) / maxHP * 100 or 0
+    if trim then return trim.Format(pct) end
     if boss then return string_format("%.2f", pct) end
     return string_format(_G._EUI_TextDecimals and "%.1f" or "%d", pct)
   end
@@ -2819,7 +2709,8 @@ do
     -- engine still runs).
     P.perpp = function(u)
         local pType = _G._EUI_ResolvedPowerType[u] or UnitPowerType(u)
-        return sf("%d", UnitPowerPercent(u, pType, true, CurveConstants.ScaleTo100))
+        local m = UnitPowerMax(u, pType) or 0
+        return sf("%d", m > 0 and (UnitPower(u, pType) or 0) / m * 100 or 0)
     end
     P.curpp = function(u)
         local pType = _G._EUI_ResolvedPowerType[u] or UnitPowerType(u)
@@ -14894,9 +14785,7 @@ function ns.VisMouseoverWired(s)
     return (EllesmereUI.VisOverrideValue(s)) == "mouseover"
 end
 
--- Health visibility is a display-only reveal. The curve result is always secret
--- (UnitHealthPercent returns secrets): hand it directly to alpha setters, never
--- use it as a Lua condition. Those frames' GetAlpha then reads secret too.
+-- Health visibility: a display-only reveal while the unit is missing health.
 function ns.HealthVisibilityEnabled(s, frame)
     if not s or not s.showWhenHealthMissing or not frame then return false end
     local unit = frame._euiUnit
@@ -14920,17 +14809,14 @@ function ns.HealthVisibilityAlpha(s, frame, baseAlpha, hoverGated, inCombat)
     if hoverGated and frame._healthVisHovered then
         baseAlpha = ns.ResolveFrameAlpha(s, inCombat)
     end
-    if not frame._healthVisCurve then
-        frame._healthVisCurve = C_CurveUtil.CreateCurve()
-        frame._healthVisCurve:SetType(Enum.LuaCurveType.Step)
-    end
-    if frame._healthVisCurveAlpha ~= baseAlpha then
-        frame._healthVisCurve:ClearPoints()
-        frame._healthVisCurve:AddPoint(0, 1)
-        frame._healthVisCurve:AddPoint(1, baseAlpha)
-        frame._healthVisCurveAlpha = baseAlpha
-    end
-    return UnitHealthPercent(frame._euiUnit, false, frame._healthVisCurve)
+    frame._healthVisBase = baseAlpha
+    return ns.HealthVisAlphaFor(frame._euiUnit, baseAlpha)
+end
+
+-- Fully shown while health is missing, the base alpha at full health.
+function ns.HealthVisAlphaFor(unit, baseAlpha)
+    local hp, maxHP = UnitHealth(unit) or 0, UnitHealthMax(unit) or 0
+    return (maxHP > 0 and hp < maxHP) and 1 or baseAlpha
 end
 
 -- A health event moves only the curve's input: the base alpha and whether the
@@ -14939,8 +14825,8 @@ end
 -- and re-derives nothing (this runs on every UNIT_HEALTH in combat).
 function ns.UpdateHealthVisibilityUnit(unit)
     local frame = frames[unit]
-    if not (frame and frame._healthVisLive and frame._healthVisCurve) then return end
-    local alpha = UnitHealthPercent(unit, false, frame._healthVisCurve)
+    if not (frame and frame._healthVisLive and frame._healthVisBase) then return end
+    local alpha = ns.HealthVisAlphaFor(unit, frame._healthVisBase)
     ;(frame._visWrap or frame):SetAlpha(alpha)
     local model = frame.Portrait and frame.Portrait.backdrop and frame.Portrait.backdrop._3d
     if model then model:SetAlpha(alpha) end
