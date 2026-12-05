@@ -11,7 +11,7 @@
 --     3.3.5 ones and installs the per-frame event shim (Compat_Events.lua).
 --
 --  Known degradations (no 3.3.5 equivalent; candidates for per-site fixes):
---    SetClipsChildren, masks, atlases, StatusBar reverse fill / fill styles,
+--    SetClipsChildren, masks, atlases, StatusBar center fill,
 --    cooldown swipe/edge styling, keyboard propagation, texture scale.
 --------------------------------------------------------------------------------
 if not EUI_CLIENT_335 then return end
@@ -176,13 +176,97 @@ AddMissingOne(byType.EditBox, "SetCountInvisibleLetters", noop)
 --  StatusBar
 --------------------------------------------------------------------------------
 local sb = byType.StatusBar
--- TODO(3.3.5): reverse fill needs per-bar emulation (mirrored texture anchor).
-AddMissingOne(sb, "SetReverseFill", function(self, on) self.__euiReverseFill = on and true or false end)
-AddMissingOne(sb, "GetReverseFill", function(self) return self.__euiReverseFill == true end)
+-- Reverse fill. The 3.3.5 StatusBar re-anchors its own fill texture from the
+-- left (bottom) edge on every value/range/orientation change, so a reversed
+-- bar is switched (once, on its first reverse request) to a fill texture of
+-- its own: the native one is kept invisible and still tracks value/range
+-- (OnValueChanged, GetValue keep working), while the own texture is laid
+-- from the right (top) edge or the left (bottom) edge after every change.
+-- GetStatusBarTexture/SetStatusBarTexture/SetStatusBarColor then address the
+-- own texture, so anchors other code hangs off the fill follow it.
+local nSetValue, nSetMinMax, nSetOrientation = sb.SetValue, sb.SetMinMaxValues, sb.SetOrientation
+local nGetTex, nSetTex = sb.GetStatusBarTexture, sb.SetStatusBarTexture
+
+local function RF_Layout(self)
+    local st = self.__euiRF
+    local tex = st.tex
+    local mn, mx = self:GetMinMaxValues()
+    local range = (mx or 0) - (mn or 0)
+    local frac = range > 0 and ((self:GetValue() or 0) - mn) / range or 0
+    if frac <= 0 then tex:Hide() return end
+    if frac > 1 then frac = 1 end
+    tex:Show()
+    tex:ClearAllPoints()
+    if self:GetOrientation() == "VERTICAL" then
+        if st.reverse then
+            tex:SetPoint("TOPLEFT"); tex:SetPoint("TOPRIGHT")
+        else
+            tex:SetPoint("BOTTOMLEFT"); tex:SetPoint("BOTTOMRIGHT")
+        end
+        local h = self:GetHeight() * frac
+        tex:SetHeight(h > 0 and h or 0.001)
+    else
+        if st.reverse then
+            tex:SetPoint("TOPRIGHT"); tex:SetPoint("BOTTOMRIGHT")
+        else
+            tex:SetPoint("TOPLEFT"); tex:SetPoint("BOTTOMLEFT")
+        end
+        local w = self:GetWidth() * frac
+        tex:SetWidth(w > 0 and w or 0.001)
+    end
+end
+
+local function RF_SetValue(self, v) nSetValue(self, v); RF_Layout(self) end
+local function RF_SetMinMax(self, a, b) nSetMinMax(self, a, b); RF_Layout(self) end
+local function RF_SetOrientation(self, o) nSetOrientation(self, o); RF_Layout(self) end
+local function RF_GetTex(self) return self.__euiRF.tex end
+local function RF_SetTex(self, t, layer)
+    local tex = self.__euiRF.tex
+    if type(t) == "table" and t.GetTexture then t = t:GetTexture() end
+    tex:SetTexture(t)
+    if layer then tex:SetDrawLayer(layer) end
+end
+local function RF_SetColor(self, r, g, b, a) self.__euiRF.tex:SetVertexColor(r, g, b, a) end
+local function RF_GetColor(self) return self.__euiRF.tex:GetVertexColor() end
+
+local function RF_Enable(self)
+    local st = self.__euiRF
+    if st then return st end
+    local native = nGetTex(self)
+    local tex = self:CreateTexture(nil, native and native:GetDrawLayer() or "ARTWORK")
+    if native then
+        tex:SetTexture(native:GetTexture())
+        tex:SetVertexColor(native:GetVertexColor())
+        native:SetAlpha(0)
+    end
+    st = { tex = tex, reverse = false }
+    self.__euiRF = st
+    self.SetValue, self.SetMinMaxValues, self.SetOrientation = RF_SetValue, RF_SetMinMax, RF_SetOrientation
+    self.GetStatusBarTexture, self.SetStatusBarTexture = RF_GetTex, RF_SetTex
+    self.SetStatusBarColor, self.GetStatusBarColor = RF_SetColor, RF_GetColor
+    self:HookScript("OnSizeChanged", RF_Layout)
+    return st
+end
+
+local function SetReverse(self, on)
+    on = on and true or false
+    local st = self.__euiRF
+    if not st then
+        if not on then return end
+        st = RF_Enable(self)
+    end
+    st.reverse = on
+    RF_Layout(self)
+end
+
+AddMissingOne(sb, "SetReverseFill", SetReverse)
+AddMissingOne(sb, "GetReverseFill", function(self) return self.__euiRF ~= nil and self.__euiRF.reverse end)
 AddMissingOne(sb, "SetFillStyle", function(self, style)
-    self.__euiReverseFill = (style == "REVERSE" or style == 1) and true or false
+    SetReverse(self, style == "REVERSE" or style == 2)   -- Enum.StatusBarFillStyle.Reverse
 end)
-AddMissingOne(sb, "GetFillStyle", function(self) return self.__euiReverseFill and "REVERSE" or "STANDARD" end)
+AddMissingOne(sb, "GetFillStyle", function(self)
+    return (self.__euiRF and self.__euiRF.reverse) and "REVERSE" or "STANDARD"
+end)
 AddMissingOne(sb, "SetRotatesTexture", noop)
 AddMissingOne(sb, "SetStatusBarDesaturated", noop)
 AddMissingOne(sb, "SetColorFill", function(self, r, g, b, a) self:SetStatusBarColor(r, g, b, a) end)
