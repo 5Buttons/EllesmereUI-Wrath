@@ -4000,7 +4000,7 @@ EBS._MinimapStyle = function()
     if v == nil then
         local m = EBS.db and EBS.db.profile and EBS.db.profile.minimap
         if not m then return "eui" end
-        v = (m.useClassicStyle and "classic") or (m.useBlizzardStyle and "blizzard") or "eui"
+        v = (m.useClassicStyle and "classic") or "eui"  -- 3.3.5: retail Blizzard Style removed
         EBS._styleLatch = v
         -- The WoW Forever variant of Blizzard Style, latched with it: the
         -- Forever client, Blizzard Style, and the sibling useForeverStyle

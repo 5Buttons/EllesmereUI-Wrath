@@ -6392,7 +6392,7 @@ function ns.PAB_Style()
     if v == nil then
         local s = PAB()
         if not s then return "eui" end
-        v = (s.useClassicStyle and "classic") or (s.useBlizzardStyle and "blizzard") or "eui"
+        v = (s.useClassicStyle and "classic") or "eui"  -- 3.3.5: retail Blizzard Style removed
         ns._pabStyle = v
     end
     return v

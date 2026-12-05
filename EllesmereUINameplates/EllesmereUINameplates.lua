@@ -1260,7 +1260,7 @@ function ns.NP_Style()
     local v = ns._npStyle
     if v == nil then
         if not p then return "eui" end
-        v = (p.useClassicStyle and "classic") or (p.useBlizzardStyle and "blizzard") or "eui"
+        v = (p.useClassicStyle and "classic") or "eui"  -- 3.3.5: retail Blizzard Style removed
         ns._npStyle = v
         -- The WoW Forever variant of Blizzard Style, latched with it: the
         -- Forever client, Blizzard Style, and the sibling useForeverStyle

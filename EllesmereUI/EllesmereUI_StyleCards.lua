@@ -2,19 +2,15 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 -------------------------------------------------------------------------------
 --  EllesmereUI_StyleCards.lua
 --
---  The three look cards (EllesmereUI Style, Blizzard Style, Classic WoW UI),
+--  The two look cards (EllesmereUI Style, Classic WoW UI),
 --  each with a miniature of what the look means, shared by the first-install
 --  style picker (EllesmereUI_StyleChoicePopup.lua) and the header of Global
---  Settings > Style (EUI_Style_Options.lua). The WoW Forever client adds a
---  fourth pick card, WoW Forever. Builds frames only when called.
+--  Settings > Style (EUI_Style_Options.lua). Builds frames only when called.
 -------------------------------------------------------------------------------
 local EllesmereUI = _G.EllesmereUI
 if not EllesmereUI then return end
 
-local GOLD_R, GOLD_G, GOLD_B = 1.0, 0.80, 0.18
 local BRONZE_R, BRONZE_G, BRONZE_B = 0.86, 0.65, 0.42
-local FOREVER_R, FOREVER_G, FOREVER_B = 0.47, 0.75, 0.95
-local IS_FOREVER = EllesmereUI.IS_FOREVER == true
 -- The vanilla frame sheet: the player frame samples it flipped (portrait on
 -- the left); 193x77 of visible art at 1x.
 local CLASSIC_FRAME = "Interface\\TargetingFrame\\UI-TargetingFrame"
@@ -28,14 +24,9 @@ local DISPLAY_CARD_H = 248
 local MOCK_W, MOCK_H = 186, 118
 EllesmereUI.STYLE_CARD_H = CARD_H
 EllesmereUI.STYLE_CARD_DISPLAY_H = DISPLAY_CARD_H
--- The row of pick cards (four on the WoW Forever client), for callers that
--- size a host round it; display cards stay three.
-local PICK_CARDS = IS_FOREVER and 4 or 3
+-- The row of pick cards, for callers that size a host round it.
+local PICK_CARDS = 2
 EllesmereUI.STYLE_CARDS_W = PICK_CARDS * CARD_W + (PICK_CARDS - 1) * CARD_GAP
-
-local function AtlasOK(name)
-    return name and C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(name) and true or false
-end
 
 -------------------------------------------------------------------------------
 --  EllesmereUI mock: a flat unit frame (teal health, blue power, a name
@@ -96,157 +87,7 @@ local function DrawEUIMock(stage, PP, MakeBorder, EG)
 end
 
 -------------------------------------------------------------------------------
---  Blizzard mock: the stock player frame art with its health and mana
---  fills, over four rounded stock button slots flanked by retail's gryphon
---  end caps. Every atlas is validated; a missing one falls back to a plain
---  gold-framed box (or leaves its cap out) so the card never shows a blank
---  stage. forever: the WoW Forever card's base (its own art, its caps drawn
---  by DrawForeverMock). Returns the unit frame.
--------------------------------------------------------------------------------
-local function DrawBlizzMock(stage, PP, MakeBorder, _eg, _font, forever)
-    local ART = "UI-HUD-UnitFrame-Player-PortraitOn"
-    local HEALTH = "UI-HUD-UnitFrame-Player-PortraitOn-Bar-Health"
-    local MANA = "UI-HUD-UnitFrame-Player-PortraitOn-Bar-Mana"
-    local SLOT = "UI-HUD-ActionBar-IconFrame-Slot"
-    local frame = CreateFrame("Frame", nil, stage)
-    frame:SetFrameLevel(stage:GetFrameLevel() + 1)
-    if AtlasOK(ART) then
-        -- The 198x71 art at 0.78, its bars placed from the stock geometry
-        -- (the bars sit at 85/40 and 85/61 in the 232x100 box whose art
-        -- is centred with 17 and 14.5 of transparent margin).
-        local s = 0.78
-        PP.Size(frame, 198 * s, 71 * s)
-        PP.Point(frame, "TOP", stage, "TOP", 0, -8)
-        local art = frame:CreateTexture(nil, "ARTWORK", nil, 2)
-        art:SetAllPoints()
-        -- Plain Blizzard Style draws the retail art on WoW Forever too, as
-        -- live (EllesmereUI.StockAtlas); the WoW Forever card keeps its own.
-        if forever then art:SetAtlas(ART, false) else EllesmereUI.StockAtlas(art, ART, false) end
-        if AtlasOK(HEALTH) then
-            local h = frame:CreateTexture(nil, "ARTWORK", nil, 1)
-            h:SetAtlas(HEALTH, false)
-            PP.Size(h, 124 * s * 0.82, 20 * s)
-            PP.Point(h, "TOPLEFT", frame, "TOPLEFT", (85 - 17) * s, -(40 - 14.5) * s)
-        end
-        if AtlasOK(MANA) then
-            local m = frame:CreateTexture(nil, "ARTWORK", nil, 1)
-            m:SetAtlas(MANA, false)
-            PP.Size(m, 124 * s * 0.6, 10 * s)
-            PP.Point(m, "TOPLEFT", frame, "TOPLEFT", (85 - 17) * s, -(61 - 14.5) * s)
-        end
-    else
-        PP.Size(frame, 150, 40)
-        PP.Point(frame, "TOP", stage, "TOP", 0, -14)
-        local fbg = frame:CreateTexture(nil, "BACKGROUND")
-        fbg:SetAllPoints()
-        fbg:SetTexture(0.12, 0.10, 0.06, 1)
-        MakeBorder(frame, GOLD_R, GOLD_G, GOLD_B, 0.8, PP)
-        local health = frame:CreateTexture(nil, "ARTWORK")
-        health:SetTexture(0.1, 0.75, 0.1, 0.9)
-        PP.Point(health, "TOPLEFT", frame, "TOPLEFT", 3, -3)
-        PP.Size(health, 122, 20)
-        local power = frame:CreateTexture(nil, "ARTWORK")
-        power:SetTexture(0.1, 0.35, 0.9, 0.9)
-        PP.Point(power, "TOPLEFT", frame, "TOPLEFT", 3, -25)
-        PP.Size(power, 96, 12)
-    end
-
-    local ICON, GAP, N = 24, 4, 4
-    local rowW = N * ICON + (N - 1) * GAP
-    local slotOK = AtlasOK(SLOT)
-    for i = 1, N do
-        local ic = CreateFrame("Frame", nil, stage)
-        ic:SetFrameLevel(stage:GetFrameLevel() + 1)
-        PP.Size(ic, ICON, ICON)
-        PP.Point(ic, "TOPLEFT", stage, "TOP", -rowW / 2 + (i - 1) * (ICON + GAP), -76)
-        local t = ic:CreateTexture(nil, "ARTWORK")
-        if slotOK then
-            if forever then t:SetAtlas(SLOT, false) else EllesmereUI.StockAtlas(t, SLOT, false) end
-            PP.Point(t, "TOPLEFT", ic, "TOPLEFT", -3, 3)
-            PP.Point(t, "BOTTOMRIGHT", ic, "BOTTOMRIGHT", 3, -3)
-        else
-            t:SetAllPoints()
-            t:SetTexture(0.2, 0.17, 0.1, 1)
-            MakeBorder(ic, GOLD_R, GOLD_G, GOLD_B, 0.6, PP)
-        end
-    end
-    -- Blizzard Style: retail's gryphon end caps (retail art on every client,
-    -- at the live caps' 104.5x98), bottoms a little below the slots.
-    if not forever then
-        local CAP_H, OVERLAP = 28, 3
-        for side = 1, 2 do
-            local name = (side == 1) and "ui-hud-actionbar-gryphon-left" or "ui-hud-actionbar-gryphon-right"
-            if AtlasOK(name) then
-                local cap = CreateFrame("Frame", nil, stage)
-                cap:SetFrameLevel(stage:GetFrameLevel() + 2)
-                PP.Size(cap, CAP_H * 104.5 / 98, CAP_H)
-                if side == 1 then
-                    PP.Point(cap, "BOTTOMRIGHT", stage, "TOP", -rowW / 2 + OVERLAP, -104)
-                else
-                    PP.Point(cap, "BOTTOMLEFT", stage, "TOP", rowW / 2 - OVERLAP, -104)
-                end
-                local t = cap:CreateTexture(nil, "ARTWORK")
-                t:SetAllPoints()
-                EllesmereUI.StockAtlas(t, name, false)
-            end
-        end
-    end
-    return frame, rowW
-end
-
--------------------------------------------------------------------------------
---  WoW Forever mock (that client only, where every stock atlas already draws
---  its Forever art): the Blizzard mock with the round level badge on the
---  player frame and the gryphon end caps flanking a four-slot bar. A missing
---  atlas just leaves its piece out.
--------------------------------------------------------------------------------
-local function DrawForeverMock(stage, PP, MakeBorder, EG, font)
-    local frame, rowW = DrawBlizzMock(stage, PP, MakeBorder, EG, font, true)
-    -- Level badge: Blizzard's Forever spot is BOTTOMLEFT 13,7 of the 232x100
-    -- box, i.e. -4,-7.5 off the centred art, at the mock's 0.78.
-    local BADGE = "UI-HUD-UnitFrame-SmallCircle"
-    if AtlasOK(BADGE) then
-        local bf = CreateFrame("Frame", nil, stage)
-        bf:SetFrameLevel(stage:GetFrameLevel() + 2)
-        PP.Size(bf, 24, 24)
-        PP.Point(bf, "BOTTOMLEFT", frame, "BOTTOMLEFT", -3, -6)
-        local disc = bf:CreateTexture(nil, "ARTWORK")
-        disc:SetAllPoints()
-        disc:SetAtlas(BADGE, false)
-        local lvl = bf:CreateFontString(nil, "OVERLAY")
-        lvl:SetFont(font, 10, "")
-        lvl:SetTextColor(1, 1, 1, 1)
-        PP.Point(lvl, "CENTER", bf, "CENTER", 0, 0)
-        lvl:SetText("60")
-    end
-    -- Gryphon end caps at their own aspect, bottoms level with the slots,
-    -- each overlapping the bar's end by a few pixels.
-    local CAP_H, OVERLAP = 26, 8
-    for side = 1, 2 do
-        local name = (side == 1) and "ui-hud-actionbar-gryphon-left" or "ui-hud-actionbar-gryphon-right"
-        local info = C_Texture.GetAtlasInfo(name)
-        if info and info.width and info.height and info.height > 0 then
-            local cap = CreateFrame("Frame", nil, stage)
-            cap:SetFrameLevel(stage:GetFrameLevel() + 2)
-            PP.Size(cap, CAP_H * info.width / info.height, CAP_H)
-            if side == 1 then
-                PP.Point(cap, "BOTTOMRIGHT", stage, "TOP", -rowW / 2 + OVERLAP, -102)
-            else
-                PP.Point(cap, "BOTTOMLEFT", stage, "TOP", rowW / 2 - OVERLAP, -102)
-            end
-            local t = cap:CreateTexture(nil, "ARTWORK")
-            t:SetAllPoints()
-            t:SetAtlas(name, false)
-        end
-    end
-end
-
--------------------------------------------------------------------------------
---  Classic mock: the vanilla player frame sheet (193x77 of art, sampled
---  flipped so the portrait sits on the left) with its health and mana
---  bars at the vanilla spots and the level in its ring, over four vanilla
---  empty slots flanked by the vanilla gryphon end caps. Plain files, so
---  nothing needs validating.
+--  Classic mock: the vanilla player frame over classic button slots.
 -------------------------------------------------------------------------------
 local function DrawClassicMock(stage, PP, _mb, _eg, font)
     local s = 0.78
@@ -321,13 +162,12 @@ end
 -------------------------------------------------------------------------------
 --  EllesmereUI.BuildStyleCards(parent, topY, opts) -> handles
 --
---  Three cards in a row (four pick cards on the WoW Forever client,
+--  Two cards in a row (EllesmereUI Style, Classic WoW UI;
 --  EllesmereUI.STYLE_CARDS_W wide), centred on parent's centre line, their
 --  tops topY below parent's TOP. Each card is one click target: the whole
 --  card and its button pick that style, and hover lights the card in its own
 --  colour. opts:
---    onPick(styleKey)  called on a pick ("eui" | "blizzard" | "classic",
---                      or "forever" on the WoW Forever client)
+--    onPick(styleKey)  called on a pick ("eui" | "classic")
 --    buttonText        a string for every card, or a table keyed by style
 --    display           true: announcement cards -- no button, no click or
 --                      hover, DISPLAY_CARD_H tall (onPick/buttonText unused)
@@ -353,23 +193,12 @@ function EllesmereUI.BuildStyleCards(parent, topY, opts)
         { key = "eui", r = EG.r, g = EG.g, b = EG.b, title = "EllesmereUI Style", tag = "DEFAULT",
           caption = "Flat, clean and modern. The look EllesmereUI was designed around.",
           draw = DrawEUIMock },
-        { key = "blizzard", r = GOLD_R, g = GOLD_G, b = GOLD_B, title = "Blizzard Style", tag = "BLIZZARD ART",
-          caption = "Blizzard's own frame and button art, with EllesmereUI's features.",
-          draw = DrawBlizzMock },
         { key = "classic", r = BRONZE_R, g = BRONZE_G, b = BRONZE_B, title = "Classic WoW UI", tag = "VANILLA ART",
           caption = "The original frames, rings and slots where the game has them, with EllesmereUI's features.",
           draw = DrawClassicMock },
     }
 
     local display = opts.display == true
-    -- WoW Forever: its own pick card on that client, second in the row (the
-    -- announcement cards never show there).
-    if IS_FOREVER and not display then
-        table.insert(DEFS, 2, { key = "forever", r = FOREVER_R, g = FOREVER_G, b = FOREVER_B,
-          title = "WoW Forever", tag = "FOREVER ART",
-          caption = "Forever's bronze frames, gryphons and round badges, with EllesmereUI's features.",
-          draw = DrawForeverMock })
-    end
     -- Another default look: its card leads the row with the DEFAULT tag.
     local dk = opts.defaultKey
     if dk and dk ~= "eui" and not display then

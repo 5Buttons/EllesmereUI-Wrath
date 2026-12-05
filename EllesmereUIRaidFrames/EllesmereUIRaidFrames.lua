@@ -1115,7 +1115,7 @@ function ns.RF_Style()
     if v then return v end
     local p = db and db.profile
     if not p then return "eui" end
-    v = (p.useClassicStyle and "classic") or (p.useBlizzardStyle and "blizzard") or "eui"
+    v = (p.useClassicStyle and "classic") or "eui"  -- 3.3.5: retail Blizzard Style removed
     ns._rfStyle = v
     return v
 end

@@ -65,60 +65,20 @@ local function NPProfile()
     local ns = NS("EllesmereUINameplates")
     return ns and ns.db and ns.db.profile
 end
-local function CDMProfile()
-    local d = _G._ECME_AceDB
-    return d and d.profile
-end
-local function CastBarProfile()
-    local d = _G._ERB_AceDB
-    return d and d.profile and d.profile.castBar
-end
-local function ERBProfile()
-    local d = _G._ERB_AceDB
-    return d and d.profile
-end
 local function MinimapProfile()
     local d = _G._EMM_DB
     return d and d.profile and d.profile.minimap
 end
-local function DMProfile()
-    local d = _G._EDM_DB
-    return d and d.profile and d.profile.dm
-end
-local function QTProfile()
-    local d = _G._EQT_DB
-    return d and d.profile and d.profile.questTracker
-end
 local function ChatProfile()
     local d = _G._ECHAT_DB
     return d and d.profile and d.profile.chat
-end
--- The character sheet has no module profile: its style flags sit on the
--- active profile's ROOT (they follow profile switches, copies and exports;
--- every other character sheet setting stays account-wide). nil while Blizz
--- UI Enhanced is disabled, so Apply to All and the first-install picker
--- leave it alone.
-local function CharSheetProfile()
-    if not NS("EllesmereUIBlizzardSkin") then return nil end
-    return EllesmereUI.GetActiveProfileData()
-end
-local function FriendsProfile()
-    local d = _G._EFR_DB
-    return d and d.profile and d.profile.friends
-end
--- The Skyriding HUD keeps its own per-profile DB inside Blizz UI Enhanced
--- (created at PLAYER_LOGIN, even while the HUD itself is off).
-local function DragonRidingProfile()
-    local n = NS("EllesmereUIBlizzardSkin")
-    local d = n and n.edrDB
-    return d and d.profile
 end
 local function RFProfile()
     local n = NS("EllesmereUIRaidFrames")
     return n and n.db and n.db.profile
 end
 
-local IS_FOREVER = EllesmereUI.IS_FOREVER == true
+local IS_FOREVER = false
 
 -- The WoW Forever variant is Blizzard Style everywhere a base style is
 -- asked for (module seeds, the whole-UI font and window slots, Active()).
@@ -196,7 +156,7 @@ local BY_KEY  = {}
 -- loads the style's saved slot instead (see the per-style slots below).
 local function Register(key, folder, display, tooltip, profileFn, flag, classicFlag, activeFnName, onEnable)
     -- The Forever sibling flag, on the Forever client only.
-    local foreverFlag = IS_FOREVER and (flag:gsub("Blizzard", "Forever", 1)) or nil
+    local foreverFlag = IS_FOREVER and (flag:gsub("Blizzard", "Forever", 1))
     local get, set = FlagAccessors(profileFn, flag, classicFlag, foreverFlag)
     local m = { key = key, folder = folder, display = display, tooltip = tooltip, get = get, set = set,
                 active = activeFnName and ActiveFn(folder, activeFnName) or function() return BaseKey(get()) end,
@@ -238,33 +198,6 @@ Register("nameplates",   "EllesmereUINameplates",      "Nameplates",
         if np and np.NP_SeedStock then np.NP_SeedStock(p) end
         if styleKey == "classic" and np and np.NP_SeedClassic then np.NP_SeedClassic(p) end
     end)
-Register("cdmicons",     "EllesmereUICooldownManager", "Cooldown Manager Icons",
-    "Blizzard's rounded cooldown icons, or the classic square slots, with every EllesmereUI icon feature.",
-    CDMProfile, "useBlizzardStyle", "useClassicStyle", "CdmIconStyle")
-Register("cdmbars",      "EllesmereUICooldownManager", "Tracked Buff Bars",
-    "Blizzard's buff bar art, or the classic cast bar frame, with every EllesmereUI tracked bar feature.",
-    CDMProfile, "useBlizzardStyleBars", "useClassicStyleBars", "CdmBarStyle")
-Register("castbar",      "EllesmereUIResourceBars",    "Player Cast Bar",
-    "Blizzard's cast bar art, or the classic cast bar frame, with every EllesmereUI cast bar feature.",
-    CastBarProfile, "useBlizzardStyle", "useClassicStyle", "ERB_CastStyle",
-    -- Either stock style seeds the "Blizzard" fill as the bar texture once
-    -- per profile (the module's own seed; it also runs at enable for a
-    -- profile that arrives already switched).
-    function(p)
-        local erb = NS("EllesmereUIResourceBars")
-        if erb and erb.ERB_SeedStockCast then erb.ERB_SeedStockCast(p) end
-    end)
-Register("resourcebars", "EllesmereUIResourceBars",    "Resource Bars",
-    "The personal resource display's bar frame, or the classic cast bar frame, on the health, power and class resource bars, with every EllesmereUI bar feature.",
-    ERBProfile, "useBlizzardStyleBars", "useClassicStyleBars", "ERB_BarsStyle",
-    -- Classic WoW UI turns Border Around All on when the shown bars already
-    -- sit as one anchored stack, and seeds the "Plating" bar texture, once
-    -- per profile (the module's own seed; it also runs at enable for a
-    -- profile that arrives already switched).
-    function(p, styleKey)
-        local erb = NS("EllesmereUIResourceBars")
-        if erb and erb.ERB_SeedStockBars then erb.ERB_SeedStockBars(p, styleKey) end
-    end)
 Register("minimap",      "EllesmereUIMinimap",         "Minimap",
     "Blizzard's round minimap and header, or the classic ring, with every EllesmereUI minimap feature.",
     MinimapProfile, "useBlizzardStyle", "useClassicStyle", "MinimapStyle",
@@ -274,65 +207,10 @@ Register("minimap",      "EllesmereUIMinimap",         "Minimap",
     -- 10px down. Classic WoW UI also centres the zone text in the banner's
     -- text slot (its X/Y offsets back to 0).
     function(p, styleKey)
-        if not EllesmereUI.IS_FOREVER then p.omniumFolioCorner = "BOTTOMRIGHT" end
+        p.omniumFolioCorner = "BOTTOMRIGHT"
         p.clockMode, p.clockPosition, p.clockOffsetY = "inside", "top", -10
         if styleKey == "classic" then p.locationOffsetX, p.locationOffsetY = 0, 0 end
     end)
-Register("damagemeters", "EllesmereUIDamageMeters",    "Damage Meters",
-    "Blizzard's meter window and bar art, or a window in the classic chat tabs' border, with every EllesmereUI meter feature.",
-    DMProfile, "useBlizzardStyle", "useClassicStyle", "DMStyle",
-    -- The stock panel reads best lighter: the first switch to Blizzard Style
-    -- seeds Background Opacity at 0.4 (once per profile; the slider stays
-    -- the user's), WoW Forever at the chat panel's 0.65 (both wear the same
-    -- bronze frame). The first switch to Classic WoW UI runs the module's own
-    -- seed (the near-black window, the quarter-black bar track; once per
-    -- profile, the module also runs it at login for a profile that arrives
-    -- already switched).
-    function(p, styleKey, isForever)
-        if styleKey == "blizzard" and not p.blizzBgAlphaSeeded then
-            p.blizzBgAlphaSeeded = true
-            p.bgAlpha = isForever and 0.65 or 0.4
-        elseif styleKey == "classic" then
-            local dm = EllesmereUI._ModuleNS and EllesmereUI._ModuleNS.EllesmereUIDamageMeters
-            if dm and dm.DMSeedClassic then dm.DMSeedClassic(p) end
-        end
-    end)
--- The threat meter exists only on WoW Forever (Forever Essentials). Its
--- settings are account-wide (EllesmereUIDB.threatMeter), so its flags, slots
--- and seed stamps live in that table, not in a profile: a profile switch
--- never changes its look, and Apply to All and the first-install picker set
--- it for the whole account. The row reads without creating the table
--- (opening this page writes nothing); a style write creates it. nil while
--- Forever Essentials is disabled.
-if EllesmereUI.IS_FOREVER then
-local function TMStore(create)
-    if not NS("EllesmereUIForeverEssentials") or not EllesmereUIDB then return nil end
-    local t = EllesmereUIDB.threatMeter
-    if type(t) ~= "table" then
-        if not create then return nil end
-        t = {}
-        EllesmereUIDB.threatMeter = t
-    end
-    return t
-end
-Register("threatmeter",  "EllesmereUIForeverEssentials", "Threat Meter",
-    "Blizzard's meter window and bar art, or a window in the classic chat tabs' border, with every EllesmereUI threat meter feature.",
-    function() return TMStore(true) end, "useBlizzardStyle", "useClassicStyle", "TM_Style",
-    -- The module's own seeds, once each: Blizzard Style's lighter window
-    -- (WoW Forever's at the Damage Meters variant's 0.65), Classic WoW UI's
-    -- near-black window and quarter-black bar track (the module also runs
-    -- Classic's at login for a table that arrives already switched).
-    function(p, styleKey, isForever)
-        local fe = NS("EllesmereUIForeverEssentials")
-        if fe and fe.TM_SeedStock then fe.TM_SeedStock(p, styleKey, isForever) end
-    end)
-BY_KEY.threatmeter.get = FlagAccessors(function() return TMStore(false) end, "useBlizzardStyle", "useClassicStyle",
-    BY_KEY.threatmeter.foreverFlag)
-BY_KEY.threatmeter.enableName = "Forever Essentials"
-end
-Register("questtracker", "EllesmereUIQuestTracker",    "Quest Tracker",
-    "Blizzard's own tracker, with every EllesmereUI tracker feature. Both stock styles look the same here.",
-    QTProfile, "useBlizzardStyle", "useClassicStyle", "QT_Style")
 Register("chat",         "EllesmereUIChat",            "Chat",
     "Blizzard's own chat window, tabs and input box, or the same window with the classic tab art, with every EllesmereUI chat feature.",
     ChatProfile, "useBlizzardStyle", "useClassicStyle", "ChatStyle")
@@ -349,26 +227,6 @@ Register("raidframes",   "EllesmereUIRaidFrames",      "Raid Frames",
         local rf = NS("EllesmereUIRaidFrames")
         if rf and rf.RF_SeedStock then rf.RF_SeedStock(p, styleKey) end
     end)
--- One row on both clients; on WoW Forever every stock style is Blizzard's
--- own Forever sheet, and the WoW Forever style keeps the item text beside
--- its slots.
-Register("charsheet",    "EllesmereUIBlizzardSkin",    "Character Sheet",
-    IS_FOREVER and "Blizzard's own character sheet as the game draws it; WoW Forever keeps the item text beside the slots, and the stat colors stay with the EllesmereUI look."
-        or "Blizzard's own character sheet with the EllesmereUI stats, slot text and socket panel added; the Calc tab stays with the EllesmereUI look.",
-    CharSheetProfile, "charSheetUseBlizzardStyle", "charSheetUseClassicStyle", "CharSheetStyle")
--- The module to enable is Blizz UI Enhanced, not a "Character Sheet" one.
-BY_KEY.charsheet.enableName = "Blizz UI Enhanced"
-if not EllesmereUI.IS_FOREVER then
--- WoW Forever has no skyriding (no HUD, no row there).
-Register("dragonriding", "EllesmereUIBlizzardSkin",    "Skyriding HUD",
-    "Blizzard's bar panel and action button frame, or the classic bar frame and slot ring, with every EllesmereUI Skyriding HUD feature.",
-    DragonRidingProfile, "useBlizzardStyle", "useClassicStyle", "EDR_Style")
-BY_KEY.dragonriding.enableName = "Blizz UI Enhanced"
--- The Friends List module never loads on WoW Forever (no row there).
-Register("friends",      "EllesmereUIFriends",         "Friends List",
-    "Blizzard's own friends window and cards, with the EllesmereUI class icons, class-coloured names and region icons added. Both stock styles look the same here.",
-    FriendsProfile, "useBlizzardStyle", "useClassicStyle", "FR_Style")
-end
 
 -------------------------------------------------------------------------------
 --  Per-style slots. Every setting a style's defaults write (the onEnable
@@ -413,32 +271,6 @@ local SLOT_KEYS = {
                          if key == "healthBarTexture" or key == "castBarTexture" then return "stockBarTextureSeeded" end
                          return "classicCastSeeded"
                      end },
-    castbar      = { stamps = { "stockTextureSeeded" }, keys = { "texture" }, prefix = "castBar",
-                     seededBy = function() return "stockTextureSeeded" end },
-    -- Border Around All (one key set shared by both stock styles) rides the
-    -- slots too, so each style keeps its own choice. So does "Choose texture
-    -- per bar" (splitTex) with the health and power textures it enables (the
-    -- Classic seed writes those). splitTex shares their stamp so a first
-    -- EllesmereUI visit with no saved slot clears it with them: one texture,
-    -- never the split with empty per-bar keys.
-    resourcebars = { stamps = { "general.classicTextureSeeded", "general.borderAllSeeded" },
-                     keys = { "general.barTexture", "splitTex", "health.barTexture", "primary.barTexture",
-                              "general.classicBorderAll",
-                              "general.classicBorderAllSepSize", "general.classicBorderAllSepR",
-                              "general.classicBorderAllSepG", "general.classicBorderAllSepB" },
-                     seededBy = function(key)
-                         if key == "splitTex" or key:find("barTexture", 1, true) then
-                             return "general.classicTextureSeeded"
-                         end
-                         return true
-                     end },
-    damagemeters = { stamps = { "blizzBgAlphaSeeded", "classicSeeded" },
-                     keys = { "bgAlpha", "bgR", "bgG", "bgB", "barTexture",
-                              "barBgR", "barBgG", "barBgB", "barBgAlpha", "barBgUseClassColor" },
-                     seededBy = function(key)
-                         if key == "bgAlpha" then return "blizzBgAlphaSeeded" end
-                         return "classicSeeded"
-                     end },
     minimap      = { keys = { "omniumFolioCorner", "clockMode", "clockPosition", "clockOffsetY",
                               "locationOffsetX", "locationOffsetY" } },
     -- The Party page's Frame Style and the Party Frames layout's own scale
@@ -460,18 +292,6 @@ local SLOT_KEYS = {
 }
 -- The threat meter's seeds write into its appearance groups, two levels down
 -- in its account table; the stamps sit at the top.
-if EllesmereUI.IS_FOREVER then
-    SLOT_KEYS.threatmeter = {
-        stamps = { "blizzBgAlphaSeeded", "classicSeeded" },
-        keys = { "appearance.colors.bgAlpha", "appearance.colors.bgR", "appearance.colors.bgG",
-                 "appearance.colors.bgB", "appearance.bars.barTexture", "appearance.colors.barBgR",
-                 "appearance.colors.barBgG", "appearance.colors.barBgB", "appearance.colors.barBgAlpha",
-                 "appearance.colors.barBgUseClassColor" },
-        seededBy = function(key)
-            if key == "appearance.colors.bgAlpha" then return "blizzBgAlphaSeeded" end
-            return "classicSeeded"
-        end }
-end
 -- WoW Forever's own seeds (the Nameplates Left Text its level box stands in
 -- for, the Unit Frames class resource its combo point arc takes) swap only
 -- across the variant (foreverOnly), in a spec of their own (m.fvSlots) kept
@@ -480,36 +300,6 @@ end
 -- the variant keeps none, so every visit seeds them again (seed). A switch
 -- between the other looks never touches them. The modules bank the same
 -- store at enable for a profile that arrives already switched.
-if IS_FOREVER then
-    local FOREVER_SLOT_KEYS = {
-        nameplates = { keys = { "textSlotLeft" }, stamps = { "foreverLevelSlotSeeded" },
-                       seededBy = function() return "foreverLevelSlotSeeded" end,
-                       seed = function(p)
-                           local n = NS("EllesmereUINameplates")
-                           if n and n.NP_SeedForever then n.NP_SeedForever(p) end
-                       end },
-        unitframes = { keys = { "player.classPowerStyle", "player.showClassPowerBar" },
-                       stamps = { "foreverClassPowerSeeded" },
-                       seededBy = function() return "foreverClassPowerSeeded" end,
-                       seed = function(p)
-                           local n = NS("EllesmereUIUnitFrames")
-                           if n and n.UF_SeedForever then n.UF_SeedForever(p) end
-                       end },
-    }
-    for key, spec in pairs(FOREVER_SLOT_KEYS) do
-        spec.foreverOnly, spec.store = true, "_foreverStyleSlots"
-        BY_KEY[key].fvSlots = spec
-    end
-    -- Action Bars' queue eye position swaps only across the variant
-    -- (foreverOnly): the other looks share one spot as before, banked on the
-    -- way in and restored on the way out, and the variant keeps none, so
-    -- every visit clears it and the eye goes back onto the minimap's ring (a
-    -- drag there wins until the look changes).
-    SLOT_KEYS.actionbars = { keys = { "barPositions.QueueStatus" }, foreverOnly = true }
-    BY_KEY.actionbars.onEnable = function(p, _, isForever)
-        if isForever and type(p.barPositions) == "table" then p.barPositions.QueueStatus = nil end
-    end
-end
 for key, spec in pairs(SLOT_KEYS) do
     if BY_KEY[key] then BY_KEY[key].slots = spec end
 end
@@ -661,21 +451,8 @@ local function SwitchModuleStyle(m, to)
     end
 end
 
--- The stock style most loaded modules use ("blizzard" on a tie or none):
--- names the look a font or window record from before the slots belongs to.
--- WoW Forever counts as Blizzard Style (it shares that look's font and
--- window slots).
-local function InferredStockStyle()
-    local b, c = 0, 0
-    for i = 1, #MODULES do
-        local m = MODULES[i]
-        if NS(m.folder) ~= nil then
-            local k = BaseKey(m.get())
-            if k == "blizzard" then b = b + 1 elseif k == "classic" then c = c + 1 end
-        end
-    end
-    return (c > b) and "classic" or "blizzard"
-end
+-- Classic WoW UI is the only stock look on 3.3.5.
+local function InferredStockStyle() return "classic" end
 
 -------------------------------------------------------------------------------
 --  Shared helpers (EllesmereUI.BlizzStyle)
@@ -684,13 +461,9 @@ end
 local BlizzStyle = {}
 EllesmereUI.BlizzStyle = BlizzStyle
 
-local STYLE_VALUES = { eui = "EllesmereUI Style", blizzard = "Blizzard Style", classic = "Classic WoW UI" }
-local STYLE_ORDER  = { "eui", "blizzard", "classic" }
+local STYLE_VALUES = { eui = "EllesmereUI Style", classic = "Classic WoW UI" }
+local STYLE_ORDER  = { "eui", "classic" }
 -- The WoW Forever variant is offered on the Forever client only, second.
-if IS_FOREVER then
-    STYLE_VALUES.forever = "WoW Forever"
-    table.insert(STYLE_ORDER, 2, "forever")
-end
 
 -- The style the module currently RENDERS (its session latch, not the profile
 -- flags): "eui", "blizzard" or "classic" -- "blizzard" under the WoW Forever
@@ -809,10 +582,10 @@ end
 -- WoW Forever look a fresh install starts on, written as its reload is
 -- confirmed). The same writes as Apply to All's confirm; a module with no
 -- profile (disabled at the picker) is left alone. The first-install stamp
--- is its callers' to settle. Takes a style key (true stands for blizzard,
--- false for eui; "forever" only on the Forever client, eui elsewhere).
+-- is its callers' to settle. Takes a style key (true stands for classic,
+-- false for eui).
 function BlizzStyle.ApplyAll(styleKey)
-    if styleKey == true then styleKey = "blizzard" elseif not STYLE_VALUES[styleKey] then styleKey = "eui" end
+    if styleKey == true then styleKey = "classic" elseif not STYLE_VALUES[styleKey] then styleKey = "eui" end
     local legacy = InferredStockStyle()
     for i = 1, #MODULES do
         local m = MODULES[i]
@@ -828,7 +601,6 @@ function BlizzStyle.Switch(key, styleKey)
     local m = BY_KEY[key]
     if m and m.profile() then
         -- WoW Forever: settles the first-install picker, as the Style page does.
-        if EllesmereUI.IS_FOREVER and EllesmereUIDB then EllesmereUIDB.styleChoicePending = nil end
         SwitchModuleStyle(m, styleKey)
     end
 end
@@ -971,7 +743,6 @@ local function PromptStyleChanges(changes, wholeUIStyle)
             -- for the group being edited.
             -- WoW Forever: a look committed here settles the first-install
             -- picker, so it never asks again over a choice already made.
-            if EllesmereUI.IS_FOREVER and EllesmereUIDB then EllesmereUIDB.styleChoicePending = nil end
             local legacy = wholeUIStyle and InferredStockStyle()
             for i = 1, #changes do
                 SwitchModuleStyle(changes[i].m, changes[i].key)

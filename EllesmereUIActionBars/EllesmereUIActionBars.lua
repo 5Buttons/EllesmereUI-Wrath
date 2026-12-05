@@ -185,7 +185,7 @@ end
 function ns.AB_Style()
     local p = EAB.db and EAB.db.profile
     if not p then return "eui" end
-    return (p.useClassicStyle and "classic") or (p.useBlizzardStyle and "blizzard") or "eui"
+    return (p.useClassicStyle and "classic") or "eui"  -- 3.3.5: retail Blizzard Style removed
 end
 
 -- The WoW Forever variant of Blizzard Style (the Forever client only): the
