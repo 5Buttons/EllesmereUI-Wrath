@@ -255,14 +255,29 @@ end)
 DefMissing("UnitIsGroupAssistant", function(unit) return RaidRank(unit) == 1 end)
 DefMissing("IsInInstance", IsInInstance)
 
--- Three booleans on 3.3.5, a role string on retail.
+-- Three booleans on 3.3.5, a role string on retail. Outside the dungeon finder
+-- nobody has an assigned role, so the talent role from LibGroupTalents (the
+-- WeakAuras-WotLK source) fills in: tank/healer as is, melee/caster as damage.
 local nativeRoles = UnitGroupRolesAssigned
+local LGT = LibStub("LibGroupTalents-1.0", true)
+local LGT_ROLE = { tank = "TANK", healer = "HEALER", melee = "DAMAGER", caster = "DAMAGER" }
 Def("UnitGroupRolesAssigned", function(unit)
-    if not nativeRoles then return "NONE" end
-    local tank, healer, dps = nativeRoles(unit)
-    if tank then return "TANK" elseif healer then return "HEALER" elseif dps then return "DAMAGER" end
-    return "NONE"
+    if nativeRoles then
+        local tank, healer, dps = nativeRoles(unit)
+        if tank then return "TANK" elseif healer then return "HEALER" elseif dps then return "DAMAGER" end
+    end
+    local role = LGT and unit and LGT:GetUnitRole(unit)
+    return LGT_ROLE[role] or "NONE"
 end)
+-- PLAYER_ROLES_ASSIGNED also fires when a talent role changes.
+C.EVENT_SYNTH.PLAYER_ROLES_ASSIGNED = true
+do
+    local function RolesChanged() C.FireSynthetic("PLAYER_ROLES_ASSIGNED") end
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("PLAYER_ROLES_ASSIGNED")
+    f:SetScript("OnEvent", RolesChanged)
+    if LGT then LGT.RegisterCallback(f, "LibGroupTalents_RoleChange", RolesChanged) end
+end
 
 DefMissing("UnitIsTapDenied", function(unit)
     return UnitIsTapped(unit) and not UnitIsTappedByPlayer(unit) and not UnitIsTappedByAllThreatList(unit)
