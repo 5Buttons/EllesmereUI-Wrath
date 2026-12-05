@@ -442,7 +442,13 @@ CBook.IsSpellKnown = function(id, isPet) return IsSpellKnown(id, isPet) and true
 CBook.IsSpellInSpellBook = function(id) return EUI_ENV.IsPlayerSpell(id) end
 CBook.IsSpellKnownOrInSpellBook = CBook.IsSpellInSpellBook
 CBook.FindSpellOverrideByID = function(id) return id end
-CBook.IsSpellBookItemLowRank = retFalse
+-- Ranks of one spell sit next to each other, lowest first: a rank is low
+-- when the next book item has the same name.
+CBook.IsSpellBookItemLowRank = function(index, bank)
+    local bt = BookType(bank)
+    local name = GetSpellName(index, bt)
+    return name ~= nil and GetSpellName(index + 1, bt) == name
+end
 CBook.HasPetSpells = function() return HasPetSpells() end
 CBook.GetNumSpellBookSkillLines = function() return GetNumSpellTabs() end
 CBook.GetSpellBookSkillLineInfo = function(i)

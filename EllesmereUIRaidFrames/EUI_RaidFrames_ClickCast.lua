@@ -728,18 +728,14 @@ local function ResolveHarmfulSpellName(binding)
     return binding.harmfulSpell
 end
 
--- WoW Forever spell ranks: /cast by name always casts the highest rank the
--- character knows, so a binding picked from a LOWER rank (binding.rankPinned,
--- its spellID is that rank; harmfulRankPinned for a merged harmful half) casts
--- through a hidden per-rank proxy button instead: CastSpellByID on the exact
--- rank, the path Blizzard's own rank flyout takes, reached by a
--- "/click [conditions] <proxy>" line so every macro condition still applies.
--- A binding picked from the top rank stays unpinned and follows the highest
--- rank as the character learns more. Never set and never read off Forever.
-local RANKS = EllesmereUI.IS_FOREVER == true
-local rankProxies = {}
+-- Spell ranks: /cast by name always casts the highest rank the character
+-- knows, so a binding picked from a LOWER rank (binding.rankPinned, its
+-- spellID is that rank; harmfulRankPinned for a merged harmful half) casts
+-- "Name(Rank N)" instead, which /cast takes with every macro condition. A
+-- binding picked from the top rank stays unpinned and follows the highest
+-- rank as the character learns more.
+local RANKS = true
 local function PinnedRankID(binding, harmful)
-    if not RANKS then return nil end
     local id
     if harmful then
         id = binding.harmfulRankPinned and binding.harmfulSpellID
@@ -750,34 +746,16 @@ local function PinnedRankID(binding, harmful)
     return nil
 end
 
--- The proxy's global name is deterministic, so a macro can name it before the
--- button exists. Built out of combat only; every caller writes secure
--- attributes, which are out-of-combat writes themselves.
-local function RankProxyName(id)
-    local name = "EUIClickCastRank" .. id
-    if not rankProxies[id] and not InCombatLockdown() then
-        local p = CreateFrame("Button", name, UIParent, "SecureActionButtonTemplate")
-        p:SetSize(1, 1)
-        p:SetAlpha(0)
-        p:EnableMouse(false)
-        p:RegisterForClicks("AnyUp")
-        p:SetAttribute("type", "spell")
-        for i = 1, 5 do p:SetAttribute("type" .. i, "spell") end
-        p:SetAttribute("spell", id)
-        p:SetAttribute("unit", "mouseover")
-        -- Act on the up-click the /click delivers, whatever the cast-on-key-down setting.
-        p:SetAttribute("useOnKeyDown", false)
-        rankProxies[id] = p
-    end
-    return name
-end
-
 -- One cast line for a spell binding (harmful = its merged harmful half) under
--- the bracketed condition string condStr: /cast by name, or /click to the
--- rank proxy while that half is pinned to a rank. Nil when there is no spell.
+-- the bracketed condition string condStr. Nil when there is no spell.
 local function SpellCastLine(binding, condStr, harmful)
     local id = PinnedRankID(binding, harmful)
-    if id then return "/click " .. condStr .. " " .. RankProxyName(id) end
+    if id then
+        local name, rank = GetSpellInfo(id)
+        if name then
+            return "/cast " .. condStr .. " " .. name .. ((rank and rank ~= "") and ("(" .. rank .. ")") or "")
+        end
+    end
     local name
     if harmful then name = ResolveHarmfulSpellName(binding) else name = ResolveCastSpellName(binding) end
     if not name then return nil end
@@ -1174,12 +1152,11 @@ function ns.CC_GetClassSpells(topOnly)
                 local offset = lineInfo.itemIndexOffset or 0
                 local count = lineInfo.numSpellBookItems or 0
                 for si = offset + 1, offset + count do
-                    local spellType, actionId, spellId = C_SpellBook.GetSpellBookItemType(si, bank)
-                    if spellType == Enum.SpellBookItemType.Spell then
-                        local sid = spellId or actionId
+                    local info = C_SpellBook.GetSpellBookItemInfo(si, bank)
+                    if info and info.itemType == Enum.SpellBookItemType.Spell then
+                        local sid = info.spellID
                         if sid and not seen[sid] then
-                            local isPassive = C_Spell.IsSpellPassive and C_Spell.IsSpellPassive(sid)
-                            if not isPassive then
+                            if not info.isPassive then
                                 seen[sid] = true
                                 local name = C_Spell.GetSpellName and C_Spell.GetSpellName(sid)
                                 local icon = C_Spell.GetSpellTexture and C_Spell.GetSpellTexture(sid)
@@ -1190,9 +1167,7 @@ function ns.CC_GetClassSpells(topOnly)
                                             and C_SpellBook.IsSpellBookItemLowRank(si, bank) then
                                             sp.lowRank = true
                                         end
-                                        local info = C_SpellBook.GetSpellBookItemInfo
-                                            and C_SpellBook.GetSpellBookItemInfo(si, bank)
-                                        local sub = info and info.subName
+                                        local sub = info.subName
                                         if (not sub or sub == "") and C_Spell.GetSpellSubtext then
                                             sub = C_Spell.GetSpellSubtext(sid)
                                         end
