@@ -288,28 +288,17 @@ local DISPEL_ICON_ATLAS = {
     [""]    = "RaidFrame-Icon-DebuffBleed",
 }
 
--- Rez spells by class (for dead target range checking)
--- IsSpellInRange returns normal booleans, not secret values.
+-- Rez spells by class: a corpse's range is the rez spell's (UnitInRange
+-- measures the ghost, not the corpse).
 local REZ_SPELL_BY_CLASS = {
     DRUID       = 20484,   -- Rebirth
     PRIEST      = 2006,    -- Resurrection
-    PALADIN     = 461622,  -- Intercession
+    PALADIN     = 7328,    -- Redemption
     SHAMAN      = 2008,    -- Ancestral Spirit
-    MONK        = 115178,  -- Resuscitate
     DEATHKNIGHT = 61999,   -- Raise Ally
-    WARLOCK     = 20707,   -- Soulstone
-    EVOKER      = 361227,  -- Return
 }
 local _, playerClassToken = UnitClass("player")
 local playerRezSpell = REZ_SPELL_BY_CLASS[playerClassToken]
-
--- Classes that use IsSpellInRange instead of UnitInRange for living units.
--- These classes have shorter effective ranges that 43yd UnitInRange misrepresents.
-local FRIENDLY_SPELL_BY_CLASS = {
-    EVOKER = 361469,  -- Living Flame (baseline all specs, unit-targeted friendly -> IsSpellInRange returns a real boolean; ~25yd, 30 talented). Emerald Blossom (355913) is a location/smart-heal whose IsSpellInRange can stay nil, which stranded Evoker frames at full alpha.
-    ROGUE  = 36554,   -- Shadowstep (25yd)
-}
-local playerFriendlySpell = FRIENDLY_SPELL_BY_CLASS[playerClassToken]
 
 -- Threat: active aggro only (states 2/3); white border in the hover style.
 local THREAT_ACTIVE = { [2] = true, [3] = true }
@@ -5873,15 +5862,13 @@ end
 FB.hov = setmetatable({}, { __mode = "k" })
 
 -- Baseline heal per healer class for NPC range checks. Boss units sit outside UnitInRange's
--- group-member domain and never fire UNIT_IN_RANGE_UPDATE, so range is measured against a known
--- helpful spell instead -- healer specs only; everyone else keeps full alpha (no range check).
+-- group-member domain, so range is measured against a known helpful spell instead -- healer
+-- classes only; everyone else keeps full alpha (no range check).
 FB.RANGE_HEAL = {
     PRIEST  = 2061,   -- Flash Heal
     PALADIN = 19750,  -- Flash of Light
-    SHAMAN  = 8004,   -- Healing Surge
+    SHAMAN  = 331,    -- Healing Wave
     DRUID   = 8936,   -- Regrowth
-    MONK    = 116670, -- Vivify
-    EVOKER  = 361469, -- Living Flame (25yd: native Evoker range)
 }
 
 -- WoW Forever: the class's best heal the spellbook holds (EllesmereUI.FOREVER_HEAL_SPELLS, best
@@ -7158,7 +7145,7 @@ XF.EVENTS = {
     "UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_HEAL_ABSORB_AMOUNT_CHANGED",
     "UNIT_HEAL_PREDICTION", "UNIT_MAX_HEALTH_MODIFIERS_CHANGED",
     "UNIT_THREAT_LIST_UPDATE", "UNIT_THREAT_SITUATION_UPDATE",
-    "UNIT_NAME_UPDATE", "UNIT_CONNECTION", "UNIT_IN_RANGE_UPDATE",
+    "UNIT_NAME_UPDATE", "UNIT_CONNECTION",
 }
 
 -- Grow-on-demand construction: container + buttons through the full real-frame
@@ -7253,8 +7240,6 @@ XF.EnsureBuilt = function(count)
             elseif event == "UNIT_THREAT_LIST_UPDATE" or event == "UNIT_THREAT_SITUATION_UPDATE" then
                 local d = GetFFD(b)
                 ns.RF_PaintThreat(d, d._isExtra and ns._scaledExtraProxy or ns._scaledProfile, unit)
-            elseif event == "UNIT_IN_RANGE_UPDATE" then
-                ns._UpdateButtonRange(unit, b)
             elseif event == "UNIT_FLAGS" then
                 ns._UpdateCombatIconFor(unit, b)
             elseif event == "READY_CHECK_CONFIRM" then
@@ -7586,8 +7571,7 @@ PF.ContainerAlpha = function()
     return a
 end
 
--- As the raid buttons: UnitInRange's first return straight into SetAlphaFromBoolean, which takes
--- a secret. Its unchecked case is your own units, so your pet stays at full alpha like you do.
+-- As the raid buttons (the shared poll re-reads it); your own pet stays at full alpha like you do.
 PF.ApplyRange = function(b)
     local unit = FB.UnitOf(b)
     if not unit then return end
@@ -7598,7 +7582,7 @@ PF.ApplyRange = function(b)
         return
     end
     local s = FB.Source(b)
-    b:SetAlphaFromBoolean(UnitInRange(unit), ca, (s.oorAlpha or 0.4) * ca)
+    b:SetAlpha(ns._RFInRange(unit) and ca or (s.oorAlpha or 0.4) * ca)
 end
 
 -- fn(b, unit) on every pet button on screen: the header's, and beside the party frames the Beside
@@ -7672,11 +7656,6 @@ PF.TrackerEvents = function(tr, on)
         return
     end
     for _, ev in ipairs(PF.EVENTS) do f:RegisterUnitEvent(ev, tr.u1, tr.u2) end
-    if tr.u1 == "pet" then
-        f:RegisterUnitEvent("UNIT_IN_RANGE_UPDATE", tr.u2)
-    else
-        f:RegisterUnitEvent("UNIT_IN_RANGE_UPDATE", tr.u1, tr.u2)
-    end
 end
 
 -- Range re-read with no range update behind it (phasing, the Out of Range Alpha slider, roster
@@ -7993,9 +7972,7 @@ end
 -- Owner pet (your pet on your own pet button or on the party frame showing you: one of them shows).
 PF.OnTrackerEvent = function(_, event, u)
     local paint = PF.PaintHealth
-    if event == "UNIT_IN_RANGE_UPDATE" then
-        paint = PF.ApplyRange
-    elseif event == "UNIT_NAME_UPDATE" then
+    if event == "UNIT_NAME_UPDATE" then
         paint = PF.PaintName
     end
     local b = PF.byUnit[u]
@@ -10823,11 +10800,9 @@ end
 
 -------------------------------------------------------------------------------
 --  Range fading
---  Event-driven via UNIT_IN_RANGE_UPDATE for the standard ~40yd interact range
---  (all classes), which also covers dead units (they use UnitInRange like the
---  living). A conditional 0.5s refiner poll handles only what the event cannot:
---  the tighter friendly-spell range (Evoker/Rogue) and re-syncing a revived unit
---  back to that tight range. Pure classes with no rez run fully event-driven.
+--  3.3.5 has no range event: a 0.2 s poll re-reads every assigned unit.
+--  Group members (and their pets) use UnitInRange (~40yd); other units the
+--  28yd follow distance; corpses the player's rez spell when known.
 -------------------------------------------------------------------------------
 -- Wrapped in a do-block so these helpers stay out of the main chunk's 200-local
 -- cap; only Start/StopRangeTicker (+ the forward-declared RangeUpdate) need to
@@ -10835,15 +10810,7 @@ end
 local StartRangeTicker, StopRangeTicker
 do
 local rangeTicker = nil
-
-local UnitPhaseReason = UnitPhaseReason
-local C_Spell_IsSpellInRange = C_Spell and C_Spell.IsSpellInRange
-
--- Classes whose effective reach is well under the ~40yd UnitInRange interact
--- range, so living units are refined with a tighter friendly spell check.
-local usesSpellRange = playerFriendlySpell ~= nil
--- Whether the player can resurrect (enables dead-unit rez-range refinement).
-local playerHasRez   = playerRezSpell ~= nil
+local C_Spell_IsSpellInRange = C_Spell.IsSpellInRange
 
 -- Apply final alpha to a button: range alpha * BM frame alpha. Range alpha is
 -- stored in FFD so BM can read it; BM alpha lives in _bmSavedAlpha so range can
@@ -10857,101 +10824,44 @@ local function ApplyRangeAlpha(btn, rangeAlpha)
     if d.pt and d.pt._3dOn then ns.RF_PtModelAlpha(d, bmA * rangeAlpha) end
 end
 
--- Secret-safe range alpha via SetAlphaFromBoolean (UnitInRange can return a
--- secret boolean in Midnight). Marks rangeAlpha nil so UpdateButton/BM leave
--- the secret-set alpha alone.
-local function ApplyRangeAlphaSecret(btn, inRange, inAlpha, outAlpha)
-    local bmA = btn._bmSavedAlpha or 1
-    if btn.SetAlphaFromBoolean then
-        btn:SetAlphaFromBoolean(inRange, bmA * inAlpha, bmA * outAlpha)
-    else
-        ApplyRangeAlpha(btn, inAlpha)
-        return
+-- true when the unit is within healing reach.
+local function InRange(unit)
+    if UnitIsDeadOrGhost(unit) and playerRezSpell then
+        local r = C_Spell_IsSpellInRange(playerRezSpell, unit)
+        if r ~= nil then return r end
     end
-    local d = GetFFD(btn)
-    d.rangeAlpha = nil
-    -- A 3D party portrait does not take the button's alpha: mirror it.
-    if d.pt and d.pt._3dOn then ns.RF_PtModelAlphaSecret(d, inRange, bmA * inAlpha, bmA * outAlpha) end
+    if UnitInRange(unit) then return true end
+    if UnitInParty(unit) or UnitInRaid(unit) or UnitPlayerOrPetInParty(unit) or UnitPlayerOrPetInRaid(unit) then
+        return false
+    end
+    return CheckInteractDistance(unit, 4) and true or false
 end
+ns._RFInRange = InRange
 
--- Evaluate + apply range alpha for ONE unit. Shared by the
--- UNIT_IN_RANGE_UPDATE event, the refiner poll, the seed pass, and roster
--- assignment. Standard living units take the secret-safe UnitInRange path.
 local function UpdateButtonRange(unit, btn)
     -- Read oorAlpha through the party-aware proxy so a custom party_oorAlpha
-    -- actually applies to party frames (was reading the raid value directly).
+    -- actually applies to party frames.
     local rd = GetFFD(btn)
     local rs = rd._isParty and ns._scaledPartyProxy or (rd._isExtra and ns._scaledExtraProxy) or ns._scaledProfile
-    local oorAlpha = rs.oorAlpha or 0.4
     if UnitIsUnit(unit, "player") or not UnitExists(unit) then
         ApplyRangeAlpha(btn, 1)
     elseif not UnitIsConnected(unit) then
-        -- Offline units take a fixed 80% alpha, never the out-of-range fade --
-        -- an offline player isn't "out of range", and a steady alpha reads
-        -- better alongside the offline status tint. Overrides oorAlpha entirely.
+        -- Offline units take a fixed 80% alpha, never the out-of-range fade.
         ApplyRangeAlpha(btn, 0.8)
-    elseif UnitPhaseReason and UnitPhaseReason(unit) then
-        ApplyRangeAlpha(btn, oorAlpha)
-    elseif UnitIsDeadOrGhost(unit) then
-        -- Ghost units need to be checked using a rez-spell because UnitInRange checks the ghost's range, not the corpse's.
-        -- We want to provide rez-range feedback based on the corpse's position.
-        if playerHasRez then
-            local r = C_Spell_IsSpellInRange(playerRezSpell, unit)
-            if r == true then
-                ApplyRangeAlpha(btn, 1)
-            elseif r == false then
-                ApplyRangeAlpha(btn, oorAlpha)
-            else
-                -- Use the standard ~40yd interact range (UnitInRange) as fallback
-                ApplyRangeAlphaSecret(btn, UnitInRange(unit), 1, oorAlpha)
-            end
-        else
-            -- Use the standard ~40yd interact range (UnitInRange) when player has no rez spell
-            ApplyRangeAlphaSecret(btn, UnitInRange(unit), 1, oorAlpha)
-        end
-    elseif usesSpellRange then
-        local r = C_Spell_IsSpellInRange(playerFriendlySpell, unit)
-        if r == true then
-            ApplyRangeAlpha(btn, 1)
-        elseif r == false then
-            ApplyRangeAlpha(btn, oorAlpha)
-        else
-            -- r == nil: no range relationship to this unit (unit-targeted spell, so a
-            -- same-zone out-of-range target already returned false above) -- almost
-            -- always a different zone (or a brief untargetable/LOS blip). Resolve via
-            -- the secret-safe ~40yd UnitInRange (false -> faded) rather than holding the
-            -- last alpha, which stranded a zone-departed unit at its old in-range alpha.
-            -- Cannot reintroduce the 25-vs-40yd boundary flicker: that needed the spell
-            -- check to return nil AT the boundary, which a stable far same-zone target does not.
-            ApplyRangeAlphaSecret(btn, UnitInRange(unit), 1, oorAlpha)
-        end
+    elseif InRange(unit) then
+        ApplyRangeAlpha(btn, 1)
+        -- A 3D party portrait showing the out-of-sight question mark:
+        -- a member coming into range is in sight again.
+        local pt = ns._ptModelEv and rd.pt
+        if pt and pt._state == false then ns.RF_PtPaint(rd, unit, "Probe") end
     else
-        ApplyRangeAlphaSecret(btn, UnitInRange(unit), 1, oorAlpha)
+        ApplyRangeAlpha(btn, rs.oorAlpha or 0.4)
     end
 end
 ns._UpdateButtonRange = UpdateButtonRange
 
--- Refiner handles only what UNIT_IN_RANGE_UPDATE cannot: the tighter friendly-spell
--- range (Evoker/Rogue). Dead units use the event-driven UnitInRange path like living
--- units, but are still polled so a spell-range class hands a revived unit back to its
--- tight spell range (one-shot resync via _rangeWasDead). Living, non-spell-range units
--- are owned by the event and skipped here, so the poll does ~no work for a stable raid.
-local function RefineButtonRange(unit, btn)
-    if not UnitExists(unit) or UnitIsUnit(unit, "player") then return end
-    local d = GetFFD(btn)
-    if UnitIsDeadOrGhost(unit) then
-        d._rangeWasDead = true
-        UpdateButtonRange(unit, btn)
-    elseif d._rangeWasDead then
-        d._rangeWasDead = nil
-        UpdateButtonRange(unit, btn)
-    elseif usesSpellRange then
-        UpdateButtonRange(unit, btn)
-    end
-end
-
--- Seed / full re-evaluation of every assigned unit (enable, roster change,
--- phase change). Kept as RangeUpdate (forward-declared) for existing callers.
+-- Full re-evaluation of every assigned unit (the poll, enable, roster change).
+-- Kept as RangeUpdate (forward-declared) for existing callers.
 RangeUpdate = function()
     for unit, btn in pairs(unitToButton) do UpdateButtonRange(unit, btn) end
     for unit, btn in pairs(ns._partyUnitToButton) do UpdateButtonRange(unit, btn) end
@@ -10960,20 +10870,9 @@ RangeUpdate = function()
 end
 ns._RangeSeedAll = RangeUpdate
 
-local function RangeRefineAll()
-    for unit, btn in pairs(unitToButton) do RefineButtonRange(unit, btn) end
-    for unit, btn in pairs(ns._partyUnitToButton) do RefineButtonRange(unit, btn) end
-    for unit, btn in pairs(ns._xfUnitToButton) do RefineButtonRange(unit, btn) end
-end
-
 function StartRangeTicker()
-    -- Seed initial alpha; UNIT_IN_RANGE_UPDATE only fires on later changes.
     RangeUpdate()
-    -- Conditional refiner: only spell-range or rez-capable classes poll.
-    -- Everyone else is fully event-driven (zero polling).
-    if not rangeTicker and (usesSpellRange or playerHasRez) then
-        rangeTicker = C_Timer.NewTicker(0.5, RangeRefineAll)
-    end
+    if not rangeTicker then rangeTicker = C_Timer.NewTicker(0.2, RangeUpdate) end
 end
 
 function StopRangeTicker()
@@ -11647,22 +11546,6 @@ local function OnEvent(self, event, arg1, ...)
     elseif not framesVisible and not ns._partyFramesVisible then
         -- Skip all per-unit event processing when no frames are visible
         return
-    elseif event == "UNIT_IN_RANGE_UPDATE" then
-        -- Standard ~40yd range change for this unit (event-driven, debounced).
-        local btn = unitToButton[arg1] or ns._partyUnitToButton[arg1]
-        if btn then
-            ns._UpdateButtonRange(arg1, btn)
-            -- A 3D party portrait showing the out-of-sight question mark:
-            -- a member coming into range is in sight again.
-            if ns._ptModelEv then
-                local bd = GetFFD(btn)
-                local pt = bd.pt
-                if pt and pt._state == false then ns.RF_PtPaint(bd, arg1, "Probe") end
-            end
-        end
-    elseif event == "UNIT_PHASE" then
-        -- Phasing doesn't fire UNIT_IN_RANGE_UPDATE; re-evaluate all (rare).
-        if ns._RangeSeedAll then ns._RangeSeedAll() end
     elseif event == "UNIT_POWER_UPDATE" then
         -- Healer Mana Display rides the same per-unit registration: one hash
         -- lookup when off/empty, one text repaint when this unit has a row.
@@ -11751,9 +11634,8 @@ local function OnEvent(self, event, arg1, ...)
         if btn then
             if event == "UNIT_CONNECTION" then GetFFD(btn)._clsTok = nil end
             UpdateButton(btn)
-            -- Connection changes don't fire UNIT_IN_RANGE_UPDATE; re-evaluate
-            -- range so offline units take their fixed alpha and reconnecting
-            -- units return to the normal out-of-range fade.
+            -- Re-evaluate range at once so offline units take their fixed alpha
+            -- and reconnecting units return to the normal out-of-range fade.
             if event == "UNIT_CONNECTION" then ns._UpdateButtonRange(arg1, btn) end
         end
         -- The member's pet frame, when one shows.
@@ -19981,7 +19863,6 @@ function ERF:OnEnable()
     eventFrame:RegisterEvent("PARTY_MEMBER_ENABLE")
     eventFrame:RegisterEvent("PARTY_MEMBER_DISABLE")
     eventFrame:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
-    eventFrame:RegisterEvent("UNIT_PHASE")
     eventFrame:RegisterEvent("ENCOUNTER_START")
     eventFrame:RegisterEvent("ENCOUNTER_END")
 
@@ -20022,7 +19903,7 @@ function ERF:OnEnable()
         "UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_HEAL_ABSORB_AMOUNT_CHANGED",
         "UNIT_MAX_HEALTH_MODIFIERS_CHANGED",
         "UNIT_NAME_UPDATE", "UNIT_THREAT_LIST_UPDATE", "UNIT_THREAT_SITUATION_UPDATE",
-        "PLAYER_FLAGS_CHANGED", "UNIT_CONNECTION", "UNIT_IN_RANGE_UPDATE",
+        "PLAYER_FLAGS_CHANGED", "UNIT_CONNECTION",
     }
     local function MakeUnitTracker(unit)
         -- Shell-pool adoption: the initial roster build runs from OnEnable
