@@ -9,7 +9,7 @@ local math_floor, math_ceil, math_max, math_min, math_abs =
 local string_format = string.format
 -- WoW Forever: no number under 10,000 abbreviates (EllesmereUI_NumberFormat.lua).
 -- Also on ns for the options preview, whose builder is near its upvalue cap.
-local AbbreviateNumbers = (EllesmereUI.IS_FOREVER and EllesmereUI.ForeverAbbreviateNumbers) or AbbreviateNumbers
+local AbbreviateNumbers = EllesmereUI.ForeverAbbreviateNumbers or AbbreviateNumbers
 ns.AbbreviateNumbers = AbbreviateNumbers
 
 local PP = EllesmereUI.PP
@@ -276,7 +276,7 @@ local defaults = {
             namePosition = "left",
             healthTextPosition = "right",
             leftTextContent = "name",
-            rightTextContent = (EllesmereUI.IS_FOREVER == true) and "perhp" or "both",  -- WoW Forever: Health % (retail: Health # | %)
+            rightTextContent = "perhp",  -- WoW Forever: Health % (retail: Health # | %)
             leftTextSize = 12,
             leftTextX = 0,
             leftTextY = 0,
@@ -420,13 +420,13 @@ local defaults = {
             -- there (Forever combo points belong to the target and Blizzard's
             -- classic ComboFrame cannot follow our target frame); the 8 default
             -- lands at a 3px sliver. Per-client defaults, never seeded.
-            showClassPowerBar = (EllesmereUI.IS_FOREVER == true) and true or false,
+            showClassPowerBar = true,
             lockClassPowerToFrame = true,
-            classPowerStyle = (EllesmereUI.IS_FOREVER == true) and "modern" or "none",
-            classPowerPosition = (EllesmereUI.IS_FOREVER == true) and "above" or "top",
+            classPowerStyle = "modern",
+            classPowerPosition = "above",
             classPowerBarX = 0,
             classPowerBarY = 0,
-            classPowerSize = (EllesmereUI.IS_FOREVER == true) and 16 or 8,
+            classPowerSize = 16,
             classPowerSpacing = 2,
             classPowerClassColor = true,
             classPowerCustomColor = { r = 1, g = 0.82, b = 0 },
@@ -583,8 +583,8 @@ local defaults = {
             namePosition = "left",
             healthTextPosition = "right",
             -- WoW Forever shows level and name on the left (retail: name only).
-            leftTextContent = (EllesmereUI.IS_FOREVER == true) and "levelname" or "name",
-            rightTextContent = (EllesmereUI.IS_FOREVER == true) and "perhp" or "both",  -- WoW Forever: Health % (retail: Health # | %)
+            leftTextContent = "levelname",
+            rightTextContent = "perhp",  -- WoW Forever: Health % (retail: Health # | %)
             leftTextSize = 12,
             leftTextX = 0,
             leftTextY = 0,
@@ -877,7 +877,7 @@ local defaults = {
             highlightColor = { r = 1, g = 1, b = 1 },
             -- WoW Forever pets have power (hunter pet focus, warlock pet mana), so
             -- the pet frame carries a power bar there (retail: none).
-            powerPosition = (EllesmereUI.IS_FOREVER == true) and "below" or "none",
+            powerPosition = "below",
             powerHeight = 6,
             powerWidth = 0,
             powerX = 0,
@@ -970,7 +970,7 @@ local defaults = {
             castBorderBehind = false,
             healthDisplay = "perhp",
             -- WoW Forever shows level and name on the left (retail: name only).
-            leftTextContent = (EllesmereUI.IS_FOREVER == true) and "levelname" or "name",
+            leftTextContent = "levelname",
             rightTextContent = "perhp",
             leftTextSize = 12,
             leftTextX = 0,
@@ -2154,7 +2154,7 @@ end
 --  parent's color chokepoint can reach it.
 -------------------------------------------------------------------------------
 do
-    local CreateColor = _G.CreateColor
+    local CreateColor = CreateColor
     local colors = {
         health       = CreateColor(49 / 255, 207 / 255, 37 / 255),
         disconnected = CreateColor(0.6, 0.6, 0.6),
@@ -2403,7 +2403,7 @@ local function DecimalAbbrevConfig(d)
 end
 -- WoW Forever: nothing under 10,000 abbreviates, so the k band starts there and
 -- the thousand band goes (the shared engine's trim, EllesmereUI_NumberFormat.lua).
-if EllesmereUI.IS_FOREVER then
+do
     local bands = DecimalAbbrevConfig
     DecimalAbbrevConfig = function(d)
         local cfg = bands(d)
@@ -2546,7 +2546,7 @@ function EllesmereUI.GetPlayerPowerOverride()
     local _, classFile = UnitClass("player")
     -- WoW Forever has no retail specs, so the spec tables below never apply
     -- there: only the druid "Power Type: Mana" choice, under its own string key.
-    if EllesmereUI.IS_FOREVER then
+    do
         if classFile ~= "DRUID" then return nil end
         local ov = db.profile.player and db.profile.player.powerTypeOverride
         return (ov and ov.foreverDruid) and 0 or nil
@@ -3099,7 +3099,7 @@ do
     -- names. ForeverShortName passes a secret name through whole and caches
     -- the short forms, so a zone repainted on every health tick builds no
     -- strings.
-    if EllesmereUI.IS_FOREVER == true then
+    do
         local short, nameFn, tgtFn = EllesmereUI.ForeverShortName, P.name, P.tgtname
         local function Twins(mode)
             return {
@@ -3290,7 +3290,7 @@ end
 --- it answers before InitializeFrames and while a change waits to apply.
 --- On ns for the 200-locals cap.
 function ns.UF_OwnsBlizzClassPower()
-    if EllesmereUI.IS_FOREVER == true then return false end
+    do return false end
     -- Held right now (runtime), even while the config says otherwise: a style or
     -- source change not applied yet (combat, a pending reload) keeps it ours.
     if ns._ufBlizzCPHeld then return true end
@@ -7619,8 +7619,8 @@ local function CreatePowerBar(frame, unit, settings)
             -- Percent for mana-based specs, numeric otherwise; resolved at apply
             -- time and re-applied on spec change via ReloadAndUpdate. WoW Forever
             -- passes the player's forced power (druid Mana) so it follows the bar.
-            local isPercent = EUI_IsSmartPowerPercent(unit == "player" and EllesmereUI.IS_FOREVER == true
-                and EllesmereUI.GetPlayerPowerOverride() or nil)
+            local isPercent = EUI_IsSmartPowerPercent(unit == "player"
+                and EllesmereUI.GetPlayerPowerOverride())
             if isPercent then
                 ns.SetTextZoneRaw(frame, ppFS, "%s" .. pctSuffix, { TP.perpp })
             else
@@ -9092,7 +9092,7 @@ end
 --  defines none of it). The watcher carries no events until
 --  SetThreatPctEnabled(true).
 -------------------------------------------------------------------------------
-if EllesmereUI.IS_FOREVER then
+do
     local POS = {
         RIGHT  = { point = "RIGHT",  x = -4 },
         LEFT   = { point = "LEFT",   x = 4 },
@@ -9900,7 +9900,7 @@ end
 -- WoW Forever pets have power (hunter pet focus, warlock pet mana), so there the
 -- pet frame carries a power bar driven by the pet's own power settings, laid out
 -- like the boss frames'. A plain boolean, fixed per session.
-ns.UF_PetHasPower = (EllesmereUI.IS_FOREVER == true)
+ns.UF_PetHasPower = true
 
 local function StyleSimpleFrame(frame, unit)
     local settings = GetSettingsForUnit(unit)
@@ -10462,7 +10462,7 @@ local FOREVER_CLASS_POWER = {
 }
 
 local function ClassPowerEntry(playerClass)
-    if EllesmereUI.IS_FOREVER == true then return FOREVER_CLASS_POWER[playerClass] end
+    do return FOREVER_CLASS_POWER[playerClass] end
     return CLASS_POWER_TYPES[playerClass]
 end
 
@@ -10472,7 +10472,7 @@ local function DruidNeedsCatForm(playerClass, powerType)
     if playerClass ~= "DRUID" or powerType ~= Enum.PowerType.ComboPoints then
         return false
     end
-    if EllesmereUI.IS_FOREVER == true then return true end
+    do return true end
     local spec = C_SpecializationInfo and C_SpecializationInfo.GetSpecialization()
     local specID = spec and C_SpecializationInfo.GetSpecializationInfo(spec)
     return specID == 104 or specID == 105
@@ -10823,7 +10823,7 @@ local function CreateCustomClassPower(playerFrame, style)
             -- PLAYER_TARGET_CHANGED fires (measured on 1.60.1: up=3 while
             -- gcp=0 on the swap), with no later event to correct it. Blizzard's
             -- own classic ComboFrame reads GetComboPoints for the same reason.
-            if EllesmereUI.IS_FOREVER == true and powerType == Enum.PowerType.ComboPoints
+            if powerType == Enum.PowerType.ComboPoints
                and GetComboPoints then
                 cur = GetComboPoints("player", "target") or 0
             else
@@ -10984,7 +10984,7 @@ local function CreateCustomClassPower(playerFrame, style)
         -- Combo points belong to the target on Forever, so swapping targets
         -- changes the count with no power event behind it. Blizzard's own
         -- ComboFrame refreshes on this event for the same reason.
-        if EllesmereUI.IS_FOREVER == true and powerType == Enum.PowerType.ComboPoints then
+        if powerType == Enum.PowerType.ComboPoints then
             eventFrame:RegisterEvent("PLAYER_TARGET_CHANGED")
         end
         eventFrame:SetScript("OnEvent", function(_, event, unit)
@@ -11334,7 +11334,7 @@ function ns.UF_Style()
         -- The WoW Forever variant of Blizzard Style, latched with it: the
         -- Forever client, Blizzard Style, and the sibling useForeverStyle
         -- flag set together with the Blizzard one.
-        ns._ufForever = v == "blizzard" and EllesmereUI.IS_FOREVER == true
+        ns._ufForever = v == "blizzard"
             and p.useForeverStyle == true
         if v == "classic" then ns.UF_BLIZZ = ns.UF_KITS.classic end
         if ns._ufForever then ns.UF_BLIZZ = ns.UF_ForeverKit() end
@@ -11353,11 +11353,9 @@ end
 -- has no Blizzard class resource bar to adopt, so a saved "blizzard" builds
 -- as modern there. Read-side only: the saved style is never rewritten.
 -- nil on every other client (readers test the field).
-if EllesmereUI.IS_FOREVER == true then
-    function ns.UF_ForeverCPStyle(style)
-        if style == "blizzard" and not ns.UF_Forever() then return "modern" end
-        return style
-    end
+function ns.UF_ForeverCPStyle(style)
+    if style == "blizzard" and not ns.UF_Forever() then return "modern" end
+    return style
 end
 -- A custom frame border Color Custom Borders can copy (the player's Dispel
 -- Overlay cog): a Border Style other than Solid with a size, under the
@@ -14716,7 +14714,6 @@ end
 -- options setters reach it through ReloadAndUpdate) and it is safe to call
 -- directly; it returns at once off WoW Forever.
 function ns.UF_ApplyPetHappiness()
-    if EllesmereUI.IS_FOREVER ~= true then return end
     local pf = frames.pet
     local s = db.profile.pet
     local h = pf and pf._petHappy
@@ -14855,14 +14852,12 @@ function ns.UF_BuildComboArc(tf)
 end
 -- The arc's event receiver (the Forever client only; armed by
 -- ns.UF_ApplyForeverComboArc).
-if EllesmereUI.IS_FOREVER == true then
-    ns._ufComboEv = CreateFrame("Frame")
-    ns._ufComboEv:SetScript("OnEvent", function(_, ...)
-        local tf = frames.target
-        local arc = tf and tf._foreverCombo
-        if arc then ns.UF_ComboArcRefresh(arc, ...) end
-    end)
-end
+ns._ufComboEv = CreateFrame("Frame")
+ns._ufComboEv:SetScript("OnEvent", function(_, ...)
+    local tf = frames.target
+    local arc = tf and tf._foreverCombo
+    if arc then ns.UF_ComboArcRefresh(arc, ...) end
+end)
 -- Which slots the arc uses (from the point cap, as the stock frame lays it
 -- out) and which empty pips show with the arc; re-run only on a cap or
 -- colourblind change. A secret cap keeps the last layout.
@@ -14936,7 +14931,6 @@ end
 -- left) and arms its events, else drops them. Every reload pass and the class
 -- resource toggle run it; it returns at once off that style.
 function ns.UF_ApplyForeverComboArc()
-    if EllesmereUI.IS_FOREVER ~= true then return end
     local tf = frames.target
     local arc = tf and tf._foreverCombo
     local ev = ns._ufComboEv
@@ -15960,10 +15954,6 @@ function InitializeFrames()
     local cpSpecInitDone = false
     -- WoW Forever keys the class resource by class alone (ClassPowerEntry), so
     -- a spec event there can never change the bar: no teardown on it.
-    if EllesmereUI.IS_FOREVER ~= true then
-        cpSpecWatcher:RegisterEvent("PLAYER_ENTERING_WORLD")
-        cpSpecWatcher:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
-    end
     cpSpecWatcher:SetScript("OnEvent", function(_, event, unit)
         if event == "PLAYER_ENTERING_WORLD" then
             cpSpecInitDone = true
@@ -16064,7 +16054,7 @@ function InitializeFrames()
     -- "Blizzard" class resource asks for exactly that arc, which Blizzard's own
     -- target frame then keeps). The hidden parent is pinned for the session,
     -- like every frame HandleFrame takes.
-    if EllesmereUI.IS_FOREVER == true and _G.ComboFrame
+    if _G.ComboFrame
        and (targetFrameSource ~= "blizzard"
             or (classPowerStyle ~= "none" and classPowerStyle ~= "blizzard")) then
         ns.UF_HideBlizzardFrame(_G.ComboFrame)
@@ -18749,7 +18739,7 @@ do
         if role == "HEALER" then helpSpell = HELP_HEAL[pClass] end
         -- WoW Forever has no spec roles: a healing class counts as its healing
         -- spec and range-checks with its best heal in the spellbook.
-        if EllesmereUI.IS_FOREVER then
+        do
             local list = EllesmereUI.FOREVER_HEAL_SPELLS[pClass]
             for i = 1, (list and #list or 0) do
                 if Known(list[i]) then helpSpell = list[i]; break end

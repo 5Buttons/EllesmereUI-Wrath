@@ -19,6 +19,7 @@ TRUE_FUNCS = {"canaccessvalue", "canaccesstable", "canaccessallvalues"}
 SECRETS_TRUE = {"CanCompareUnitTokens"}          # C_Secrets.X -> true
 NIL_NAMES = set()                                 # --nilname=x: locals/globals that are nil/false
 NIL_FIELDS = set()                                # --nil=Tbl.f: removed functions (nil)
+TRUE_FIELDS = set()                               # --truefield=Tbl.f: fields that are always true
 PURE_FUNCS = {"type", "tonumber", "tostring", "select", "rawget", "rawequal", "next", "unpack"}
 DEL = "\x00"                                      # deletion marker (removed in post-pass)
 TARGET_RE = re.compile(r"\b(issecretvalue|issecrettable|hasanysecretvalues|canaccess(?:value|table|allvalues)|C_Secrets)\b")
@@ -133,6 +134,8 @@ class Folder:
             return True
         if isinstance(n, A.Index) and isinstance(n.value, A.Name) and n.value.id == "C_Secrets":
             return True
+        if isinstance(n, A.Index) and self.dotted(n) in TRUE_FIELDS:
+            return True
         return False
 
     def has_target(self, n):
@@ -161,6 +164,17 @@ class Folder:
             return self.call_const(n)
         if isinstance(n, (A.Name, A.Index)) and self.is_nil(n):
             return False           # the function was removed
+        if isinstance(n, A.Index) and self.dotted(n) in TRUE_FIELDS:
+            return True
+        if isinstance(n, (A.EqToOp, A.NotEqToOp)):
+            for a, b in ((n.left, n.right), (n.right, n.left)):
+                if isinstance(b, (A.TrueExpr, A.FalseExpr)) and self.has_target(a):
+                    v = self.val(a)
+                    if v is None:
+                        return None
+                    eq = (v == isinstance(b, A.TrueExpr))
+                    return eq if isinstance(n, A.EqToOp) else (not eq)
+            return None
         if isinstance(n, A.Name) and self.is_target(n):
             return True            # the function / table exists
         if isinstance(n, A.Index) and self.is_target(n):
@@ -230,6 +244,10 @@ class Folder:
                     self.changed += 1
                     return self.wrap(n, self.new(n.left))
             if isinstance(n, A.OrLoOp):
+                # (const-true and <literal>) or x  ->  <literal>
+                if isinstance(n.left, A.AndLoOp) and self.val(n.left.left) is True                         and self.pure(n.left.left)                         and isinstance(n.left.right, (A.String, A.Number, A.TrueExpr, A.Table)):
+                    self.changed += 1
+                    return self.wrap(n, self.text(n.left.right))
                 lv, rv = self.val(n.left), self.val(n.right)
                 if lv is False and self.pure(n.left):
                     self.changed += 1
@@ -437,8 +455,10 @@ def main():
             NIL_NAMES.update(a[10:].split(","))
         elif a.startswith("--nil="):
             NIL_FIELDS.update(a[6:].split(","))
+        elif a.startswith("--truefield="):
+            TRUE_FIELDS.update(a[12:].split(","))
     global TARGET_RE
-    names = "|".join(re.escape(x) for x in sorted(FALSE_FUNCS | TRUE_FUNCS | NIL_FIELDS | NIL_NAMES))
+    names = "|".join(re.escape(x) for x in sorted(FALSE_FUNCS | TRUE_FUNCS | NIL_FIELDS | NIL_NAMES | TRUE_FIELDS))
     TARGET_RE = re.compile(r"\b(" + names + r"|C_Secrets)\b")
     files = [a for a in sys.argv[1:] if not a.startswith("--")]
     total = 0
