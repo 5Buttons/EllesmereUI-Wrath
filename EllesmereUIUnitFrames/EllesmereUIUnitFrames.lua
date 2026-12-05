@@ -5931,6 +5931,13 @@ function ns.UF_PaintHealPred(frame, unit)
     UnitGetDetailedHealPrediction(unit, "player", calc)
     local _, mine, others = calc:GetIncomingHeals()
     local maxHealth = UnitHealthMax(unit) or 0
+    -- 3.3.5 has no child clipping: cap the drawn heals at missing health plus
+    -- the Overheal allowance instead of letting a clip frame cut them.
+    local room = maxHealth - (UnitHealth(unit) or 0)
+    if room < 0 then room = 0 end
+    room = room + maxHealth * (ab._predOver or 0) / 100
+    if mine > room then mine = room end
+    if others > room - mine then others = room - mine end
     local my, other = ab._predMy, ab._predOther
     my:SetMinMaxValues(0, maxHealth)
     other:SetMinMaxValues(0, maxHealth)
