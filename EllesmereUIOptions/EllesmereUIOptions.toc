@@ -16,7 +16,6 @@ EUI__General_Options.lua
 EUI_Fonts_Options.lua
 EUI_Textures_Options.lua
 EUI_Glows_Options.lua
-EUI_Gamepad_Options.lua
 EUI_Style_Options.lua
 
 EUI_ActionBars_Options.lua
@@ -32,7 +31,6 @@ EUI_QoL_AutoLogging_Options.lua
 EUI_QoL_Shifter_Options.lua
 EUI_QoL_MovementAlert_Options.lua
 EUI_QoL_RaidTools_Options.lua
-EUI_UpgradeCalc_Options.lua
 EUI_RaidFrames_ManagerPages.lua
 EUI_RaidFrames_Options.lua
 EUI_UnitFrames_Options.lua
