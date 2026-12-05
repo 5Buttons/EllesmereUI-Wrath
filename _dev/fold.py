@@ -17,6 +17,7 @@ from luaparser import ast, astnodes as A
 FALSE_FUNCS = {"issecretvalue", "issecrettable", "hasanysecretvalues"}
 TRUE_FUNCS = {"canaccessvalue", "canaccesstable", "canaccessallvalues"}
 SECRETS_TRUE = {"CanCompareUnitTokens"}          # C_Secrets.X -> true
+NIL_NAMES = set()                                 # --nilname=x: locals/globals that are nil/false
 NIL_FIELDS = set()                                # --nil=Tbl.f: removed functions (nil)
 PURE_FUNCS = {"type", "tonumber", "tostring", "select", "rawget", "rawequal", "next", "unpack"}
 DEL = "\x00"                                      # deletion marker (removed in post-pass)
@@ -105,7 +106,7 @@ class Folder:
     def is_nil(self, n):
         """A removed function (or a local alias of one): nil on 3.3.5."""
         if isinstance(n, A.Name):
-            return n.id in self.nil_aliases
+            return n.id in self.nil_aliases or n.id in NIL_NAMES
         return self.dotted(n) in NIL_FIELDS
 
     def call_const(self, n):
@@ -432,10 +433,12 @@ def main():
             FALSE_FUNCS.update(a[8:].split(","))
         elif a.startswith("--true="):
             TRUE_FUNCS.update(a[7:].split(","))
+        elif a.startswith("--nilname="):
+            NIL_NAMES.update(a[10:].split(","))
         elif a.startswith("--nil="):
             NIL_FIELDS.update(a[6:].split(","))
     global TARGET_RE
-    names = "|".join(re.escape(x) for x in sorted(FALSE_FUNCS | TRUE_FUNCS | NIL_FIELDS))
+    names = "|".join(re.escape(x) for x in sorted(FALSE_FUNCS | TRUE_FUNCS | NIL_FIELDS | NIL_NAMES))
     TARGET_RE = re.compile(r"\b(" + names + r"|C_Secrets)\b")
     files = [a for a in sys.argv[1:] if not a.startswith("--")]
     total = 0

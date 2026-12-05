@@ -11341,7 +11341,7 @@ function ns.UF_Style()
     if v == nil then
         local p = db and db.profile
         if not p then return "eui" end
-        v = (p.useClassicStyle and "classic") or (p.useBlizzardStyle and "blizzard") or "eui"
+        v = (p.useClassicStyle and "classic") or "eui"  -- 3.3.5: retail Blizzard Style removed
         ns._ufStyle = v
         -- The WoW Forever variant of Blizzard Style, latched with it: the
         -- Forever client, Blizzard Style, and the sibling useForeverStyle

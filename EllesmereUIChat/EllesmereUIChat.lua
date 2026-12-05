@@ -228,7 +228,7 @@ function ns.ChatStyle()
         local d = _G._ECHAT_DB
         local c = d and d.profile and d.profile.chat
         if not c then return "eui" end
-        v = (c.useClassicStyle and "classic") or (c.useBlizzardStyle and "blizzard") or "eui"
+        v = (c.useClassicStyle and "classic") or "eui"  -- 3.3.5: retail Blizzard Style removed
         ns._chatStyle = v
         -- The WoW Forever variant of Blizzard Style, latched with it: the
         -- Forever client, Blizzard Style, and the sibling useForeverStyle
@@ -238,7 +238,7 @@ function ns.ChatStyle()
         -- Blizzard Style.
         ns._chatForeverFlag = v == "blizzard" and EllesmereUI.IS_FOREVER == true
             and c.useForeverStyle == true
-        ns._chatForever = ns._chatForeverFlag and EllesmereUI.ForeverBorderOK()
+        ns._chatForever = false
     end
     return v
 end
