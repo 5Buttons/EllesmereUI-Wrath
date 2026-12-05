@@ -1549,14 +1549,19 @@ end
 -- across the shared build scheduler below; CreateContainer composes them
 -- for synchronous callers (settings-change swaps, small containers).
 
+-- 3.3.5 TEMP (AuraKit is rebuilt on UnitAura in PLAN step 4): there is no
+-- AuraContainer engine. The shell is a plain frame whose engine methods do
+-- nothing, so the modules load; no auras are shown until then.
+local ENGINE_METHODS = { "AddAuraGroup", "AddAuraSlot", "AddItemEnchantment",
+    "SetUnit", "GetUnit", "UpdateAllAuras", "SetAuraProcessingPolicy",
+    "SetAuraGroupMaxFrameCount", "SetAuraGroupLayout", "SetAuraGroupCandidateFilters",
+    "SetAuraGroupSortMethod", "SetAuraGroupFilterString", "SetAuraSlotFilterString",
+    "SetAuraSlotCandidateFilters", "SetItemEnchantmentLayout", "SetItemEnchantmentSortMethod" }
+local function noop() end
+
 function AK.CreateContainerShell(parent, spec)
-    -- Combat creation is legal since 68914 (PTR-7 notes; /euit3 field PASS
-    -- 2026-07-23). The old in-combat zombie soft-fail -- and the OOC assert
-    -- that guarded against it -- are gone.
-    if not C_AddOns.IsAddOnLoaded("Blizzard_AuraContainer") then
-        C_AddOns.LoadAddOn("Blizzard_AuraContainer")
-    end
-    local container = CreateFrame("AuraContainer", nil, parent, "CustomAuraContainerTemplate")
+    local container = CreateFrame("Frame", nil, parent)
+    for i = 1, #ENGINE_METHODS do container[ENGINE_METHODS[i]] = noop end
 
     -- Anchor and a provisional size up front: the engine drains its parse and
     -- layout phases from an OnUpdate armed in run-when-visible mode, so the
@@ -1566,10 +1571,6 @@ function AK.CreateContainerShell(parent, spec)
         container:SetPoint(unpack(spec.point))
     end
     container:SetSize(1, 1)
-
-    if spec.processAura then
-        container:SetAuraProcessingPolicy(CustomAuraContainerAuraProcessingPolicy.ProcessAura, spec.processAura)
-    end
 
     AK.ApplyContainerLayout(container, spec.layout)
 

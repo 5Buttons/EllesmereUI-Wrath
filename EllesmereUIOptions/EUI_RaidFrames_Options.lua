@@ -4877,7 +4877,6 @@ initFrame:SetScript("OnEvent", function(self)
               setValue=function(v)
                   if not EllesmereUIDB then EllesmereUIDB = {} end
                   EllesmereUIDB.hideBlizzardPartyFrame = v
-                  EllesmereUI._applyHideBlizzardPartyFrame()
               end },
             { type="multiSwatch", text="Status Colors",
               swatches = {

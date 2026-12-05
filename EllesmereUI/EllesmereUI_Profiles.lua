@@ -2757,7 +2757,7 @@ function EllesmereUI.ExportCurrentProfile(includeLayout, includeCDM, cdmSpecs)
         profileData.unlockLayout, includeLayout, nil)
     profileData.unlockLayout     = fLayout
     profileData.unlockLayoutMeta = layoutMeta
-    local sw, sh = GetPhysicalScreenSize()
+    local sw, sh = EllesmereUI.GetScreenSize()
     -- Use EllesmereUI's own stored scale (UIParent scale), not Blizzard's CVar
     local euiScale = EllesmereUIDB and EllesmereUIDB.ppUIScale or (UIParent and UIParent:GetScale()) or 1
     local meta = {
@@ -3132,19 +3132,15 @@ local function BuildImportedCDMSpellBucket(profileName, activeName, incomingSpec
             -- spellSettings; transform NOW so the live session reads the
             -- new shape (the registered migration also covers it on the
             -- next reload -- both idempotent, flag lives in the bucket).
-            EllesmereUI.MigrateCdmSpellSettingsShape(specProf, importedBarsCfg)
             -- Hosted-buff settings moved family stores (CD -> BUFF);
             -- relocate old-format imports the same way (idempotent).
-            EllesmereUI.MigrateCdmHostedBuffSettings(specProf)
             -- Collided-buff cooldownID claims moved from the
             -- assignedBuffCdIDs side-table to cd-claim markers inside
             -- assignedSpells; convert old-format imports too (idempotent),
             -- or their claims sit unread and the slots silently unclaim.
-            EllesmereUI.MigrateCdmBuffCdClaims(specProf)
             -- Strings exported before _buffDisplayOrderUserModified existed carry a
             -- drag-arranged buffDisplayOrder without the flag; stamp it or the first
             -- live reconcile resyncs the imported order to Blizzard order (idempotent).
-            EllesmereUI.MigrateCdmBuffOrderUserFlag(specProf)
         end
     end
 end
@@ -3427,9 +3423,6 @@ function EllesmereUI.ImportProfile(importStr, profileName)
         -- WoW Forever style keeps the slot text on Blizzard's sheet).
         if EllesmereUI.IS_FOREVER then merged.charSheetUseForeverStyle = imported.charSheetUseForeverStyle end
 
-        -- Snap all positions to the physical pixel grid (imported profiles
-        -- may come from a different version without pixel snapping)
-        EllesmereUI.SnapProfilePositions(merged)
         db.profiles[profileName] = merged
         -- Add to order if not present
         local found = false
@@ -3509,7 +3502,6 @@ function EllesmereUI.ImportProfile(importStr, profileName)
             -- Stored but not activated: migrate legacy Resource Bars Advanced
             -- data now (the runner's flag was inherited from the base profile,
             -- so it would never run for this import otherwise).
-            EllesmereUI.MigrateRBAdvancedProfile(db.profiles[profileName])
             -- Import window guard, spec_locked flavor: the merged profile was built on
             -- the dirty active profile all the same, so its first ACTIVATION (e.g. a
             -- later login preseeding onto an auto-assigned spec) hits the same
@@ -3589,7 +3581,6 @@ function EllesmereUI.ImportProfile(importStr, profileName)
         -- Resource Bars: migrate legacy Advanced/per-spec-enable data carried
         -- by old export strings (ApplyProfileData refilled the live RB table
         -- from the raw payload, so this must run after it). Idempotent.
-        EllesmereUI.MigrateRBAdvancedProfile(db.profiles[profileName])
         -- NO default re-bank here. The imported entries carry the EXPORTER's recorded
         -- values.default, consistent with the imported addon blobs by construction
         -- (MergeImportedStores partitions per folder). The old

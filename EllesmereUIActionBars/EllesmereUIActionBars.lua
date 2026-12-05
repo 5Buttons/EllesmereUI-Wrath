@@ -6680,46 +6680,6 @@ function ns.AB_ForeverDataBarDividers(holder, w, h, orient)
     host:Show()
 end
 
--------------------------------------------------------------------------------
---  Party Mode: spinning action bars, on the shared spin engine
---  (EllesmereUI.PartySpin_Create, EllesmereUI_PartyMode.lua). Each bar's
---  shown buttons orbit that bar's centre by re-anchoring, not rotating, so
---  buttons stay upright and clicking, cooldowns and keybinds are unaffected.
---  Frozen in combat, where moving a protected button is blocked; offsets are
---  measured in screen space, so Blizzard style's per-button SetScale holds;
---  every button goes back onto its exact layout anchor when it stops.
---
---  do/end scope: file is at Lua 5.1's 200-local cap, so none of this may take
---  a main-chunk slot; the refresh lives on ns for ApplyAll.
--------------------------------------------------------------------------------
-do
-local groups, groupOf = {}, {}
-ns.PartySpin_Refresh = EllesmereUI.PartySpin_Create({
-    target = "actionBars",
-    collect = function()
-        wipe(groups)
-        for _, info in ipairs(BAR_CONFIG) do
-            local buttons, frame = barButtons[info.key], barFrames[info.key]
-            if buttons and frame then
-                local grp = groupOf[info.key]
-                if not grp then
-                    grp = { frames = {} }
-                    groupOf[info.key] = grp
-                end
-                grp.pivot = frame
-                local list = grp.frames
-                wipe(list)
-                for i = 1, #buttons do
-                    local btn = buttons[i]
-                    if btn and btn:IsShown() then list[#list + 1] = btn end
-                end
-                groups[#groups + 1] = grp
-            end
-        end
-        return groups
-    end,
-})
-end
 
 -- Upvalue for LayoutBar (must be declared before it). ApplyAll sets it during full
 -- rebuilds so edge preservation cannot save stale positions into the new profile.
@@ -14080,12 +14040,6 @@ local function ApplyAll()
         local f = barFrames[info.key]
         if f then ns.ApplyBarDormancy(info.key, not f:IsVisible()) end
     end
-
-    -- Party Mode orbit: claims the buttons this rebuild built or showed (Party
-    -- Mode may have started -- login, keybind, Bloodlust -- before they
-    -- existed); a button the rebuild re-anchored re-measures its rest through
-    -- the engine's SetPoint hook.
-    ns.PartySpin_Refresh()
 
     _isApplyingAll = false
 end

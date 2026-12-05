@@ -149,7 +149,7 @@ local function CreateMainFrame()
     mainFrame:SetMovable(true)
     mainFrame:SetScript("OnShow", function()
         -- Recalculate pixel-perfect base scale on every open so resolution / UIParent scale changes apply
-        local physW2 = (GetPhysicalScreenSize())
+        local physW2 = (EllesmereUI.GetScreenSize())
         local baseScale2 = GetScreenWidth() / physW2
         local userScale2 = (EllesmereUIDB and EllesmereUIDB.panelScale) or 1.0
         mainFrame:SetScale(baseScale2 * userScale2)
@@ -181,7 +181,7 @@ local function CreateMainFrame()
     end)
 
     -- Pixel-perfect scale: make 1 WoW unit = 1 screen pixel
-    local physW = (GetPhysicalScreenSize())
+    local physW = (EllesmereUI.GetScreenSize())
     local baseScale = GetScreenWidth() / physW
     local userScale = (EllesmereUIDB and EllesmereUIDB.panelScale) or 1.0
     mainFrame:SetScale(baseScale * userScale)
@@ -4766,7 +4766,7 @@ do
 
     function EllesmereUI:SetPanelScale(userScale)
         if not mainFrame then return end
-        local physW = (GetPhysicalScreenSize())
+        local physW = (EllesmereUI.GetScreenSize())
         local baseScale = GetScreenWidth() / physW
         local targetScale = baseScale * (userScale or 1.0)
         if EllesmereUIDB then EllesmereUIDB.panelScale = userScale end

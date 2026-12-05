@@ -23,6 +23,15 @@ EllesmereUI.HAS_AWESOME = EUI_COMPAT.HAS_AWESOME
 -- class spell on the GCD stands in.
 EllesmereUI.GCD_SPELL = EUI_COMPAT.GCD_SPELL_BY_CLASS[select(2, UnitClass("player"))] or 61304
 
+-- Physical screen size in pixels. 3.3.5 has no GetPhysicalScreenSize; the
+-- render resolution lives in the gxResolution CVar ("1920x1080").
+function EllesmereUI.GetScreenSize()
+    local w, h = strmatch(GetCVar("gxResolution") or "", "(%d+)x(%d+)")
+    w, h = tonumber(w), tonumber(h)
+    if not w or not h or h == 0 then return 1920, 1080 end
+    return w, h
+end
+
 -- The options-panel scale is exposed as a fixed-step dropdown ("EUI Options
 -- Panel Scale"), NOT a free slider, and its getValue matches exact percentages
 -- and falls through to "Normal (100%)" for anything else. So a seeded value

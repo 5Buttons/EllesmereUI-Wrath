@@ -3,7 +3,7 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --  EllesmereUI_Glows.lua
 --  Shared glow rendering engine for the EllesmereUI addon suite.
 --  Provides: Pixel Glow (procedural ants), Action Button Glow, Auto-Cast
---  Shine, Shape Glow, and FlipBook-based glows (GCD, Modern WoW, Classic WoW).
+--  Shine and Shape Glow.
 --  Each addon attaches to EllesmereUI.Glows.* instead of duplicating engines.
 -------------------------------------------------------------------------------
 if not EllesmereUI then return end
@@ -25,21 +25,6 @@ local GLOW_STYLES = {
     { name = "Action Button Glow", buttonGlow = true },
     { name = "Auto-Cast Shine",    autocast   = true },
     { name = "Shape Glow",         shapeGlow  = true },
-    { name = "GCD",
-      atlas = "RotationHelper_Ants_Flipbook", texPadding = 1.6 },
-    { name = "Modern WoW Glow",
-      atlas = "UI-HUD-ActionBar-Proc-Loop-Flipbook", texPadding = 1.4 },
-    { name = "Classic WoW Glow",
-      texture = "Interface\\SpellActivationOverlay\\IconAlertAnts",
-      -- 5x5 grid = 25 cells, but only the first 22 are real ant frames; the last
-      -- 3 are blank. Playing all 25 flashed an empty gap each loop that read as a
-      -- backwards stutter. 22 matches what the Action Button Glow uses.
-      -- This entry also doubles as Action Button Glow's FlipBook twin on
-      -- engine-hosted buttons; the twin adds ABG's soft outer halo via
-      -- opts.abgHalo, scoped to that substitution (see StartEngineGlow) --
-      -- a direct Classic pick keeps this entry's bare-ants look.
-      rows = 5, columns = 5, frames = 22, duration = 0.3,
-      frameW = 48, frameH = 48, texPadding = 1.25 },
 }
 
 -------------------------------------------------------------------------------
@@ -58,8 +43,7 @@ local SPARKLE_LAYER_SIZES = { 7, 6, 5, 4 }
 --  One OnUpdate (on a frame we own) animates every active glow. Each animated
 --  engine registers its wrapper tagged by kind; this driver gates the WHOLE
 --  dispatch loop at ~60fps and routes each registered wrapper to its update
---  function. FlipBook glows are C-driven (AnimationGroup) and never register
---  here. The driver hides itself when no glow is registered (zero idle cost)
+--  function. The driver hides itself when no glow is registered (zero idle cost)
 --  and re-arms when the first glow registers.
 -------------------------------------------------------------------------------
 local DRIVER_GATE = 0.016  -- ~60fps ceiling for the entire dispatch loop
@@ -134,13 +118,7 @@ local function _DriverOnUpdate(self, elapsed)
         -- errors. Treat secret as hidden: the animation freezes for those wrappers
         -- while restricted (the glow still renders when its parent is actually shown)
         -- instead of ticking on the engine's 10x hidden pool buttons. Since PTR build
-        -- 68914 the aura-button subtree is FORBIDDEN to addon code outside sanctioned
-        -- windows: the IsVisible call itself throws instead of returning a secret, and
-        -- one throwing wrapper would error every driver pass and freeze every other
-        -- registered glow behind it. Probe under pcall and drop a throwing wrapper
-        -- permanently -- forbidden-partition membership never recovers. (Driver styles
-        -- should not be hosted there at all; StartEngineGlow is the sanctioned path.
-        -- This guard makes a mistake non-fatal.)
+        -- Probe under pcall: one throwing wrapper must not freeze every other glow.
         local vis = true
         if wrapper.IsVisible then
             local okv
@@ -694,148 +672,6 @@ local function StopShapeGlow(wrapper)
 end
 
 -------------------------------------------------------------------------------
---  FlipBook Glow Engine
---  Handles atlas-based and raw-texture FlipBook animations (GCD, Modern WoW
---  Glow, Classic WoW Glow, and any future FlipBook styles).
--------------------------------------------------------------------------------
--- Region creation only: the texture with its looping FlipBook group, plus on
--- request the atlas ants overlay (ants) and ABG's soft halo (halo), all
--- hidden. Shared with PrewarmEngineHost, which creates without configuring.
--- Each part's field appears only once its regions exist.
-local function _EnsureFlip(wrapper, ants, halo)
-    local d = wrapper._euiFlipData
-    if not d then
-        local tex = wrapper:CreateTexture(nil, "OVERLAY", nil, 7)
-        tex:SetPoint("CENTER")
-        tex:Hide()
-        local ag = tex:CreateAnimationGroup()
-        ag:SetLooping("REPEAT")
-        local anim = ag:CreateAnimation("FlipBook")
-        d = { tex = tex, ag = ag, anim = anim }
-        wrapper._euiFlipData = d
-    end
-    if ants and not d.ants then
-        local aTex = wrapper:CreateTexture(nil, "OVERLAY", nil, 7)
-        aTex:SetPoint("CENTER")
-        aTex:SetBlendMode("ADD")
-        aTex:Hide()
-        local aAg = aTex:CreateAnimationGroup()
-        aAg:SetLooping("REPEAT")
-        d.antsAnim = aAg:CreateAnimation("FlipBook")
-        d.antsAg = aAg
-        d.ants = aTex
-    end
-    if halo and not d.halo then
-        local haloTex = wrapper:CreateTexture(nil, "OVERLAY", nil, 6)
-        haloTex:SetTexture(ICON_ALERT_TEX)
-        haloTex:SetTexCoord(BG_GLOW_L, BG_GLOW_R, BG_GLOW_T, BG_GLOW_B)
-        haloTex:SetBlendMode("ADD")
-        haloTex:SetPoint("CENTER")
-        haloTex:Hide()
-        d.halo = haloTex
-    end
-    return d
-end
-
-local function StartFlipBookGlow(wrapper, szOrW, entry, cr, cg, cb, szH, opts)
-    -- FlipBook frames have transparent padding baked in. Each atlas
-    -- has a different amount, so the style entry carries a texPadding
-    -- multiplier (defaults to 1 = no compensation).
-    local w = szOrW or 36
-    local h = szH or w
-    local texW = w * (entry.texPadding or 1)
-    local texH = h * (entry.texPadding or 1)
-
-    local d = _EnsureFlip(wrapper, entry.atlas ~= nil, opts and opts.abgHalo)
-    d.tex:SetSize(texW, texH)
-    if entry.atlas then
-        d.tex:SetAtlas(entry.atlas)
-    elseif entry.texture then
-        d.tex:SetTexture(entry.texture)
-    end
-    if cr then
-        d.tex:SetDesaturated(true)
-        d.tex:SetVertexColor(cr, cg, cb)
-    else
-        -- no color requested - just show atlas untinted
-        d.tex:SetDesaturated(false)
-        d.tex:SetVertexColor(1, 1, 1)
-    end
-    d.tex:Show()
-    d.anim:SetFlipBookRows(entry.rows or 6)
-    d.anim:SetFlipBookColumns(entry.columns or 5)
-    d.anim:SetFlipBookFrames(entry.frames or 30)
-    d.anim:SetDuration(entry.duration or 1.0)
-    d.anim:SetFlipBookFrameWidth(entry.frameW or 0)
-    d.anim:SetFlipBookFrameHeight(entry.frameH or 0)
-    if d.ag:IsPlaying() then d.ag:Stop() end
-    d.ag:Play()
-
-    -- Ants overlay: a non-desaturated duplicate at low alpha for atlas styles
-    if entry.atlas then
-        d.ants:SetSize(texW, texH)
-        d.ants:SetAtlas(entry.atlas)
-        d.ants:SetDesaturated(false)
-        d.ants:SetVertexColor(1, 1, 1)
-        d.ants:SetAlpha(0.35)
-        d.antsAnim:SetFlipBookRows(entry.rows or 6)
-        d.antsAnim:SetFlipBookColumns(entry.columns or 5)
-        d.antsAnim:SetFlipBookFrames(entry.frames or 30)
-        d.antsAnim:SetDuration(entry.duration or 1.0)
-        d.antsAnim:SetFlipBookFrameWidth(entry.frameW or 0)
-        d.antsAnim:SetFlipBookFrameHeight(entry.frameH or 0)
-        d.ants:Show()
-        if d.antsAg:IsPlaying() then d.antsAg:Stop() end
-        d.antsAg:Play()
-    elseif d.ants then
-        d.ants:Hide()
-        if d.antsAg then d.antsAg:Stop() end
-    end
-
-    -- Soft outer halo: matches the halo StartButtonGlow draws behind its ants.
-    -- Keyed on the CALL (opts.abgHalo -- set only by StartEngineGlow's Action
-    -- Button Glow substitution), never on the shared style entry: a direct
-    -- Classic WoW Glow pick and the RestrictionSafeStyle Pixel remap keep
-    -- their own bare-ants look, while the ABG stand-in matches the real
-    -- thing instead of rendering visibly thinner.
-    if opts and opts.abgHalo then
-        d.halo:SetSize(texW * 1.3, texH * 1.3)
-        d.halo:SetDesaturated(true)
-        -- The halo carries the glow color (the ants stay white); no color
-        -- chosen = the suite's canonical gold, the same default
-        -- StartNativeGlow feeds tinted styles.
-        d.halo:SetVertexColor(opts.haloR or 1.0, opts.haloG or 0.788, opts.haloB or 0.137, 1)
-        d.halo:Show()
-    elseif d.halo then
-        d.halo:Hide()
-    end
-
-    wrapper:SetScript("OnUpdate", nil)
-end
-
-local function StopFlipBookGlow(wrapper)
-    if wrapper._euiFlipData then
-        wrapper._euiFlipData.tex:Hide()
-        if wrapper._euiFlipData.ag then wrapper._euiFlipData.ag:Stop() end
-        if wrapper._euiFlipData.ants then wrapper._euiFlipData.ants:Hide() end
-        if wrapper._euiFlipData.antsAg then wrapper._euiFlipData.antsAg:Stop() end
-        if wrapper._euiFlipData.halo then wrapper._euiFlipData.halo:Hide() end
-    end
-end
-
--- Defined above StopAllGlows so engine-hosted ants (StartEngineGlow /
--- StartAnimatedAnts) tear down through the same unified stop path.
-local function StopAnimatedAnts(wrapper)
-    local d = wrapper._euiAnimAnts
-    if not d then return end
-    for i = 1, 4 do
-        d.groups[i]:Stop()
-        d.strips[i]:Hide()
-        if d.bgs and d.bgs[i] then d.bgs[i]:Hide() end
-    end
-end
-
--------------------------------------------------------------------------------
 --  StopAllGlows — clears any active glow engine on a wrapper frame
 -------------------------------------------------------------------------------
 local function StopAllGlows(wrapper)
@@ -844,8 +680,6 @@ local function StopAllGlows(wrapper)
     StopButtonGlow(wrapper)
     StopAutoCastShine(wrapper)
     StopShapeGlow(wrapper)
-    StopFlipBookGlow(wrapper)
-    StopAnimatedAnts(wrapper)
     -- Blizzard Border (EllesmereUI.Glows.STEALABLE_BORDER) is a static texture
     -- on the same hosts; a stop clears it too.
     local steal = wrapper._euiStealTex
@@ -890,8 +724,6 @@ end
 --    .scale       — override entry.scale
     --    .N, .th, .period, .bg — pixel glow tuning/background
 --    .maskPath, .borderPath, .shapeMask — shape glow textures
---    .untinted    -- a nil color stays nil on the FlipBook path (the atlas's
---                   own untinted look) instead of desaturated white
 -------------------------------------------------------------------------------
 local function StartGlow(wrapper, styleIdx, szOrW, cr, cg, cb, opts, szH)
     if not wrapper then return end
@@ -901,7 +733,6 @@ local function StartGlow(wrapper, styleIdx, szOrW, cr, cg, cb, opts, szH)
     opts = opts or {}
     local w = szOrW or 36
     local h = szH or w
-    local keepUntinted = opts.untinted and cr == nil
     cr = cr or 1; cg = cg or 1; cb = cb or 1
 
     -- Stop any previous glow
@@ -926,14 +757,6 @@ local function StartGlow(wrapper, styleIdx, szOrW, cr, cg, cb, opts, szH)
 
     elseif entry.shapeGlow then
         StartShapeGlow(wrapper, w, cr, cg, cb, 1.20, opts)
-
-    else
-        -- FlipBook mode (GCD, Modern WoW Glow, Classic WoW Glow, etc.)
-        if keepUntinted then
-            StartFlipBookGlow(wrapper, w, entry, nil, nil, nil, h, opts)
-        else
-            StartFlipBookGlow(wrapper, w, entry, cr, cg, cb, h, opts)
-        end
     end
 
     if opts.maskWith then ApplyMaskWith(wrapper, opts.maskWith) end
@@ -951,199 +774,11 @@ local function StopGlow(wrapper)
     wrapper:SetAlpha(0)
 end
 
--------------------------------------------------------------------------------
---  Animation-driven glow (engine aura buttons)
---  The 12.1 slot-button subtree is forbidden to addon code outside its
---  creation window, so the driver-ticked engines above (Lua OnUpdate)
---  freeze there. This variant reproduces the Pixel Glow march with C-side
---  AnimationGroups: created and started once in the creation window, it
---  animates forever with zero per-frame Lua -- identically in and out of
---  secret contexts.
--------------------------------------------------------------------------------
-local ANIM_MASK_TEX = [[Interface\Buttons\WHITE8X8]]
-
--- One hidden background strip of the animated ants, spanning p1 to p2.
-local function _MkAntsBg(wrapper, p1, p2)
-    local t = wrapper:CreateTexture(nil, "OVERLAY", nil, 6)
-    t:SetPoint(p1, wrapper, p1)
-    t:SetPoint(p2, wrapper, p2)
-    t:Hide()
-    return t
-end
-
--- Region creation only (shared with PrewarmEngineHost): per edge the rect mask,
--- the dash strip and its looping Translation, then the background strips,
--- all hidden. The data table appears only once every region exists.
-local function _EnsureAnimAnts(wrapper)
-    local d = wrapper._euiAnimAnts
-    if d then return d end
-    d = { strips = {}, masks = {}, groups = {}, trs = {}, bgs = {} }
-    for i = 1, 4 do
-        local mask = wrapper:CreateMaskTexture()
-        mask:SetTexture(ANIM_MASK_TEX, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-        local strip = wrapper:CreateTexture(nil, "OVERLAY", nil, 7)
-        strip:AddMaskTexture(mask)
-        strip:Hide()
-        local ag = strip:CreateAnimationGroup()
-        ag:SetLooping("REPEAT")
-        local tr = ag:CreateAnimation("Translation")
-        tr:SetSmoothing("NONE")
-        d.masks[i], d.strips[i], d.groups[i], d.trs[i] = mask, strip, ag, tr
-    end
-    -- Background strips: top, right, bottom, left (same order as the edges).
-    d.bgs[1] = _MkAntsBg(wrapper, "TOPLEFT", "TOPRIGHT")
-    d.bgs[2] = _MkAntsBg(wrapper, "TOPRIGHT", "BOTTOMRIGHT")
-    d.bgs[3] = _MkAntsBg(wrapper, "BOTTOMLEFT", "BOTTOMRIGHT")
-    d.bgs[4] = _MkAntsBg(wrapper, "TOPLEFT", "BOTTOMLEFT")
-    wrapper._euiAnimAnts = d
-    return d
-end
-
--- Marching dashes: per edge, a dash strip one pattern-cycle longer than the edge slides
--- by exactly one cycle and loops; a rect mask clips it to the edge, so the snap-back is
--- invisible and the march is seamless. Strip texcoords carry the cumulative perimeter
--- phase, keeping dashes corner-continuous exactly like the driver-ticked ants (phase
--- matters modulo one cycle, so the one-cycle anchor offsets cancel out).
--- bgR non-nil = background on (same contract as StartProceduralAnts): a static
--- solid strip under each edge. The strips are created WITH the dash strips on
--- the first call, so turning the background on later never creates a region
--- outside the host's creation window.
+-- Dashed border march (RaidFrames buff indicators): the procedural Pixel Glow.
 local function StartAnimatedAnts(wrapper, N, th, period, cr, cg, cb, w, h, ca, bgR, bgG, bgB, bgA)
-    N = (N and N > 0) and N or 8
-    th = th or 2
-    period = period or 4
     w = w or 36; h = h or w
-    local perim = 2 * (w + h)
-    local P = perim / N              -- pixels per dash cycle
-    local step = period / N          -- seconds per dash cycle
-    local d = _EnsureAnimAnts(wrapper)
-    for i = 1, 4 do
-        local t = d.bgs[i]
-        if bgR then
-            if i == 1 or i == 3 then t:SetHeight(th) else t:SetWidth(th) end
-            t:SetColorTexture(bgR, bgG or 0, bgB or 0, bgA or 1)
-            t:Show()
-        else
-            t:Hide()
-        end
-    end
-    -- Edge order (clockwise): 1 top scrolls right, 2 right scrolls down,
-    -- 3 bottom scrolls left, 4 left scrolls up. base = cumulative
-    -- perimeter phase in cycles at the edge's visual start. Computed per
-    -- edge in place (no per-call tables).
-    cr, cg, cb, ca = cr or 1, cg or 1, cb or 1, ca or 1
-    for i = 1, 4 do
-        local mask, strip, ag, tr = d.masks[i], d.strips[i], d.groups[i], d.trs[i]
-        ag:Stop()
-        strip:SetVertexColor(cr, cg, cb, ca)
-        mask:ClearAllPoints()
-        strip:ClearAllPoints()
-        if i == 1 or i == 3 then
-            local base = 0
-            if i == 3 then base = (w + h) / P end
-            strip:SetTexture(DASH_H, "REPEAT", "REPEAT")
-            mask:SetSize(w, th)
-            strip:SetSize(w + P, th)
-            if i == 1 then
-                mask:SetPoint("TOPLEFT", wrapper, "TOPLEFT", 0, 0)
-                strip:SetPoint("TOPLEFT", wrapper, "TOPLEFT", -P, 0)
-                tr:SetOffset(P, 0)
-            else
-                mask:SetPoint("BOTTOMLEFT", wrapper, "BOTTOMLEFT", 0, 0)
-                strip:SetPoint("BOTTOMLEFT", wrapper, "BOTTOMLEFT", 0, 0)
-                tr:SetOffset(-P, 0)
-            end
-            strip:SetTexCoord(base, base + (w + P) / P, 0, 1)
-        else
-            local base = w / P
-            if i == 4 then base = (w + h + w) / P end
-            strip:SetTexture(DASH_V, "REPEAT", "REPEAT")
-            mask:SetSize(th, h)
-            strip:SetSize(th, h + P)
-            if i == 2 then
-                mask:SetPoint("TOPRIGHT", wrapper, "TOPRIGHT", 0, 0)
-                strip:SetPoint("TOPRIGHT", wrapper, "TOPRIGHT", 0, P)
-                tr:SetOffset(0, -P)
-            else
-                mask:SetPoint("BOTTOMLEFT", wrapper, "BOTTOMLEFT", 0, 0)
-                strip:SetPoint("BOTTOMLEFT", wrapper, "BOTTOMLEFT", 0, -P)
-                tr:SetOffset(0, P)
-            end
-            strip:SetTexCoord(0, 1, base, base + (h + P) / P)
-        end
-        strip:Show()
-        tr:SetDuration(step)
-        ag:Play()
-    end
-end
-
--------------------------------------------------------------------------------
---  StartEngineGlow — StartGlow for wrappers on ENGINE aura-button subtrees
---  (12.1 forbidden partition: NP purge, RF DM fx, RF BM icon glow, ...).
---  Driver-ticked engines cannot run there -- the driver's Lua reads on the
---  wrapper throw outside sanctioned windows -- so every driver style routes
---  to its C-side equivalent and animates identically in and out of secret
---  contexts: Pixel Glow renders its GENUINE dash march through the animated
---  ants engine (not a lookalike remap), Action Button Glow plays its
---  flipbook twin (the same IconAlertAnts sheet the driver version scrolls),
---  and Auto-Cast Shine / Shape Glow -- no C-side equivalent built -- fall
---  back to the Modern WoW Glow loop (options on engine-hosted pickers hide
---  those two; the fallback only covers stale saved values). FlipBook picks
---  pass through untouched. Never registers with the central driver.
--------------------------------------------------------------------------------
-local ABG_HALO_OPTS = { abgHalo = true }  -- shared scratch for the no-opts ABG substitution (halo color rewritten per call, read synchronously)
-local function StartEngineGlow(wrapper, styleIdx, szOrW, cr, cg, cb, opts, szH)
-    if not wrapper then return end
-    styleIdx = tonumber(styleIdx) or 1
-    if styleIdx < 1 or styleIdx > #GLOW_STYLES then styleIdx = 1 end
-    local entry = GLOW_STYLES[styleIdx]
-    if entry.procedural then
-        opts = opts or {}
-        local w = szOrW or 36
-        local bg = opts.bg
-        StopAllGlows(wrapper)
-        StartAnimatedAnts(wrapper, opts.N or 8, opts.th or 2, opts.period or 4,
-            cr or 1, cg or 1, cb or 1, w, szH or w, nil,
-            bg and (bg.r or 0) or nil, bg and (bg.g or 0) or nil, bg and (bg.b or 0) or nil, bg and (bg.a or 1) or nil)
-        wrapper._euiGlowActive = true
-        wrapper:SetAlpha(1)
-        return
-    end
-    if entry.buttonGlow then
-        -- Classic's flipbook sheet plus ABG's soft outer halo (opts.abgHalo),
-        -- scoped to this substitution and never to the shared Classic entry.
-        -- Real ABG anatomy: the ants stay white (nil color = the flipbook's
-        -- white default) while the COLOR rides the halo alone -- gold when
-        -- the caller never chose one.
-        styleIdx = 7
-        -- untinted would turn the white ants into the sheet's raw gold; the
-        -- substitution always wants them white.
-        if opts then opts.abgHalo = true; opts.untinted = nil else opts = ABG_HALO_OPTS end
-        opts.haloR, opts.haloG, opts.haloB = cr, cg, cb
-        cr, cg, cb = nil, nil, nil
-    elseif entry.autocast or entry.shapeGlow then
-        styleIdx = 6
-    end
-    StartGlow(wrapper, styleIdx, szOrW, cr, cg, cb, opts, szH)
-end
-
--------------------------------------------------------------------------------
---  Public API — attached to EllesmereUI.Glows
--------------------------------------------------------------------------------
--- Styles that render through C-side FlipBook AnimationGroups (GCD, Modern WoW Glow,
--- Classic WoW Glow) animate IDENTICALLY under 12.1 aura restrictions; driver-ticked
--- styles (Pixel, Action Button, Auto-Cast, Shape) cannot -- secret visibility blocks
--- their Lua ticks, leaving a frozen artifact. Kept for external callers that want a
--- plain style REMAP (in-tree engine-button hosts use StartEngineGlow instead, which
--- renders Pixel genuinely): Pixel -> Classic WoW Glow (ants), everything else
--- driver-based -> Modern WoW Glow (the standard proc loop).
-local SAFE_STYLE_MAP = { [1] = 7, [2] = 6, [3] = 6, [4] = 6 }
-local function RestrictionSafeStyle(idx)
-    local entry = GLOW_STYLES[idx]
-    if entry and (entry.procedural or entry.buttonGlow or entry.autocast or entry.shapeGlow) then
-        return SAFE_STYLE_MAP[idx] or 6
-    end
-    return idx
+    local lineLen = max(1, min(floor((w + h) * (2 / N - 0.1)), min(w, h)))
+    StartProceduralAnts(wrapper, N, th, period or 4, lineLen, cr, cg, cb, w, h, bgR, bgG, bgB, bgA)
 end
 
 EllesmereUI.Glows = {
@@ -1151,9 +786,7 @@ EllesmereUI.Glows = {
 
     -- High-level API (recommended)
     StartGlow           = StartGlow,
-    StartEngineGlow     = StartEngineGlow,
     StopGlow            = StopGlow,
-    RestrictionSafeStyle = RestrictionSafeStyle,
 
     -- Low-level engines (for addons that need direct control)
     StartProceduralAnts = StartProceduralAnts,
@@ -1164,11 +797,9 @@ EllesmereUI.Glows = {
     StartAutoCastShine  = StartAutoCastShine,
     StopAutoCastShine   = StopAutoCastShine,
     StartAnimatedAnts   = StartAnimatedAnts,
-    StopAnimatedAnts    = StopAnimatedAnts,
+    StopAnimatedAnts    = StopProceduralAnts,
     StartShapeGlow      = StartShapeGlow,
     StopShapeGlow       = StopShapeGlow,
-    StartFlipBookGlow   = StartFlipBookGlow,
-    StopFlipBookGlow    = StopFlipBookGlow,
     ApplyMaskWith       = ApplyMaskWith,
     StopAllGlows        = StopAllGlows,
 }
@@ -1234,8 +865,7 @@ end
 do
     local G = EllesmereUI.Glows
 
-    -- Suite default look ("default" color mode): gold for the drawn engines,
-    -- the atlas's own untinted look for FlipBook styles.
+    -- Suite default look ("default" color mode): gold.
     local DEF_R, DEF_G, DEF_B = 1.0, 0.788, 0.137
     G.DEFAULT_COLOR = { r = DEF_R, g = DEF_G, b = DEF_B }
 
@@ -1265,45 +895,25 @@ do
     -- the site's own excludes list.
     --   icon   : our own frame, driver-ticked engines allowed
     --   bar    : our own rectangular frame; Shape has no shape to follow
-    --   engine : 12.1 aura-button subtree; no driver ticks, so no Auto-Cast or
-    --            Shape (Pixel renders as animated ants, ABG as its FlipBook twin)
+    --   engine : retail aura-button hosts; on 3.3.5 identical to icon
     G.HOSTS = {
-        icon   = { true, true, true, true,  true, true, true },
-        bar    = { true, true, true, false, true, true, true },
-        engine = { true, true, false, false, true, true, true },
+        icon   = { true, true, true, true },
+        bar    = { true, true, true, false },   -- Shape needs an icon shape
     }
+    G.HOSTS.engine = G.HOSTS.icon
 
-    -- Rectangles (buff bars, whole-frame glows): the texture styles
-    -- (ABG, GCD, Modern, Classic) are square art that stretches on a wide bar,
-    -- and Shape has no shape to follow, so only Pixel and Auto-Cast draw
-    -- cleanly. Rectangle sites pass this as their excludes, in the options and
-    -- in the live spec (an engine host drops Auto-Cast on top: Pixel only).
-    G.RECT_EXCLUDES = { [2] = true, [4] = true, [5] = true, [6] = true, [7] = true }
-
-    -- Nearest renderable replacement, in preference order, per wanted style.
-    local FALLBACK = {
-        [1] = { 7, 6, 5 },   -- Pixel      -> Classic ants
-        [2] = { 7, 6, 1 },   -- ABG        -> Classic
-        [3] = { 6, 5, 1 },   -- Auto-Cast  -> Modern (StartEngineGlow's own remap)
-        [4] = { 6, 1, 7 },   -- Shape      -> Modern
-        [5] = { 6, 7, 1 },
-        [6] = { 5, 7, 1 },
-        [7] = { 1, 6, 5 },
-    }
+    -- Rectangles (buff bars, whole-frame glows): ABG is square art and Shape
+    -- has no shape to follow; Pixel and Auto-Cast draw cleanly.
+    G.RECT_EXCLUDES = { [2] = true, [4] = true }
 
     -- Shared index -> renderable shared index, plus whether it had to change.
     function G.ResolveStyle(idx, host, excludes)
         idx = tonumber(idx) or 1
-        -- Blizzard Border is a plain texture: every host can show it.
         if idx == G.STEALABLE_BORDER then return idx, false end
         if idx < 1 or idx > #GLOW_STYLES then idx = 1 end
         local caps = G.HOSTS[host or "icon"] or G.HOSTS.icon
         if caps[idx] and not (excludes and excludes[idx]) then return idx, false end
-        local alts = FALLBACK[idx]
-        for k = 1, #alts do
-            local a = alts[k]
-            if caps[a] and not (excludes and excludes[a]) then return a, true end
-        end
+        if idx == 4 and caps[3] and not (excludes and excludes[3]) then return 3, true end
         return 1, true
     end
 
@@ -1385,9 +995,6 @@ do
     end
 
     -- Scratch opts for StartSpecGlow: every field is rewritten on every call.
-    -- StartEngineGlow writes abgHalo/halo* into the table it is given, so a
-    -- field left over from one call would leak into the next (a Classic pick
-    -- after an ABG pick would keep the halo).
     local _opts, _bg = {}, {}
 
     -- spec = { style = shared index, r, g, b (already resolved; nil = default
@@ -1423,13 +1030,7 @@ do
         -- runs StopAllGlows first, which hides it and clears the signature.
         local entry = GLOW_STYLES[idx]
         local r, g, b = spec.r, spec.g, spec.b
-        local isFlip = not (entry.procedural or entry.buttonGlow or entry.autocast or entry.shapeGlow)
-        -- Default look: FlipBooks stay untinted (nil). The engine-hosted ABG
-        -- twin takes nil too (white ants, gold halo); everything else is gold.
-        if r == nil and not isFlip
-           and not (host == "engine" and entry.buttonGlow) then
-            r, g, b = DEF_R, DEF_G, DEF_B
-        end
+        if r == nil then r, g, b = DEF_R, DEF_G, DEF_B end
         local N, th, period = spec.lines or 8, spec.thickness or 2, spec.speed or 4
         if extra and extra.panel then th = G.PanelThickness(th) end
         local bgOn = spec.bg and true or false
@@ -1464,11 +1065,7 @@ do
         o.borderPath  = extra and extra.borderPath or nil
         o.shapeMask   = shapeMask
         o.anchorFrame = extra and extra.anchorFrame or nil
-        if host == "engine" then
-            StartEngineGlow(wrapper, idx, w, r, g, b, o, h)
-        else
-            StartGlow(wrapper, idx, w, r, g, b, o, h)
-        end
+        StartGlow(wrapper, idx, w, r, g, b, o, h)
 
         -- Stored after the start: StartGlow's StopAllGlows invalidates it.
         s = wrapper._euiSpecSig
@@ -1480,21 +1077,10 @@ do
         return idx, converted
     end
 
-    -- Create the regions an engine-hosted glow can need, hidden and
-    -- unconfigured, from the host's creation window (extraInit): a later style
-    -- or background change then only reconfigures existing regions, and the
-    -- first StartSpecGlow does the only setup (nothing is sized, tinted or
-    -- played here). need = nil creates every family; else a table naming what
-    -- the site can draw: ants (Pixel's animated ants and their background
-    -- strips), flip (the FlipBook styles, with the atlas ants overlay and
-    -- ABG's halo), stealable (the Blizzard Border texture). Pass a file-scope
-    -- constant. w, h stay for call compatibility (creation needs no size).
-    -- Repeat calls are free: each family's data table appears only once its
-    -- regions exist.
+    -- Pre-create the Blizzard Border texture on a host (w, h, need.stealable
+    -- kept for call compatibility).
     function G.PrewarmEngineHost(wrapper, w, h, need)
         if not wrapper then return end
-        if not need or need.ants then _EnsureAnimAnts(wrapper) end
-        if not need or need.flip then _EnsureFlip(wrapper, true, true) end
         if not need or need.stealable then G.EnsureStealableBorder(wrapper) end
     end
 end
