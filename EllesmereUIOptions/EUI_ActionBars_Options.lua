@@ -5592,8 +5592,8 @@ initFrame:SetScript("OnEvent", function(self)
             EllesmereUI.MakeStyledButton(qkbBtn, "Quick Keybind Mode (/kb)", 14,
                 EllesmereUI.WB_COLOURS, function()
                     if InCombatLockdown() then return end
-                    if not C_AddOns.IsAddOnLoaded("Blizzard_QuickKeybind") then
-                        C_AddOns.LoadAddOn("Blizzard_QuickKeybind")
+                    if not IsAddOnLoaded("Blizzard_QuickKeybind") then
+                        LoadAddOn("Blizzard_QuickKeybind")
                     end
                     if QuickKeybindFrame then
                         EllesmereUI:Toggle()

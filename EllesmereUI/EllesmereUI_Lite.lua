@@ -25,6 +25,17 @@ EllesmereUI.GCD_SPELL = EUI_COMPAT.GCD_SPELL_BY_CLASS[select(2, UnitClass("playe
 
 -- Physical screen size in pixels. 3.3.5 has no GetPhysicalScreenSize; the
 -- render resolution lives in the gxResolution CVar ("1920x1080").
+-- GetAddOnInfo: 4th return = enabled for this character, 6th = reason ("MISSING").
+function EllesmereUI.AddOnEnabled(name)
+    local n, _, _, enabled = GetAddOnInfo(name)
+    return n ~= nil and enabled and true or false
+end
+
+function EllesmereUI.AddOnExists(name)
+    local n, _, _, _, _, reason = GetAddOnInfo(name)
+    return n ~= nil and reason ~= "MISSING"
+end
+
 function EllesmereUI.GetScreenSize()
     local w, h = strmatch(GetCVar("gxResolution") or "", "(%d+)x(%d+)")
     w, h = tonumber(w), tonumber(h)

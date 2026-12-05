@@ -10897,10 +10897,7 @@ do
     -- settings are swapped. The OnInitialize restore runs regardless, so a
     -- leftover backup from when it was enabled always self-heals.
     local function MyslotEnabled()
-        if C_AddOns and C_AddOns.GetAddOnEnableState then
-            return C_AddOns.GetAddOnEnableState("Myslot") > 0
-        end
-        return true
+        return EllesmereUI.AddOnEnabled("Myslot")
     end
     if MyslotEnabled() then
         -- Its main window comes from its LibStub library's MainFrame; hook
@@ -14650,8 +14647,8 @@ function EAB:OnInitialize()
     SLASH_EABQUICKKEYBIND1 = "/kb"
     SlashCmdList["EABQUICKKEYBIND"] = function(msg)
         if InCombatLockdown() then return end
-        if not C_AddOns.IsAddOnLoaded("Blizzard_QuickKeybind") then
-            C_AddOns.LoadAddOn("Blizzard_QuickKeybind")
+        if not IsAddOnLoaded("Blizzard_QuickKeybind") then
+            LoadAddOn("Blizzard_QuickKeybind")
         end
         if QuickKeybindFrame then
             QuickKeybindFrame:Show()
@@ -15192,8 +15189,8 @@ function EAB:FinishSetup()
             -- would skip the CVar fallback and seed a LOCKED bar as unlocked.
             if ok and v ~= nil then locked = v and true or false end
         end
-        if locked == nil and C_CVar and C_CVar.GetCVarBool then
-            locked = C_CVar.GetCVarBool("lockActionBars") and true or false
+        if locked == nil then
+            locked = GetCVarBool("lockActionBars") and true or false
         end
         local v = locked and 1 or 0
         -- Guarded: SetAttribute re-runs the controller's _onattributechanged

@@ -4326,8 +4326,8 @@ local function ApplyMinimap()
     end
 
     -- Ensure Blizzard_TimeManager is loaded so GameTimeFrame (calendar) exists
-    if not _G.GameTimeFrame and C_AddOns and C_AddOns.LoadAddOn then
-        C_AddOns.LoadAddOn("Blizzard_TimeManager")
+    if not _G.GameTimeFrame and LoadAddOn then
+        LoadAddOn("Blizzard_TimeManager")
     end
 
     -- Snapshot Blizzard's native size/position before we modify anything

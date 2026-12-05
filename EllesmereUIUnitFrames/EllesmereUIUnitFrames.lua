@@ -14881,7 +14881,7 @@ end
 function ns.UF_ComboArcLayout(arc)
     local mx = UnitPowerMax("player", Enum.PowerType.ComboPoints)
     if not mx or mx <= 0 then mx = 5 end
-    local cb = C_CVar.GetCVarBool("colorblindMode") and true or false
+    local cb = GetCVarBool("colorblindMode") and true or false
     if arc._max == mx and arc._cb == cb then return end
     -- A cap of 6 or 9 starts on the first slot with six in the arc; any other
     -- starts one slot in with five. Points past those show only while filled.

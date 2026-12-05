@@ -3934,7 +3934,7 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
         local pill = RowToggle(row,
             function() return cc.enabled end,
             function(v) ns.CC_SetEnabled(v); EllesmereUI:RefreshPage(true) end)
-        local cliqueLoaded = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Clique")
+        local cliqueLoaded = IsAddOnLoaded("Clique")
         if cliqueLoaded then
             lbl:SetAlpha(0.4)
             pill:SetAlpha(0.3)

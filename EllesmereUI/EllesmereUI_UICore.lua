@@ -745,7 +745,7 @@ end
 local function CtxLayout(panel, items, minW, fontKey)
     local look = panel._look
     if look.popupBorder and not panel._art and EllesmereUI._applyBlizzardConfiguredBorder
-       and C_AddOns.IsAddOnLoaded("EllesmereUIBlizzardSkin") then
+       and IsAddOnLoaded("EllesmereUIBlizzardSkin") then
         pcall(EllesmereUI._applyBlizzardConfiguredBorder, panel, "popupMenu", 1)
     end
     local L, size = EllesmereUI.L, look.size

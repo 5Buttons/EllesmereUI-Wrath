@@ -17,7 +17,7 @@ local PP = EUI.PP
 -- hold, so disabling the addon cannot strand one. What we draw is the bubble's OWN text, so
 -- whatever the client formatted into it carries over. Nothing runs while off.
 
-local C_CVar, C_Timer = C_CVar, C_Timer
+local C_Timer = C_Timer
 local InCombatLockdown, IsInInstance = InCombatLockdown, IsInInstance
 
 local MIN_WIDTH = 40
@@ -708,7 +708,7 @@ local savedCVars, heldCVars
 local function SavedCVars()
     if savedCVars then return savedCVars end
     savedCVars = {}
-    for _, name in ipairs(BLIZZ_CVARS) do savedCVars[name] = C_CVar.GetCVar(name) end
+    for _, name in ipairs(BLIZZ_CVARS) do savedCVars[name] = GetCVar(name) end
     return savedCVars
 end
 
@@ -733,7 +733,7 @@ local function RestoreCVars()
         if held[name] then
             held[name] = nil
             local prev = saved[name]
-            if prev and C_CVar.GetCVar(name) ~= prev then C_CVar.SetCVar(name, prev) end
+            if prev and GetCVar(name) ~= prev then SetCVar(name, prev) end
         end
     end
 end
@@ -742,7 +742,7 @@ end
 -- it", which hands it back. A value rather than a flag, because hiding bubbles inside an
 -- instance means forcing one OFF and not only on.
 local function ApplyCVar(name, target, saved, held)
-    local cur = C_CVar.GetCVar(name)
+    local cur = GetCVar(name)
     if target then
         -- Snapshot at the moment we take the CVar over, not once per install: while we were
         -- leaving this channel alone the player may well have changed it themselves, and that
@@ -751,11 +751,11 @@ local function ApplyCVar(name, target, saved, held)
             saved[name] = cur
             held[name] = true
         end
-        if cur ~= target then C_CVar.SetCVar(name, target) end
+        if cur ~= target then SetCVar(name, target) end
     elseif held[name] then
         held[name] = nil
         local prev = saved[name]
-        if prev and cur ~= prev then C_CVar.SetCVar(name, prev) end
+        if prev and cur ~= prev then SetCVar(name, prev) end
     end
     -- No third branch on purpose: a CVar we never took over is never written.
 end
@@ -1014,8 +1014,8 @@ end
 local function SeedChannels(cfg)
     if not cfg or cfg.seeded == true then return end
     cfg.seeded = true
-    cfg.party = C_CVar.GetCVar("chatBubblesParty") == "1"
-    cfg.raid  = C_CVar.GetCVar("chatBubblesRaid") == "1"
+    cfg.party = GetCVar("chatBubblesParty") == "1"
+    cfg.raid  = GetCVar("chatBubblesRaid") == "1"
 end
 
 -- The structural pass: anything that can change WHETHER we draw, or which of Blizzard's

@@ -1180,7 +1180,7 @@ local function InitShifter()
         TryHook(PRELOADED[i])
     end
     for addon, frames in pairs(ADDON_FRAMES) do
-        if C_AddOns.IsAddOnLoaded(addon) then
+        if IsAddOnLoaded(addon) then
             for i = 1, #frames do TryHook(frames[i]) end
         else
             pendingAddons[addon] = frames

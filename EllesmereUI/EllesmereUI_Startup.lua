@@ -429,7 +429,7 @@ do
             self:UnregisterEvent("PLAYER_ENTERING_WORLD")
         elseif addonName == "Blizzard_CombatText"
             or not (EllesmereUIDB and EllesmereUIDB.fctFont)
-            or (C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Blizzard_CombatText")) then
+            or (IsAddOnLoaded("Blizzard_CombatText")) then
             -- The watch exists to restyle the load-on-demand CombatTextFont
             -- object at its actual load (our own addon always fires first, so
             -- retiring on the first match missed it). Retire it once that has
@@ -472,18 +472,17 @@ do
         self:UnregisterAllEvents()
         if not EllesmereUIDB then EllesmereUIDB = {} end
         if EllesmereUIDB.bagsUserChosen then return end
-        if not C_AddOns or not C_AddOns.GetAddOnEnableState then return end
         -- If we previously auto-disabled bags but the user re-enabled it
         -- (via Blizzard addon list or any other means), respect their choice.
-        local bagsEnabled = C_AddOns.GetAddOnEnableState("EllesmereUIBags") > 0
+        local bagsEnabled = EllesmereUI.AddOnEnabled("EllesmereUIBags")
         if EllesmereUIDB.bagsAutoDisabled and bagsEnabled then
             EllesmereUIDB.bagsUserChosen = true
             EllesmereUIDB.bagsAutoDisabled = nil
             return
         end
         for _, name in ipairs(BAG_ADDONS) do
-            if C_AddOns.GetAddOnEnableState(name) > 0 then
-                C_AddOns.DisableAddOn("EllesmereUIBags")
+            if EllesmereUI.AddOnEnabled(name) then
+                DisableAddOn("EllesmereUIBags")
                 EllesmereUIDB.bagsAutoDisabled = true
                 return
             end
@@ -497,26 +496,7 @@ end
 -- with zero cost. If a prior build auto-disabled it, re-enabling once sticks -- the
 -- latch keys dataBarsAutoDisabled/dataBarsUserChosen are simply no longer read.)
 
--- Retire stale EllesmereUIBasics copies: the v6.6 split shim was removed from the
--- package, but updaters that don't prune deleted folders leave the old copy
--- installed (inert -- its one file is comments only). Disable it so it drops off
--- the AddOn List; DisableAddOn is deferred by design, so it takes effect next
--- session. Zero cost once the folder is gone (DoesAddOnExist is false).
-if C_AddOns and C_AddOns.DoesAddOnExist and C_AddOns.DoesAddOnExist("EllesmereUIBasics")
-   and C_AddOns.GetAddOnEnableState and C_AddOns.GetAddOnEnableState("EllesmereUIBasics") > 0 then
-    C_AddOns.DisableAddOn("EllesmereUIBasics")
-end
 
--- Forever Essentials ships only a _Camelot TOC, which no other client reads, so
--- a clean install is not listed outside Forever. A copy extracted over an older
--- build keeps its stale plain TOC and shows as an out-of-date, incompatible row;
--- disable it there (next session) so the login warning stops. Never on Forever,
--- where the module is live. Zero cost once the stale TOC is gone.
-if EUI_CLIENT_FOREVER ~= true and C_AddOns and C_AddOns.DoesAddOnExist
-   and C_AddOns.DoesAddOnExist("EllesmereUIForeverEssentials")
-   and C_AddOns.GetAddOnEnableState("EllesmereUIForeverEssentials") > 0 then
-    C_AddOns.DisableAddOn("EllesmereUIForeverEssentials")
-end
 
 -- /rl reload shortcut -- only
 if not SlashCmdList["RL"] then

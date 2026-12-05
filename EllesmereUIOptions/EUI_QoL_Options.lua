@@ -302,7 +302,7 @@ initFrame:SetScript("OnEvent", function(self)
         row1, h = W:DualRow(parent, y,
             { type="toggle", text="Hide Blizzard Party Panel",
               tooltip="Hides the collapsed Blizzard party/raid sidebar panel on the side of the screen.",
-              disabled=function() return C_AddOns and C_AddOns.IsAddOnLoaded("EllesmereUIRaidFrames") end,
+              disabled=function() return IsAddOnLoaded("EllesmereUIRaidFrames") end,
               disabledTooltip="This option is now controlled by the Raid Frames addon", rawTooltip=true,
               getValue=function()
                   return EllesmereUIDB and EllesmereUIDB.hideBlizzardPartyFrame or false
