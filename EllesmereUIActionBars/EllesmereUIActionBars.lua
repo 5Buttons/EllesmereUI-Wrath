@@ -1324,8 +1324,8 @@ local SHOWGRID = {
 local _controllerButtons = {}
 
 ActionButtonController:Execute([[
-    _eabBtnMap = table.new()
-    _eabPendingVis = table.new()
+    _eabBtnMap = newtable()
+    _eabPendingVis = newtable()
 ]])
 
 -- Secure method: SetShowGrid (bitwise flag toggle). Restricted Lua has no bit
@@ -1344,7 +1344,7 @@ ActionButtonController:SetAttributeNoHandler("SetShowGrid", [[
     if (prev ~= cur) or force then
         self:SetAttribute("showgrid", cur)
         for btn in pairs(_eabBtnMap) do
-            btn:RunAttribute("SetShowGrid", show, reason)
+            control:RunFor(btn, btn:GetAttribute("SetShowGrid"), show, reason)
         end
     end
 ]])
@@ -1353,7 +1353,7 @@ ActionButtonController:SetAttributeNoHandler("SetShowGrid", [[
 ActionButtonController:SetAttributeNoHandler("ForActionSlot", [[
     local slot, method = ...
     for btn, act in pairs(_eabBtnMap) do
-        if act == slot then btn:RunAttribute(method) end
+        if act == slot then control:RunFor(btn, btn:GetAttribute(method)) end
     end
 ]])
 
@@ -1364,7 +1364,7 @@ RegisterAttributeDriver(ActionButtonController, "flush", 1)
 ActionButtonController:SetAttributeNoHandler("_onattributechanged", [[
     if name == "flush" and value == 1 then
         for btn in pairs(_eabPendingVis) do
-            btn:RunAttribute("UpdateShown")
+            control:RunFor(btn, btn:GetAttribute("UpdateShown"))
             _eabPendingVis[btn] = nil
         end
     end
@@ -1383,7 +1383,7 @@ local BTN_ON_ATTRIBUTE_CHANGED = [[
 ]]
 
 local BTN_POST_CLICK = [[
-    control:RunAttribute("ForActionSlot", self:GetAttribute("action"), "UpdateShown")
+    control:Run(owner:GetAttribute("ForActionSlot"), self:GetAttribute("action"), "UpdateShown")
 ]]
 
 -- Forward the drag kind so the post-handler can refresh visibility for the
@@ -1393,12 +1393,12 @@ local BTN_ON_RECEIVE_DRAG_BEFORE = [[
 ]]
 
 local BTN_ON_RECEIVE_DRAG_AFTER = [[
-    control:RunAttribute("ForActionSlot", self:GetAttribute("action"), "UpdateShown")
+    control:Run(owner:GetAttribute("ForActionSlot"), self:GetAttribute("action"), "UpdateShown")
 ]]
 
 -- Re-evaluate on show/hide to catch delayed state changes from the secure environment.
 local BTN_ON_SHOW_HIDE = [[
-    self:RunAttribute("UpdateShown")
+    control:RunFor(self, self:GetAttribute("UpdateShown"))
 ]]
 
 -- Showgrid monitor: when Blizzard changes ActionButton1's showgrid
@@ -1409,7 +1409,7 @@ local function InitShowGridMonitor()
         if name ~= "showgrid" then return end
         for r = 2, 4, 2 do
             local on = value % (r * 2) >= r
-            control:RunAttribute("SetShowGrid", on, r)
+            control:Run(owner:GetAttribute("SetShowGrid"), on, r)
         end
     ]])
 end
@@ -1449,7 +1449,7 @@ local function RegisterButtonWithController(btn)
     -- IsModifiedClick is whitelisted in the restricted environment.
     ActionButtonController:WrapScript(btn, "OnDragStart", [[
         if control:GetAttribute("eab-barslocked") ~= 1 or IsModifiedClick("PICKUPACTION") then
-            control:RunAttribute("SetShowGrid", true, 2)
+            control:Run(owner:GetAttribute("SetShowGrid"), true, 2)
         end
     ]])
 
@@ -1490,9 +1490,6 @@ local function RegisterButtonWithController(btn)
             if vis then
                 if not self:IsShown() then
                     self:SetAlpha(1)
-                    if (self:GetAttribute("eab-click") or 1) ~= 0 then
-                        self:EnableMouse(true)
-                    end
                 end
                 self:Show(true)
             else
@@ -1519,9 +1516,6 @@ local function RegisterButtonWithController(btn)
         if vis then
             if not self:IsShown() then
                 self:SetAlpha(1)
-                if (self:GetAttribute("eab-click") or 1) ~= 0 then
-                    self:EnableMouse(true)
-                end
             end
             self:Show(true)
         else
@@ -1596,7 +1590,7 @@ do
     ]])
 
     -- Secure table of bar frames that receive state broadcasts
-    OverrideController:Execute([[ _eabBarFrames = table.new() ]])
+    OverrideController:Execute([[ _eabBarFrames = newtable() ]])
 
     -- overrideui driven by [overridebar][vehicleui] macro instead of parenting
     -- to OverrideActionBar (which would taint the protected frame).
@@ -1623,7 +1617,7 @@ local function RegisterBarWithOverrideController(frame)
         for i = 1, #_eabBarFrames do
             if _eabBarFrames[i] == f then return end
         end
-        table.insert(_eabBarFrames, f)
+        tinsert(_eabBarFrames, f)
     ]])
 
     -- Initialize state on the frame
@@ -2752,9 +2746,6 @@ ns._eabEmpowerSnippet = [[
 ns._eabPageUnparkSnippet = [[
 if not self:IsShown() then
     self:SetAlpha(1)
-    if (self:GetAttribute('eab-click') or 1) ~= 0 then
-        self:EnableMouse(true)
-    end
 end
 ]]
 
@@ -4498,27 +4489,27 @@ do
                     local oldFilled = ns._cdFilled
                     if oldFilled then
                         for _, list in pairs(oldFilled) do
-                            table.wipe(list); pn = pn + 1; pool[pn] = list
+                            wipe(list); pn = pn + 1; pool[pn] = list
                         end
-                        table.wipe(oldFilled); pn = pn + 1; pool[pn] = oldFilled
+                        wipe(oldFilled); pn = pn + 1; pool[pn] = oldFilled
                     end
                     local oldFast = ns._cdFastSpells
                     if oldFast then
                         for _, g in pairs(oldFast) do
-                            table.wipe(g); pn = pn + 1; pool[pn] = g
+                            wipe(g); pn = pn + 1; pool[pn] = g
                         end
-                        table.wipe(oldFast); pn = pn + 1; pool[pn] = oldFast
+                        wipe(oldFast); pn = pn + 1; pool[pn] = oldFast
                     end
                     local oldSlow = ns._cdSlowSpells
                     if oldSlow then
                         for _, g in pairs(oldSlow) do
-                            table.wipe(g); pn = pn + 1; pool[pn] = g
+                            wipe(g); pn = pn + 1; pool[pn] = g
                         end
-                        table.wipe(oldSlow); pn = pn + 1; pool[pn] = oldSlow
+                        wipe(oldSlow); pn = pn + 1; pool[pn] = oldSlow
                     end
                     local oldRes = ns._cdResidual
                     if oldRes then
-                        table.wipe(oldRes); pn = pn + 1; pool[pn] = oldRes
+                        wipe(oldRes); pn = pn + 1; pool[pn] = oldRes
                     end
                     local _filled = CdTakeTable()
                     ns._cdFilled = _filled
@@ -9015,9 +9006,9 @@ function EAB:ApplyAlwaysShowButtons(barKey)
             end
             if not visible then
                 btn:SetAlpha(0)
-                -- Invisible empty slots must not catch mouse events; statehidden
-                -- makes the secure UpdateShown snippet keep them hidden.
-                SafeEnableMouse(btn, false)
+                -- statehidden makes the secure UpdateShown snippet keep them hidden
+                -- (hidden frames take no mouse, so the mouse stays as it is: 3.3.5
+                -- snippets cannot re-enable it on a combat reveal).
                 if not InCombatLockdown() then
                     btn:SetAttributeNoHandler("statehidden", true)
                     btn:Hide()
@@ -9057,7 +9048,6 @@ function EAB:ApplyAlwaysShowButtons(barKey)
                 EAB_VTABLE.MainBarPageSync.SetButtonConfig(btn, false, showEmpty)
             end
             btn:SetAlpha(0)
-            SafeEnableMouse(btn, false)
             if not InCombatLockdown() then
                 -- Cutoff buttons are excluded from the secure drag reveal:
                 -- revealing them would paint slots the user configured away.

@@ -269,7 +269,7 @@ local Apply                    -- forward: the event handler closes over it
 -- re-implemented in Lua. EllesmereUIRaidFrames.lua does exactly this, for exactly this
 -- reason: the driver manager only fires the attribute handlers on value CHANGES, so a
 -- reapply with unchanged states would otherwise never run.
-local RUN_APPLY = [[ self:RunAttribute("apply") ]]
+local RUN_APPLY = [[ control:RunFor(self, self:GetAttribute("apply")) ]]
 
 -- The keybind's job depends on Default to Collapsed When Shown:
 --
@@ -301,11 +301,11 @@ local TOGGLE_SNIPPET = [[
                 local f = self:GetFrameRef("s" .. i)
                 if f then
                     f:SetAttribute("expanded", false)
-                    f:RunAttribute("apply")
+                    control:RunFor(f, f:GetAttribute("apply"))
                 end
             end
             icon:SetAttribute("expanded", false)
-            icon:RunAttribute("apply")
+            control:RunFor(icon, icon:GetAttribute("apply"))
         else
             -- Icon up, or nothing up: expand to the windows. The override
             -- also covers the fully-hidden case (driver currently saying no).
@@ -314,12 +314,12 @@ local TOGGLE_SNIPPET = [[
                 if f then
                     f:SetAttribute("override", "show")
                     f:SetAttribute("expanded", true)
-                    f:RunAttribute("apply")
+                    control:RunFor(f, f:GetAttribute("apply"))
                 end
             end
             icon:SetAttribute("override", "show")
             icon:SetAttribute("expanded", true)
-            icon:RunAttribute("apply")
+            control:RunFor(icon, icon:GetAttribute("apply"))
         end
         return
     end
@@ -333,7 +333,7 @@ local TOGGLE_SNIPPET = [[
             if ov == "show" then
                 f:SetAttribute("expanded", f:GetAttribute("startexpanded"))
             end
-            f:RunAttribute("apply")
+            control:RunFor(f, f:GetAttribute("apply"))
         end
     end
     if icon then
@@ -341,7 +341,7 @@ local TOGGLE_SNIPPET = [[
         if ov == "show" then
             icon:SetAttribute("expanded", icon:GetAttribute("startexpanded"))
         end
-        icon:RunAttribute("apply")
+        control:RunFor(icon, icon:GetAttribute("apply"))
     end
 ]]
 
@@ -354,11 +354,11 @@ local EXPAND_SNIPPET = [[
         local f = self:GetFrameRef("s" .. i)
         if f then
             f:SetAttribute("expanded", true)
-            f:RunAttribute("apply")
+            control:RunFor(f, f:GetAttribute("apply"))
         end
     end
     self:SetAttribute("expanded", true)
-    self:RunAttribute("apply")
+    control:RunFor(self, self:GetAttribute("apply"))
 ]]
 local COLLAPSE_SNIPPET = [[
     local n = self:GetAttribute("count") or 0
@@ -366,13 +366,13 @@ local COLLAPSE_SNIPPET = [[
         local f = self:GetFrameRef("s" .. i)
         if f then
             f:SetAttribute("expanded", false)
-            f:RunAttribute("apply")
+            control:RunFor(f, f:GetAttribute("apply"))
         end
     end
     local icon = self:GetFrameRef("icon")
     if icon then
         icon:SetAttribute("expanded", false)
-        icon:RunAttribute("apply")
+        control:RunFor(icon, icon:GetAttribute("apply"))
     end
 ]]
 
@@ -903,13 +903,13 @@ local function MakeShell(key)
         self:SetAttribute("visible", vis)
         self:SetAttribute("override", "")
         self:SetAttribute("expanded", self:GetAttribute("startexpanded"))
-        self:RunAttribute("apply")
+        control:RunFor(self, self:GetAttribute("apply"))
         local icon = self:GetFrameRef("icon")
         if icon then
             icon:SetAttribute("visible", vis)
             icon:SetAttribute("override", "")
             icon:SetAttribute("expanded", self:GetAttribute("startexpanded"))
-            icon:RunAttribute("apply")
+            control:RunFor(icon, icon:GetAttribute("apply"))
         end
     ]])
 

@@ -6224,7 +6224,7 @@ FB.EnsureBuilt = function()
     controller:SetAttributeNoHandler("_onattributechanged", [[
         if name == "state-ingroup" or name == "state-fb1" or name == "state-fb2"
            or name == "state-fb3" or name == "state-fb4" or name == "state-fb5" then
-            self:RunAttribute("fb_relayout")
+            control:RunFor(self, self:GetAttribute("fb_relayout"))
         end
     ]])
     FB.controller = controller

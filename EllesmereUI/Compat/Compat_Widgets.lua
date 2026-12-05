@@ -120,6 +120,9 @@ end)
 --------------------------------------------------------------------------------
 --  Frames
 --------------------------------------------------------------------------------
+-- No handler-less variant on 3.3.5; OnAttributeChanged scripts run as for SetAttribute
+-- (a SecureHandler's _onattributechanged skips "_"-prefixed names on its own).
+AddMissing(frameMTs, "SetAttributeNoHandler", function(self, k, v) self:SetAttribute(k, v) end)
 AddMissing(frameMTs, "DoesClipChildren", retFalse)
 AddMissing(frameMTs, "SetUsingParentLevel", noop)
 AddMissing(frameMTs, "SetIsFrameBuffer", noop)

@@ -833,6 +833,62 @@ end)
 DefMissing("UnitHealthMissing", function(unit) return UnitHealthMax(unit) - UnitHealth(unit) end)
 
 --------------------------------------------------------------------------------
+--  Macro conditionals: 3.3.5 treats an unknown option as TRUE (plus a red UI
+--  error), so "[petbattle] hide" would always hide. Retail-only options are
+--  folded to false here before a driver or parser sees them.
+--------------------------------------------------------------------------------
+do
+    local FALSE_OPT = { petbattle = true, overridebar = true, advflyable = true, shapeshift = true,
+        canexitvehicle = true, extrabar = true }
+    local BARE = { possessbar = "bonusbar:5", bonusbar = "bonusbar:1/2/3/4/5" }
+
+    -- One bracket group: the rewritten text, or nil when it can never match.
+    local function FixGroup(inner)
+        local out = {}
+        for c in (inner .. ","):gmatch("([^,]*),") do
+            local t = c:match("^%s*(.-)%s*$")
+            local neg, name, arg = t:match("^(n?o?)(%a+)(.*)$")
+            if neg ~= "no" then neg, name, arg = "", t:match("^(%a+)(.*)$") end
+            if name and FALSE_OPT[name] then
+                if neg == "" then return nil end          -- [petbattle]: false group
+            else                                          -- [nopetbattle]: always true, drop it
+                if name and arg == "" and BARE[name] then t = neg .. BARE[name] end
+                if t ~= "" then out[#out + 1] = t end
+            end
+        end
+        return "[" .. table.concat(out, ",") .. "]"
+    end
+
+    local function FixMacro(macro)
+        if type(macro) ~= "string" or not macro:find("[", 1, true) then return macro end
+        local clauses = {}
+        for clause in (macro .. ";"):gmatch("([^;]*);") do
+            local rest, groups, had = clause, {}, false
+            while true do
+                local pre, inner, post = rest:match("^(%s*)%[([^%]]*)%](.*)$")
+                if not pre then break end
+                had = true
+                local g = FixGroup(inner)
+                if g then groups[#groups + 1] = g end
+                rest = post
+            end
+            if not had then
+                clauses[#clauses + 1] = clause
+            elseif #groups > 0 then
+                clauses[#clauses + 1] = table.concat(groups) .. rest
+            end
+        end
+        return table.concat(clauses, ";")
+    end
+    C.FixMacro = FixMacro
+
+    local nativeState, nativeAttr, nativeParse = RegisterStateDriver, RegisterAttributeDriver, SecureCmdOptionParse
+    Def("RegisterStateDriver", function(f, state, values) return nativeState(f, state, FixMacro(values)) end)
+    Def("RegisterAttributeDriver", function(f, attr, values) return nativeAttr(f, attr, FixMacro(values)) end)
+    Def("SecureCmdOptionParse", function(macro) return nativeParse(FixMacro(macro)) end)
+end
+
+--------------------------------------------------------------------------------
 --  Misc namespaces with real equivalents
 --------------------------------------------------------------------------------
 Stub("C_PvP", "GetZonePVPInfo", function() return GetZonePVPInfo() end)
