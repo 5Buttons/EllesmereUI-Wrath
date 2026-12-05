@@ -42,9 +42,6 @@ if not EllesmereUI.RegisterUnlockElements then
         self._unlockRegistrationDirty = true
         -- Fresh registration flushes spec-override unlock layers' deferred writes
         -- for late/conditional registrants (party/raid containers, CDM bars).
-        if EllesmereUI.SpecOverrides_UnlockPokeFlush then
-            EllesmereUI.SpecOverrides_UnlockPokeFlush()
-        end
     end
 end
 
@@ -1303,9 +1300,8 @@ local function ValidateStoredLinks()
     -- While a spec-override unlock LAYER is live, never prune a missing endpoint:
     -- elements may exist for only some specs, and the transition harvest would bank
     -- the prune into the layer, destroying data other specs expect.
-    local activeFn = EllesmereUI.SpecOverrides_UnlockActive
     local function OverrideProtected()
-        return (activeFn and activeFn() ~= nil) and true or false
+        return false
     end
 
     -- Tracking Bar keys are spec-scoped (registry holds only the current spec's
@@ -3129,10 +3125,6 @@ do
         local store = Store()
         local ent = store and store[childKey]
         if not ent then return nil end
-        if EllesmereUI.SpecOverrides_UnlockActive
-           and EllesmereUI.SpecOverrides_UnlockActive() ~= nil then
-            return nil
-        end
         local specID = EllesmereUI._specID
         if not specID or specID == 0 then
             EllesmereUI._RefreshSpecID()
@@ -3140,9 +3132,6 @@ do
         end
         if not specID or specID == 0 then return nil end
         -- WoW Forever: the spec the class acts as for Spec Overrides.
-        if EllesmereUI.IS_FOREVER and EllesmereUI.SpecOverrides_CurrentSpecID then
-            specID = EllesmereUI.SpecOverrides_CurrentSpecID() or specID
-        end
         local groups = Groups()
         if not groups then return nil end
         for _, g in ipairs(groups) do
@@ -12069,19 +12058,6 @@ local function CommitPositions()
             -- snapshot must carry the shared BASELINE links, not the live
             -- (group-valued) globals; the stored baseline layout provides
             -- them. When the baseline itself is live, live is the source.
-            if EllesmereUI.SpecOverrides_UnlockBaselineLinks then
-                local ba, bw, bh = EllesmereUI.SpecOverrides_UnlockBaselineLinks()
-                if ba then
-                    snap.anchors     = CopyTable(ba)
-                    snap.widthMatch  = CopyTable(bw)
-                    snap.heightMatch = CopyTable(bh)
-                    -- The baseline's match extras ride with its links (4th and
-                    -- 5th returns); a baseline without extras carries none.
-                    local _, _, _, bwx, bhx = EllesmereUI.SpecOverrides_UnlockBaselineLinks()
-                    snap.widthMatchExtra  = CopyTable(bwx or {})
-                    snap.heightMatchExtra = CopyTable(bhx or {})
-                end
-            end
             profileData.unlockLayout = snap
         end
     end
@@ -12093,20 +12069,10 @@ local function CommitPositions()
     -- values.default -- a normal unlock session edits the shared baseline, exactly
     -- like the panel's Default Editing Mode. Without this the next value apply
     -- reverts the user's unlock-mode resize (the sticky harvest deliberately never adopts foreign live diffs).
-    if EllesmereUI.SpecOverrides_UnlockValueSnapCommit then
-        pcall(EllesmereUI.SpecOverrides_UnlockValueSnapCommit)
-    end
 
     -- Bank the freshly-saved live layout into its owning spec-override layer (the
     -- active group layer, else the stored baseline). Wholesale harvest -- no
     -- per-aspect routing exists. true = user commit: banks even inside the post-import suppression window (and closes it).
-    if EllesmereUI.SpecOverrides_HarvestUnlockLayout then
-        local okH, errH = pcall(EllesmereUI.SpecOverrides_HarvestUnlockLayout, true)
-        if not okH then
-            print("|cffff6060[EllesmereUI]|r Unlock layer harvest failed: "
-                .. tostring(errH))
-        end
-    end
 end
 
 -- Revert bars to their snapshot positions (discard all pending changes)
@@ -12115,9 +12081,6 @@ local function RevertPositions()
 
     -- Cancel: unlock-session value edits are discarded too (the module store may
     -- keep the cog-edited size until the next value apply restores the recorded default -- correct for a discard).
-    if EllesmereUI.SpecOverrides_UnlockValueSnapDiscard then
-        EllesmereUI.SpecOverrides_UnlockValueSnapDiscard()
-    end
 
     -- 1) Restore all DB state from snapshots (suppress rebuilds)
     EllesmereUI._propagatingSave = true
@@ -12545,9 +12508,6 @@ function EllesmereUI.ForceCloseUnlockDiscard()
     pendingAfterClose = nil
     -- Unconditional: RevertPositions only runs below when positions changed,
     -- but the value-edit snapshot must never survive a discard-close.
-    if EllesmereUI.SpecOverrides_UnlockValueSnapDiscard then
-        EllesmereUI.SpecOverrides_UnlockValueSnapDiscard()
-    end
     if hasChanges then pcall(RevertPositions) end
     pcall(DoClose, "discard")
 end
@@ -13014,18 +12974,15 @@ function ns.OpenUnlockMode()
     -- that layer -- so every session shows the special visuals (gold frame/banner,
     -- size inputs hidden). Derived here, not at the card button, so opening unlock any way gets the right identity.
     do
-        local activeGid = EllesmereUI.SpecOverrides_UnlockActive
-            and EllesmereUI.SpecOverrides_UnlockActive() or nil
+        local activeGid = false
         local g
         if type(activeGid) == "string" then
             -- Conditional layer live ("cond:<gid>"): same gold identity, the
             -- banner shows the conditional group's name.
             local cid = tonumber(activeGid:match("^cond:(%d+)$"))
-            g = cid and EllesmereUI.Conditions_GroupById
-                and EllesmereUI.Conditions_GroupById(cid) or nil
+            g = false
         elseif activeGid then
-            g = EllesmereUI.SpecOverrides_GroupById
-                and EllesmereUI.SpecOverrides_GroupById(activeGid) or nil
+            g = false
         end
         EllesmereUI._specialUnlockGroup = g
     end
@@ -13037,16 +12994,10 @@ function ns.OpenUnlockMode()
     -- difference into values.default (defaults silently flipping to a group's
     -- values). Exiting the sessions here banks them properly and restores canonical
     -- spec values, so the snapshot below is clean. No-op when the panel is closed.
-    if EllesmereUI.SpecOverrides_CloseEditSessions then
-        EllesmereUI.SpecOverrides_CloseEditSessions()
-    end
     -- Value-edit banking baseline: captured settings edited from unlock mode (cog
     -- size inputs) are Default-baseline edits; Save & Exit diffs against this
     -- snapshot and banks into values.default (special sessions skipped inside --
     -- their size inputs are hidden). Must run AFTER the special-group derivation above.
-    if EllesmereUI.SpecOverrides_UnlockValueSnapBegin then
-        EllesmereUI.SpecOverrides_UnlockValueSnapBegin()
-    end
     -- Disable expandIfNoResource before _unlockActive is set so the
     -- Rebuild inside runs in normal gameplay state and the power bar
     -- is at its true stored height before movers capture positions.

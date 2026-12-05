@@ -6465,7 +6465,6 @@ initFrame:SetScript("OnEvent", function(self)
                 DB()[modeKey] = v
                 ns.RefreshAllSettings()
                 -- Bespoke write: notify for Spec Overrides attribution before the rebuild.
-                EllesmereUI._NotifySettingWrite(src)
                 UpdatePreview(); EllesmereUI:RefreshPage()
             end
             local origClick = swatch:GetScript("OnClick")

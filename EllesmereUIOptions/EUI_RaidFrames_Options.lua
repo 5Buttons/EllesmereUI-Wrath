@@ -1196,17 +1196,9 @@ initFrame:SetScript("OnEvent", function(self)
         local text
         if (db.profile.previewMode or "overlay") == "real" then
             -- Editing-as session: preview shows THAT session's values (effective overlay off there by design), so name it.
-            local sessName = EllesmereUI.SpecOverrides_EditSessionName()
+            local sessName = false
             if sessName then
                 text = EllesmereUI.Lf("Previewing Override: %1$s", sessName)
-            elseif EllesmereUI.SpecOverrides_PeekEffectiveValues then
-                local _, specSrc, condSrc =
-                    EllesmereUI.SpecOverrides_PeekEffectiveValues("EllesmereUIRaidFrames")
-                if specSrc and condSrc then
-                    text = EllesmereUI.Lf("Previewing Overrides: %1$s, %2$s", specSrc, condSrc)
-                elseif specSrc or condSrc then
-                    text = EllesmereUI.Lf("Previewing Override: %1$s", specSrc or condSrc)
-                end
             end
         end
         for _, e in ipairs(pvModeCtrls) do
@@ -1277,7 +1269,7 @@ initFrame:SetScript("OnEvent", function(self)
 
         -- Override-preview chrome lives on a SEPARATE gold border host: the control's own border is re-asserted by its hover scripts, so never recolor it directly (same pattern as the overrides UI slot marks).
         do
-            local gold = EllesmereUI._SPECOV_GOLD or { 199 / 255, 166 / 255, 90 / 255 }
+            local gold = { 199 / 255, 166 / 255, 90 / 255 }
             local host = CreateFrame("Frame", nil, ddCtrl)
             host:SetAllPoints(ddCtrl)
             host:SetFrameLevel(ddCtrl:GetFrameLevel() + 30)
@@ -1612,7 +1604,6 @@ initFrame:SetScript("OnEvent", function(self)
               setValue=function(v)
                   SSet("healthColorMode", v)
                   -- "dark" feeds the Dark Mode conditional-override condition.
-                  EllesmereUI.Conditions_Recheck()
                   EllesmereUI:RefreshPage()
               end },
             { type="slider", text="Background", min=0, max=100, step=1,
@@ -1621,11 +1612,6 @@ initFrame:SetScript("OnEvent", function(self)
               getValue=function() return SVal("bgDarkness", 50) end,
               setValue=function(v) SSet("bgDarkness", v) end });  y = y - h
         -- Fill Color's "dark" choice IS the Dark Mode condition's input, so lock the dropdown while a Dark Mode conditional is being edited -- else the override could capture a mode change that flips its own condition.
-        if EllesmereUI.SpecOverrides_AttachEditLock and not EllesmereUI._prebuilding then
-            EllesmereUI.SpecOverrides_AttachEditLock(row._leftRegion,
-                "Fill Color's Dark Mode choice drives a Dark Mode override condition, so it can't be changed while editing an override",
-                EllesmereUI.SpecOverrides_DarkCondEditActive)
-        end
         -- Custom fill swatch plus the three Custom Dynamic stop swatches (100/50/0%) share one inline slot; the Fill Color mode decides which set is interactive.
         if not EllesmereUI._prebuilding then
             local rgn = row._leftRegion
@@ -5890,7 +5876,6 @@ initFrame:SetScript("OnEvent", function(self)
                           cancelText = "Cancel",
                           reload = true,
                           onConfirm = function()
-                              EllesmereUI.SpecOverrides_CloseEditSessions()
                               db.profile.partyFrameStyle = (v == "party") and "party" or nil
                           end,
                       })
