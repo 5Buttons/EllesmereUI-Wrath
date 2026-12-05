@@ -107,7 +107,7 @@ local CHANNEL_EVENTS = {
 -- and the power text through the value flush below; the power channel keeps
 -- the full paint on its own events.
 local OPTIN_EVENTS = {
-    healpred = { "UNIT_HEAL_PREDICTION", "UNIT_MAXHEALTH",
+    healpred = { "UNIT_HEAL_PREDICTION", "UNIT_HEALTH", "UNIT_MAXHEALTH",
                  "UNIT_HEAL_ABSORB_AMOUNT_CHANGED", "UNIT_MAX_HEALTH_MODIFIERS_CHANGED" },
     absglow  = { "UNIT_HEALTH" },
     powerval = { "UNIT_POWER_FREQUENT" },
