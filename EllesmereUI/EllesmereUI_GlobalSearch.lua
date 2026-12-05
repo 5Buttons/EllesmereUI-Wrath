@@ -1038,10 +1038,8 @@ local function EnsureSearchUI()
         local n = #results
         if n > 0 and popup:IsShown() then SetSelected((selIdx - 1 + d) % n + 1) end
     end
+    -- 3.3.5 edit boxes have no OnArrowPressed: Tab / Shift-Tab step the results.
     sidebarSearchBox:HookScript("OnTabPressed", function() Step(IsShiftKeyDown() and -1 or 1) end)
-    sidebarSearchBox:HookScript("OnArrowPressed", function(_, key)
-        if key == "UP" then Step(-1) elseif key == "DOWN" then Step(1) end
-    end)
 
     -- Click-anywhere-else closes the results: a global mouse-down listener
     -- registered only while the popup is shown (the same pattern as the
