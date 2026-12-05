@@ -1052,133 +1052,12 @@ local function CreateMainFrame()
     end
 
     -------------------------------------------------------------------
-    --  Patch Notes button  (own page -- selects the _EUIPatchNotes module)
-    -------------------------------------------------------------------
-    do
-        local btn = CreateFrame("Button", nil, sidebar)
-        btn:SetSize(SIDEBAR_W, NAV_ROW_H)
-        btn:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 0, NAV_TOP - NAV_ROW_H * 2)
-        btn:SetFrameLevel(sidebar:GetFrameLevel() + 1)
-
-        DecorateSidebarButton(btn)
-
-        -- Glow layer (behind icon): tinted version of the -on texture
-        local iconGlow = btn:CreateTexture(nil, "ARTWORK", nil, 0)
-        iconGlow:SetTexture(ICONS_PATH .. "sidebar\\notes-on.tga")
-        iconGlow:SetSize(NAV_ICON_W, NAV_ICON_H)
-        iconGlow:SetPoint("LEFT", btn, "LEFT", NAV_LEFT, 0)
-        iconGlow:SetDesaturated(true)
-        iconGlow:SetVertexColor(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
-        iconGlow:Hide()
-        btn._iconGlow = iconGlow
-        RegAccent({ type="vertex", obj=iconGlow })
-
-        -- Icon layer (on top of glow): always the white off texture
-        local icon = btn:CreateTexture(nil, "ARTWORK", nil, 1)
-        icon:SetTexture(ICONS_PATH .. "sidebar\\notes-off.tga")
-        icon:SetSize(NAV_ICON_W, NAV_ICON_H)
-        icon:SetPoint("LEFT", btn, "LEFT", NAV_LEFT, 0)
-        btn._icon    = icon
-        btn._iconOn  = ICONS_PATH .. "sidebar\\notes-on.tga"
-        btn._iconOff = ICONS_PATH .. "sidebar\\notes-off.tga"
-
-        local label = MakeFont(btn, 14, nil, TEXT_DIM.r, TEXT_DIM.g, TEXT_DIM.b, TEXT_DIM.a)
-        label:SetPoint("LEFT", icon, "RIGHT", NAV_TXT_GAP, 0)
-        label:SetText(EllesmereUI.L("Patch Notes"))
-        btn._label = label
-
-        label:SetTextColor(NAV_ENABLED_TEXT.r, NAV_ENABLED_TEXT.g, NAV_ENABLED_TEXT.b, NAV_ENABLED_TEXT.a)
-        icon:SetDesaturated(false)
-        icon:SetAlpha(NAV_ENABLED_ICON_A)
-
-        btn._folder = "_EUIPatchNotes"
-        btn._loaded = true
-
-        local hlTex = SolidTex(btn, "HIGHLIGHT", 1, 1, 1, 0)
-        hlTex:SetAllPoints()
-        btn:SetScript("OnEnter", function(self)
-            if self._ovLocked then
-                if EllesmereUI.ShowWidgetTooltip then
-                    EllesmereUI.ShowWidgetTooltip(self, "This module can't be overridden. Exit the override editing session to open it.")
-                end
-                return
-            end
-            hlTex:SetAlpha(0.06)
-            if activeModule ~= self._folder then
-                self._hoverGlow:Show()
-                self._hoverIndicator:Show()
-                self._label:SetTextColor(NAV_HOVER_ENABLED_TEXT.r, NAV_HOVER_ENABLED_TEXT.g, NAV_HOVER_ENABLED_TEXT.b, NAV_HOVER_ENABLED_TEXT.a)
-            end
-        end)
-        btn:SetScript("OnLeave", function(self)
-            if EllesmereUI.HideWidgetTooltip then EllesmereUI.HideWidgetTooltip() end
-            if self._ovLocked then return end
-            hlTex:SetAlpha(0)
-            self._hoverGlow:Hide()
-            self._hoverIndicator:Hide()
-            if activeModule ~= self._folder then
-                self._label:SetTextColor(NAV_ENABLED_TEXT.r, NAV_ENABLED_TEXT.g, NAV_ENABLED_TEXT.b, NAV_ENABLED_TEXT.a)
-            end
-        end)
-        btn:SetScript("OnClick", function(self)
-            if self._ovLocked then return end
-            -- Opening Patch Notes consumes the new-patch reminder dot; it
-            -- re-arms only on the next version increase.
-            if EllesmereUIDB and EllesmereUIDB.patchDotPending then
-                EllesmereUIDB.patchDotPending = nil
-                if EllesmereUI._UpdatePatchDot then EllesmereUI._UpdatePatchDot() end
-            end
-            if modules[self._folder] then
-                EllesmereUI:SelectModule(self._folder)
-            end
-        end)
-
-        -- Pulsing "new patch" dot: shown while patchDotPending is raised (version-increase
-        -- stamp near EllesmereUI.VERSION) and patchDotDisabled is unset. Built lazily.
-        local dot
-        EllesmereUI._UpdatePatchDot = function()
-            local show = EllesmereUIDB and EllesmereUIDB.patchDotPending
-                and not EllesmereUIDB.patchDotDisabled and true or false
-            if not dot then
-                if not show then return end
-                dot = CreateFrame("Frame", nil, btn)
-                dot:SetFrameLevel(btn:GetFrameLevel() + 5)
-                dot:SetSize(9, 9)
-                dot:SetPoint("RIGHT", btn, "RIGHT", -14, 0)
-                local t = dot:CreateTexture(nil, "OVERLAY")
-                t:SetAllPoints()
-                t:SetTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
-                -- Round: run the solid color through the portrait circle mask.
-                local mask = dot:CreateMaskTexture()
-                mask:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\portraits\\circle_mask.tga",
-                    "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-                mask:SetAllPoints(t)
-                local ag = dot:CreateAnimationGroup()
-                ag:SetLooping("REPEAT")
-                local a1 = ag:CreateAnimation("Alpha")
-                a1:SetFromAlpha(1); a1:SetToAlpha(0.35)
-                a1:SetDuration(0.7); a1:SetOrder(1); a1:SetSmoothing("IN_OUT")
-                local a2 = ag:CreateAnimation("Alpha")
-                a2:SetFromAlpha(0.35); a2:SetToAlpha(1)
-                a2:SetDuration(0.7); a2:SetOrder(2); a2:SetSmoothing("IN_OUT")
-                dot._ag = ag
-            end
-            dot:SetShown(show)
-            if show then dot._ag:Play() else dot._ag:Stop() end
-        end
-        EllesmereUI._UpdatePatchDot()
-
-        sidebarButtons["_EUIPatchNotes"] = btn
-        EllesmereUI._patchNotesSidebarBtn = btn
-    end
-
-    -------------------------------------------------------------------
     --  Profiles & Presets button  (own page -- selects the _EUIProfiles module)
     -------------------------------------------------------------------
     do
         local btn = CreateFrame("Button", nil, sidebar)
         btn:SetSize(SIDEBAR_W, NAV_ROW_H)
-        btn:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 0, NAV_TOP - NAV_ROW_H * 3)
+        btn:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 0, NAV_TOP - NAV_ROW_H * 2)
         btn:SetFrameLevel(sidebar:GetFrameLevel() + 1)
 
         DecorateSidebarButton(btn)
@@ -1253,7 +1132,7 @@ local function CreateMainFrame()
     end
 
     -- First addon starts four rows down (Unlock, Global, Patch Notes, Profiles & Presets)
-    local ORIG_ADDON_NAV_TOP = NAV_TOP - NAV_ROW_H * 4
+    local ORIG_ADDON_NAV_TOP = NAV_TOP - NAV_ROW_H * 3
 
     -----------------------------------------------------------------------
     --  Sidebar search bar (filters addon list by display name or page name)
