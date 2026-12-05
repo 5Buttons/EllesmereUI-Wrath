@@ -1,0 +1,461 @@
+--------------------------------------------------------------------------------
+--  Compat_Widgets.lua  (3.3.5a backport)
+--
+--  1. Retail widget methods ADDED to the 3.3.5 widget metatables. Only names
+--     the client lacks are added (AddMissing); existing methods are never
+--     replaced, because Blizzard's secure code calls them and an addon-owned
+--     replacement would taint those paths. The one exception is
+--     Texture:SetGradient, wrapped to accept retail colour objects (textures
+--     never sit on a protected path).
+--  2. CreateFrame (env-only) that maps retail frame types / templates onto
+--     3.3.5 ones and installs the per-frame event shim (Compat_Events.lua).
+--
+--  Known degradations (no 3.3.5 equivalent; candidates for per-site fixes):
+--    SetClipsChildren, masks, atlases, StatusBar reverse fill / fill styles,
+--    cooldown swipe/edge styling, keyboard propagation, texture scale.
+--------------------------------------------------------------------------------
+if not EUI_CLIENT_335 then return end
+local C = EUI_COMPAT
+local noop, retFalse, retNil = C.noop, C.retFalse, C.retNil
+
+local type, pairs, select, tostring = type, pairs, select, tostring
+local cos, sin, sqrt, rad = math.cos, math.sin, math.sqrt, math.rad
+local gsub, find = string.gsub, string.find
+
+--------------------------------------------------------------------------------
+--  Collect widget method tables
+--------------------------------------------------------------------------------
+local probeParent = CreateFrame("Frame")
+probeParent:Hide()
+
+local function MT(obj)
+    local mt = obj and getmetatable(obj)
+    return mt and mt.__index
+end
+
+local FRAME_TYPES = {
+    "Frame", "Button", "CheckButton", "StatusBar", "Slider", "EditBox",
+    "ScrollFrame", "Cooldown", "GameTooltip", "MessageFrame",
+    "ScrollingMessageFrame", "SimpleHTML", "ColorSelect", "Model",
+    "PlayerModel", "DressUpModel",
+}
+
+local frameMTs, byType = {}, {}
+for _, t in ipairs(FRAME_TYPES) do
+    local ok, obj = pcall(CreateFrame, t, nil, probeParent)
+    local idx = ok and MT(obj)
+    if type(idx) == "table" then
+        frameMTs[#frameMTs + 1] = idx
+        byType[t] = idx
+        if obj.Hide then obj:Hide() end
+    end
+end
+
+local texMT = MT(probeParent:CreateTexture())
+local fsMT  = MT(probeParent:CreateFontString())
+local agObj = probeParent:CreateAnimationGroup()
+local agMT  = MT(agObj)
+local animMTs, animByType = {}, {}
+for _, t in ipairs({ "Animation", "Alpha", "Scale", "Translation", "Rotation" }) do
+    local ok, a = pcall(agObj.CreateAnimation, agObj, t)
+    local idx = ok and MT(a)
+    if type(idx) == "table" then animMTs[#animMTs + 1] = idx; animByType[t] = idx end
+end
+
+local regionMTs = { texMT, fsMT }
+for i = 1, #frameMTs do regionMTs[#regionMTs + 1] = frameMTs[i] end
+
+local function AddMissing(list, name, fn)
+    for i = 1, #list do
+        local idx = list[i]
+        if idx and idx[name] == nil then idx[name] = fn end
+    end
+end
+local function AddMissingOne(idx, name, fn)
+    if idx and idx[name] == nil then idx[name] = fn end
+end
+
+C.frameMTs, C.texMT, C.fsMT, C.agMT, C.frameMTByType = frameMTs, texMT, fsMT, agMT, byType
+
+-- HookScript where the object type supports it, else chain through SetScript.
+local function SafeHook(obj, script, fn)
+    if obj.HookScript then
+        local ok = pcall(obj.HookScript, obj, script, fn)
+        if ok then return end
+    end
+    local prev = obj:GetScript(script)
+    if prev then
+        obj:SetScript(script, function(...) prev(...); fn(...) end)
+    else
+        obj:SetScript(script, fn)
+    end
+end
+C.SafeHook = SafeHook
+
+--------------------------------------------------------------------------------
+--  Region (frames, textures, font strings)
+--------------------------------------------------------------------------------
+AddMissing(regionMTs, "SetShown", function(self, shown) if shown then self:Show() else self:Hide() end end)
+AddMissing(regionMTs, "SetSize", function(self, w, h) self:SetWidth(w); self:SetHeight(h or w) end)
+AddMissing(regionMTs, "GetSize", function(self) return self:GetWidth(), self:GetHeight() end)
+AddMissing(regionMTs, "SetSnapToPixelGrid", noop)
+AddMissing(regionMTs, "IsSnappingToPixelGrid", retFalse)
+AddMissing(regionMTs, "SetTexelSnappingBias", noop)
+AddMissing(regionMTs, "GetTexelSnappingBias", function() return 0 end)
+AddMissing(regionMTs, "SetIgnoreParentScale", noop)
+AddMissing(regionMTs, "IsIgnoringParentScale", retFalse)
+AddMissing(regionMTs, "SetIgnoreParentAlpha", noop)
+AddMissing(regionMTs, "IsIgnoringParentAlpha", retFalse)
+AddMissing(regionMTs, "IsForbidden", retFalse)
+AddMissing(regionMTs, "ClearPointsOffset", noop)
+AddMissing(regionMTs, "GetDebugName", function(self) return self:GetName() or tostring(self) end)
+AddMissing(regionMTs, "SetAlphaFromBoolean", function(self, value, alphaTrue, alphaFalse)
+    if value then self:SetAlpha(alphaTrue or 1) else self:SetAlpha(alphaFalse or 0) end
+end)
+AddMissing(regionMTs, "SetShownFromBoolean", function(self, value) if value then self:Show() else self:Hide() end end)
+-- Region scale (textures / font strings) does not exist on 3.3.5.
+AddMissing({ texMT, fsMT }, "SetScale", noop)
+AddMissing({ texMT, fsMT }, "GetScale", function() return 1 end)
+AddMissing({ texMT, fsMT }, "GetEffectiveScale", function(self)
+    local p = self:GetParent()
+    return p and p:GetEffectiveScale() or UIParent:GetEffectiveScale()
+end)
+
+--------------------------------------------------------------------------------
+--  Frames
+--------------------------------------------------------------------------------
+AddMissing(frameMTs, "SetClipsChildren", noop)
+AddMissing(frameMTs, "DoesClipChildren", retFalse)
+AddMissing(frameMTs, "SetFlattensRenderLayers", noop)
+AddMissing(frameMTs, "SetFixedFrameStrata", noop)
+AddMissing(frameMTs, "SetFixedFrameLevel", noop)
+AddMissing(frameMTs, "SetUsingParentLevel", noop)
+AddMissing(frameMTs, "SetPassThroughButtons", noop)
+AddMissing(frameMTs, "SetIsFrameBuffer", noop)
+
+-- Click vs motion mouse enabling collapses onto EnableMouse.
+AddMissing(frameMTs, "SetMouseClickEnabled", function(self, on)
+    self.__euiMouseClick = on and true or false
+    self:EnableMouse(on or self.__euiMouseMotion == true)
+end)
+AddMissing(frameMTs, "SetMouseMotionEnabled", function(self, on)
+    self.__euiMouseMotion = on and true or false
+    self:EnableMouse(on or self.__euiMouseClick == true)
+end)
+AddMissing(frameMTs, "IsMouseClickEnabled", function(self) return self:IsMouseEnabled() end)
+AddMissing(frameMTs, "IsMouseMotionEnabled", function(self) return self:IsMouseEnabled() end)
+
+-- 3.3.5 has no key propagation: a keyboard-enabled frame eats every key.
+-- A frame that asked to propagate only wanted to observe keys; never let it
+-- swallow movement / bindings, so keyboard input is turned off for it.
+AddMissing(frameMTs, "SetPropagateKeyboardInput", function(self, propagate)
+    self.__euiPropagate = propagate and true or false
+    if propagate then self:EnableKeyboard(false) end
+end)
+AddMissing(frameMTs, "GetPropagateKeyboardInput", function(self) return self.__euiPropagate == true end)
+
+AddMissing(frameMTs, "SetResizeBounds", function(self, minW, minH, maxW, maxH)
+    if minW then self:SetMinResize(minW, minH or minW) end
+    if maxW then self:SetMaxResize(maxW, maxH or maxW) end
+end)
+AddMissing(frameMTs, "GetResizeBounds", function(self)
+    local a, b = self:GetMinResize()
+    local c, d = self:GetMaxResize()
+    return a, b, c, d
+end)
+
+-- RegisterUnitEvent on a frame the env CreateFrame did not make (template
+-- children, Blizzard frames): install the event shim on first use.
+AddMissing(frameMTs, "RegisterUnitEvent", function(self, event, ...)
+    C.InstallEventShim(self)
+    return self:RegisterUnitEvent(event, ...)
+end)
+
+-- Buttons
+local buttonish = { byType.Button, byType.CheckButton }
+AddMissing(buttonish, "SetEnabled", function(self, on) if on then self:Enable() else self:Disable() end end)
+for _, n in ipairs({ "SetNormalAtlas", "SetPushedAtlas", "SetHighlightAtlas", "SetDisabledAtlas", "SetCheckedAtlas" }) do
+    AddMissing(buttonish, n, noop)
+end
+
+-- Sliders / EditBoxes
+AddMissingOne(byType.Slider, "SetObeyStepOnDrag", noop)
+AddMissingOne(byType.Slider, "SetEnabled", function(self, on) if on then self:Enable() else self:Disable() end end)
+AddMissingOne(byType.EditBox, "SetEnabled", function(self, on) if on then self:Enable() else self:Disable() end end)
+AddMissingOne(byType.EditBox, "SetCountInvisibleLetters", noop)
+
+--------------------------------------------------------------------------------
+--  StatusBar
+--------------------------------------------------------------------------------
+local sb = byType.StatusBar
+-- TODO(3.3.5): reverse fill needs per-bar emulation (mirrored texture anchor).
+AddMissingOne(sb, "SetReverseFill", function(self, on) self.__euiReverseFill = on and true or false end)
+AddMissingOne(sb, "GetReverseFill", function(self) return self.__euiReverseFill == true end)
+AddMissingOne(sb, "SetFillStyle", function(self, style)
+    self.__euiReverseFill = (style == "REVERSE" or style == 1) and true or false
+end)
+AddMissingOne(sb, "GetFillStyle", function(self) return self.__euiReverseFill and "REVERSE" or "STANDARD" end)
+AddMissingOne(sb, "SetRotatesTexture", noop)
+AddMissingOne(sb, "SetStatusBarDesaturated", noop)
+AddMissingOne(sb, "SetColorFill", function(self, r, g, b, a) self:SetStatusBarColor(r, g, b, a) end)
+AddMissingOne(sb, "SetStatusBarAtlas", noop)
+
+--------------------------------------------------------------------------------
+--  Cooldown
+--------------------------------------------------------------------------------
+local cd = byType.Cooldown
+for _, n in ipairs({ "SetDrawSwipe", "SetSwipeColor", "SetSwipeTexture", "SetDrawEdge",
+    "SetDrawBling", "SetCountdownFont", "SetEdgeTexture", "SetBlingTexture",
+    "SetUseCircularEdge", "SetCountdownAbbrevThreshold", "SetEdgeScale", "SetTexCoordRange",
+    "SetMinimumCountdownDuration", "SetUseAuraDisplayTime" }) do
+    AddMissingOne(cd, n, noop)
+end
+-- No built-in countdown text here; OmniCC & co. honour noCooldownCount.
+AddMissingOne(cd, "SetHideCountdownNumbers", function(self, hide) self.noCooldownCount = hide and true or nil end)
+AddMissingOne(cd, "SetCooldownDuration", function(self, duration) self:SetCooldown(GetTime(), duration or 0) end)
+AddMissingOne(cd, "Clear", function(self) self:SetCooldown(0, 0) end)
+AddMissingOne(cd, "Pause", noop)
+AddMissingOne(cd, "Resume", noop)
+
+--------------------------------------------------------------------------------
+--  Texture
+--------------------------------------------------------------------------------
+AddMissingOne(texMT, "SetColorTexture", function(self, r, g, b, a) self:SetTexture(r, g, b, a or 1) end)
+-- Retail atlases are not in the 3.3.5 client archives.
+AddMissingOne(texMT, "SetAtlas", function(self) self:SetTexture(nil) end)
+AddMissingOne(texMT, "GetAtlas", retNil)
+AddMissingOne(texMT, "SetMask", noop)
+AddMissingOne(texMT, "AddMaskTexture", noop)
+AddMissingOne(texMT, "RemoveMaskTexture", noop)
+AddMissingOne(texMT, "GetNumMaskTextures", function() return 0 end)
+AddMissingOne(texMT, "SetHorizTile", noop)
+AddMissingOne(texMT, "SetVertTile", noop)
+AddMissingOne(texMT, "SetVertexOffset", noop)
+AddMissingOne(texMT, "SetBlockingLoadsRequested", noop)
+AddMissingOne(texMT, "GetTextureFileID", retNil)
+AddMissingOne(texMT, "GetTextureFilePath", function(self) return self:GetTexture() end)
+AddMissingOne(texMT, "SetDesaturation", function(self, amount) self:SetDesaturated(amount and amount > 0) end)
+AddMissingOne(texMT, "GetDesaturation", function(self) return self:IsDesaturated() and 1 or 0 end)
+
+-- Rotation by texcoords (square textures, centre pivot).
+AddMissingOne(texMT, "SetRotation", function(self, angle)
+    local c, s = cos(angle or 0), sin(angle or 0)
+    local h = 0.5
+    local function rot(x, y) return h + (x - h) * c - (y - h) * s, h + (x - h) * s + (y - h) * c end
+    local ULx, ULy = rot(0, 0)
+    local LLx, LLy = rot(0, 1)
+    local URx, URy = rot(1, 0)
+    local LRx, LRy = rot(1, 1)
+    self:SetTexCoord(ULx, ULy, LLx, LLy, URx, URy, LRx, LRy)
+    self.__euiRotation = angle
+end)
+AddMissingOne(texMT, "GetRotation", function(self) return self.__euiRotation or 0 end)
+
+-- Gradient: retail passes ColorMixin objects, 3.3.5 wants numbers.
+do
+    local origGradient = texMT.SetGradient
+    local origGradientAlpha = texMT.SetGradientAlpha
+    if origGradient and origGradientAlpha then
+        texMT.SetGradient = function(self, orientation, a, b, ...)
+            if type(a) == "table" then
+                local minA = a.a or 1
+                local maxA = (type(b) == "table" and b.a) or 1
+                return origGradientAlpha(self, orientation, a.r, a.g, a.b, minA, b.r, b.g, b.b, maxA)
+            end
+            return origGradient(self, orientation, a, b, ...)
+        end
+    end
+end
+
+-- Mask textures: CreateMaskTexture hands back a hidden plain texture so the
+-- chained SetTexture/SetAllPoints calls still work; nothing gets masked.
+AddMissing(frameMTs, "CreateMaskTexture", function(self, name, layer)
+    local t = self:CreateTexture(name, layer or "ARTWORK")
+    t:Hide()
+    t.Show = noop
+    return t
+end)
+AddMissing(frameMTs, "CreateLine", function(self, name, layer)
+    local t = self:CreateTexture(name, layer or "ARTWORK")
+    t.SetStartPoint = noop
+    t.SetEndPoint = noop
+    t.SetThickness = noop
+    return t
+end)
+
+--------------------------------------------------------------------------------
+--  FontString
+--------------------------------------------------------------------------------
+AddMissingOne(fsMT, "SetWordWrap", noop)
+AddMissingOne(fsMT, "CanWordWrap", function() return true end)
+AddMissingOne(fsMT, "SetMaxLines", noop)
+AddMissingOne(fsMT, "GetMaxLines", function() return 0 end)
+AddMissingOne(fsMT, "SetIndentedWordWrap", noop)
+AddMissingOne(fsMT, "SetNonSpaceWrap", noop)
+AddMissingOne(fsMT, "SetTextScale", noop)
+AddMissingOne(fsMT, "GetTextScale", function() return 1 end)
+AddMissingOne(fsMT, "GetUnboundedStringWidth", function(self) return self:GetStringWidth() end)
+AddMissingOne(fsMT, "IsTruncated", retFalse)
+AddMissingOne(fsMT, "SetFontObjectsToTry", noop)
+
+--------------------------------------------------------------------------------
+--  Animations
+--------------------------------------------------------------------------------
+AddMissingOne(agMT, "SetPlaying", function(self, on) if on then self:Play() else self:Stop() end end)
+
+-- SetToFinalAlpha: 3.3.5 snaps alpha back when the group ends; re-apply the
+-- last Alpha child's target alpha on finish.
+AddMissingOne(agMT, "SetToFinalAlpha", function(self, keep)
+    self.__euiKeepAlpha = keep and true or false
+    if keep and not self.__euiKeepAlphaHooked then
+        self.__euiKeepAlphaHooked = true
+        SafeHook(self, "OnFinished", function(g)
+            if not g.__euiKeepAlpha then return end
+            local region = g:GetParent()
+            local anims = g.__euiAlphaAnims
+            if region and anims then
+                local last = anims[#anims]
+                if last and last.__euiTo then region:SetAlpha(last.__euiTo) end
+            end
+        end)
+    end
+end)
+
+for i = 1, #animMTs do
+    local idx = animMTs[i]
+    AddMissingOne(idx, "SetTarget", noop)
+    AddMissingOne(idx, "SetChildKey", noop)
+    AddMissingOne(idx, "SetTargetKey", noop)
+    AddMissingOne(idx, "SetTargetName", noop)
+    AddMissingOne(idx, "SetTargetParent", noop)
+end
+
+-- Alpha from/to on top of 3.3.5's relative SetChange.
+local alphaMT = animByType.Alpha
+if alphaMT and alphaMT.SetChange then
+    local function Track(anim)
+        if anim.__euiTracked then return end
+        anim.__euiTracked = true
+        local group = anim:GetParent()
+        if group then
+            group.__euiAlphaAnims = group.__euiAlphaAnims or {}
+            local list = group.__euiAlphaAnims
+            list[#list + 1] = anim
+        end
+        SafeHook(anim, "OnPlay", function(a)
+            local region = a:GetRegionParent()
+            if region and a.__euiFrom then region:SetAlpha(a.__euiFrom) end
+        end)
+    end
+    local function Update(anim)
+        anim:SetChange((anim.__euiTo or 1) - (anim.__euiFrom or 0))
+    end
+    AddMissingOne(alphaMT, "SetFromAlpha", function(self, a) Track(self); self.__euiFrom = a; Update(self) end)
+    AddMissingOne(alphaMT, "SetToAlpha", function(self, a) Track(self); self.__euiTo = a; Update(self) end)
+    AddMissingOne(alphaMT, "GetFromAlpha", function(self) return self.__euiFrom or 0 end)
+    AddMissingOne(alphaMT, "GetToAlpha", function(self) return self.__euiTo or 1 end)
+end
+
+local scaleMT = animByType.Scale
+if scaleMT and scaleMT.SetScale then
+    local function Update(anim)
+        local fx, fy = anim.__euiFromX or 1, anim.__euiFromY or 1
+        local tx, ty = anim.__euiToX or 1, anim.__euiToY or 1
+        anim:SetScale(fx ~= 0 and tx / fx or tx, fy ~= 0 and ty / fy or ty)
+    end
+    local function From(self, x, y) self.__euiFromX, self.__euiFromY = x, y or x; Update(self) end
+    local function To(self, x, y) self.__euiToX, self.__euiToY = x, y or x; Update(self) end
+    AddMissingOne(scaleMT, "SetScaleFrom", From)
+    AddMissingOne(scaleMT, "SetFromScale", From)
+    AddMissingOne(scaleMT, "SetScaleTo", To)
+    AddMissingOne(scaleMT, "SetToScale", To)
+end
+
+--------------------------------------------------------------------------------
+--  GameTooltip
+--------------------------------------------------------------------------------
+local tt = byType.GameTooltip
+AddMissingOne(tt, "SetSpellByID", function(self, id) self:SetHyperlink("spell:" .. id) end)
+AddMissingOne(tt, "SetItemByID", function(self, id) self:SetHyperlink("item:" .. id) end)
+AddMissingOne(tt, "AddInstructionLine", function(self, text) self:AddLine(text, 0.1, 1, 0.1) end)
+AddMissingOne(tt, "AddNormalLine", function(self, text) self:AddLine(text, 1, 0.82, 0) end)
+AddMissingOne(tt, "AddHighlightLine", function(self, text) self:AddLine(text, 1, 1, 1) end)
+AddMissingOne(tt, "AddErrorLine", function(self, text) self:AddLine(text, 1, 0.1, 0.1) end)
+AddMissingOne(tt, "GetTooltipData", retNil)
+
+C.Def("GameTooltip_AddNormalLine", function(tip, text, wrap) tip:AddLine(text, 1, 0.82, 0, wrap) end)
+C.Def("GameTooltip_AddHighlightLine", function(tip, text, wrap) tip:AddLine(text, 1, 1, 1, wrap) end)
+C.Def("GameTooltip_AddInstructionLine", function(tip, text, wrap) tip:AddLine(text, 0.1, 1, 0.1, wrap) end)
+C.Def("GameTooltip_AddErrorLine", function(tip, text, wrap) tip:AddLine(text, 1, 0.1, 0.1, wrap) end)
+C.Def("GameTooltip_AddBlankLineToTooltip", function(tip) tip:AddLine(" ") end)
+C.DefMissing("GameTooltip_SetTitle", function(tip, text) tip:SetText(text, 1, 1, 1) end)
+
+--------------------------------------------------------------------------------
+--  CreateFrame (env-only)
+--------------------------------------------------------------------------------
+local nativeCreateFrame = CreateFrame
+
+local TYPE_MAP = {
+    ItemButton = "Button",
+    AuraContainer = "Frame",
+    EventFrame = "Frame",
+    ModelScene = "Frame",
+    CinematicModel = "PlayerModel",
+    ContainedAlertFrame = "Frame",
+    UnitPositionFrame = "Frame",
+    FogOfWarFrame = "Frame",
+    OffScreenFrame = "Frame",
+    ArchaeologyDigSiteFrame = "Frame",
+}
+
+-- Retail templates with no 3.3.5 definition: dropped (false) or mapped.
+local TEMPLATE_MAP = {
+    BackdropTemplate = false,
+    InsecureActionButtonTemplate = "SecureActionButtonTemplate",
+    MainMenuFrameButtonTemplate = false,
+    BankPanelPurchaseButtonScriptTemplate = false,
+    ScrollingEditBoxTemplate = false,
+    MagicButtonTemplate = "UIPanelButtonTemplate",
+    CustomAuraContainerTemplate = false,
+    CastingBarFrameStagePipTemplate = false,
+    TooltipBackdropTemplate = false,
+    TooltipBorderedFrameTemplate = false,
+    DefaultPanelTemplate = false,
+    ButtonFrameTemplate = false,
+    SearchBoxTemplate = "InputBoxTemplate",
+    UIPanelCloseButtonNoScripts = "UIPanelCloseButton",
+    UIPanelScrollFrameTemplate = "UIPanelScrollFrameTemplate",
+    ScrollBoxTemplate = false,
+    WowScrollBoxList = false,
+    MinimalScrollBar = false,
+}
+C.TEMPLATE_MAP = TEMPLATE_MAP
+
+local templateCache = {}
+local function FilterTemplates(spec)
+    local cached = templateCache[spec]
+    if cached ~= nil then return cached or nil end
+    local out = {}
+    for raw in spec:gmatch("[^,]+") do
+        local name = (raw:gsub("^%s+", ""):gsub("%s+$", ""))
+        local mapped = TEMPLATE_MAP[name]
+        if mapped == nil then
+            out[#out + 1] = name
+        elseif mapped then
+            out[#out + 1] = mapped
+        end
+    end
+    local result = #out > 0 and table.concat(out, ",") or false
+    templateCache[spec] = result
+    return result or nil
+end
+C.FilterTemplates = FilterTemplates
+
+C.Def("CreateFrame", function(frameType, name, parent, template, id)
+    frameType = TYPE_MAP[frameType] or frameType
+    if type(template) == "string" then template = FilterTemplates(template) end
+    local f = nativeCreateFrame(frameType, name, parent, template)
+    if id and f.SetID then f:SetID(id) end
+    if C.InstallEventShim then C.InstallEventShim(f) end
+    return f
+end)

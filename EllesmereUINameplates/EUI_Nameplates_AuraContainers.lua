@@ -1,0 +1,2035 @@
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+-- EUI_Nameplates_AuraContainers.lua
+-- 12.1 aura containers for nameplates. Three engine-driven groups per
+-- plate (player debuffs, enemy important buffs, crowd control), rendered
+-- through a PRE-CREATED pool of container bundles: plates spawn lazily in
+-- combat, but containers can only be created out of combat, so bundles are
+-- built at login and attached/detached as plates come and go.
+--
+-- Importance: Blizzard's per-plate debuffList/buffList are taint-locked in
+-- 12.1 (unreadable), but their build rule (Blizzard_NamePlateAuras) is
+-- fetch HARMFUL|INCLUDE_NAME_PLATE_ONLY then keep nameplateShowPersonal
+-- auras -- reproduced on the debuff group as the same fetch tokens plus a
+-- { nameplateShowPersonal = true } candidate filter. "Show All Debuffs"
+-- clears the candidate filter live and switches the sort to Default.
+--
+-- V1 deferred (documented): purge/dispel glow on buffs, pandemic glow
+-- (engine has no duration-driven texture alpha -- wishlist), cast-lockout
+-- offset interplay with the CC row (lockout renders independently), target
+-- arrows relative to aura rows, per-slot Raise Strata on containers.
+
+local _, ns = ...
+local EllesmereUI = _G.EllesmereUI
+
+ns.NPC_OwnsAuras = true
+
+local AK
+-- Warm-cache size only, no longer a hard ceiling: container creation is
+-- combat-legal since 68914 (/euit3 field PASS), so pool exhaustion queues
+-- an on-demand bundle per waiting plate instead of degrading to no-auras.
+-- 16 covers 5-man content with margin; raids grow within a few worker
+-- frames on first exposure and the grown bundles stay pooled.
+local POOL_SIZE = 16
+-- Instanced-content pre-warm target: M+ trash pulls are the heaviest
+-- sustained plate counts in the game (raid add waves close behind), so
+-- zoning into a dungeon or raid tops the pool up to this in advance --
+-- the growth ramp runs while zoning instead of on the first big pull.
+local POOL_TARGET_INSTANCE = 25
+local queuedBundles = 0 -- total trios ever queued (login + growth + pre-warm)
+local QueueBundleBuild -- forward-declared: the attach path below grows the pool on demand
+
+local pool = {}      -- free bundles (stack)
+local active = {}    -- [plate] = bundle
+local KINDS = { "debuffs", "buffs", "cc" }
+
+-- Layout generation: bumped whenever the geometry fingerprint changes. Containers stamp
+-- the generation (plus the slot they were laid out for) when their engine layout config
+-- is driven; a matching stamp means the bundle-local layout state is already correct,
+-- so plate attach/re-anchor passes skip the engine layout setters (each one is a dirty
+-- mark that costs real engine work) and only re-run the plate-dependent SetPoint.
+local geoGen = 1
+local lastTargetPlate
+
+local FP_JOIN = {}
+local function FP(...)
+    local n = select("#", ...)
+    for i = 1, n do
+        local v = select(i, ...)
+        if type(v) == "number" then
+            FP_JOIN[i] = string.format("%.2f", v)
+        else
+            FP_JOIN[i] = tostring(v)
+        end
+    end
+    for i = n + 1, #FP_JOIN do FP_JOIN[i] = nil end
+    return table.concat(FP_JOIN, "|")
+end
+
+local function PVal(key)
+    local p = ns.NP_GetProfile and ns.NP_GetProfile()
+    if p and p[key] ~= nil then return p[key] end
+    local d = ns.NP_GetDefaults and ns.NP_GetDefaults()
+    return d and d[key]
+end
+
+------------------------------------------------------------------------------
+-- Styles. Duration text = our formatter-driven FontString styled like the
+-- legacy cooldown countdown text; stacks mirror the legacy count strings.
+-- Cropped icons are shorter than wide (legacy crop system): height and
+-- vertical texcoords derive from the shared crop math.
+------------------------------------------------------------------------------
+
+local function CropCoords(cropped, zoom)
+    -- Horizontal zoom 0.08 (Blizzard Style passes 0: the stock item draws the
+    -- whole icon under its rounded mask, same as PAB and the unit frames).
+    local z = zoom or 0.08
+    if cropped then
+        -- Vertical span scaled to the cropped aspect so the artwork never
+        -- squishes (same math as ns.SetAuraIconCrop).
+        -- `cropped` carries the height factor from GetAuraCrop (Adjust Crop
+        -- slider); plain true from a legacy caller falls back to the classic
+        -- 0.80, which reproduces the old fixed coords exactly (0.164/0.836).
+        local factor = (type(cropped) == "number") and cropped or 0.80
+        local vSpan = (1 - 2 * z) * factor
+        local v0 = 0.5 - vSpan / 2
+        return { z, 1 - z, v0, 1 - v0 }
+    end
+    return { z, 1 - z, z, 1 - z }
+end
+
+local function NPSize(kind)
+    if kind == "debuffs" then return (ns.GetDebuffIconSize and ns.GetDebuffIconSize()) or 26 end
+    if kind == "buffs" then return (ns.GetBuffIconSize and ns.GetBuffIconSize()) or 24 end
+    return (ns.GetCCIconSize and ns.GetCCIconSize()) or 24
+end
+
+local function NPHeight(kind, size)
+    local cropped = ns.GetAuraCrop and ns.GetAuraCrop(kind == "cc" and "ccs" or kind)
+    if cropped and ns.GetAuraCropHeight then
+        -- Second return is GetAuraCrop's value itself (the height factor,
+        -- truthy) so CropCoords can derive matching texcoords; truth-testing
+        -- callers behave exactly as with the old literal `true`.
+        return ns.GetAuraCropHeight(cropped, size), cropped
+    end
+    return size, false
+end
+
+-- Legacy settings resolution for aura text -- the EXACT fallback chains
+-- ApplyAppearance uses (per-kind key -> shared legacy aura* key -> defaults),
+-- so 12.0 and 12.1 render identical text for any profile state.
+-- kindKey = "debuff" | "buff" | "cc".
+local function ProfOnly(key)
+    local prof = ns.NP_GetProfile and ns.NP_GetProfile()
+    return prof and prof[key]
+end
+local function Dflt(key)
+    local d = ns.NP_GetDefaults and ns.NP_GetDefaults()
+    return d and d[key]
+end
+local function AuraDurCfg(kindKey)
+    return {
+        size = ProfOnly(kindKey .. "DurationTextSize") or ProfOnly("auraDurationTextSize")
+            or Dflt("auraDurationTextSize") or 11,
+        x = ProfOnly(kindKey .. "DurationTextX") or ProfOnly("auraDurationTextX")
+            or Dflt("auraDurationTextX") or 0,
+        y = ProfOnly(kindKey .. "DurationTextY") or ProfOnly("auraDurationTextY")
+            or Dflt("auraDurationTextY") or 0,
+        color = ProfOnly(kindKey .. "DurationTextColor") or ProfOnly("auraDurationTextColor")
+            or Dflt("auraDurationTextColor") or { r = 1, g = 1, b = 1 },
+        pos = ProfOnly(kindKey .. "TimerPosition") or ProfOnly("auraTextPosition")
+            or Dflt(kindKey .. "TimerPosition") or "topleft",
+    }
+end
+local function StackCfg()
+    return {
+        size = PVal("auraStackTextSize") or 11,
+        color = PVal("auraStackTextColor") or { r = 1, g = 1, b = 1 },
+        x = PVal("auraStackTextX") or 0,
+        y = PVal("auraStackTextY") or 0,
+        pos = PVal("auraStackTextPosition") or "bottomright",
+    }
+end
+
+-- Position -> corner/nudge/justify, mirroring the legacy ApplyTimerPosition /
+-- ApplyStackPosition mapping exactly (same baked edge nudges, user X/Y on top).
+local TEXT_POS = {
+    center      = { point = "CENTER",      nx = 0,  ny = 0,  justify = "CENTER" },
+    topright    = { point = "TOPRIGHT",    nx = 3,  ny = 4,  justify = "RIGHT" },
+    bottomleft  = { point = "BOTTOMLEFT",  nx = -3, ny = -4, justify = "LEFT" },
+    bottomright = { point = "BOTTOMRIGHT", nx = 3,  ny = -4, justify = "RIGHT" },
+    topleft     = { point = "TOPLEFT",     nx = -3, ny = 4,  justify = "LEFT" },
+}
+
+-- Text pass shared by the three styles; anchors/sizes carried per style.
+local function ApplyNPText(button, d, style)
+    if button.SetMouseMotionEnabled then
+        local motion = not style.noTooltips
+        if d.npMotion ~= motion then
+            d.npMotion = motion
+            button:SetMouseMotionEnabled(motion)
+        end
+    end
+    local path = (EllesmereUI.GetFontPath("nameplates")) or "Fonts\\FRIZQT__.TTF"
+    if d.duration then
+        local fontKey = path .. "|" .. (style.durSize or 11)
+        if d.npDurFont ~= fontKey then
+            d.npDurFont = fontKey
+            EllesmereUI.ApplyIconTextFont(d.duration, path, style.durSize or 11, "nameplates")
+        end
+        local c = style.durColor
+        d.duration:SetTextColor(c and c.r or 1, c and c.g or 1, c and c.b or 1)
+        local m = TEXT_POS[style.durPos] or TEXT_POS.topleft
+        -- Anchor change-guarded (stamp AFTER the calls): SetPoint with the
+        -- button as the relative frame is policed by the 12.1 button access
+        -- restriction while auras are secret; unchanged anchors must make
+        -- zero button-involving calls so restyles stay live in-instance.
+        local aKey = m.point .. "|" .. (m.nx + (style.durOffX or 0)) .. "|" .. (m.ny + (style.durOffY or 0))
+        if d.npDurAnchor ~= aKey then
+            d.duration:ClearAllPoints()
+            d.duration:SetPoint(m.point, button, m.point,
+                m.nx + (style.durOffX or 0), m.ny + (style.durOffY or 0))
+            d.npDurAnchor = aKey
+        end
+        d.duration:SetJustifyH(m.justify)
+        d.duration:SetShown(not style.hideDurationText)
+    end
+    if d.stack then
+        d.stack:SetShown(style.showStacks ~= false)
+        local fontKey = path .. "|" .. (style.stackSize or 11)
+        if d.npStackFont ~= fontKey then
+            d.npStackFont = fontKey
+            EllesmereUI.ApplyIconTextFont(d.stack, path, style.stackSize or 11, "nameplates")
+        end
+        local sc = style.stackColor
+        d.stack:SetTextColor(sc and sc.r or 1, sc and sc.g or 1, sc and sc.b or 1)
+        local m = TEXT_POS[style.stackPos] or TEXT_POS.bottomright
+        local sKey = m.point .. "|" .. (m.nx + (style.stackOffX or 0)) .. "|" .. (m.ny + (style.stackOffY or 0))
+        if d.npStackAnchor ~= sKey then
+            d.stack:ClearAllPoints()
+            d.stack:SetPoint(m.point, button, m.point,
+                m.nx + (style.stackOffX or 0), m.ny + (style.stackOffY or 0))
+            d.npStackAnchor = sKey
+        end
+        d.stack:SetJustifyH(m.justify)
+    end
+end
+
+-- Buffs pass: shared text styling + the purge glow. Dispellability of a SPECIFIC shown buff
+-- is unreadable in restricted content -- the engine aura border that used to signal it is a
+-- button call the client denies while auras are secret, so in instanced PvP a per-aura glow
+-- never lit. The GROUP answers the question instead: the row renders as two engine groups
+-- (see BuffFilterGlow/BuffFilterPlain) and this glow style belongs only to the dispellable
+-- group, so every buff carrying it is purgeable by construction and no per-aura signal is
+-- needed under any filter mode. Style and color come from the Dispel Glow options.
+
+-- Engine tokens, declared up here because PurgeGlowActive reads DISPELLABLE
+-- (a file-scope local is invisible to functions defined above it).
+-- DISPELLABLE = "dispellable regardless of whether the player's raid can
+-- dispel them" (Blizzard's own comment); the sibling RAID_PLAYER_DISPELLABLE
+-- comment names helpful enrages on enemies as dispellable, so enrages are in.
+local DISPELLABLE = AuraUtil and AuraUtil.AuraFilters and AuraUtil.AuraFilters.Dispellable
+-- "helpful auras that show on enemy nameplates even if non-stealable" -- the
+-- purpose-built enemy-buff curation token (source-verified 2026-08-16).
+local IMPORTANT = AuraUtil and AuraUtil.AuraFilters and AuraUtil.AuraFilters.Important
+
+-- Effective glow state: the Dispel Glow setting AND the player's offensive
+-- dispel capability (the option promises "you can dispel this", and the
+-- engine's class-independent DISPELLABLE token cannot answer that alone).
+-- The glow stays INDEPENDENT of the Enemy Buff Filter: it styles the
+-- dispellable GROUP, so under any filter mode only dispellable buffs carry
+-- it. A character with no offensive dispel gets no glow; without the
+-- DISPELLABLE token nothing can be claimed dispellable by anyone.
+local function PurgeGlowActive()
+    if not (ns.GetDispelGlow and ns.GetDispelGlow()) then return false end
+    if not DISPELLABLE then return false end
+    local magic, enrage = false, false
+    if ns.GetOffensiveDispelTypes then magic, enrage = ns.GetOffensiveDispelTypes() end
+    return magic or enrage
+end
+
+-- Buff row capability split (one table = one file-scope local; GlowSpec and
+-- Apply are filled in near AddBundleBuffs, below the locals they read).
+-- DISPELLABLE admits Magic buffs AND enrages, and the player rarely removes
+-- both, so the glow group is cut into exact complements: "np" carries Magic
+-- (includeDispelTypes), "np2" carries everything else -- which on an enemy
+-- buff means an enrage (no dispelName: include rejects it, exclude keeps
+-- it). Nothing is hidden by the split; only glow and color follow capability.
+local NPB = {
+    MAGIC = { includeDispelTypes = { Magic = true } },
+    NONMAGIC = { excludeDispelTypes = { Magic = true } },
+}
+
+-- The split costs an extra engine group per plate, so take it only when the
+-- halves must differ: one dispel type known and not the other, or both known
+-- with per-type colors on. AND ONLY UNRESTRICTED: candidate filters read
+-- auraData.dispelName, and enemy aura data is REDACTED in restricted content
+-- (the documented isStealable incident above BuffCand) -- there the
+-- include-Magic candidate matches nothing and every buff would fall into the
+-- non-Magic group. Restricted content runs the single blanket-glow group
+-- instead (exactly the unsplit behavior); the boot's PEW lane reloads when
+-- restriction flips across a zone edge.
+function NPB.Split()
+    if not PurgeGlowActive() then return false end
+    if AK and AK.AurasRestricted and AK.AurasRestricted() then return false end
+    local magic, enrage = ns.GetOffensiveDispelTypes()
+    if magic ~= enrage then return true end
+    return (ns.GetDispelGlowUseTypeColor and ns.GetDispelGlowUseTypeColor()) or false
+end
+
+-- Glow state and dispel type for glow group idx (1 = Magic, or the whole row
+-- while unsplit; 2 = non-Magic). The type passes on unconditionally --
+-- GetDispelGlowColor ignores it unless per-type colors are on.
+function NPB.GroupGlow(idx)
+    if not PurgeGlowActive() then return false, nil end
+    if not NPB.Split() then return idx ~= 2, nil end
+    local magic, enrage = ns.GetOffensiveDispelTypes()
+    if idx == 2 then return enrage == true, "enrage" end
+    return magic == true, "magic"
+end
+
+local function ApplyNPBuffExtra(button, d, style)
+    ApplyNPText(button, d, style)
+    local Glows = EllesmereUI.Glows
+    if style.purgeGlow and style.purgeSpec then
+        local sz = style.width or 24
+        local host = d.npGlowHost
+        if not host then
+            -- Child of the engine button (cross-tree anchoring TO engine
+            -- buttons is disallowed -- the dependent would inherit their
+            -- forbidden aspects). Visibility therefore rides the button:
+            -- the shared Glows driver skips hidden pool buttons for free, and under
+            -- restriction (secret visibility) it skips the ticks too -- the glow
+            -- renders statically there, same accepted degrade as the RF CC glow.
+            host = CreateFrame("Frame", nil, button)
+            host:SetAllPoints(button)
+            -- Just above the border, below the duration/stack text: the
+            -- text carrier sits one level over the border host, so slot in
+            -- at carrier-1. Equal level with the border host still draws
+            -- the glow on top of the border (created later).
+            if d.stackCarrier then
+                host:SetFrameLevel(d.stackCarrier:GetFrameLevel() - 1)
+            else
+                host:SetFrameLevel(button:GetFrameLevel() + 1)
+            end
+            host:EnableMouse(false)
+            d.npGlowHost = host
+            -- nil need: every family (Pixel, the flipbooks and Blizzard Border).
+            Glows.PrewarmEngineHost(host, sz, style.height or sz, nil)
+        end
+        -- Every buff in this row is dispellable (the group filter says so), so the glow
+        -- rides the button's own visibility -- no readback of per-aura state.
+        host:SetAlpha(1)
+        -- C-side animations only: identical in and out of restricted content.
+        -- purgeSpec is the dispel glow's full spec (ns.GetDispelGlowSpec), built
+        -- once per style pass; the height follows cropped icons. Blizzard
+        -- Border (static stealable art) renders through the same call.
+        Glows.StartSpecGlow(host, style.purgeSpec, sz, style.height or sz, "engine")
+    elseif d.npGlowHost then
+        if d.npGlowHost._euiGlowActive then Glows.StopGlow(d.npGlowHost) end
+        d.npGlowHost:SetAlpha(0)
+    end
+end
+
+-- Custom Border on Aura Icons (auraIconCustomBorder, Border = Custom): true while the
+-- aura icons wear the plate's custom border. The toggle is read first, so off it costs
+-- one field read.
+local function NPIconCustomBorderOn()
+    return PVal("auraIconCustomBorder") == true and ns.IsCustomBorderEnabled()
+end
+
+-- The plate's custom border as an AuraKit border table. Solid sets no texture key, so
+-- it rides the plain PP lane at its size or exact px; a textured style rides the
+-- eight-slice lane with the nameplate registry offsets (addonKey), its step (sizeKey)
+-- and exact px. Show Behind is not carried: behind the opaque icon it would vanish.
+local function NPCustomIconBorder()
+    local tex = PVal("customBorderTexture")
+    local sz = PVal("customBorderSize") or 1
+    local col = PVal("customBorderColor")
+    local t = { col.r, col.g, col.b, PVal("customBorderAlpha") or 1, size = sz,
+        edgePx = EllesmereUI.BorderPx(PVal("customBorderSizePx"), sz, tex) }
+    if tex and tex ~= "" and tex ~= "solid" then
+        t.texture, t.sizeKey, t.addonKey = tex, sz, "nameplates"
+        t.offsetX, t.offsetY = PVal("customBorderOffset"), PVal("customBorderOffsetY")
+        t.shiftX, t.shiftY = PVal("customBorderShiftX"), PVal("customBorderShiftY")
+    end
+    return t
+end
+
+local function BuildNPStyle(kind, variant)
+    local size = NPSize(kind)
+    local height, cropped = NPHeight(kind, size)
+    -- User text settings, resolved through the legacy fallback chains, so
+    -- every Duration/Stacks option (size, color, position, X/Y) renders
+    -- exactly like the 12.0 aura pools.
+    local kindKey = (kind == "debuffs" and "debuff") or (kind == "buffs" and "buff") or "cc"
+    local dur = AuraDurCfg(kindKey)
+    local stk = StackCfg()
+    -- Stock styles: the whole icon (zoom 0), no EUI border (GetIconBorderEnabled
+    -- is false for every kind under them). Blizzard Style: the stock nameplate
+    -- aura item -- the rounded mask with the ring overlay (AuraKit
+    -- blizzRoundArt). Classic WoW UI: square icons, buffs borderless, debuffs
+    -- and crowd control on the engine-stamped stock dispel-type border (AuraKit
+    -- blizzBorder). Text, stacks, sizes and the dispel glow all stay the user's.
+    local blizz = ns.NP_Blizz()
+    local classic = blizz and ns.NP_Classic()
+    local harmfulClassic = (classic and kind ~= "buffs") or nil
+    local style = {
+        width = size,
+        height = height,
+        texCoord = CropCoords(cropped, blizz and 0 or nil),
+        -- Off: the plain 1px black edge (plain lane); a per-kind Hide
+        -- Border still wins over the custom border.
+        border = (not ns.GetIconBorderEnabled or ns.GetIconBorderEnabled(kind))
+            and (NPIconCustomBorderOn() and NPCustomIconBorder() or { 0, 0, 0, 1, size = 1 }) or false,
+        blizzRoundArt = (blizz and not classic) or nil,
+        -- The WoW Forever variant keeps that client's own ring (AuraKit
+        -- paints the retail one through EllesmereUI.StockAtlas otherwise).
+        blizzRoundNative = ns.NP_Forever() or nil,
+        dispelBorder = harmfulClassic,
+        blizzBorder = harmfulClassic,
+        cooldownReverse = true,
+        noDefaultFonts = true,
+        noTooltips = true,
+        applyExtra = ApplyNPText,
+        durSize = dur.size,
+        durColor = dur.color,
+        durPos = dur.pos,
+        durOffX = dur.x,
+        durOffY = dur.y,
+        -- "None" is the duration text's show/hide switch (legacy semantics:
+        -- position dropdown "None" = hidden).
+        hideDurationText = (dur.pos == "none"),
+        -- CC icons never render stacks (legacy parity); the shared Aura
+        -- Stacks position "None" hides them everywhere else.
+        showStacks = (kind ~= "cc") and (stk.pos ~= "none"),
+        stackSize = stk.size,
+        stackColor = stk.color,
+        stackPos = stk.pos,
+        stackOffX = stk.x,
+        stackOffY = stk.y,
+    }
+    -- variant: nil/1 = the dispellable glow group ("np" -- the Magic half
+    -- while split), 2 = the non-Magic half ("np2", enrages), "plain" = the
+    -- npnb remainder: identical text styling, NEVER the glow. Per-aura
+    -- dispel type is unreadable under 12.1 secrecy, so the type is a
+    -- property of the GROUP and resolves once, here, at style-build time.
+    if kind == "buffs" and variant ~= "plain" then
+        local glow, dispelType = NPB.GroupGlow(variant == 2 and 2 or 1)
+        style.purgeGlow = glow
+        style.purgeSpec = ns.GetDispelGlowSpec and ns.GetDispelGlowSpec(dispelType) or nil
+        style.applyExtra = ApplyNPBuffExtra
+    end
+    return style
+end
+
+------------------------------------------------------------------------------
+-- Bundle pool
+------------------------------------------------------------------------------
+
+local SORT_IMPORTANT, SORT_DEFAULT, SORT_DIR
+
+-------------------------------------------------------------------------------
+-- Slot filter model (Tracked Auras popup). Filter COMPOSITION is fixed
+-- per aura CONTENT KIND -- debuffs = Default, dcc ("Debuffs + CC") =
+-- CC + Default, cc = CC -- with no user-facing category selection. The
+-- stored knobs at p.npAuraFilters: debuffs.all (the debuffs slot's Show All Debuffs
+-- toggle; dcc/cc have no such mode), the debuff-side spell lists (exclude/include --
+-- shared by the debuffs and dcc kinds, i.e. the debuff container), and the cc slot's
+-- own lists (ccExclude/ ccInclude). The debuff container renders the dcc composition
+-- when p.debuffIncludeCC is set (kind resolution is a selector; both slots can
+-- coexist). debuffs.all seeds ONCE from the legacy showAllDebuffs key, which is left
+-- untouched after seeding.
+-------------------------------------------------------------------------------
+-- Category vocabulary is deliberately just Important + Crowd Control;
+-- explicit per-spell tracking goes through the include list instead.
+-- Stored flags from retired categories (boss/role/raid/raidcombat/
+-- dispel) persist harmlessly in old profiles -- nothing reads them.
+local NPF_ORDER = { "cc" } -- token-category ownership order (DM parity)
+local NPF_TOKENS = {
+    cc = { "HARMFUL", "CROWD_CONTROL" }, -- any caster, matching the cc feed
+}
+local NPF_NEG = { cc = "!CROWD_CONTROL" }
+-- Boolean categories: Important = nameplateShowPersonal (nameplate-native
+-- importance -- the pre-filter default display, NOT the raid-frame
+-- isPriorityAura list; user-confirmed zero-drift mapping).
+local NPF_BOOL = { priority = "nameplateShowPersonal" }
+
+-- The internal per-kind composition (see the model comment above).
+local NPF_VIEW = {
+    debuffs = { all = false, f = { priority = true } },
+    dcc     = { all = false, f = { cc = true, priority = true } },
+    cc      = { all = false, f = { cc = true } },
+}
+
+function ns.NPF_Root()
+    local p = ns.NP_GetProfile and ns.NP_GetProfile()
+    if not p then return nil end
+    local t = p.npAuraFilters
+    if not t then
+        t = { debuffs = { all = PVal("showAllDebuffs") == true }, fv3 = true }
+        p.npAuraFilters = t
+    elseif not t.fv3 then
+        -- One-shot (per profile, first touch): category selections moved
+        -- from stored per-kind sets to the internal composition above --
+        -- clear them, keep Show All and both spell lists (existing lists
+        -- become the debuff side; the cc side starts empty).
+        t.debuffs = { all = (t.debuffs and t.debuffs.all == true) or false }
+        t.cc = nil
+        t.dcc = nil
+        t.fv2 = nil
+        t.fv3 = true
+    end
+    return t
+end
+
+-- Read-only per-kind VIEW (static tables, no per-call allocation):
+-- callers treat the result as immutable and never retain it across
+-- frames. Show All writes go through ns.NPF_Root().debuffs.all -- only
+-- the debuffs kind has that mode, so the view pins all = false for
+-- dcc/cc.
+function ns.NPF_Config(kind)
+    local t = ns.NPF_Root()
+    local v = t and NPF_VIEW[kind]
+    if not v then return nil end
+    v.all = (kind == "debuffs") and (t.debuffs and t.debuffs.all == true) or false
+    return v
+end
+
+-- Record synthesis for one kind config: token categories own overlaps in NPF_ORDER
+-- order (each negates the ENABLED tokens above it -- negating disabled ones would eat
+-- their auras); boolean categories negate every enabled token. Show All returns no
+-- records: the plain "np" group is the whole display then. Booleans can never be
+-- negated (engine positive-only history); a boolean x boolean overlap double-renders
+-- -- accepted, DM precedent.
+local function NPF_Records(cfg)
+    local recs = {}
+    if not cfg or cfg.all then return recs end
+    local f = cfg.f or {}
+    for i = 1, #NPF_ORDER do
+        local cat = NPF_ORDER[i]
+        if f[cat] then
+            local toks = {}
+            for k = 1, #NPF_TOKENS[cat] do toks[#toks + 1] = NPF_TOKENS[cat][k] end
+            for j = 1, i - 1 do
+                local hc = NPF_ORDER[j]
+                if f[hc] then toks[#toks + 1] = NPF_NEG[hc] end
+            end
+            recs[#recs + 1] = { cat = cat, tokens = toks }
+        end
+    end
+    for cat, boolField in pairs(NPF_BOOL) do
+        if f[cat] then
+            local toks = { "HARMFUL", "PLAYER", "INCLUDE_NAME_PLATE_ONLY", "!CROWD_CONTROL" }
+            for i = 2, #NPF_ORDER do
+                local tc = NPF_ORDER[i]
+                if f[tc] then toks[#toks + 1] = NPF_NEG[tc] end
+            end
+            recs[#recs + 1] = { cat = cat, tokens = toks, cand = { [boolField] = true } }
+        end
+    end
+    return recs
+end
+
+-- Stable per-record group key: category + a hash of the negation-relevant
+-- enabled set. A filter edit that changes the chain declares the NEW
+-- variant and parks the old one at 0 (group filter strings are fixed).
+local function NPF_GKey(cat, cfg)
+    local f = cfg.f or {}
+    return "npf:" .. cat .. "|" .. (f.cc and 1 or 0)
+end
+
+-- Filter-state fingerprint for the reload cfg pass. The per-kind compositions are
+-- internal constants now, so the ONLY inputs are the debuffs slot's Show All flag and
+-- the four spell lists (list edits must re-drive every group's candidates).
+function ns.NPF_FP()
+    local t = ns.NPF_Root()
+    local parts = {}
+    parts[1] = (t and t.debuffs and t.debuffs.all == true) and "A" or "-"
+    local function ListPart(prefix, list)
+        if list and next(list) ~= nil then
+            local o = {}
+            for id, v in pairs(list) do
+                -- Disabled entries prefix "-" (all strings: mixed-type sort errors)
+                o[#o + 1] = (v and "" or "-") .. id
+            end
+            table.sort(o)
+            parts[#parts + 1] = prefix .. table.concat(o, ",")
+        end
+    end
+    ListPart("x", ns.NPF_Exclude("debuff"))
+    ListPart("n", ns.NPF_Include("debuff"))
+    ListPart("cx", ns.NPF_Exclude("cc"))
+    ListPart("cn", ns.NPF_Include("cc"))
+    -- Any-caster opt-outs are re-drive inputs too: they move ids between
+    -- the npinc and npincmine groups (a memo missing an input is a
+    -- correctness bug -- toggling MINE must not no-op the reload).
+    ListPart("na", ns.NPF_IncludeAny("debuff"))
+    ListPart("cna", ns.NPF_IncludeAny("cc"))
+    return table.concat(parts, ";")
+end
+
+-- The debuff container renders the dcc config when the combined
+-- "Debuffs + CC" element is assigned (p.debuffIncludeCC), else debuffs.
+local function NPF_DebuffKind()
+    return PVal("debuffIncludeCC") and "dcc" or "debuffs"
+end
+
+local function DebuffSort()
+    local c = ns.NPF_Config(NPF_DebuffKind())
+    local all = c and c.all
+    if all == nil then all = PVal("showAllDebuffs") end -- pre-seed fallback
+    if all then return SORT_DEFAULT end
+    return SORT_IMPORTANT
+end
+
+-- Debuff importance: Blizzard's 12.1 nameplate rule (Blizzard_NamePlateAuras
+-- AddAura) is fetch HARMFUL|INCLUDE_NAME_PLATE_ONLY, then keep only auras
+-- flagged nameplateShowPersonal -- that flag IS the "useful debuff" gate that
+-- fed the legacy debuffList. INCLUDE_NAME_PLATE_ONLY alone is INCLUSIVE
+-- (adds nameplate-only auras to candidacy, does not restrict); the candidate
+-- boolean does the narrowing and toggles live. "Show All Debuffs" clears it
+-- (empty table, never nil: the setter must REPLACE the stored filter).
+-- Nameplate debuff blacklists (Tracked Auras popup, EXCLUDED column):
+-- one list per SIDE -- the debuff container's (shared by the debuffs
+-- and dcc kinds, so a slot flipping between Debuffs and Debuffs + CC
+-- keeps its exclusions) and the cc slot's own. spellID excludes are
+-- identity-legal on hostile units (harmful-on-attackable passes the
+-- gate), so these are real engine filters, not Lua scans.
+function ns.NPF_Exclude(side)
+    local t = ns.NPF_Root()
+    if not t then return nil end
+    local key = (side == "cc") and "ccExclude" or "exclude"
+    if not t[key] then t[key] = {} end
+    return t[key]
+end
+
+-- Include lists (Tracked Auras popup, INCLUDED column): same tri-state
+-- shape and side split as the exclude lists (true = active, false =
+-- kept but disabled, nil = deleted). Included spells render through
+-- their side's own groups ("npinc" any-caster, "npincmine" own-cast for
+-- entries flagged Only My Casts; NPF_ApplyContainer) and are excluded from
+-- every other group's candidates on that container, so a spell that also matches the
+-- slot's composition (or Show All) can never double-render.
+function ns.NPF_Include(side)
+    local t = ns.NPF_Root()
+    if not t then return nil end
+    local key = (side == "cc") and "ccInclude" or "include"
+    if not t[key] then t[key] = {} end
+    return t[key]
+end
+
+-- Any-caster OPT-OUTS for include entries (default is Only My Casts): a
+-- SIBLING map keyed by spell id, not a fourth tri-state value -- every
+-- `v == true` reader of the include list stays valid, and the flag
+-- survives disable/re-enable cycles.
+function ns.NPF_IncludeAny(side)
+    local t = ns.NPF_Root()
+    if not t then return nil end
+    local key = (side == "cc") and "ccIncludeAnyCaster" or "includeAnyCaster"
+    if not t[key] then t[key] = {} end
+    return t[key]
+end
+
+-- Debuffs the player can stack MANY copies of on one target under one spell
+-- id (Blood Plague from weapon copies / guardians): the debuff container shows
+-- each of them at most ONCE. The engine has no dedup primitive and Lua cannot
+-- see auras under restriction, so each id gets its own single-frame group
+-- (includeSpellIDs = that id, maxFrameCount 1: the engine keeps the top sorted
+-- candidate) and is excluded from every other debuff-side group. Hardcoded
+-- exception list, PLAYER-cast only, debuff container only.
+local NPF_ONCE_DEBUFFS = {
+    [55078] = true,   -- Blood Plague
+}
+
+-- WoW Forever: Sunder Armor is one debuff per target that every warrior's
+-- casts stack onto, so it renders from any caster. Each rank is its own id.
+local NPF_SUNDER_IDS = {
+    [7386] = true, [7405] = true, [8380] = true, [11596] = true, [11597] = true,
+}
+local _, playerClass = UnitClass("player")
+local function NPF_SunderOn()
+    return EllesmereUI.IS_FOREVER and playerClass == "WARRIOR"
+        and PVal("showSunderArmor") == true
+end
+
+-- Active-only include maps for engine candidates (false entries stay
+-- stored but must never reach the C validator). Two maps: any-caster
+-- opt-outs feed the npinc group, everything else (the default) feeds
+-- npincmine (its filter string carries the PLAYER token -- the caster
+-- restriction lives in the token vocabulary, not in candidate booleans).
+local function NPF_ActiveIncludes(side)
+    local inc = ns.NPF_Include(side)
+    if not inc then return nil, nil end
+    local anym = ns.NPF_IncludeAny(side)
+    local m, mm
+    for id, v in pairs(inc) do
+        if v then
+            if anym and anym[id] then
+                m = m or {}; m[id] = true
+            else
+                mm = mm or {}; mm[id] = true
+            end
+        end
+    end
+    return m, mm
+end
+
+-- Candidate-table builder: the blacklist rides EVERY debuff-side group
+-- (records and Show All alike) as excludeSpellIDs; extra = a record's own
+-- boolean fields, copied so the stored config never aliases engine tables.
+-- Exclude entries are tri-state now (true = active, false = kept but
+-- disabled via the popup checkbox, nil = deleted): the engine map gets an
+-- ACTIVE-ONLY copy -- a false value must not reach the C validator.
+local function NPF_Cand(extra, side)
+    local cand = {}
+    if extra then
+        for k, v in pairs(extra) do cand[k] = v end
+    end
+    local m
+    local ex = ns.NPF_Exclude(side)
+    if ex then
+        for id, v in pairs(ex) do
+            if v then
+                m = m or {}
+                m[id] = true
+            end
+        end
+    end
+    -- Active INCLUDES are excluded here too: the npinc/npincmine groups own
+    -- their display (active in every mode), so every category / Show All
+    -- group must not render its own copy.
+    local incm, incmm = NPF_ActiveIncludes(side)
+    if incm then
+        m = m or {}
+        for id in pairs(incm) do m[id] = true end
+    end
+    if incmm then
+        m = m or {}
+        for id in pairs(incmm) do m[id] = true end
+    end
+    -- Show-once exceptions render through their own single-frame groups
+    -- (debuff side only, while the option is on), so no other group may
+    -- render a copy. Option off = the id is an ordinary debuff again.
+    if side ~= "cc" and PVal("hideBloodPlagueCopies") ~= false then
+        for id in pairs(NPF_ONCE_DEBUFFS) do
+            m = m or {}
+            m[id] = true
+        end
+    end
+    if side ~= "cc" and NPF_SunderOn() then
+        for id in pairs(NPF_SUNDER_IDS) do
+            m = m or {}
+            m[id] = true
+        end
+    end
+    if m then cand.excludeSpellIDs = m end
+    return cand
+end
+
+-- The "np" debuff group is the SHOW ALL group only now: filtered display renders
+-- through the NPF record groups (priority included -- the fixed np filter string cannot
+-- carry the dedup negation chains). Its candidate set carries only the blacklist; the
+-- all-flag drives its COUNT in the ensure pass.
+local function DebuffCand()
+    return NPF_Cand(nil, "debuff")
+end
+
+-- Declares/parks one container's NPF record groups per its kind config.
+-- Declares are combat-legal (68914); stale variants park at 0 (group
+-- strings are fixed; frames are never freed -- parked groups are the
+-- cheap state). On the CC container the cc CATEGORY rides the existing
+-- "np" group -- its filter string (HARMFUL|CROWD_CONTROL) is identical,
+-- so the default config costs zero extra groups.
+local function NPF_ApplyContainer(container, kindKey, styleKey, cap)
+    if not container then return end
+    local cfg = ns.NPF_Config(kindKey)
+    if not cfg then return end
+    local f = cfg.f or {}
+    -- List side: the cc container has its own lists; the debuff
+    -- container (kinds debuffs/dcc) shares the debuff-side pair.
+    local side = (kindKey == "cc") and "cc" or "debuff"
+    local declared = container._npfGroups
+    if not declared then declared = {}; container._npfGroups = declared end
+    -- Mid-session declares on a container already bound to a live unit need an
+    -- explicit parse request at the end: FinishContainer's UpdateAllAuras ran
+    -- long ago, and a group added after it renders nothing until the next
+    -- SetUnit (pooled re-attach) otherwise.
+    local declaredNew = false
+    local wanted = {}
+    if not cfg.all then
+        local recs = NPF_Records(cfg)
+        for i = 1, #recs do
+            local rec = recs[i]
+            if not (kindKey == "cc" and rec.cat == "cc") then
+                local gkey = NPF_GKey(rec.cat, cfg)
+                wanted[gkey] = true
+                if not declared[gkey] then
+                    AK.AddGroupToContainer(container, {
+                        key = gkey, filter = rec.tokens, maxFrameCount = cap,
+                        candidateFilters = NPF_Cand(rec.cand, side), sortMethod = SORT_IMPORTANT,
+                        style = styleKey,
+                        layout = { elementWidth = 24, elementHeight = 24,
+                                   elementSpacing = 4, lineSpacing = 4 },
+                    })
+                    declared[gkey] = true
+                    declaredNew = true
+                else
+                    container:SetAuraGroupMaxFrameCount(gkey, cap)
+                    container:SetAuraGroupCandidateFilters(gkey, NPF_Cand(rec.cand, side))
+                end
+            end
+        end
+    end
+    -- Show-once exceptions (NPF_ONCE_DEBUFFS): one single-frame PLAYER-cast
+    -- group per id ("nponce:<id>"), includeSpellIDs = that id, maxFrameCount 1
+    -- -- the engine keeps the top sorted candidate and drops the rest, which
+    -- is the whole dedup. Debuff container only, and only while the option is
+    -- on and the id is not blacklisted in Tracked Auras -- otherwise the group
+    -- is simply not wanted (an existing one parks to 0 in the loop below; a
+    -- never-declared one costs nothing). Every other debuff-side group
+    -- excludes these ids while on (NPF_Cand), so this group is the sole renderer.
+    if side ~= "cc" and PVal("hideBloodPlagueCopies") ~= false then
+        local ex = ns.NPF_Exclude(side)
+        for id in pairs(NPF_ONCE_DEBUFFS) do
+            if not (ex and ex[id]) then
+                local gkey = "nponce:" .. id
+                wanted[gkey] = true
+                if not declared[gkey] then
+                    AK.AddGroupToContainer(container, {
+                        key = gkey, filter = { "HARMFUL", "PLAYER", "INCLUDE_NAME_PLATE_ONLY" },
+                        maxFrameCount = 1,
+                        candidateFilters = { includeSpellIDs = { [id] = true } },
+                        sortMethod = SORT_IMPORTANT, style = styleKey,
+                        layout = { elementWidth = 24, elementHeight = 24,
+                                   elementSpacing = 4, lineSpacing = 4 },
+                    })
+                    declared[gkey] = true
+                    declaredNew = true
+                else
+                    container:SetAuraGroupMaxFrameCount(gkey, 1)
+                end
+            end
+        end
+    end
+    -- Sunder Armor (Forever warriors, opt-in): any caster, one icon. Ids the
+    -- user already lists in Tracked Auras keep going through those lists.
+    if side ~= "cc" and NPF_SunderOn() then
+        local ex, inc = ns.NPF_Exclude(side), ns.NPF_Include(side)
+        local ids
+        for id in pairs(NPF_SUNDER_IDS) do
+            if not (ex and ex[id]) and not (inc and inc[id]) then
+                ids = ids or {}
+                ids[id] = true
+            end
+        end
+        if ids then
+            wanted.npsunder = true
+            if not declared.npsunder then
+                AK.AddGroupToContainer(container, {
+                    key = "npsunder", filter = { "HARMFUL", "INCLUDE_NAME_PLATE_ONLY" },
+                    maxFrameCount = 1,
+                    candidateFilters = { includeSpellIDs = ids },
+                    sortMethod = SORT_IMPORTANT, style = styleKey,
+                    layout = { elementWidth = 24, elementHeight = 24,
+                               elementSpacing = 4, lineSpacing = 4 },
+                })
+                declared.npsunder = true
+                declaredNew = true
+            else
+                container:SetAuraGroupCandidateFilters("npsunder", { includeSpellIDs = ids })
+                container:SetAuraGroupMaxFrameCount("npsunder", 1)
+            end
+        end
+    end
+    for gkey in pairs(declared) do
+        if gkey ~= "npinc" and gkey ~= "npincmine" and not wanted[gkey] then
+            container:SetAuraGroupMaxFrameCount(gkey, 0)
+        end
+    end
+    local npOn
+    if kindKey == "cc" then
+        npOn = cfg.all or f.cc or false
+    else
+        npOn = cfg.all or false
+    end
+    -- Blacklist on the np group too (both containers; the debuff cfg pass
+    -- also re-drives this -- same values, dirty-mark cheap).
+    container:SetAuraGroupCandidateFilters("np", NPF_Cand(nil, side))
+    container:SetAuraGroupMaxFrameCount("np", npOn and cap or 0)
+    -- Include list (Tracked Auras popup): the side's own groups on this
+    -- container. They stay ACTIVE in every mode, Show All included -- the
+    -- np group's fixed filter string is PLAYER-cast (and !CROWD_CONTROL on
+    -- the debuff container), so an included spell cast by someone else or
+    -- flagged CC can only render here; every other group excludes the
+    -- included ids via NPF_Cand. Candidates re-drive live; count follows
+    -- whether any entry is active. Two groups because caster scope lives
+    -- in the filter STRING (fixed at declaration): npinc = any caster,
+    -- npincmine = PLAYER token for entries flagged Only My Casts.
+    local incm, incmm = NPF_ActiveIncludes(side)
+    if incm and not declared.npinc then
+        AK.AddGroupToContainer(container, {
+            key = "npinc", filter = { "HARMFUL", "INCLUDE_NAME_PLATE_ONLY" },
+            maxFrameCount = cap,
+            candidateFilters = { includeSpellIDs = incm },
+            sortMethod = SORT_IMPORTANT, style = styleKey,
+            layout = { elementWidth = 24, elementHeight = 24,
+                       elementSpacing = 4, lineSpacing = 4 },
+        })
+        declared.npinc = true
+        declaredNew = true
+    elseif declared.npinc then
+        if incm then
+            container:SetAuraGroupCandidateFilters("npinc", { includeSpellIDs = incm })
+        end
+        container:SetAuraGroupMaxFrameCount("npinc", incm and cap or 0)
+    end
+    if incmm and not declared.npincmine then
+        AK.AddGroupToContainer(container, {
+            key = "npincmine",
+            filter = { "HARMFUL", "PLAYER", "INCLUDE_NAME_PLATE_ONLY" },
+            maxFrameCount = cap,
+            candidateFilters = { includeSpellIDs = incmm },
+            sortMethod = SORT_IMPORTANT, style = styleKey,
+            layout = { elementWidth = 24, elementHeight = 24,
+                       elementSpacing = 4, lineSpacing = 4 },
+        })
+        declared.npincmine = true
+        declaredNew = true
+    elseif declared.npincmine then
+        if incmm then
+            container:SetAuraGroupCandidateFilters("npincmine", { includeSpellIDs = incmm })
+        end
+        container:SetAuraGroupMaxFrameCount("npincmine", incmm and cap or 0)
+    end
+    -- One parse covers every group declared this pass. Only for containers
+    -- bound to a live unit (BindContainer's stamp): at pool build the unit
+    -- is "none" and the attach-time SetUnit/UpdateAllAuras pair owns it.
+    if declaredNew and container._npcBoundUnit then
+        container:UpdateAllAuras()
+    end
+end
+
+local function NPF_EnsureRecords(b)
+    NPF_ApplyContainer(b.containers.debuffs, NPF_DebuffKind(), "np:debuffs",
+        PVal("maxDebuffs") or 5)
+    NPF_ApplyContainer(b.containers.cc, "cc", "np:cc", 2)
+end
+
+-- Bundle construction is split into one job per container for the shared AuraKit build
+-- scheduler: each container's group is a 10-button engine batch (~4-6ms), and a whole
+-- bundle in one gulp was a per-frame spike during the post-login pool build.
+local function CreateBundleShell()
+    local holder = CreateFrame("Frame", nil, UIParent)
+    holder:Hide()
+    holder:SetSize(1, 1)
+    holder:SetPoint("CENTER", UIParent, "BOTTOMLEFT", -200, -200)
+
+    return { holder = holder, containers = {} }
+end
+
+-- Builds one bundle container from a pre-born shell when available (group add + finish
+-- are combat-legal -- probe T1/T1b), else creates fresh (OOC only; the callers guard).
+local function BundleContainer(b, kind, groupSpec)
+    -- Single spec (has .key) or an ARRAY of specs (the buffs container's
+    -- glow/plain group pair).
+    local specs = groupSpec[1] and groupSpec or { groupSpec }
+    local shell = b.shells and b.shells[kind]
+    if shell then
+        b.shells[kind] = nil
+        for i = 1, #specs do AK.AddGroupToContainer(shell, specs[i]) end
+        AK.FinishContainer(shell, "none")
+        return shell
+    end
+    return (AK.CreateContainer(b.holder, "none", {
+        point = { "CENTER", b.holder, "CENTER" },
+        groups = specs,
+    }))
+end
+
+-- Enemy buff narrowing belongs in the FILTER STRING, not in candidateFilters. A candidate
+-- filter is a Lua compare against auraData.isStealable, and aura data on an enemy unit is
+-- SECRET in instanced PvP: there "isStealable ~= true" is true for every buff, so the group
+-- renders nothing. (Blizzard's own nameplate rule survives the same secrecy only because it
+-- tests "== false" -- an unreadable aura is kept, not dropped.) DISPELLABLE is evaluated by
+-- the engine in C, like every filter string, so it stays plain under restriction -- which is
+-- also why the debuff row never broke. Clients predating the token keep the old candidate
+-- filter: no worse than before, and PvE is unaffected either way.
+-- DISPELLABLE and IMPORTANT are declared up top, next to PurgeGlowActive --
+-- which reads DISPELLABLE and is defined far above this point (a file-scope
+-- local would be invisible to it down here).
+
+-- Enemy Buff Filter mode (npEnemyBuffFilter): "important" is the DEFAULT for
+-- EVERYONE (user-directed 2026-08-16 -- a deliberate new default; the retired
+-- showAllEnemyBuffs key is an inert orphan, never migrated and never read;
+-- the removed "all" value normalizes to important the same way, 2026-08-17).
+-- UNION SEMANTICS (user-directed 2026-08-17): a single filter string ANDs
+-- its tokens, so the OR lives in the group split. TWO groups render the row:
+-- "np" = ALL dispellable buffs (purgeables AND enrages -- the engine's
+-- DISPELLABLE token is class-independent; this group carries the dispel glow
+-- style), "npnb" = the IMPORTANT non-dispellable remainder (plain style;
+-- !DISPELLABLE keeps the union overlap-free; parked at 0 in Dispellable
+-- mode). Important mode therefore shows important OR dispellable; Dispellable
+-- mode shows the glow group alone. Both are composed filter STRINGS with
+-- INCLUDE_NAME_PLATE_ONLY (matches Blizzard's own buffFilterString) --
+-- C-evaluated, so the split holds on secret enemy data in instanced PvP and
+-- the glow needs no per-aura signal (the machinery #1509 deleted). The
+-- Dispel Glow setting never touches these filters -- it is only the style
+-- the "np" group wears, so every shown dispellable buff glows.
+local function BuffMode()
+    local m = PVal("npEnemyBuffFilter")
+    if m == "dispellable" then return m end
+    return "important"
+end
+
+local function BuffFilterGlow()
+    local t = { "HELPFUL", "INCLUDE_NAME_PLATE_ONLY" }
+    -- Stale-client shape only: without the DISPELLABLE token the union cannot
+    -- be expressed, so Important mode keeps the old curated single group.
+    if BuffMode() == "important" and IMPORTANT and not DISPELLABLE then t[#t + 1] = IMPORTANT end
+    if DISPELLABLE then t[#t + 1] = DISPELLABLE end
+    return t
+end
+
+-- nil = the plain group has nothing to show (Dispellable mode, or a client
+-- without the DISPELLABLE token, where no complement can be expressed).
+local function BuffFilterPlain()
+    if BuffMode() ~= "important" or not DISPELLABLE then return nil end
+    local t = { "HELPFUL", "INCLUDE_NAME_PLATE_ONLY" }
+    if IMPORTANT then t[#t + 1] = IMPORTANT end
+    t[#t + 1] = "!" .. DISPELLABLE
+    return t
+end
+
+-- Stale-client fallback only (no DISPELLABLE token): the old isStealable
+-- candidate approximates the glow group's narrowing.
+local function BuffCand()
+    if DISPELLABLE then return nil end
+    return { isStealable = true }
+end
+
+local function AddBundleDebuffs(b)
+    b.containers.debuffs = BundleContainer(b, "debuffs", {
+        key = "np",
+        filter = { "HARMFUL", "PLAYER", "INCLUDE_NAME_PLATE_ONLY", "!CROWD_CONTROL" },
+        maxFrameCount = PVal("maxDebuffs") or 5,
+        sortMethod = DebuffSort(),
+        candidateFilters = DebuffCand(),
+        style = "np:debuffs",
+        layout = { elementWidth = 26, elementHeight = 26, elementSpacing = 4, lineSpacing = 4 },
+    })
+end
+
+-- One glow-group spec. idx 1 is the whole dispellable row while unsplit and
+-- the Magic half while split; idx 2 is the non-Magic (enrage) half, declared
+-- only while the split is on (it parks at 0 frames afterwards -- groups are
+-- never removed). Both halves share the mode's filter STRING; only the
+-- candidate differs.
+function NPB.GlowSpec(idx)
+    local styleKey = (idx == 2) and "np:buffs2" or "np:buffs"
+    local cand
+    if NPB.Split() then
+        cand = (idx == 2) and NPB.NONMAGIC or NPB.MAGIC
+    else
+        cand = BuffCand()
+    end
+    return {
+        key = (idx == 2) and "np2" or "np",
+        filter = BuffFilterGlow(),
+        maxFrameCount = 4,
+        sortMethod = SORT_IMPORTANT,
+        candidateFilters = cand,
+        style = styleKey,
+        -- Purge glow: built on first paint so a button born while the glow
+        -- is already on does not wait for the next style pass.
+        extraInit = function(btn, dd)
+            local style = AK.styles[styleKey]
+            if style and style.purgeGlow then
+                ApplyNPBuffExtra(btn, dd, style)
+            end
+        end,
+        layout = { elementWidth = 24, elementHeight = 24, elementSpacing = 4, lineSpacing = 4 },
+    }
+end
+
+-- Declares or parks the non-Magic glow group to match the current split, on
+-- containers that already existed when capability / restriction / the type
+-- color option changed.
+function NPB.Apply(container)
+    if not container then return end
+    local split = NPB.Split()
+    if split and not container._npbSplit then
+        AK.AddGroupToContainer(container, NPB.GlowSpec(2))
+        container._npbSplit = true
+        -- The new group carries the declaration's placeholder sizing until an
+        -- anchor pass reaches it, and that pass skips containers whose layout
+        -- stamp is current -- so drop the stamp.
+        container._npcGeoGen = nil
+        -- A group added after FinishContainer's parse renders nothing until
+        -- the next SetUnit unless this container is asked to re-parse now.
+        if container._npcBoundUnit then container:UpdateAllAuras() end
+    elseif container._npbSplit then
+        container:SetAuraGroupMaxFrameCount("np2", split and 4 or 0)
+    end
+end
+
+local function AddBundleBuffs(b)
+    -- Glow group(s) + plain remainder (BuffMode doctrine above): the
+    -- dispellable set carries the dispel glow style (split by dispel type
+    -- while NPB.Split holds), the important remainder renders plain.
+    -- Declaration is add-only, so the plain group is ALWAYS declared (a mode
+    -- flip needs it live) and parked at 0 while the mode has no remainder.
+    -- Display order: Magic, then enrages, then plain; important-sorted
+    -- within each group.
+    local plainToks = BuffFilterPlain()
+    local plainDecl = plainToks
+    if not plainDecl then
+        plainDecl = { "HELPFUL", "INCLUDE_NAME_PLATE_ONLY" }
+        if DISPELLABLE then plainDecl[#plainDecl + 1] = "!" .. DISPELLABLE end
+    end
+    local specs = { NPB.GlowSpec(1) }
+    if NPB.Split() then specs[#specs + 1] = NPB.GlowSpec(2) end
+    specs[#specs + 1] = {
+        key = "npnb",
+        filter = plainDecl,
+        maxFrameCount = plainToks and 4 or 0,
+        sortMethod = SORT_IMPORTANT,
+        style = "np:buffsplain",
+        layout = { elementWidth = 24, elementHeight = 24, elementSpacing = 4, lineSpacing = 4 },
+    }
+    b.containers.buffs = BundleContainer(b, "buffs", specs)
+    if #specs > 2 then b.containers.buffs._npbSplit = true end
+end
+
+local function AddBundleCC(b)
+    b.containers.cc = BundleContainer(b, "cc", {
+        key = "np",
+        filter = { "HARMFUL", "CROWD_CONTROL" },
+        maxFrameCount = 2,
+        sortMethod = SORT_DEFAULT,
+        style = "np:cc",
+        layout = { elementWidth = 24, elementHeight = 24, elementSpacing = 4, lineSpacing = 4 },
+    })
+end
+
+-- A skeleton = holder + three bare container shells, born in the early
+-- load window (PLAYER_LOGIN precedes combat re-engagement on every reload
+-- path -- the suite's positioning trick). All later bundle work is then
+-- combat-legal group adds/finishes.
+local function CreateBundleSkeleton()
+    local b = CreateBundleShell()
+    b.shells = {
+        debuffs = AK.CreateContainerShell(b.holder, { point = { "CENTER", b.holder, "CENTER" } }),
+        buffs   = AK.CreateContainerShell(b.holder, { point = { "CENTER", b.holder, "CENTER" } }),
+        cc      = AK.CreateContainerShell(b.holder, { point = { "CENTER", b.holder, "CENTER" } }),
+    }
+    return b
+end
+local skeletons = {}
+
+local function SafeClearUnit(container)
+    if not pcall(container.SetUnit, container, "none") then
+        pcall(container.SetUnit, container, nil)
+    end
+end
+
+-- Unit binding follows the SLOT setting: a container whose slot is "none" stays parked
+-- on unit "none" and costs nothing -- SetUnit/UpdateAllAuras are synchronous engine
+-- parses billed to this addon, and plates churn constantly in combat, so binding all
+-- three containers unconditionally charged the full parse three times per spawn
+-- regardless of how many rows are actually displayed. Detach clears the flag, so a
+-- pooled bundle always re-binds fresh at its next attach.
+local function BindContainer(c, unit, slotVal)
+    if not c then return end -- conditional bundles: row disabled at build time
+    if slotVal and slotVal ~= "none" then
+        if not c._npcBoundUnit then
+            c._npcBoundUnit = true
+            c:SetUnit(unit)
+            c:UpdateAllAuras()
+        end
+    elseif c._npcBoundUnit then
+        c._npcBoundUnit = nil
+        SafeClearUnit(c)
+    end
+end
+
+------------------------------------------------------------------------------
+-- Anchoring: mirrors PositionAuraSlot's slot semantics with container flow.
+-- top/bottom center-pin (self-centering rows); left/right chain outward
+-- from the health bar; topleft/topright corner-pin with per-slot growth.
+------------------------------------------------------------------------------
+
+local function FlowDir(token)
+    local FD = AnchorUtil.FlowDirection
+    if token == "LEFT" then return FD.Left end
+    if token == "UP" then return FD.Up end
+    if token == "DOWN" then return FD.Down end
+    return FD.Right
+end
+
+local function TopAnchorFor(plate)
+    local topElement = (ns.GetTextSlot and ns.GetTextSlot("textSlotTop")) or "none"
+    if ns.IsNameElement and ns.IsNameElement(topElement) then return plate.name or plate.health end
+    if topElement == "healthNumber" then return plate.hpNumber or plate.health end
+    if topElement == "level" then return plate.levelText or plate.health end
+    if topElement == "targetOfTarget" then return plate.totText or plate.health end
+    if topElement ~= "none" then return plate.hpText or plate.health end
+    return plate.health, true -- health-anchored: add class power push
+end
+
+local function AnchorNPContainer(container, kind, plate, slotVal)
+    if not container then return end
+    container:ClearAllPoints()
+    if not slotVal or slotVal == "none" then
+        container:SetShown(false)
+        return
+    end
+    container:SetShown(kind ~= "buffs" or container._npcAttackable ~= false)
+
+    local size = NPSize(kind)
+    local height = NPHeight(kind, size)
+    local spacing = (ns.GetAuraSpacing and ns.GetAuraSpacing(kind == "cc" and "ccs" or kind)) or 4
+    local xOff, yOff = 0, 0
+    if ns.GetAuraSlotOffsets then
+        xOff, yOff = ns.GetAuraSlotOffsets(kind == "debuffs" and "debuffSlot"
+            or kind == "buffs" and "buffSlot" or "ccSlot")
+    end
+
+    local anchorPoint, gH, gV, rowWidth
+    if slotVal == "top" then
+        local anchor, healthAnchored = TopAnchorFor(plate)
+        local debuffY = (ns.GetDebuffYOffset and ns.GetDebuffYOffset()) or 2
+        local cpPush = (healthAnchored and ns.NP_ClassPowerTopPush) and ns.NP_ClassPowerTopPush(plate) or 0
+        container:SetPoint("BOTTOM", anchor, "TOP", xOff, debuffY + cpPush + yOff)
+        anchorPoint, gH, gV = "BOTTOMLEFT", "RIGHT", "UP"
+    elseif slotVal == "bottom" then
+        container:SetPoint("TOP", plate.cast or plate.health, "BOTTOM", xOff, -2 + yOff)
+        anchorPoint, gH, gV = "TOPLEFT", "RIGHT", "DOWN"
+    elseif slotVal == "left" then
+        -- Classic WoW UI: gap off the border art, not the bare bar edge
+        -- (ns.NP_ClassicSide is 0 on every other style).
+        local sideOff = ((ns.GetSideAuraXOffset and ns.GetSideAuraXOffset()) or 2)
+            + ((ns.NP_ClassicSide and ns.NP_ClassicSide("left")) or 0)
+        container:SetPoint("BOTTOMRIGHT", plate.health, "BOTTOMLEFT", -sideOff + xOff, yOff)
+        anchorPoint, gH, gV = "BOTTOMRIGHT", "LEFT", "UP"
+    elseif slotVal == "right" then
+        -- Classic WoW UI's border and WoW Forever's level box both push the
+        -- side auras out (ns.NP_ClassicSide).
+        local sideOff = ((ns.GetSideAuraXOffset and ns.GetSideAuraXOffset()) or 2)
+            + ((ns.NP_ClassicSide and ns.NP_ClassicSide("right")) or 0)
+        container:SetPoint("BOTTOMLEFT", plate.health, "BOTTOMRIGHT", sideOff + xOff, yOff)
+        anchorPoint, gH, gV = "BOTTOMLEFT", "RIGHT", "UP"
+    elseif slotVal == "topleft" or slotVal == "topright" then
+        local debuffY = (ns.GetDebuffYOffset and ns.GetDebuffYOffset()) or 2
+        local cpPush = ns.NP_ClassPowerTopPush and ns.NP_ClassPowerTopPush(plate) or 0
+        local growth = PVal(slotVal .. "SlotGrowth")
+            or (slotVal == "topleft" and "left" or "right")
+        local corner = (slotVal == "topleft") and "BOTTOMLEFT" or "BOTTOMRIGHT"
+        local healthCorner = (slotVal == "topleft") and "TOPLEFT" or "TOPRIGHT"
+        container:SetPoint(corner, plate.health, healthCorner, xOff, debuffY + cpPush + yOff)
+        anchorPoint = corner
+        if growth == "up" then
+            gH = (slotVal == "topleft") and "RIGHT" or "LEFT"
+            gV = "UP"
+            rowWidth = size + 0.4
+        else
+            gH = (growth == "left") and "LEFT" or "RIGHT"
+            gV = "UP"
+        end
+    else
+        container:SetShown(false)
+        return
+    end
+
+    -- Active cast lockout: the lockout icon holds the CC row's first position, so the
+    -- CC container chains off its far edge instead of the health anchor (top/bottom
+    -- rows trade their centering for the lockout's few seconds -- accepted).
+    if kind == "cc" then
+        local lk = plate.npcLockout
+        if lk and lk:IsShown() then
+            container:ClearAllPoints()
+            if slotVal == "left" then
+                container:SetPoint("BOTTOMRIGHT", lk, "BOTTOMLEFT", -spacing, 0)
+            elseif slotVal == "topleft" or slotVal == "topright" then
+                local growth = PVal(slotVal .. "SlotGrowth")
+                    or (slotVal == "topleft" and "left" or "right")
+                if growth == "up" then
+                    local side = (slotVal == "topleft") and "LEFT" or "RIGHT"
+                    container:SetPoint("BOTTOM" .. side, lk, "TOP" .. side, 0, spacing)
+                elseif growth == "left" then
+                    container:SetPoint("BOTTOMRIGHT", lk, "BOTTOMLEFT", -spacing, 0)
+                else
+                    container:SetPoint("BOTTOMLEFT", lk, "BOTTOMRIGHT", spacing, 0)
+                end
+            else -- top, bottom, right: chain rightward
+                container:SetPoint("BOTTOMLEFT", lk, "BOTTOMRIGHT", spacing, 0)
+            end
+        end
+    end
+
+    -- Everything below derives from slot/geometry settings alone (never
+    -- from the plate), so a bundle whose stamp matches the current layout
+    -- generation already carries this exact engine state from its last
+    -- attach -- skip the setters (plate churn re-attaches bundles
+    -- constantly; unconditional re-drives were per-spawn dirty marks).
+    if container._npcGeoGen == geoGen and container._npcSlotVal == slotVal then return end
+    container._npcGeoGen = geoGen
+    container._npcSlotVal = slotVal
+
+    AK.SetContainerAnchor(container, anchorPoint)
+    AK.SetContainerGrowth(container, FlowDir(gH), FlowDir(gV))
+    AK.SetContainerRowWidth(container, rowWidth)
+    local gLayout = {
+        elementWidth = size, elementHeight = height,
+        elementSpacing = spacing, lineSpacing = spacing,
+    }
+    container:SetAuraGroupLayout("np", gLayout)
+    -- The buff row's non-Magic glow group shares the row's element sizing.
+    if container._npbSplit then
+        container:SetAuraGroupLayout("np2", gLayout)
+    end
+    -- NPF record groups share the row's element sizing.
+    if container._npfGroups then
+        for gkey in pairs(container._npfGroups) do
+            container:SetAuraGroupLayout(gkey, gLayout)
+        end
+    end
+
+    -- Aura tier of the flattened plate render order (text 900 > auras 800),
+    -- honoring the per-slot Raise Strata toggle like the legacy pools.
+    local raise = ns.GetSlotRaiseStrata and ns.GetSlotRaiseStrata(slotVal)
+    container:SetFrameStrata(raise and "HIGH" or "MEDIUM")
+    container:SetFrameLevel(800)
+end
+
+-- Cast-lockout pseudo-aura (kick lockout displayed as a CC icon): armed by
+-- the core's cast machinery (ShowCastLockout -- readable, cast-driven, no
+-- aura reads), rendered here since the legacy CC row is gone. The frame is
+-- OUR child of OUR plate object; positioned exactly at the CC slot pin.
+local function PositionLockout(plate, f, slotVal)
+    f:ClearAllPoints()
+    local xOff, yOff = ns.GetAuraSlotOffsets("ccSlot")
+    if slotVal == "top" then
+        local anchor, healthAnchored = TopAnchorFor(plate)
+        local debuffY = (ns.GetDebuffYOffset and ns.GetDebuffYOffset()) or 2
+        local cpPush = (healthAnchored and ns.NP_ClassPowerTopPush) and ns.NP_ClassPowerTopPush(plate) or 0
+        f:SetPoint("BOTTOM", anchor, "TOP", xOff, debuffY + cpPush + yOff)
+    elseif slotVal == "bottom" then
+        f:SetPoint("TOP", plate.cast or plate.health, "BOTTOM", xOff, -2 + yOff)
+    elseif slotVal == "left" then
+        -- Classic WoW UI: gap off the border art, as the containers above do.
+        local sideOff = ((ns.GetSideAuraXOffset and ns.GetSideAuraXOffset()) or 2)
+            + ((ns.NP_ClassicSide and ns.NP_ClassicSide("left")) or 0)
+        f:SetPoint("BOTTOMRIGHT", plate.health, "BOTTOMLEFT", -sideOff + xOff, yOff)
+    elseif slotVal == "right" then
+        local sideOff = ((ns.GetSideAuraXOffset and ns.GetSideAuraXOffset()) or 2)
+            + ((ns.NP_ClassicSide and ns.NP_ClassicSide("right")) or 0)
+        f:SetPoint("BOTTOMLEFT", plate.health, "BOTTOMRIGHT", sideOff + xOff, yOff)
+    else -- topleft / topright
+        local debuffY = (ns.GetDebuffYOffset and ns.GetDebuffYOffset()) or 2
+        local cpPush = ns.NP_ClassPowerTopPush and ns.NP_ClassPowerTopPush(plate) or 0
+        local corner = (slotVal == "topleft") and "BOTTOMLEFT" or "BOTTOMRIGHT"
+        local hc = (slotVal == "topleft") and "TOPLEFT" or "TOPRIGHT"
+        f:SetPoint(corner, plate.health, hc, xOff, debuffY + cpPush + yOff)
+    end
+end
+
+-- The cast-lockout icon is hand-built outside AuraKit, so Custom Border on Aura Icons
+-- reaches it through its own child frame (the icon inset drops to 0 while that draws);
+-- off, the plain 1px edge. Runs on every lockout show, so the restyle is
+-- skipped while its inputs (shown state, level, texture, size step, exact px, colour,
+-- alpha, offsets, shifts) are unchanged; the child turns off through
+-- ApplyBorderStyle(frame, 0) so the UI scale re-apply cannot bring it back.
+local function NPLockoutBorder(f)
+    local on = ns.GetIconBorderEnabled("ccs")
+    local cb = f._npCB
+    if on and NPIconCustomBorderOn() then
+        if not cb then
+            cb = CreateFrame("Frame", nil, f)
+            cb:SetAllPoints(f)
+            cb:EnableMouse(false)
+            f._npCB = cb
+        end
+        local tex = PVal("customBorderTexture")
+        local sz = PVal("customBorderSize") or 1
+        local px = EllesmereUI.BorderPx(PVal("customBorderSizePx"), sz, tex)
+        local col = PVal("customBorderColor")
+        local a = PVal("customBorderAlpha") or 1
+        local ox, oy = PVal("customBorderOffset"), PVal("customBorderOffsetY")
+        local sx, sy = PVal("customBorderShiftX"), PVal("customBorderShiftY")
+        -- Above the swipe, as AuraKit seats its aura borders.
+        local lvl = f.cd:GetFrameLevel() + 1
+        if not cb:IsShown() or cb:GetFrameLevel() ~= lvl
+            or cb._sTex ~= tex or cb._sSz ~= sz or cb._sPx ~= px
+            or cb._sR ~= col.r or cb._sG ~= col.g or cb._sB ~= col.b or cb._sA ~= a
+            or cb._sOX ~= ox or cb._sOY ~= oy or cb._sSX ~= sx or cb._sSY ~= sy then
+            cb:SetFrameLevel(lvl)
+            EllesmereUI.ApplyBorderStyle(cb, sz, col.r, col.g, col.b, a, tex, ox, oy, sx, sy,
+                "nameplates", sz, nil, px)
+            cb._sTex, cb._sSz, cb._sPx = tex, sz, px
+            cb._sR, cb._sG, cb._sB, cb._sA = col.r, col.g, col.b, a
+            cb._sOX, cb._sOY, cb._sSX, cb._sSY = ox, oy, sx, sy
+        end
+        if not f._npCBInset0 then
+            f._npCBInset0 = true
+            f.icon:ClearAllPoints()
+            f.icon:SetPoint("TOPLEFT", f, "TOPLEFT", 0, 0)
+            f.icon:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", 0, 0)
+        end
+        ns.ApplyFrameIconBorder(f, false)
+        return
+    end
+    if cb and cb:IsShown() then
+        EllesmereUI.ApplyBorderStyle(cb, 0)
+        cb:Hide()
+    end
+    if f._npCBInset0 then
+        -- Back to the creation inset (0 under the stock styles, else 1).
+        f._npCBInset0 = nil
+        local px = ns.NP_Blizz() and 0 or 1
+        f.icon:ClearAllPoints()
+        f.icon:SetPoint("TOPLEFT", f, "TOPLEFT", px, -px)
+        f.icon:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -px, px)
+    end
+    ns.ApplyFrameIconBorder(f, on)
+end
+
+function ns.NPC_UpdateLockout(plate)
+    if not plate then return end
+    local _, _, cs = ns.GetAuraSlots()
+    local lockout = (cs and cs ~= "none") and ns.GetActiveCastLockout
+        and ns.GetActiveCastLockout(plate)
+    local f = plate.npcLockout
+    if lockout and plate.health then
+        if not f then
+            f = CreateFrame("Frame", nil, plate)
+            f:SetFrameStrata("MEDIUM")
+            f:SetFrameLevel(800)
+            f.icon = f:CreateTexture(nil, "ARTWORK")
+            -- Stock styles: no border, so the icon fills the cell; Blizzard
+            -- Style also takes the stock rounded swipe under its ring (the
+            -- classic square icon keeps the default swipe).
+            local px = ns.NP_Blizz() and 0 or 1
+            f.icon:SetPoint("TOPLEFT", f, "TOPLEFT", px, -px)
+            f.icon:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -px, px)
+            f.cd = CreateFrame("Cooldown", nil, f, "CooldownFrameTemplate")
+            f.cd:SetAllPoints(f)
+            f.cd:SetReverse(true)
+            f.cd:SetDrawEdge(false)
+            local kit = AK or EllesmereUI.AuraKit
+            local swipe = px == 0 and not ns.NP_Classic() and kit and kit.BLIZZ_ROUND_SWIPE
+            if swipe and f.cd.SetSwipeTexture then f.cd:SetSwipeTexture(swipe) end
+            local PP = EllesmereUI.PP
+            if PP and PP.CreateBorder then PP.CreateBorder(f, 0, 0, 0, 1, 1) end
+            NPLockoutBorder(f)
+            plate.npcLockout = f
+        end
+        local size = NPSize("cc")
+        local height, cropped = NPHeight("cc", size)
+        f:SetSize(size, height)
+        local blizz = ns.NP_Blizz()
+        local tc = CropCoords(cropped, blizz and 0 or nil)
+        f.icon:SetTexture(lockout.icon)
+        f.icon:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
+        f.cd:SetCooldown(lockout.start, lockout.duration)
+        -- Blizzard Style: the stock rounded mask and ring, sized with the cell.
+        -- Classic WoW UI: the stock debuff border round the square icon.
+        if blizz then
+            if ns.NP_Classic() then
+                if ns.NP_ApplyClassicIconArt then ns.NP_ApplyClassicIconArt(f, size, height) end
+            elseif ns.NP_ApplyBlizzIconArt then
+                ns.NP_ApplyBlizzIconArt(f, f.icon, size, height)
+            end
+        end
+        PositionLockout(plate, f, cs)
+        NPLockoutBorder(f)
+        f:Show()
+    elseif f then
+        f:Hide()
+    end
+    -- Re-anchor the CC container: chains off the lockout while shown.
+    local b = active[plate]
+    if b then
+        AnchorNPContainer(b.containers.cc, "cc", plate, cs)
+    end
+end
+
+-- Target arrows sat outside the legacy side-aura rows by computed extents;
+-- shown counts are engine-secret now, so arrows anchor to the outermost
+-- side CONTAINER edge instead (the engine sizes it with the aura count --
+-- an empty row collapses the arrow back to the health bar edge). Sides
+-- without an aura row keep the legacy readable-extent positioning.
+
+-- 68914: AddAuraGroup stamps UntrustedLayoutScriptExecution on the container, and only
+-- aspect-bearing objects may anchor to one. Aspects cannot be conferred after creation
+-- (SetParent/SetPoint inheritance is deliberately blocked -- a reparent-into-holder
+-- attempt here hard-errored in the field), so the MAIN file births the arrows inside a
+-- DisableUntrustedLayoutScriptsTemplate holder on 12.1: they inherit the aspect at
+-- creation and anchor to containers and readable frames alike, and this file keeps
+-- anchoring them directly.
+local function ReanchorArrows(plate)
+    if not (plate.leftArrow and plate.rightArrow) then return end
+    if not plate.leftArrow:IsShown() then return end
+    local b = active[plate]
+    if not b then return end
+    local ds, bs, cs = ns.GetAuraSlots()
+    local leftC, rightC, leftKey, rightKey
+    local function consider(slotVal, c, key)
+        -- The buffs container hides itself (AnchorNPContainer) for non-attackable
+        -- units, but stays a live, non-nil frame -- anchoring an arrow to a hidden
+        -- container's geometry pins it to whatever stale layout it had before being
+        -- hidden, instead of collapsing with it. Skip anything not actually shown.
+        if not c or not c:IsShown() then return end
+        -- A settings change (e.g. moving this row to a different slot) doesn't
+        -- retroactively re-anchor every already-visible plate's container --
+        -- AnchorNPContainer stamps container._npcSlotVal with whatever slot it
+        -- was ACTUALLY last anchored at, which can lag behind the live slotVal
+        -- this function just read from GetAuraSlots() for a plate that hasn't
+        -- been re-attached since. Trusting a stale container's geometry here
+        -- anchors the arrow to wherever the row used to be, not where it is.
+        if c._npcSlotVal ~= slotVal then return end
+        if slotVal == "left" and not leftC then leftC = c; leftKey = key end
+        if slotVal == "right" and not rightC then rightC = c; rightKey = key end
+    end
+    -- Priority by row cap (debuffs widest first).
+    consider(ds, b.containers.debuffs, "debuffSlot")
+    consider(bs, b.containers.buffs, "buffSlot")
+    consider(cs, b.containers.cc, "ccSlot")
+    local PP = EllesmereUI.PP
+    -- Side containers are BOTTOM-anchored to the bar's bottom edge and grow
+    -- UP (AnchorNPContainer), so a container's vertical CENTER sits above the
+    -- bar -- anchoring the arrows to the container's LEFT/RIGHT relPoint
+    -- (its center line) is what floated them high. The container's BOTTOM
+    -- corner is the one anchor where both axes are truthful: x = the
+    -- engine-sized outer edge (aura counts are secret; only the engine knows
+    -- the row width), y = the bar's bottom (minus the slot's own yOff). From
+    -- there the arrow centers on the bar via the profile bar height.
+    local aw = plate._arrowW or 16
+    local ah = plate._arrowH or 16
+    local barH = (ns.GetHealthBarHeight and ns.GetHealthBarHeight()) or 10
+    if leftC then
+        local yOff = 0
+        if ns.GetAuraSlotOffsets then
+            local _, y = ns.GetAuraSlotOffsets(leftKey)
+            yOff = y or 0
+        end
+        local cy = barH / 2 - yOff
+        plate.leftArrow:ClearAllPoints()
+        PP.Point(plate.leftArrow, "TOP", leftC, "BOTTOMLEFT", -(8 + aw / 2), cy + ah / 2)
+        PP.Point(plate.leftArrow, "BOTTOM", leftC, "BOTTOMLEFT", -(8 + aw / 2), cy - ah / 2)
+        PP.Width(plate.leftArrow, aw)
+    end
+    if rightC then
+        local yOff = 0
+        if ns.GetAuraSlotOffsets then
+            local _, y = ns.GetAuraSlotOffsets(rightKey)
+            yOff = y or 0
+        end
+        local cy = barH / 2 - yOff
+        plate.rightArrow:ClearAllPoints()
+        PP.Point(plate.rightArrow, "TOP", rightC, "BOTTOMRIGHT", 8 + aw / 2, cy + ah / 2)
+        PP.Point(plate.rightArrow, "BOTTOM", rightC, "BOTTOMRIGHT", 8 + aw / 2, cy - ah / 2)
+        PP.Width(plate.rightArrow, aw)
+    end
+end
+-- Exposed for the main file's RAID_TARGET_UPDATE pass: after the legacy extent
+-- positioning runs there, container-bearing sides need this override re-applied.
+ns.NPC_ReanchorArrows = ReanchorArrows
+
+------------------------------------------------------------------------------
+-- Attach / detach
+------------------------------------------------------------------------------
+
+-- Plates that arrive while the pool is empty (login trickle window, or genuine
+-- exhaustion) wait here; freshly built or freed bundles service them immediately.
+local waiting = setmetatable({}, { __mode = "k" })
+
+local function ServiceWaiting()
+    for plate in pairs(waiting) do
+        waiting[plate] = nil
+        if plate.unit and #pool > 0 then
+            ns.NPC_AttachPlate(plate, plate.unit)
+        end
+        if #pool == 0 then return end
+    end
+end
+
+function ns.NPC_AttachPlate(plate, unit)
+    AK = AK or EllesmereUI.AuraKit
+    if not AK then return end
+    if not unit or UnitIsUnit(unit, "player") then return end -- personal plate: no aura rows
+
+    local b = active[plate]
+    if not b then
+        b = table.remove(pool)
+        if not b then
+            waiting[plate] = true -- serviced when a bundle builds or frees
+            -- Grow the pool by one bundle per waiting plate (combat-legal
+            -- since 68914). A plate that detaches before service just
+            -- leaves its bundle pooled for the next spawn.
+            if QueueBundleBuild then QueueBundleBuild() end
+            return
+        end
+        waiting[plate] = nil
+        active[plate] = b
+    end
+
+    b.holder:SetParent(plate)
+    b.holder:ClearAllPoints()
+    b.holder:SetPoint("CENTER", plate, "CENTER")
+    b.holder:Show()
+
+    local ds, bs, cs = ns.GetAuraSlots()
+    if b.containers.buffs then
+        b.containers.buffs._npcAttackable = not not UnitCanAttack("player", unit)
+    end
+    -- A plate spawning for the CURRENT target picks up the class-power push right here,
+    -- so it must be tracked as the plate to re-anchor when the target changes away.
+    if UnitIsUnit(unit, "target") then lastTargetPlate = plate end
+    AnchorNPContainer(b.containers.debuffs, "debuffs", plate, ds)
+    AnchorNPContainer(b.containers.buffs, "buffs", plate, bs)
+    AnchorNPContainer(b.containers.cc, "cc", plate, cs)
+
+    BindContainer(b.containers.debuffs, unit, ds)
+    BindContainer(b.containers.buffs, unit, bs)
+    BindContainer(b.containers.cc, unit, cs)
+    ReanchorArrows(plate)
+end
+
+function ns.NPC_DetachPlate(plate)
+    waiting[plate] = nil
+    if lastTargetPlate == plate then lastTargetPlate = nil end
+    if plate.npcLockout then plate.npcLockout:Hide() end
+    local b = active[plate]
+    if not b then return end
+    active[plate] = nil
+    for i = 1, #KINDS do
+        local c = b.containers[KINDS[i]]
+        if c and c._npcBoundUnit then
+            c._npcBoundUnit = nil
+            SafeClearUnit(c)
+        end
+    end
+    b.holder:Hide()
+    b.holder:SetParent(UIParent)
+    b.holder:ClearAllPoints()
+    b.holder:SetPoint("CENTER", UIParent, "BOTTOMLEFT", -200, -200)
+    pool[#pool + 1] = b
+    ServiceWaiting()
+end
+
+------------------------------------------------------------------------------
+-- Settings reload: style + geometry + config fingerprints (one set,
+-- containers share settings globally).
+------------------------------------------------------------------------------
+
+local npFP = {}
+
+local PURGE_FP_SPEC = {}
+local function StyleFPFor(kind, idx)
+    local size = NPSize(kind)
+    local height = NPHeight(kind, size)
+    -- Text settings feed BuildNPStyle, so every input must flip this
+    -- fingerprint or a live change never restyles the engine buttons.
+    local kindKey = (kind == "debuffs" and "debuff") or (kind == "buffs" and "buff") or "cc"
+    local dur = AuraDurCfg(kindKey)
+    local stk = StackCfg()
+    local purge = "-"
+    if kind == "buffs" and ns.GetDispelGlow then
+        -- Capability and the per-type color toggle both feed BuildNPStyle,
+        -- so they have to reach this fingerprint or a talent swap / toggle
+        -- never restyles the engine buttons.
+        local glow, dispelType = NPB.GroupGlow(idx or 1)
+        local sp = ns.GetDispelGlowSpec and ns.GetDispelGlowSpec(dispelType, PURGE_FP_SPEC)
+        if sp then
+            purge = FP(idx or 1, glow, sp.style, sp.r, sp.g, sp.b, sp.lines, sp.thickness,
+                sp.speed, sp.bg, sp.bgR, sp.bgG, sp.bgB)
+            -- Class mode: the print holds the palette colour; keep it for the
+            -- colours-changed hook below NPC_ReloadAll. The mode is one profile
+            -- value, so any other mode clears it (no reload on later edits).
+            if PVal("dispelGlowColorMode") ~= "class" then
+                NPB.ccR = nil
+            elseif glow then
+                NPB.ccR, NPB.ccG, NPB.ccB = EllesmereUI.Glows.ResolveColor("class")
+            end
+        end
+    end
+    local durFP = FP(dur.size, dur.x, dur.y, dur.pos, dur.color.r, dur.color.g, dur.color.b)
+    local stkFP = FP(stk.size, stk.x, stk.y, stk.pos, stk.color.r, stk.color.g, stk.color.b)
+    -- Custom Border on Aura Icons: every input of NPCustomIconBorder, folded in only
+    -- while it is on (a constant "-" otherwise, so a border edit never restyles default
+    -- users' icons): the toggle and Border = Custom (the gate), texture, size step, the
+    -- exact-size value, colour, alpha, both offsets and both shifts. Colour and alpha go
+    -- in as exact strings, not FP's two-decimal numbers.
+    local cbFP = "-"
+    if NPIconCustomBorderOn() then
+        local col = PVal("customBorderColor")
+        cbFP = FP(PVal("customBorderTexture"), PVal("customBorderSize"),
+            tostring(PVal("customBorderSizePx")),
+            tostring(col.r), tostring(col.g), tostring(col.b), tostring(PVal("customBorderAlpha")),
+            PVal("customBorderOffset"), PVal("customBorderOffsetY"),
+            PVal("customBorderShiftX"), PVal("customBorderShiftY"))
+    end
+    return FP(kind, size, height, durFP, stkFP, purge,
+        EllesmereUI.GetFontPath("nameplates") or "",
+        -- NOT `fn(kind) or true`: the getter legitimately returns false, and
+        -- `false or true` would pin this fingerprint input to a constant so
+        -- the toggle never restyles (the ternary-falsy trap).
+        (not ns.GetIconBorderEnabled) or ns.GetIconBorderEnabled(kind), cbFP)
+end
+
+local function GeoFP()
+    local ds, bs, cs = ns.GetAuraSlots()
+    local dx, dy = ns.GetAuraSlotOffsets("debuffSlot")
+    local bx, by = ns.GetAuraSlotOffsets("buffSlot")
+    local cx, cy = ns.GetAuraSlotOffsets("ccSlot")
+    return FP(ds, bs, cs, dx, dy, bx, by, cx, cy,
+        NPSize("debuffs"), NPSize("buffs"), NPSize("cc"),
+        ns.GetAuraSpacing and ns.GetAuraSpacing("debuffs") or 0,
+        ns.GetAuraSpacing and ns.GetAuraSpacing("buffs") or 0,
+        ns.GetAuraSpacing and ns.GetAuraSpacing("ccs") or 0,
+        ns.GetAuraCrop and tostring(ns.GetAuraCrop("debuffs")) or "-",
+        ns.GetAuraCrop and tostring(ns.GetAuraCrop("buffs")) or "-",
+        ns.GetAuraCrop and tostring(ns.GetAuraCrop("ccs")) or "-",
+        ns.GetDebuffYOffset and ns.GetDebuffYOffset() or 0,
+        ns.GetSideAuraXOffset and ns.GetSideAuraXOffset() or 0,
+        PVal("textSlotTop"), PVal("topleftSlotGrowth"), PVal("toprightSlotGrowth"),
+        -- Raise Strata feeds the (generation-guarded) layout pass, so its
+        -- toggles must flip the geometry fingerprint like everything else.
+        ns.GetSlotRaiseStrata and ns.GetSlotRaiseStrata(ds) or false,
+        ns.GetSlotRaiseStrata and ns.GetSlotRaiseStrata(bs) or false,
+        ns.GetSlotRaiseStrata and ns.GetSlotRaiseStrata(cs) or false)
+end
+
+local function CfgFP()
+    -- NPB.Split decides how many groups the buff row runs, so it belongs
+    -- with the container config rather than with the styles.
+    return FP(PVal("maxDebuffs"), PVal("showAllDebuffs"), BuffMode(), NPB.Split(),
+        PVal("debuffIncludeCC"), ns.NPF_FP(), PVal("hideBloodPlagueCopies") ~= false,
+        NPF_SunderOn())
+end
+
+local function ReanchorActive()
+    local ds, bs, cs = ns.GetAuraSlots()
+    for plate, b in pairs(active) do
+        AnchorNPContainer(b.containers.debuffs, "debuffs", plate, ds)
+        AnchorNPContainer(b.containers.buffs, "buffs", plate, bs)
+        AnchorNPContainer(b.containers.cc, "cc", plate, cs)
+        -- Slot settings may have flipped between "none" and displayed;
+        -- BindContainer no-ops when the binding already matches.
+        if plate.unit then
+            BindContainer(b.containers.debuffs, plate.unit, ds)
+            BindContainer(b.containers.buffs, plate.unit, bs)
+            BindContainer(b.containers.cc, plate.unit, cs)
+        end
+        ReanchorArrows(plate)
+    end
+end
+
+-- Rewires freshly-ensured containers on active plates (attackability,
+-- purge watch) and re-anchors/binds everything. Debounced: each ensure
+-- job calls this at its tail, so one pass covers a burst of builds.
+local npEnsurePending = false
+local function NpEnsureWireSoon()
+    if npEnsurePending then return end
+    npEnsurePending = true
+    C_Timer.After(0.05, function()
+        npEnsurePending = false
+        for plate, b in pairs(active) do
+            if plate.unit and b.containers.buffs then
+                b.containers.buffs._npcAttackable = not not UnitCanAttack("player", plate.unit)
+            end
+        end
+        ReanchorActive()
+    end)
+end
+
+-- Builds any row containers that a bundle is missing for the CURRENT slot
+-- settings (a row enabled after the pool was built). Rows disabled at
+-- pool-build time leave their skeleton shell UNCONSUMED in b.shells, so a
+-- later enable is a combat-legal group add onto that shell; only a bundle
+-- whose shell for the row is already gone holds until regen.
+local function QueueBundleEnsure(b)
+    if b.npcEnsurePending then return end
+    b.npcEnsurePending = true
+    AK.QueueBuildJob(function()
+        local ds, bs, cs = ns.GetAuraSlots()
+        -- Combat-legal since 68914: AddBundle* consume a pre-born shell when
+        -- one exists and create fresh otherwise, in any combat state.
+        local function ensure(kind, slot, add)
+            if not (slot and slot ~= "none") or b.containers[kind] then return end
+            add(b)
+        end
+        ensure("debuffs", ds, AddBundleDebuffs)
+        ensure("buffs", bs, AddBundleBuffs)
+        ensure("cc", cs, AddBundleCC)
+        -- Capability split: declare or park the non-Magic glow group on
+        -- containers that already existed when the split state changed.
+        NPB.Apply(b.containers.buffs)
+        -- NPF record groups (Tracked Auras): declare missing variants,
+        -- park stale ones, drive the np groups' counts by the configs.
+        NPF_EnsureRecords(b)
+        NpEnsureWireSoon()
+        b.npcEnsurePending = nil
+    end, "np:ensure")
+end
+
+function ns.NPC_ReloadAll()
+    AK = AK or EllesmereUI.AuraKit
+    if not AK then return end
+
+    -- Conditional-bundle ensure: rows enabled after the pool was built get
+    -- their containers on demand (cheap scan: 3 nil-checks per bundle).
+    do
+        local ds, bs, cs = ns.GetAuraSlots()
+        local needD = ds and ds ~= "none"
+        local needB = bs and bs ~= "none"
+        local needC = cs and cs ~= "none"
+        local function scan(b)
+            if (needD and not b.containers.debuffs)
+                or (needB and not b.containers.buffs)
+                or (needC and not b.containers.cc) then
+                QueueBundleEnsure(b)
+            end
+        end
+        for i = 1, #pool do scan(pool[i]) end
+        for _, b in pairs(active) do scan(b) end
+    end
+
+    local v = StyleFPFor("debuffs") .. ";" .. StyleFPFor("buffs") .. ";"
+        .. StyleFPFor("buffs", 2) .. ";" .. StyleFPFor("cc")
+    if npFP.style ~= v then
+        npFP.style = v
+        for i = 1, #KINDS do
+            local kind = KINDS[i]
+            AK.styles["np:" .. kind] = BuildNPStyle(kind)
+            AK.RestyleSoon("np:" .. kind)
+        end
+        -- The buffs row's style twins restyle in lockstep: the non-Magic
+        -- glow half and the plain (non-glow) remainder.
+        AK.styles["np:buffs2"] = BuildNPStyle("buffs", 2)
+        AK.RestyleSoon("np:buffs2")
+        AK.styles["np:buffsplain"] = BuildNPStyle("buffs", "plain")
+        AK.RestyleSoon("np:buffsplain")
+    end
+
+    v = CfgFP()
+    if npFP.cfg ~= v then
+        npFP.cfg = v
+        local maxDbf = PVal("maxDebuffs") or 5
+        local sort = DebuffSort()
+        local dbfCand = DebuffCand()
+        -- Empty table (not nil) when nothing narrows: guarantees the setter
+        -- REPLACES the stored filter rather than risking a nil no-op. While
+        -- split, group "np" narrows to Magic; NPB.Apply owns group "np2".
+        local buffSplit = NPB.Split()
+        local buffCand = (buffSplit and NPB.MAGIC) or BuffCand() or {}
+        local buffFilter = AK.Filter(unpack(BuffFilterGlow()))
+        local plainToks = BuffFilterPlain()
+        local buffFilterPlain = plainToks and AK.Filter(unpack(plainToks)) or nil
+        local function apply(b)
+            -- Conditional bundles: a row's container may not exist.
+            if b.containers.debuffs then
+                -- np COUNT is owned by NPF_ApplyContainer now (Show All
+                -- flag); the cand re-drive stays -- it wipes any stale
+                -- narrowing left by pre-filter-feature sessions.
+                b.containers.debuffs:SetAuraGroupCandidateFilters("np", dbfCand)
+                -- Enum values can be 0: compare against nil, and the direct
+                -- setter (unlike AddAuraGroup) requires an explicit direction.
+                if sort ~= nil and SORT_DIR ~= nil then
+                    b.containers.debuffs:SetAuraGroupSortMethod("np", sort, SORT_DIR)
+                end
+            end
+            if b.containers.buffs then
+                b.containers.buffs:SetAuraGroupCandidateFilters("np", buffCand)
+                -- The Enemy Buff Filter mode swaps filter-string tokens, so a
+                -- flip has to re-drive BOTH group strings (the setter no-ops
+                -- when unchanged) and park/unpark the plain remainder group.
+                if b.containers.buffs.SetAuraGroupFilterString then
+                    b.containers.buffs:SetAuraGroupFilterString("np", buffFilter)
+                    if b.containers.buffs._npbSplit then
+                        b.containers.buffs:SetAuraGroupFilterString("np2", buffFilter)
+                    end
+                    if buffFilterPlain then
+                        b.containers.buffs:SetAuraGroupFilterString("npnb", buffFilterPlain)
+                    end
+                end
+                if b.containers.buffs.SetAuraGroupMaxFrameCount then
+                    b.containers.buffs:SetAuraGroupMaxFrameCount("npnb", buffFilterPlain and 4 or 0)
+                end
+            end
+            -- NPF record groups + np counts: declares run on the queued,
+            -- budgeted ensure path (npcEnsurePending dedupes).
+            QueueBundleEnsure(b)
+        end
+        for _, b in pairs(active) do apply(b) end
+        for i = 1, #pool do apply(pool[i]) end
+    end
+
+    v = GeoFP()
+    if npFP.geo ~= v then
+        npFP.geo = v
+        -- Invalidate every bundle's layout stamp (pooled ones re-drive at
+        -- their next attach; active ones right now).
+        geoGen = geoGen + 1
+        ReanchorActive()
+    end
+    -- Cast-lockout is a hand-built CC icon, not an AuraKit style, so it
+    -- has to pick up Show Border (and the custom icon border) here rather
+    -- than through RestyleSoon.
+    for plate in pairs(active) do
+        if plate.npcLockout then NPLockoutBorder(plate.npcLockout) end
+    end
+end
+
+-- Colors page edits (swatches, darken, resets, profile switches) all end in
+-- ApplyColorsToOUF. Once a Class-mode dispel glow was printed, a changed class
+-- colour re-runs the reload; the purge print carries the colour, so only the
+-- glow styles restyle. Calls in one frame (a profile switch can make two)
+-- collapse into one check on the next frame: the flush frame stays hidden
+-- until a call and hides itself before working.
+do
+    local flush = CreateFrame("Frame")
+    flush:Hide()
+    flush:SetScript("OnUpdate", function(self)
+        self:Hide()
+        local r0 = NPB.ccR
+        if r0 == nil then return end
+        local r, g, b = EllesmereUI.Glows.ResolveColor("class")
+        if r ~= r0 or g ~= NPB.ccG or b ~= NPB.ccB then ns.NPC_ReloadAll() end
+    end)
+    hooksecurefunc(EllesmereUI, "ApplyColorsToOUF", function()
+        if NPB.ccR ~= nil then flush:Show() end
+    end)
+end
+
+------------------------------------------------------------------------------
+-- Pool build at login (containers must be created out of combat).
+------------------------------------------------------------------------------
+
+-- Pool builds INCREMENTALLY through the shared AuraKit build scheduler: a
+-- full synchronous build is ~1200 aura buttons (40 bundles x 3 containers
+-- x 10-button batches) and measurably extends the loading screen; even a
+-- bundle-per-frame trickle spiked frames. One job per CONTAINER keeps each
+-- build step ~4-6ms inside the scheduler's frame budget (combat-paused;
+-- never ticks during loading screens). Plates that attach before the pool
+-- catches up wait in `waiting` and are serviced as bundles complete.
+local built = 0
+-- CONDITIONAL bundles: each row's container (a 10-button batch for debuffs/buffs,
+-- 2-batch for cc) only builds when its aura slot is actually displayed -- rows set to
+-- "none" cost zero frames across the whole pool. Enabling a row later builds the
+-- missing containers through the ensure pass in NPC_ReloadAll.
+function QueueBundleBuild() -- forward-declared local (pool growth + login build)
+    queuedBundles = queuedBundles + 1
+    do
+        local nb
+        -- Fully combat-legal since 68914 (skeleton creation included), so
+        -- after an in-combat /reload the whole pool builds WHILE fighting.
+        AK.QueueBuildJob(function()
+            nb = table.remove(skeletons)
+            if not nb then nb = CreateBundleSkeleton() end
+            local ds = ns.GetAuraSlots()
+            if ds and ds ~= "none" then AddBundleDebuffs(nb) end
+        end, "np:debuffs")
+        AK.QueueBuildJob(function()
+            if not nb then return end -- bundle lost to a hard error upstream
+            local _, bs = ns.GetAuraSlots()
+            if bs and bs ~= "none" then AddBundleBuffs(nb) end
+        end, "np:buffs")
+        -- Two stages under one label: the bundle build and the plate attach must
+        -- not share a watchdog attempt (a reconnect mid-pull retried the combined
+        -- cost to its third strike). "again" front-requeues, so the attach still
+        -- follows its own bundle before any newer work.
+        local pooled = false
+        AK.QueueBuildJob(function()
+            if not nb then return end -- bundle lost to a hard error upstream
+            if not pooled then
+                local _, _, cs = ns.GetAuraSlots()
+                if cs and cs ~= "none" then AddBundleCC(nb) end
+                -- NPF record groups apply at BUILD: growth bundles (pre-warm,
+                -- attach growth) never see the one-shot reload or a config-FP
+                -- flip, and without this their np group renders unfiltered.
+                NPF_EnsureRecords(nb)
+                -- Mark before the insert: a watchdog between the two loses one
+                -- bundle (growth rebuilds it) rather than pooling it twice.
+                pooled = true
+                pool[#pool + 1] = nb
+                built = built + 1
+                return "again"
+            end
+            ServiceWaiting()
+            if built == POOL_SIZE then ns.NPC_ReloadAll() end
+        end, "np:cc+pool")
+    end
+end
+
+local function QueuePoolBuild()
+    for i = 1, POOL_SIZE do
+        QueueBundleBuild()
+    end
+end
+
+local boot = CreateFrame("Frame")
+boot:RegisterEvent("PLAYER_LOGIN")
+boot:RegisterEvent("PLAYER_ENTERING_WORLD")
+boot:RegisterEvent("PLAYER_TARGET_CHANGED")
+boot:SetScript("OnEvent", function(self, event)
+    if event == "PLAYER_LOGIN" then
+        self:UnregisterEvent("PLAYER_LOGIN")
+        AK = AK or EllesmereUI.AuraKit
+        if not AK then return end
+        if AuraContainerSortMethod then
+            SORT_IMPORTANT = AuraContainerSortMethod.ImportantOnly
+            SORT_DEFAULT = AuraContainerSortMethod.Default
+        end
+        if AuraContainerSortDirection then
+            SORT_DIR = AuraContainerSortDirection.Normal
+        end
+        for i = 1, #KINDS do
+            AK.styles["np:" .. KINDS[i]] = BuildNPStyle(KINDS[i])
+        end
+        AK.styles["np:buffs2"] = BuildNPStyle("buffs", 2)
+        AK.styles["np:buffsplain"] = BuildNPStyle("buffs", "plain")
+        -- No skeleton pre-birth: creation is combat-legal since 68914, so pool jobs
+        -- birth their skeletons inline whenever they run. Plates that spawn before the
+        -- first bundles land wait in `waiting` and are serviced as bundles complete.
+        QueuePoolBuild()
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        -- Capability-split restriction edge: NPB.Split reads AurasRestricted,
+        -- which flips on zone edges -- a changed answer re-drives the split
+        -- (CfgFP carries it) and the affected styles.
+        local nowRestricted = (AK and AK.AurasRestricted and AK.AurasRestricted()) and true or false
+        if NPB.lastRestricted ~= nowRestricted then
+            NPB.lastRestricted = nowRestricted
+            if ns.NPC_ReloadAll then ns.NPC_ReloadAll() end
+        end
+        -- Content-aware pre-warm (idempotent: queuedBundles only grows, so
+        -- repeated zone-ins are no-ops once the target is met; the pool
+        -- never shrinks -- engine frames are never freed anyway). The
+        -- zone-in drain rides the login turbo window, not combat frames.
+        local _, instanceType = IsInInstance()
+        if AK and (instanceType == "party" or instanceType == "raid") then
+            for _ = queuedBundles + 1, POOL_TARGET_INSTANCE do
+                QueueBundleBuild()
+            end
+        end
+    elseif event == "PLAYER_TARGET_CHANGED" then
+        -- Class power on the target plate pushes top-anchored rows up. Only the
+        -- outgoing and incoming target plates can change, so re-anchor exactly those
+        -- two -- a full-pool ReanchorActive here re-drove the layout setters on every
+        -- plate on every target swap (target churn is constant in combat).
+        local ds, bs, cs = ns.GetAuraSlots()
+        local prev = lastTargetPlate
+        lastTargetPlate = nil
+        for plate, b in pairs(active) do
+            local isNew = plate.unit and UnitIsUnit(plate.unit, "target")
+            if isNew then lastTargetPlate = plate end
+            if isNew or plate == prev then
+                AnchorNPContainer(b.containers.debuffs, "debuffs", plate, ds)
+                AnchorNPContainer(b.containers.buffs, "buffs", plate, bs)
+                AnchorNPContainer(b.containers.cc, "cc", plate, cs)
+                ReanchorArrows(plate)
+            end
+        end
+    end
+end)
+
