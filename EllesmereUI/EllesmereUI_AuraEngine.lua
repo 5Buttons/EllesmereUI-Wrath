@@ -193,11 +193,34 @@ local function IsBossCaster(caster)
     return c == "worldboss" or UnitLevel(caster) == -1
 end
 
+-- Candidate filters are copied when set (as the retail engine does) and their
+-- spell id maps gain a name set: every rank of a spell is its own id on 3.3.5,
+-- so any curated rank matches the aura whatever rank was cast.
+local function NameSetOf(ids)
+    if not ids then return nil end
+    local names = {}
+    for id, on in pairs(ids) do
+        if on then
+            local name = GetSpellInfo(id)
+            if name then names[name] = true end
+        end
+    end
+    return names
+end
+local function Cand(cf)
+    if not cf then return nil end
+    local c = {}
+    for k, v in pairs(cf) do c[k] = v end
+    c.includeNames = NameSetOf(cf.includeSpellIDs)
+    c.excludeNames = NameSetOf(cf.excludeSpellIDs)
+    return c
+end
+
 local function PassesCandidates(r, cf)
     if not cf then return true end
-    local id = r.spellId
-    if cf.includeSpellIDs and not (id and cf.includeSpellIDs[id]) then return false end
-    if cf.excludeSpellIDs and id and cf.excludeSpellIDs[id] then return false end
+    local id, name = r.spellId, r.name
+    if cf.includeSpellIDs and not ((id and cf.includeSpellIDs[id]) or cf.includeNames[name]) then return false end
+    if cf.excludeSpellIDs and ((id and cf.excludeSpellIDs[id]) or cf.excludeNames[name]) then return false end
     local dt = r.dispelType
     if cf.includeDispelTypes and not (dt and cf.includeDispelTypes[dt]) then return false end
     if cf.excludeDispelTypes and dt and cf.excludeDispelTypes[dt] then return false end
@@ -561,7 +584,7 @@ function Container:AddAuraGroup(key, filter, opts)
     local g = {
         key = key, filter = filter, max = opts.maxFrameCount or 0,
         sortMethod = opts.sortMethod, sortDirection = opts.sortDirection,
-        cand = opts.candidateFilters, init = opts.initializeFrame,
+        cand = Cand(opts.candidateFilters), init = opts.initializeFrame,
         layout = opts.layout or {}, buttons = {}, shown = 0, seq = NextSeq(self),
     }
     self._groups[key] = g
@@ -575,7 +598,7 @@ function Container:AddAuraSlot(key, filter, opts)
     opts = opts or {}
     local s = {
         key = key, filter = filter, sortMethod = opts.sortMethod, sortDirection = opts.sortDirection,
-        cand = opts.candidateFilters,
+        cand = Cand(opts.candidateFilters),
     }
     s.button = NewButton(self, opts.initializeFrame)
     self._slots[key] = s
@@ -626,7 +649,7 @@ function Container:SetAuraGroupLayout(key, layout)
     local g = Group(self, key); if g then g.layout = layout or {}; SortOrder(self); self:_Dirty() end
 end
 function Container:SetAuraGroupCandidateFilters(key, cf)
-    local g = Group(self, key); if g then g.cand = cf; self:_Dirty() end
+    local g = Group(self, key); if g then g.cand = Cand(cf); self:_Dirty() end
 end
 function Container:SetAuraGroupSortMethod(key, m, dir)
     local g = Group(self, key); if g then g.sortMethod, g.sortDirection = m, dir; self:_Dirty() end
@@ -638,7 +661,7 @@ function Container:SetAuraSlotFilterString(key, f)
     local s = self._slots[key]; if s then s.filter = f; self:_Dirty() end
 end
 function Container:SetAuraSlotCandidateFilters(key, cf)
-    local s = self._slots[key]; if s then s.cand = cf; self:_Dirty() end
+    local s = self._slots[key]; if s then s.cand = Cand(cf); self:_Dirty() end
 end
 function Container:SetAuraProcessingPolicy() end
 

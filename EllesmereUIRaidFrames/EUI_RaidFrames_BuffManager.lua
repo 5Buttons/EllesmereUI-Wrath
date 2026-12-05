@@ -155,13 +155,11 @@ local HEALER_SPECS = {
         name = "Restoration Druid",
         classToken = "DRUID",
         spells = {
-            { id = 774,    name = "Rejuvenation" },
-            { id = 8936,   name = "Regrowth" },
-            { id = 33763,  name = "Lifebloom" },
-            { id = 155777, name = "Germination" },
-            { id = 48438,  name = "Wild Growth" },
-            { id = 439530, name = "Symbiotic Blooms" },
-            { id = 102342, name = "Ironbark" },
+            { id = 774,   name = "Rejuvenation" },
+            { id = 8936,  name = "Regrowth" },
+            { id = 33763, name = "Lifebloom" },
+            { id = 48438, name = "Wild Growth" },
+            { id = 29166, name = "Innervate" },
         },
     },
     {
@@ -170,12 +168,12 @@ local HEALER_SPECS = {
         name = "Discipline Priest",
         classToken = "PRIEST",
         spells = {
-            { id = 17,      name = "Power Word: Shield" },
-            { id = 194384,  name = "Atonement" },
-            { id = 1253593, name = "Void Shield" },
-            { id = 41635,   name = "Prayer of Mending" },
-            { id = 33206,   name = "Pain Suppression" },
-            { id = 10060,   name = "Power Infusion" },
+            { id = 17,    name = "Power Word: Shield" },
+            { id = 6788,  name = "Weakened Soul" },
+            { id = 41635, name = "Prayer of Mending" },
+            { id = 33206, name = "Pain Suppression" },
+            { id = 10060, name = "Power Infusion" },
+            { id = 139,   name = "Renew" },
         },
     },
     {
@@ -185,24 +183,10 @@ local HEALER_SPECS = {
         classToken = "PRIEST",
         spells = {
             { id = 139,   name = "Renew" },
-            { id = 77489, name = "Echo of Light" },
             { id = 41635, name = "Prayer of Mending" },
             { id = 47788, name = "Guardian Spirit" },
+            { id = 17,    name = "Power Word: Shield" },
             { id = 10060, name = "Power Infusion" },
-        },
-    },
-    {
-        key = "MONK_MISTWEAVER",
-        specID = 270,
-        name = "Mistweaver Monk",
-        classToken = "MONK",
-        spells = {
-            { id = 119611, name = "Renewing Mist" },
-            { id = 124682, name = "Enveloping Mist" },
-            { id = 115175, name = "Soothing Mist" },
-            { id = 450769, name = "Aspect of Harmony" },
-            { id = 116849, name = "Life Cocoon" },
-            { id = 443113, name = "Strength of the Black Ox" },
         },
     },
     {
@@ -211,12 +195,10 @@ local HEALER_SPECS = {
         name = "Restoration Shaman",
         classToken = "SHAMAN",
         spells = {
-            { id = 61295,  name = "Riptide" },
-            { id = 974,    name = "Earth Shield" },
-            { id = 383648, name = "Earth Shield", hide = true },
-            { id = 382024, name = "Earthliving Weapon" },
-            { id = 207400, name = "Ancestral Vigor" },
-            { id = 444490, name = "Hydrobubble" },
+            { id = 61295, name = "Riptide" },
+            { id = 974,   name = "Earth Shield" },
+            { id = 51945, name = "Earthliving" },
+            { id = 16177, name = "Ancestral Fortitude" },
         },
     },
     {
@@ -225,55 +207,11 @@ local HEALER_SPECS = {
         name = "Holy Paladin",
         classToken = "PALADIN",
         spells = {
-            { id = 156910,  name = "Beacon of Faith" },
-            { id = 156322,  name = "Eternal Flame" },
-            { id = 53563,   name = "Beacon of Light" },
-            { id = 1244893, name = "Beacon of the Savior" },
-            { id = 200025,  name = "Beacon of Virtue" },
-            { id = 1022,    name = "Blessing of Protection" },
-            { id = 432502,  name = "Holy Armaments" },
-            { id = 6940,    name = "Blessing of Sacrifice" },
-            { id = 1044,    name = "Blessing of Freedom" },
-            { id = 431381,  name = "Dawnlight" },
-        },
-    },
-    {
-        key = "EVOKER_PRESERVATION",
-        specID = 1468,
-        name = "Preservation Evoker",
-        classToken = "EVOKER",
-        spells = {
-            { id = 364343, name = "Echo" },
-            { id = 366155, name = "Reversion" },
-            { id = 367364, name = "Echo Reversion" },
-            { id = 355941, name = "Dream Breath" },
-            { id = 376788, name = "Echo Dream Breath" },
-            { id = 363502, name = "Dream Flight" },
-            { id = 373267, name = "Lifebind" },
-            { id = 357170, name = "Time Dilation" },
-            { id = 363534, name = "Rewind" },
-        },
-    },
-    {
-        key = "EVOKER_AUGMENTATION",
-        specID = 1473,
-        name = "Augmentation Evoker",
-        classToken = "EVOKER",
-        spells = {
-            { id = 410089, name = "Prescience" },
-            { id = 413984, name = "Shifting Sands" },
-            { id = 360827, name = "Blistering Scales" },
-            { id = 410263, name = "Infernos Blessing" },
-            { id = 410686, name = "Symbiotic Bloom" },
-            { id = 395152, name = "Ebon Might" },
-            { id = 369459, name = "Source of Magic" },
-            { id = 361021, name = "Sense Power" },
-            -- 361021 is the caster's own permanent toggle buff; 361022 is the
-            -- effect that lands on whichever ally triggers Sense Power's
-            -- "powerful ability" detection. Distinct spell IDs, same client
-            -- display name -- kept as separate entries so both are
-            -- selectable (see SPELL_NAME_BY_ID for how the UI tells them apart).
-            { id = 361022, name = "Sense Power (Ally)" },
+            { id = 53563, name = "Beacon of Light" },
+            { id = 53601, name = "Sacred Shield" },
+            { id = 1022,  name = "Hand of Protection" },
+            { id = 6940,  name = "Hand of Sacrifice" },
+            { id = 1044,  name = "Hand of Freedom" },
         },
     },
 }
@@ -364,9 +302,6 @@ for _, spec in ipairs(HEALER_SPECS) do
         end
     end
 end
--- 212641 is Guardian of Ancient Kings with Glyph of the Queen applied; Blizzard's
--- client reports it under the same name as the base buff (86659).
-STORED_NAME_BY_ID[212641] = "Guardian of Ancient Kings (Glyph of the Queen)"
 -- Display-name lookup. Curated names win: they distinguish variants the client
 -- API cannot ("Echo Reversion" vs "Reversion") and localize via L(); the client
 -- name is the uncurated fallback. No cache -- L() must stay live for locale swaps.
@@ -430,11 +365,9 @@ ns.BM_INH_OFFSETS = {
     tanks = 3000000, dps = 3000000, healers = 3000000,
 }
 
--- Alternate aura spell IDs resolving to a primary tracked ID (Earth Shield applies 383648, indicators use 974; Ebon Might self-buff 395296 vs ally 395152). Resolved at scan time so saved indicators match with no migration.
-local PRIMARY_BY_ALT = {
-    [383648] = 974,     -- Earth Shield
-    [395296] = 395152,  -- Ebon Might (caster self-buff)
-}
+-- Alternate aura spell IDs resolving to a primary tracked ID. Ranks need no
+-- entry on 3.3.5: the aura engine matches tracked ids by spell name.
+local PRIMARY_BY_ALT = {}
 
 -- Active spec only: checking every spec of the class causes cross-spec bleed
 -- (Disc seeing Holy indicators) and cross-class collisions.
@@ -542,8 +475,6 @@ end
 -- Spells that should NOT show a cooldown swipe in preview (no meaningful duration)
 local PREVIEW_NO_DURATION = {
     [53563]  = true,   -- Beacon of Light
-    [156910] = true,   -- Beacon of Faith
-    [369459] = true,   -- Source of Magic
     [974]    = true,   -- Earth Shield
 }
 ns.BM_PREVIEW_NO_DURATION = PREVIEW_NO_DURATION
@@ -563,36 +494,24 @@ end
 -------------------------------------------------------------------------------
 local DEFAULT_INDICATORS = {
     DRUID_RESTORATION = {
-        { pos = "TOPLEFT",  spells = { 33763 } },                              -- Lifebloom
-        { pos = "TOPRIGHT", spells = { 8936, 774, 155777, 48438, 439530 } },   -- Regrowth, Rejuv, Germination, Wild Growth, Symbiotic Blooms
+        { pos = "TOPLEFT",  spells = { 33763 } },                  -- Lifebloom
+        { pos = "TOPRIGHT", spells = { 8936, 774, 48438 } },       -- Regrowth, Rejuvenation, Wild Growth
     },
     PRIEST_DISCIPLINE = {
-        { pos = "TOPLEFT",  spells = { 194384, 10060 } },                      -- Atonement, Power Infusion
-        { pos = "TOPRIGHT", spells = { 17, 1253593, 41635 } },                 -- PW:S, Void Shield, Prayer of Mending
+        { pos = "TOPLEFT",  spells = { 6788, 10060 } },            -- Weakened Soul, Power Infusion
+        { pos = "TOPRIGHT", spells = { 17, 41635 } },              -- Power Word: Shield, Prayer of Mending
     },
     PRIEST_HOLY = {
-        { pos = "TOPLEFT",  spells = { 139, 10060 } },                         -- Renew, Power Infusion
-        { pos = "TOPRIGHT", spells = { 77489, 41635 } },                       -- Echo of Light, Prayer of Mending
-    },
-    MONK_MISTWEAVER = {
-        { pos = "TOPLEFT",  spells = { 119611, 124682 } },                     -- Renewing Mist, Enveloping Mist
-        { pos = "TOPRIGHT", spells = { 115175, 443113 } },                     -- Soothing Mist, Strength of the Black Ox
+        { pos = "TOPLEFT",  spells = { 139, 10060 } },             -- Renew, Power Infusion
+        { pos = "TOPRIGHT", spells = { 41635 } },                  -- Prayer of Mending
     },
     SHAMAN_RESTORATION = {
-        { pos = "TOPLEFT",  spells = { 974 } },                                -- Earth Shield
-        { pos = "TOPRIGHT", spells = { 61295, 207400, 444490 } },              -- Riptide, Ancestral Vigor, Hydrobubble
+        { pos = "TOPLEFT",  spells = { 974 } },                    -- Earth Shield
+        { pos = "TOPRIGHT", spells = { 61295, 16177 } },           -- Riptide, Ancestral Fortitude
     },
     PALADIN_HOLY = {
-        { pos = "TOPLEFT",  spells = { 53563, 156910, 200025, 1244893 } },      -- Beacon of Light, Beacon of Faith, Beacon of Virtue, Beacon of the Savior
-        { pos = "TOPRIGHT", spells = { 431381, 156322, 432502 } },             -- Dawnlight, Eternal Flame, Holy Armaments
-    },
-    EVOKER_PRESERVATION = {
-        { pos = "TOPLEFT",  spells = { 364343, 373267 } },                     -- Echo, Lifebind
-        { pos = "TOPRIGHT", spells = { 366155, 367364, 355941, 376788, 363502 } }, -- Reversion, Echo Reversion, Dream Breath, Echo Dream Breath, Dream Flight
-    },
-    EVOKER_AUGMENTATION = {
-        { pos = "TOPLEFT",  spells = { 410089, 360827, 369459 } },             -- Prescience, Blistering Scales, Source of Magic
-        { pos = "TOPRIGHT", spells = { 413984, 410263, 410686, 395152, 361021 } }, -- Shifting Sands, Infernos Blessing, Symbiotic Bloom, Ebon Might, Sense Power
+        { pos = "TOPLEFT",  spells = { 53563 } },                  -- Beacon of Light
+        { pos = "TOPRIGHT", spells = { 53601 } },                  -- Sacred Shield
     },
 }
 
@@ -1414,7 +1333,7 @@ function ns.BM_ApplyPreviewIndicators(f, index, s)
                                         fr._tex:SetTexCoord(0, 1, 0, 1)
                                     end
                                     -- Fixed preview stacks: Blistering Scales 8, Lifebloom 2
-                                    local previewStacks = (sid == 360827 and "8") or (sid == 33763 and "2")
+                                    local previewStacks = (sid == 33763 and "2")
                                     if ind.showStacks and previewStacks then
                                         local sSz = (ind.stacksTextSize or 8) * iscale
                                         local sc = ind.stacksTextColor or { r=1, g=1, b=1 }
