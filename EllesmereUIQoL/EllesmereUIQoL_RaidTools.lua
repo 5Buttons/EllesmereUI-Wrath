@@ -712,21 +712,32 @@ end
 -------------------------------------------------------------------------------
 --  Pull timer
 --
---  3.3.5 has no in-game countdown, so the pull goes to whichever boss mod is
---  loaded: its slash handler broadcasts the timer to the raid.
+--  3.3.5 has no in-game countdown, so the pull runs /pull N: whichever boss
+--  mod registered that command broadcasts the timer to the raid.
 -------------------------------------------------------------------------------
 
+-- The handler behind /pull, found through the SLASH_<KEY><n> globals.
+local function PullHandler()
+    for key, fn in pairs(SlashCmdList) do
+        local i = 1
+        local cmd = _G["SLASH_" .. key .. i]
+        while cmd do
+            if cmd:lower() == "/pull" then return fn end
+            i = i + 1
+            cmd = _G["SLASH_" .. key .. i]
+        end
+    end
+end
+
 local function BossModPull(secs)
-    local h = SlashCmdList.BIGWIGSPULL or SlashCmdList.DEADLYBOSSMODSPULL
+    local h = PullHandler()
     if h then h(tostring(secs)); return true end
-    h = SlashCmdList.DEADLYBOSSMODS
-    if h then h("pull " .. secs); return true end
     return false
 end
 
 local function StartPull(secs)
     if not BossModPull(secs) then
-        EllesmereUI.Print("|cff0cd29fEllesmereUI:|r " .. EllesmereUI.L("Pull timer needs a boss mod (DBM or BigWigs)."))
+        EllesmereUI.Print("|cff0cd29fEllesmereUI:|r " .. EllesmereUI.L("Pull timer needs a boss mod that provides /pull."))
     end
 end
 
