@@ -14,6 +14,13 @@ Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
 Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
 Libs\LibSharedMedia-3.0\LibSharedMedia-3.0.lua
 Libs\LibDeflate\LibDeflate.lua
+# Heal prediction + absorbs (3.3.5 backports, as used by WeakAuras-WotLK)
+Libs\AceComm-3.0\ChatThrottleLib.lua
+Libs\AceComm-3.0\AceComm-3.0.lua
+Libs\AceTimer-3.0\AceTimer-3.0.lua
+Libs\AceSerializer-3.0\AceSerializer-3.0.lua
+Libs\LibHealComm-4.0\LibHealComm-4.0.lua
+Libs\SpecializedAbsorbs-1.0\SpecializedAbsorbs-1.0.lua
 
 # 3.3.5a compat layer: private global environment for every suite file
 # (retail API shims visible to EllesmereUI only; see Compat\Compat_Env.lua)
@@ -23,6 +30,7 @@ Compat\Compat_Widgets.lua
 Compat\Compat_Timer.lua
 Compat\Compat_Events.lua
 Compat\Compat_API.lua
+Compat\Compat_HealPrediction.lua
 
 # Lightweight addon framework (replaces Ace3)
 EllesmereUI_Lite.lua
