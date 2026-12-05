@@ -2265,7 +2265,7 @@ local NUM_AB_PAGES = NUM_ACTIONBAR_PAGES or 6
 do
     local V = EAB_VTABLE
     V.GetOverrideBarIndex = GetOverrideBarIndex or (C_ActionBar and C_ActionBar.GetOverrideBarIndex) or function() return 14 end
-    V.GetVehicleBarIndex = GetVehicleBarIndex or (C_ActionBar and C_ActionBar.GetVehicleBarIndex) or function() return 12 end
+    V.GetVehicleBarIndex = GetVehicleBarIndex or (C_ActionBar and C_ActionBar.GetVehicleBarIndex) or function() return 11 end
     V.GetActionBarPage = GetActionBarPage or (C_ActionBar and C_ActionBar.GetActionBarPage) or function() return 1 end
     V.HasVehicleActionBar = HasVehicleActionBar or (C_ActionBar and C_ActionBar.HasVehicleActionBar) or function() return false end
     V.HasOverrideActionBar = HasOverrideActionBar or (C_ActionBar and C_ActionBar.HasOverrideActionBar) or function() return false end
@@ -2307,9 +2307,10 @@ EAB_VTABLE.PAGING_STATES = {
         WARRIOR = {
             { id = "battle",    macro = "[bonusbar:1]", label = "Battle Stance" },
             { id = "defensive", macro = "[bonusbar:2]", label = "Defensive Stance" },
+            { id = "berserker", macro = "[bonusbar:3]", label = "Berserker Stance" },
         },
-        EVOKER = {
-            { id = "soar", macro = "[bonusbar:1]", label = "Soar" },
+        PRIEST = {
+            { id = "shadowform", macro = "[bonusbar:1]", label = "Shadowform" },
         },
     },
 }
@@ -2330,7 +2331,7 @@ function EAB_VTABLE.BuildPagingConditions(barKey, pagingConfig, defaultPage)
     if not pagingConfig or not next(pagingConfig) then return nil end
     local PG = EAB_VTABLE.PAGING_STATES
     local _, class = UnitClass("player")
-    local noForm, noSky = EAB_VTABLE.GetAutoPagingOptOuts(barKey)
+    local noForm = EAB_VTABLE.GetAutoPagingOptOuts(barKey)
     local parts = {}
     if barKey == "MainBar" then
         if EAB_VTABLE.GetOverrideBarIndex then
@@ -2369,9 +2370,9 @@ function EAB_VTABLE.BuildPagingConditions(barKey, pagingConfig, defaultPage)
             end
         end
     end
-    -- WoW Forever: every class pages bar 1 by its stance/form offset (6 + offset), so
-    -- the implicit fallback covers every offset after any explicit per-form pick.
-    if barKey == "MainBar" and not noForm and EllesmereUI.IS_FOREVER then
+    -- 3.3.5 pages bar 1 natively by the stance/form offset (6 + offset), so the
+    -- implicit fallback covers every offset after any explicit per-form pick.
+    if barKey == "MainBar" and not noForm then
         parts[#parts + 1] = "[bonusbar:1] 7; [bonusbar:2] 8; [bonusbar:3] 9; [bonusbar:4] 10"
     end
     -- Manual pages come before the skyriding clause: the engine only consults
@@ -2385,9 +2386,7 @@ function EAB_VTABLE.BuildPagingConditions(barKey, pagingConfig, defaultPage)
         for i = 2, NUM_AB_PAGES do
             parts[#parts + 1] = "[bar:" .. i .. "] " .. i
         end
-        if not noSky then
-            parts[#parts + 1] = "[bonusbar:5] 11"
-        end
+        parts[#parts + 1] = "[bonusbar:5] 11"   -- possess
     end
     -- Target conditions come after bonusbar/bar so dragonriding and manual
     -- page switches take priority over target-based switching.
@@ -2408,8 +2407,7 @@ end
 --  custom paging is configured). Format: "[condition] pageNumber; ..."
 -------------------------------------------------------------------------------
 local function GetClassPagingConditions()
-    local _, class = UnitClass("player")
-    local noForm, noSky = EAB_VTABLE.GetAutoPagingOptOuts("MainBar")
+    local noForm = EAB_VTABLE.GetAutoPagingOptOuts("MainBar")
     local conditions = ""
 
     -- Override bar (soft vehicle/quest abilities) and possess bar: remap bar
@@ -2434,23 +2432,15 @@ local function GetClassPagingConditions()
     end
 
     -- Class-specific form paging (page 1 only, per the ordering above)
+    -- 3.3.5 pages bar 1 natively by the stance/form offset for every class (warrior
+    -- stances, druid forms, rogue stealth, shadowform): page 6 + offset. Mirror it
+    -- exactly so ACTIONBUTTONn and the icon agree in every stance.
     if not noForm then
-        if EllesmereUI.IS_FOREVER then
-            -- WoW Forever pages bar 1 natively by the stance/form offset for EVERY
-            -- class (vanilla warrior stances, druid forms, rogue stealth): page 6 + offset.
-            -- Mirror it exactly so ACTIONBUTTONn and the icon agree in every stance.
-            conditions = conditions .. "[bonusbar:1] 7; [bonusbar:2] 8; [bonusbar:3] 9; [bonusbar:4] 10; "
-        elseif class == "DRUID" then
-            conditions = conditions .. "[bonusbar:1,stealth] 7; [bonusbar:1] 7; [bonusbar:3] 9; [bonusbar:4] 10; "
-        elseif class == "ROGUE" then
-            conditions = conditions .. "[bonusbar:1] 7; "
-        end
+        conditions = conditions .. "[bonusbar:1] 7; [bonusbar:2] 8; [bonusbar:3] 9; [bonusbar:4] 10; "
     end
 
-    -- Dragonriding (all classes; page 1 only, same rule as the forms above)
-    if not noSky then
-        conditions = conditions .. "[bonusbar:5] 11; "
-    end
+    -- Possess (bonus bar 5): page 11, like the stock bar.
+    conditions = conditions .. "[bonusbar:5] 11; "
 
     -- Default: page 1
     conditions = conditions .. "1"
@@ -16019,7 +16009,7 @@ function EAB:FinishSetup()
                     local btn = _G["PetActionButton" .. i]
                     if btn and btn.cooldown then
                         local start, duration, enable = GetPetActionCooldown(i)
-                        CooldownFrame_Set(btn.cooldown, start, duration, enable)
+                        CooldownFrame_SetTimer(btn.cooldown, start, duration, enable)
                     end
                 end
                 return
@@ -16076,7 +16066,7 @@ function EAB:FinishSetup()
                         -- Update cooldown
                         if btn.cooldown then
                             local start, duration, enable = GetPetActionCooldown(i)
-                            CooldownFrame_Set(btn.cooldown, start, duration, enable)
+                            CooldownFrame_SetTimer(btn.cooldown, start, duration, enable)
                         end
                     end
                 end
@@ -16202,7 +16192,7 @@ function EAB:FinishSetup()
                     if not m or m[1] ~= start or m[2] ~= duration or m[3] ~= enable then
                         if not m then m = {}; stanceLast[i] = m end
                         m[1], m[2], m[3] = start, duration, enable
-                        CooldownFrame_Set(btn.cooldown, start, duration, enable)
+                        CooldownFrame_SetTimer(btn.cooldown, start, duration, enable)
                     end
                 end
             end
