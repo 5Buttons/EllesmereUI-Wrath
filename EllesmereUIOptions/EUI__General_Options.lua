@@ -4,7 +4,7 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --  shared by all EllesmereUI addons).
 --
 --  Default-application policy: EUI preferred defaults apply ONLY while
---  C_CVar.GetCVarInfo shows the CVar still at Blizzard's default (untouched
+--  GetCVarInfo shows the CVar still at Blizzard's default (untouched
 --  by player/other addon). Widgets always read the live CVar to stay in sync.
 -------------------------------------------------------------------------------
 local ADDON_NAME = ...
@@ -59,14 +59,15 @@ initFrame:SetScript("OnEvent", function(self)
 
     --- Returns current, default as strings (nil-safe)
     local function CVarInfo(cvar)
-        local cur, def = C_CVar.GetCVarInfo(cvar)
-        return cur or "", def or ""
+        local cur, def = GetCVarInfo(cvar)
+        return cur, def
     end
 
     --- True while the CVar sits at Blizzard's built-in default (untouched by player or addon).
+    --- A CVar this client does not have is never touched.
     local function IsAtBlizzardDefault(cvar)
         local cur, def = CVarInfo(cvar)
-        return cur == def
+        return cur ~= nil and cur == def
     end
 
     ---------------------------------------------------------------------------
@@ -75,7 +76,7 @@ initFrame:SetScript("OnEvent", function(self)
     --  { cvarName, euiPreferred }
     ---------------------------------------------------------------------------
     local EUI_DEFAULTS = {
-        { "cameraDistanceMaxZoomFactor",                    "2.6" },
+        { "cameraDistanceMaxFactor",                        "2"   },
         { "ActionButtonUseKeyDown",                         "1"   },
     }
 
