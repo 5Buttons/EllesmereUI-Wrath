@@ -127,11 +127,9 @@ do
         elseif unit:match("boss%d?$") then
             if not bossHandled then
                 bossHandled = true
-                -- Container is reparented (Edit Mode can revive it); individual boss frames are
-                -- container-managed and must NOT be reparented or layout code breaks their sizes.
-                HandleFrame(BossTargetFrameContainer)
-                for i = 1, (_G.MAX_BOSS_FRAMES or 5) do
-                    HandleFrame("Boss" .. i .. "TargetFrame", true)
+                -- 3.3.5: four standalone Boss<i>TargetFrame buttons, no container.
+                for i = 1, MAX_BOSS_FRAMES do
+                    HandleFrame("Boss" .. i .. "TargetFrame")
                 end
             end
         end
@@ -3106,7 +3104,7 @@ local optionsCategoryID
 local unitSettingsKey = {
     player = "player", target = "target", targettarget = "targettarget",
     pet = "pet", focus = "focus", focustarget = "focustarget",
-    boss1 = "boss", boss2 = "boss", boss3 = "boss", boss4 = "boss", boss5 = "boss",
+    boss1 = "boss", boss2 = "boss", boss3 = "boss", boss4 = "boss",
 }
 local function GetSettingsForUnit(unit)
     local p = db.profile
@@ -7917,46 +7915,13 @@ local function UpdateUnitFrameKickTick(castbar)
         HideUnitFrameKickTick(castbar)
         return
     end
-    if not (C_Spell and C_Spell.GetSpellCooldownDuration) then
-        HideUnitFrameKickTick(castbar)
-        return
-    end
     local kickProtected = GetCastbarUninterruptible(castbar)
     castbar._kickProtected = kickProtected
     local isChannel = castbar.channeling and true or false
-    local isEmpowered = false
-    if not (UnitCastingDuration and ownerUnit) then
-        HideUnitFrameKickTick(castbar)
-        return
-    end
-    local castDuration
-    if isChannel then
-        if UnitEmpoweredChannelDuration then
-            castDuration = UnitEmpoweredChannelDuration(ownerUnit, true)
-            if castDuration then isEmpowered = true end
-        end
-        if not castDuration and UnitChannelDuration then
-            castDuration = UnitChannelDuration(ownerUnit)
-        end
-    else
-        castDuration = UnitCastingDuration(ownerUnit)
-    end
-    if not castDuration then
-        -- Transient read miss during an ongoing cast: skip, do NOT hide (a Hide/re-Show
-        -- cycle on every SPELL_UPDATE_COOLDOWN would blink the tick during rotation).
-        -- Cast end is handled by the cast-stop path.
-        return
-    end
-    -- Cache cast identity so the light per-event refresh re-pins bar values from it
-    -- without re-deriving channel/empower or re-minting fill geometry.
+    local totalDur = (castbar.endTime or 0) - (castbar.startTime or 0)
+    local kickRem = EllesmereUI.KickCooldownRemaining()
+    if totalDur <= 0 or not kickRem then return end
     castbar._kickIsChannel = isChannel
-    castbar._kickIsEmpowered = isEmpowered
-    local totalDur = castDuration:GetTotalDuration()
-    local interruptCD = C_Spell.GetSpellCooldownDuration(GetActiveKickSpell())
-    if not interruptCD then
-        -- Transient read miss (see above): skip, do not hide.
-        return
-    end
     local barW = castbar:GetWidth()
     local barH = castbar:GetHeight()
     if not barW or barW <= 0 then
@@ -7967,17 +7932,12 @@ local function UpdateUnitFrameKickTick(castbar)
     castbar.kickPositioner:SetMinMaxValues(0, totalDur)
     castbar.kickMarker:SetMinMaxValues(0, totalDur)
     castbar.kickMarker:SetSize(barW, barH)
-    castbar.kickPositioner:SetValue(castDuration:GetElapsedDuration())
-    castbar.kickMarker:SetValue(interruptCD:GetRemainingDuration())
+    castbar.kickPositioner:SetValue(math.max(GetTime() - castbar.startTime, 0))
+    castbar.kickMarker:SetValue(kickRem)
     castbar.kickTick:SetTexture(1, 1, 1, 1)
-    if isChannel and not isEmpowered then
+    if isChannel then
         castbar.kickPositioner:SetFillStyle(Enum.StatusBarFillStyle.Reverse)
         castbar.kickMarker:SetFillStyle(Enum.StatusBarFillStyle.Reverse)
-        -- LOAD-BEARING: SetFillStyle resets the inner fill to snap-ON and the global
-        -- hook does not re-fire on a cached bar. Re-disable snap so the summed
-        -- elapsed+remaining edge stays an exact float.
-        local pt = castbar.kickPositioner:GetStatusBarTexture()
-        local mt = castbar.kickMarker:GetStatusBarTexture()
         castbar.kickMarker:ClearAllPoints()
         castbar.kickTick:ClearAllPoints()
         castbar.kickMarker:SetPoint("RIGHT", castbar.kickPositioner:GetStatusBarTexture(), "LEFT")
@@ -7995,17 +7955,13 @@ local function UpdateUnitFrameKickTick(castbar)
     else
         castbar.kickPositioner:SetFillStyle(Enum.StatusBarFillStyle.Standard)
         castbar.kickMarker:SetFillStyle(Enum.StatusBarFillStyle.Standard)
-        -- LOAD-BEARING: re-disable snap on the re-minted fill textures (see the
-        -- reverse branch) so the tick stays stationary across every re-pin.
-        local pt = castbar.kickPositioner:GetStatusBarTexture()
-        local mt = castbar.kickMarker:GetStatusBarTexture()
         castbar.kickMarker:ClearAllPoints()
         castbar.kickTick:ClearAllPoints()
         castbar.kickMarker:SetPoint("LEFT", castbar.kickPositioner:GetStatusBarTexture(), "RIGHT")
         castbar.kickTick:SetPoint("TOP", castbar.kickMarker, "TOP", 0, 0)
         castbar.kickTick:SetPoint("BOTTOM", castbar.kickMarker, "BOTTOM", 0, 0)
         castbar.kickTick:SetPoint("LEFT", castbar.kickMarker:GetStatusBarTexture(), "RIGHT")
-        -- Standard fill (cast/empowered channel): kick-ready point is the marker
+        -- Standard fill (cast): kick-ready point is the marker
         -- texture RIGHT edge; the window runs from it to the cast end (bar right).
         -- Not-in-time pushes that edge past the right edge, crossing anchors to zero width.
         castbar.kickReadyFill:ClearAllPoints()
@@ -8024,34 +7980,20 @@ local function UpdateUnitFrameKickTick(castbar)
     castbar.kickReadyFill:SetVertexColor(mc.r, mc.g, mc.b, 1)
     castbar.kickTick:SetShown(tickOn)
     castbar.kickReadyFill:SetShown(midOn)
-    if interruptCD.IsZero and C_CurveUtil and C_CurveUtil.EvaluateColorValueFromBoolean then
-        local interruptible = C_CurveUtil.EvaluateColorValueFromBoolean(kickProtected, 0, 1)
-        local kickReady = interruptCD:IsZero()
-        local alpha = C_CurveUtil.EvaluateColorValueFromBoolean(kickReady, 0, interruptible)
-        castbar.kickTick:SetAlpha(alpha)
-        castbar.kickReadyFill:SetAlpha(alpha)
-    else
-        castbar.kickTick:SetAlpha(0)
-        castbar.kickReadyFill:SetAlpha(0)
-    end
+    -- Shown while the interrupt is still cooling down on an interruptible cast.
+    local alpha = (not kickProtected and kickRem > 0) and 1 or 0
+    castbar.kickTick:SetAlpha(alpha)
+    castbar.kickReadyFill:SetAlpha(alpha)
     if castbar._kickTicker then castbar._kickTicker:Cancel() end
     castbar._kickTicker = C_Timer.NewTicker(0.1, function()
-        if not castbar:IsShown() or not ownerUnit then
+        if not castbar:IsShown() or not ownerUnit or not GetActiveKickSpell() then
             HideUnitFrameKickTick(castbar)
             return
         end
-        if not GetActiveKickSpell() then
-            HideUnitFrameKickTick(castbar)
-            return
-        end
-        local icd = C_Spell.GetSpellCooldownDuration(GetActiveKickSpell())
-        if icd and icd.IsZero and C_CurveUtil and C_CurveUtil.EvaluateColorValueFromBoolean then
-            local interruptible = C_CurveUtil.EvaluateColorValueFromBoolean(castbar._kickProtected, 0, 1)
-            local kickReady = icd:IsZero()
-            local alpha = C_CurveUtil.EvaluateColorValueFromBoolean(kickReady, 0, interruptible)
-            castbar.kickTick:SetAlpha(alpha)
-            castbar.kickReadyFill:SetAlpha(alpha)
-        end
+        local rem = EllesmereUI.KickCooldownRemaining() or 0
+        local a = (not castbar._kickProtected and rem > 0) and 1 or 0
+        castbar.kickTick:SetAlpha(a)
+        castbar.kickReadyFill:SetAlpha(a)
     end)
 end
 
@@ -8061,40 +8003,17 @@ end
 -- keep the tick stationary; NEVER re-pin one without the other.
 local function RefreshUnitFrameKickTick(castbar)
     if not castbar or not castbar.kickPositioner then return end
-    if not GetActiveKickSpell() or not (C_Spell and C_Spell.GetSpellCooldownDuration) then
+    local rem = GetActiveKickSpell() and EllesmereUI.KickCooldownRemaining()
+    if not rem then
         HideUnitFrameKickTick(castbar)
         return
     end
-    local interruptCD = C_Spell.GetSpellCooldownDuration(GetActiveKickSpell())
-    if not interruptCD then
-        -- Transient read miss during an ongoing cast: skip, do not hide.
-        return
-    end
-    local ownerUnit = castbar.__owner and castbar.__owner._euiUnit
-    if not (UnitCastingDuration and ownerUnit) then return end
-    local castDuration
-    if castbar._kickIsChannel then
-        if castbar._kickIsEmpowered and UnitEmpoweredChannelDuration then
-            castDuration = UnitEmpoweredChannelDuration(ownerUnit, true)
-        end
-        if not castDuration and UnitChannelDuration then
-            castDuration = UnitChannelDuration(ownerUnit)
-        end
-    else
-        castDuration = UnitCastingDuration(ownerUnit)
-    end
-    if not castDuration then
-        -- Transient read miss (see above): skip, do not hide.
-        return
-    end
-    castbar.kickPositioner:SetValue(castDuration:GetElapsedDuration())
-    castbar.kickMarker:SetValue(interruptCD:GetRemainingDuration())
-    if interruptCD.IsZero and C_CurveUtil and C_CurveUtil.EvaluateColorValueFromBoolean then
-        local interruptible = C_CurveUtil.EvaluateColorValueFromBoolean(castbar._kickProtected, 0, 1)
-        local alpha = C_CurveUtil.EvaluateColorValueFromBoolean(interruptCD:IsZero(), 0, interruptible)
-        castbar.kickTick:SetAlpha(alpha)
-        castbar.kickReadyFill:SetAlpha(alpha)
-    end
+    if not castbar.startTime then return end
+    castbar.kickPositioner:SetValue(math.max(GetTime() - castbar.startTime, 0))
+    castbar.kickMarker:SetValue(rem)
+    local alpha = (not castbar._kickProtected and rem > 0) and 1 or 0
+    castbar.kickTick:SetAlpha(alpha)
+    castbar.kickReadyFill:SetAlpha(alpha)
 end
 
 ns._castingCastbars = {}
@@ -8616,17 +8535,12 @@ local function SetupShowOnCastBar(frame, unit)
         if self.Target then
             local spellTarget, spellTargetClass
             local ownerUnit = self.__owner and self.__owner._euiUnit
-            -- Channels are excluded: UnitSpellTargetName tracks the last CAST
-            -- and keeps returning the previous hard-cast's target for the
-            -- whole channel (field-verified stale), and no channel-target API
-            -- exists -- so channels show no target name rather than a wrong
-            -- one. Empowered casts read correctly and keep theirs.
-            if ownerUnit and not self.channeling
-               and UnitShouldDisplaySpellTargetName and UnitShouldDisplaySpellTargetName(ownerUnit) then
-                local rawTarget = UnitSpellTargetName and UnitSpellTargetName(ownerUnit)
-                if rawTarget then
-                    spellTarget = rawTarget
-                    spellTargetClass = UnitSpellTargetClass and UnitSpellTargetClass(ownerUnit)
+            -- 3.3.5 has no spell-target API: show the caster's current target.
+            if ownerUnit then
+                local tu = ownerUnit .. "target"
+                spellTarget = UnitName(tu)
+                if spellTarget and UnitIsPlayer(tu) then
+                    spellTargetClass = select(2, UnitClass(tu))
                 end
             end
             local hasTarget = spellTarget and true or false
@@ -8705,36 +8619,6 @@ local function SetupShowOnCastBar(frame, unit)
     castbar.PostCastStop = dismissCastBar
     castbar.PostChannelStop = dismissCastBar
     castbar.PostCastFail = dismissCastBar
-
-    -- Guard against nil stages from UnitEmpoweredStagePercentages during
-    -- empower casts where stage data isn't available yet.
-    castbar.UpdatePips = function(element, stages)
-        if not stages then return end
-        local isHoriz = element:GetOrientation() == "HORIZONTAL"
-        local elementSize = isHoriz and element:GetWidth() or element:GetHeight()
-        local lastOffset = 0
-        for stage, stageSection in next, stages do
-            local offset = lastOffset + (elementSize * stageSection)
-            lastOffset = offset
-            local pip = element.Pips[stage]
-            if not pip then
-                pip = (element.CreatePip or function(e)
-                    return CreateFrame("Frame", nil, e, "CastingBarFrameStagePipTemplate")
-                end)(element, stage)
-                element.Pips[stage] = pip
-            end
-            pip:ClearAllPoints()
-            if isHoriz then
-                pip:SetPoint("CENTER", element, "LEFT", offset, 0)
-            else
-                pip:SetPoint("CENTER", element, "BOTTOM", 0, offset)
-            end
-            pip:Show()
-        end
-        for i = #stages + 1, #element.Pips do
-            element.Pips[i]:Hide()
-        end
-    end
 
     -- Catch-all: hide the icon AND background whenever the castbar hides for any
     -- reason (oUF holdTime expiry, target/focus switch, etc.) so neither gets stuck.
@@ -14425,7 +14309,7 @@ ReloadFramesBody = function()
     --  for player, target, focus, and boss frames.  Uses oUF's EnableElement /
     --  DisableElement so the RAID_TARGET_UPDATE event is properly toggled.
     ---------------------------------------------------------------------------
-    local RAID_MARKER_UNITS = { "player", "target", "focus", "boss1", "boss2", "boss3", "boss4", "boss5" }
+    local RAID_MARKER_UNITS = { "player", "target", "focus", "boss1", "boss2", "boss3", "boss4" }
     for _, rmUnit in ipairs(RAID_MARKER_UNITS) do
         local rmFrame = frames[rmUnit]
         local icon = rmFrame and rmFrame._raidMarkerIcon
@@ -16542,7 +16426,7 @@ function InitializeFrames()
 
     local spacing = ns.UF_BossSpacing()
     local bossStackDir = db.profile.boss and db.profile.boss.bossStackDirection or "down"
-    for i = 1, 5 do
+    for i = 1, MAX_BOSS_FRAMES do
         local bossUnit = "boss" .. i
         local bossFrame = ns.Engine.SpawnUnitFrame(bossUnit, "EllesmereUIUnitFrames_Boss" .. i)
         StyleBossFrame(bossFrame, bossUnit)
@@ -16581,7 +16465,7 @@ function InitializeFrames()
     -- user wants them). For "eui" oUF already disabled them at spawn; this pass
     -- is belt-and-suspenders and also runs for "hidden".
     if bossFrameSource ~= "blizzard" then
-        for i = 1, 5 do
+        for i = 1, MAX_BOSS_FRAMES do
             local blizzBoss = _G["Boss" .. i .. "TargetFrame"]
             if blizzBoss then
                 blizzBoss:UnregisterAllEvents()
@@ -16702,7 +16586,7 @@ function InitializeFrames()
     do
         local bossOff = db.profile.boss and db.profile.boss.showAbsorbs == false
         local donor = db.profile.target
-        for i = 1, 5 do
+        for i = 1, MAX_BOSS_FRAMES do
             local f = frames["boss" .. i]
             if f and f.HealthPrediction and f.HealthPrediction.damageAbsorb then
                 local absStyle
@@ -17220,7 +17104,7 @@ function InitializeFrames()
     -- this is a cheap no-op unless the user enabled one. On ns for the 200-local cap.
     ns.UpdateBossTargetBorders = function()
         local s = db.profile.boss
-        for i = 1, 5 do
+        for i = 1, MAX_BOSS_FRAMES do
             local bUnit = "boss" .. i
             local f = frames[bUnit]
             if f then
@@ -17278,7 +17162,7 @@ function InitializeFrames()
                 end
             end
         end
-        for i = 1, 5 do
+        for i = 1, MAX_BOSS_FRAMES do
             local bf = frames["boss" .. i]
             if bf and bf.Power and bf.Health then
                 local s = GetSettingsForUnit("boss")
@@ -17328,7 +17212,7 @@ function SetupOptionsPanel()
             end)
             return
         end
-        for i = 1, 5 do
+        for i = 1, MAX_BOSS_FRAMES do
             local f = frames["boss" .. i]
             if f then
                 if on then
@@ -18127,7 +18011,7 @@ local function RegisterUFUnlockElements()
                             frames.boss1:ClearAllPoints()
                             frames.boss1:SetPoint(point, UIParent, relPoint, ns.UF_ScaledOffsets(frames.boss1, x, y))
                         end
-                        for i = 2, 5 do
+                        for i = 2, MAX_BOSS_FRAMES do
                             local bf = frames["boss" .. i]
                             local prev = frames["boss" .. (i - 1)]
                             if bf and prev then
@@ -18193,7 +18077,7 @@ local function RegisterUFUnlockElements()
                             frames.boss1:ClearAllPoints()
                             frames.boss1:SetPoint(pt, UIParent, rpt, bx, by)
                         end
-                        for i = 2, 5 do
+                        for i = 2, MAX_BOSS_FRAMES do
                             local bf = frames["boss" .. i]
                             local prev = frames["boss" .. (i - 1)]
                             if bf and prev then
@@ -18657,7 +18541,7 @@ do
     end
 
     local function Tick()
-        for i = 1, 5 do
+        for i = 1, MAX_BOSS_FRAMES do
             local f = frames["boss" .. i]
             if f and f:IsVisible() then TickOne(f, "boss" .. i) end
         end
@@ -18677,7 +18561,7 @@ do
     local function InstallHooks()
         if hooked or not frames["boss1"] then return end
         hooked = true
-        for i = 1, 5 do
+        for i = 1, MAX_BOSS_FRAMES do
             local f = frames["boss" .. i]
             if f then
                 local unit = "boss" .. i

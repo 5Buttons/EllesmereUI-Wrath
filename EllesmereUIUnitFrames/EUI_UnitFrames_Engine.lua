@@ -158,7 +158,7 @@ do
     end
 
     local function ResetCastState(element)
-        element.casting, element.channeling, element.empowering = nil, nil, nil
+        element.casting, element.channeling = nil, nil
         element.notInterruptible, element.spellID, element.castID = nil, nil, nil
         element.spellName = nil
     end
@@ -852,7 +852,7 @@ globalFrame:SetScript("OnEvent", function(self, event)
         local fot = unitFrames.focustarget
         if fot then fot._euiLastGuid = nil; pollAccum = POLL_INTERVAL end
     elseif event == "INSTANCE_ENCOUNTER_ENGAGE_UNIT" then
-        for i = 1, 5 do
+        for i = 1, MAX_BOSS_FRAMES do
             local f = unitFrames["boss" .. i]
             if f and f:IsShown() then Engine.RepaintAll(f, event) end
         end

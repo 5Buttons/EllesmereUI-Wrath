@@ -2973,7 +2973,7 @@ unitWatcher:SetScript("OnEvent", function(_, event)
         PurgeGlow.Check("focus", true)
         RefreshUnit("focus")
     else
-        for i = 1, 5 do RefreshUnit("boss" .. i) end
+        for i = 1, MAX_BOSS_FRAMES do RefreshUnit("boss" .. i) end
     end
 end)
 
