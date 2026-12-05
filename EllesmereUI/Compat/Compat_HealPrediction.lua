@@ -30,17 +30,17 @@ local CASTED = HealComm.CASTED_HEALS
 --  Amounts
 --------------------------------------------------------------------------------
 local function IncomingHeals(guid, healerGUID)
-    local amount = HealComm:GetHealAmount(guid, CASTED, nil, healerGUID)
+    local amount = tonumber((HealComm:GetHealAmount(guid, CASTED, nil, healerGUID)))
     if not amount then return 0 end
     return amount * (HealComm:GetHealModifier(guid) or 1)
 end
 
 local function TotalAbsorbs(guid)
-    return max(0, tonumber(Absorbs.UnitTotal(guid)) or 0)
+    return max(0, tonumber((Absorbs.UnitTotal(guid))) or 0)
 end
 
 local function TotalHealAbsorbs(guid)
-    return max(0, tonumber(Absorbs.UnitTotalHealAbsorbs(guid)) or 0)
+    return max(0, tonumber((Absorbs.UnitTotalHealAbsorbs(guid))) or 0)
 end
 
 Def("UnitGetIncomingHeals", function(unit, healer)
