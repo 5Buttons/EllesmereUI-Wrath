@@ -98,13 +98,9 @@ C.SafeHook = SafeHook
 AddMissing(regionMTs, "SetShown", function(self, shown) if shown then self:Show() else self:Hide() end end)
 AddMissing(regionMTs, "SetSize", function(self, w, h) self:SetWidth(w); self:SetHeight(h or w) end)
 AddMissing(regionMTs, "GetSize", function(self) return self:GetWidth(), self:GetHeight() end)
-AddMissing(regionMTs, "SetSnapToPixelGrid", noop)
 AddMissing(regionMTs, "IsSnappingToPixelGrid", retFalse)
-AddMissing(regionMTs, "SetTexelSnappingBias", noop)
 AddMissing(regionMTs, "GetTexelSnappingBias", function() return 0 end)
-AddMissing(regionMTs, "SetIgnoreParentScale", noop)
 AddMissing(regionMTs, "IsIgnoringParentScale", retFalse)
-AddMissing(regionMTs, "SetIgnoreParentAlpha", noop)
 AddMissing(regionMTs, "IsIgnoringParentAlpha", retFalse)
 AddMissing(regionMTs, "IsForbidden", retFalse)
 AddMissing(regionMTs, "ClearPointsOffset", noop)
@@ -124,13 +120,8 @@ end)
 --------------------------------------------------------------------------------
 --  Frames
 --------------------------------------------------------------------------------
-AddMissing(frameMTs, "SetClipsChildren", noop)
 AddMissing(frameMTs, "DoesClipChildren", retFalse)
-AddMissing(frameMTs, "SetFlattensRenderLayers", noop)
-AddMissing(frameMTs, "SetFixedFrameStrata", noop)
-AddMissing(frameMTs, "SetFixedFrameLevel", noop)
 AddMissing(frameMTs, "SetUsingParentLevel", noop)
-AddMissing(frameMTs, "SetPassThroughButtons", noop)
 AddMissing(frameMTs, "SetIsFrameBuffer", noop)
 
 -- Click vs motion mouse enabling collapses onto EnableMouse.
@@ -174,9 +165,6 @@ end)
 -- Buttons
 local buttonish = { byType.Button, byType.CheckButton }
 AddMissing(buttonish, "SetEnabled", function(self, on) if on then self:Enable() else self:Disable() end end)
-for _, n in ipairs({ "SetNormalAtlas", "SetPushedAtlas", "SetHighlightAtlas", "SetDisabledAtlas", "SetCheckedAtlas" }) do
-    AddMissing(buttonish, n, noop)
-end
 
 -- Sliders / EditBoxes
 AddMissingOne(byType.Slider, "SetObeyStepOnDrag", noop)
@@ -204,10 +192,7 @@ AddMissingOne(sb, "SetStatusBarAtlas", noop)
 --  Cooldown
 --------------------------------------------------------------------------------
 local cd = byType.Cooldown
-for _, n in ipairs({ "SetDrawSwipe", "SetSwipeColor", "SetSwipeTexture", "SetDrawEdge",
-    "SetDrawBling", "SetCountdownFont", "SetEdgeTexture", "SetBlingTexture",
-    "SetUseCircularEdge", "SetCountdownAbbrevThreshold", "SetEdgeScale", "SetTexCoordRange",
-    "SetMinimumCountdownDuration", "SetUseAuraDisplayTime" }) do
+for _, n in ipairs({ "SetDrawEdge", "SetBlingTexture" }) do
     AddMissingOne(cd, n, noop)
 end
 -- No built-in countdown text here; OmniCC & co. honour noCooldownCount.
@@ -220,17 +205,13 @@ AddMissingOne(cd, "Resume", noop)
 --------------------------------------------------------------------------------
 --  Texture
 --------------------------------------------------------------------------------
-AddMissingOne(texMT, "SetColorTexture", function(self, r, g, b, a) self:SetTexture(r, g, b, a or 1) end)
 -- Retail atlases are not in the 3.3.5 client archives.
 AddMissingOne(texMT, "SetAtlas", function(self) self:SetTexture(nil) end)
 AddMissingOne(texMT, "GetAtlas", retNil)
 AddMissingOne(texMT, "SetMask", noop)
-AddMissingOne(texMT, "AddMaskTexture", noop)
-AddMissingOne(texMT, "RemoveMaskTexture", noop)
 AddMissingOne(texMT, "GetNumMaskTextures", function() return 0 end)
 AddMissingOne(texMT, "SetHorizTile", noop)
 AddMissingOne(texMT, "SetVertTile", noop)
-AddMissingOne(texMT, "SetVertexOffset", noop)
 AddMissingOne(texMT, "SetBlockingLoadsRequested", noop)
 AddMissingOne(texMT, "GetTextureFileID", retNil)
 AddMissingOne(texMT, "GetTextureFilePath", function(self) return self:GetTexture() end)
@@ -292,11 +273,8 @@ AddMissingOne(fsMT, "SetMaxLines", noop)
 AddMissingOne(fsMT, "GetMaxLines", function() return 0 end)
 AddMissingOne(fsMT, "SetIndentedWordWrap", noop)
 AddMissingOne(fsMT, "SetNonSpaceWrap", noop)
-AddMissingOne(fsMT, "SetTextScale", noop)
 AddMissingOne(fsMT, "GetTextScale", function() return 1 end)
-AddMissingOne(fsMT, "GetUnboundedStringWidth", function(self) return self:GetStringWidth() end)
 AddMissingOne(fsMT, "IsTruncated", retFalse)
-AddMissingOne(fsMT, "SetFontObjectsToTry", noop)
 
 --------------------------------------------------------------------------------
 --  Animations
