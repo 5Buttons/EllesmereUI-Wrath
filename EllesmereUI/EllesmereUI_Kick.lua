@@ -44,7 +44,18 @@ local function ComputeCastBarTint(readyTint, baseTint)
     return baseTint.r, baseTint.g, baseTint.b
 end
 
+-- Seconds until the interrupt is usable (0 = ready; the global cooldown
+-- does not count), or nil without an interrupt.
+local function KickCooldownRemaining()
+    if not activeKickName then return nil end
+    local start, duration = GetSpellCooldown(activeKickName)
+    if not start or start == 0 or duration <= 1.5 then return 0 end
+    local r = start + duration - GetTime()
+    return r > 0 and r or 0
+end
+
 EllesmereUI.GetActiveKickSpell = function() return activeKickSpell end
+EllesmereUI.KickCooldownRemaining = KickCooldownRemaining
 EllesmereUI.RefreshKickAbility = RefreshKickAbility
 EllesmereUI.ComputeCastBarTint = ComputeCastBarTint
 
