@@ -9153,9 +9153,11 @@ end
 -- matches them. nameList is only honored when groupFilter is cleared.
 function ns._BuildPartyClassNameList(includePlayer, sortByRole, roleOrder, classOrder)
     if not IsInGroup() then return nil end
-    classOrder = classOrder or ns._GetDefaultClassOrder()
+    -- classOrder false: role then name only (3.3.5's header has no role grouping).
     local classPri = {}
-    for i, c in ipairs(classOrder) do classPri[c] = i end
+    if classOrder ~= false then
+        for i, c in ipairs(classOrder or ns._GetDefaultClassOrder()) do classPri[c] = i end
+    end
     local rolePri
     if sortByRole then
         rolePri = {}
@@ -9319,7 +9321,9 @@ function ns._BuildRaidClassLists(merged, visibleGroups, sortByRole, roleOrder, c
     if not IsInRaid() then return nil end
     local classPri = ns._rcClassPri
     if classPri then wipe(classPri) else classPri = {}; ns._rcClassPri = classPri end
-    for i, c in ipairs(classOrder or ns._GetDefaultClassOrder()) do classPri[c] = i end
+    if classOrder ~= false then
+        for i, c in ipairs(classOrder or ns._GetDefaultClassOrder()) do classPri[c] = i end
+    end
     local rolePri = ns._rcRolePri
     if rolePri then wipe(rolePri) else rolePri = {}; ns._rcRolePri = rolePri end
     if sortByRole then
@@ -9401,9 +9405,13 @@ local function ApplySortToHeaders()
     -- stays live in combat. A header groups by one key only, so Role + Class
     -- takes nameLists on every header instead: like Self Position's list, a
     -- member who joins mid-fight appears at the regen rebuild.
+    -- 3.3.5's header cannot group by assigned role, so Role sort always
+    -- takes nameLists (role, then class when prioritized, then name).
     local classOn = s.prioritizeClass == true and IsInRaid()
     local classNative = classOn and not sortByRole
-    local classLists = live and classOn and sortByRole
+    local classLists = live and sortByRole and IsInRaid()
+    local classOrderArg = false
+    if classOn then classOrderArg = s.classOrder end
     local selfOn = live and (s.showSelfFirst or s.showSelfLast) and IsInRaid()
     local selfLast = s.showSelfLast
 
@@ -9413,9 +9421,9 @@ local function ApplySortToHeaders()
         baseSortMethod = "NAME"
         baseGroupingOrder = table.concat(s.classOrder or ns._GetDefaultClassOrder(), ",")
     else
-        baseGroupBy = sortByRole and "ASSIGNEDROLE" or nil
+        baseGroupBy = nil
         baseSortMethod = sortByRole and "NAME" or "INDEX"
-        baseGroupingOrder = sortByRole and (table.concat(roleOrder, ",") .. ",NONE") or ""
+        baseGroupingOrder = ""
     end
 
     -- gf = desired groupFilter. nameList is only honored when groupFilter is
@@ -9455,7 +9463,7 @@ local function ApplySortToHeaders()
         local mergedList
         if classLists or (classNative and selfOn) then
             mergedList = ns._BuildRaidClassLists(true, ns._VisibleGroups(), sortByRole, roleOrder,
-                s.classOrder, s.showSelfFirst, selfLast)
+                classOrderArg, s.showSelfFirst, selfLast)
         end
         if not mergedList and selfOn then
             mergedList = ns._BuildMergedSelfNameList(sortByRole, roleOrder, selfLast, ns._VisibleGroups())
@@ -9470,7 +9478,7 @@ local function ApplySortToHeaders()
         local groupLists
         if classLists then
             groupLists = ns._BuildRaidClassLists(false, nil, true, roleOrder,
-                s.classOrder, s.showSelfFirst, selfLast)
+                classOrderArg, s.showSelfFirst, selfLast)
         end
         -- Self Position: the player's group takes a player-pinned nameList
         -- (Class Order under Group + Class) whenever no per-group list covers
@@ -9826,7 +9834,7 @@ ns._LayoutGroupsImpl = function()
             -- it the same way.
             ns._flatGfStr = gfStr
             local selfOwnsHeader = (s.showSelfFirst or s.showSelfLast
-                or (s.prioritizeClass == true and s.sortMode == "ROLE")) and IsInRaid()
+                or s.sortMode == "ROLE") and IsInRaid()
             if not selfOwnsHeader and ns._flatHeader:GetAttribute("groupFilter") ~= gfStr then
                 ns._flatHeader:SetAttribute("groupFilter", gfStr)
             end
@@ -11453,10 +11461,10 @@ local function OnEvent(self, event, arg1, ...)
             ns._ApplySortToHeaders()
         end
         -- Party Prioritize Class and the arena self-order nameList are both
-        -- role-aware, so a role change must rebuild them (native role sort
-        -- updates itself; these do not).
+        -- role-aware, as is Role sort (a nameList on 3.3.5), so a role change
+        -- must rebuild them.
         if not inCombat and ns._partyFramesVisible
-            and (db.profile.partyPrioritizeClass or ns._PartyInRaid())
+            and (db.profile.partyPrioritizeClass or (db.profile.partySortMode or db.profile.sortMode) == "ROLE" or ns._PartyInRaid())
             and ns._LayoutPartyFrames then
             ns._LayoutPartyFrames()
         end
@@ -11713,7 +11721,7 @@ local function OnEvent(self, event, arg1, ...)
                     return
                 end
                 if ns._partyFramesVisible
-                    and (db.profile.partyPrioritizeClass or ns._PartyInRaid())
+                    and (db.profile.partyPrioritizeClass or (db.profile.partySortMode or db.profile.sortMode) == "ROLE" or ns._PartyInRaid())
                     and ns._LayoutPartyFrames then
                     ns._LayoutPartyFrames()
                 end
@@ -11863,7 +11871,7 @@ local function OnEvent(self, event, arg1, ...)
                 ns._ApplySortToHeaders()
             end
             if ns._partyFramesVisible
-                and (db.profile.partyPrioritizeClass or ns._PartyInRaid())
+                and (db.profile.partyPrioritizeClass or (db.profile.partySortMode or db.profile.sortMode) == "ROLE" or ns._PartyInRaid())
                 and ns._LayoutPartyFrames then
                 ns._LayoutPartyFrames()
             end
@@ -13751,8 +13759,11 @@ ns._LayoutPartyFrames = function()
                 if pSelfLast == nil then pSelfLast = s.showSelfLast end
                 wantNameList = ns._BuildArenaNameList(hideSelf, pSelfFirst, pSelfLast, sortByRole, roleOrder, smallRaidGroup)
             end
-        elseif s.partyPrioritizeClass then
-            wantNameList = ns._BuildPartyClassNameList(wantShowPlayer, sortByRole, roleOrder, s.partyClassOrder)
+        elseif s.partyPrioritizeClass or sortByRole then
+            -- Role sort runs on a nameList too: 3.3.5's header cannot group by assigned role.
+            local classOrder = false
+            if s.partyPrioritizeClass then classOrder = s.partyClassOrder end
+            wantNameList = ns._BuildPartyClassNameList(wantShowPlayer, sortByRole, roleOrder, classOrder)
         end
         if wantNameList then
             wantGroupBy = nil
@@ -13761,9 +13772,9 @@ ns._LayoutPartyFrames = function()
             wantGroupFilter = nil
         else
             wantNameList = nil
-            wantGroupBy = sortByRole and "ASSIGNEDROLE" or nil
+            wantGroupBy = nil
             wantSortMethod = sortByRole and "NAME" or "INDEX"
-            wantGroupingOrder = sortByRole and (table.concat(roleOrder, ",") .. ",NONE") or ""
+            wantGroupingOrder = ""
             -- Small Raid keeps its group-1 limit in a party too (every party member
             -- is subgroup 1 there), so a party the driver keeps shown as it turns
             -- into a small raid mid-fight shows group 1, not the first five raiders.

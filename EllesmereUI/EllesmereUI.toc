@@ -21,6 +21,9 @@ Libs\AceTimer-3.0\AceTimer-3.0.lua
 Libs\AceSerializer-3.0\AceSerializer-3.0.lua
 Libs\LibHealComm-4.0\LibHealComm-4.0.lua
 Libs\SpecializedAbsorbs-1.0\SpecializedAbsorbs-1.0.lua
+# Role detection from talents (as used by WeakAuras-WotLK)
+Libs\LibGroupTalents-1.0\LibTalentQuery-1.0.lua
+Libs\LibGroupTalents-1.0\LibGroupTalents-1.0.lua
 
 # 3.3.5a compat layer: private global environment for every suite file
 # (retail API shims visible to EllesmereUI only; see Compat\Compat_Env.lua)
