@@ -1385,13 +1385,6 @@ function ns.ReflowFontString(fs)
     fs:SetText(t or "")
 end
 
--- Disable WoW's automatic pixel snapping on a texture (prevents sub-pixel jitter)
-local function UnsnapTex(tex)
-    local PP = EllesmereUI and EllesmereUI.PP
-    if PP then PP.DisablePixelSnap(tex)
-    elseif tex.SetSnapToPixelGrid then tex:SetSnapToPixelGrid(false); tex:SetTexelSnappingBias(0) end
-end
-
 -- Health bar texture overlay lookup
 local healthBarTextures, healthBarTextureNames, healthBarTextureOrder =
     EllesmereUI.BuildBarTextureTables(true)
@@ -1418,7 +1411,7 @@ local function ApplyHealthBarTexture(health, unitKey, texKeyOverride)
     local path   = EllesmereUI.ResolveTexturePath(healthBarTextures, texKey, "Interface\\Buttons\\WHITE8x8")
     health:SetStatusBarTexture(path)
     local hFill = health:GetStatusBarTexture()
-    if hFill then UnsnapTex(hFill) end
+    if hFill then end
     -- The swap replaced the fill object; re-derive rotation for the bar's axis.
     ns.ApplyFillRotation(health)
 
@@ -1436,7 +1429,7 @@ local function ApplyHealthBarTexture(health, unitKey, texKeyOverride)
             power:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
         end
         local pFill = power:GetStatusBarTexture()
-        if pFill then UnsnapTex(pFill) end
+        if pFill then end
     end
     -- Blizzard Style: the swaps above replaced the fill objects, so the stock
     -- masks are seated again on the new fills. The textures themselves stay
@@ -1481,7 +1474,6 @@ ns.ApplyCastBarTexture = function(castbar, texKey)
         if fill then
             fill:SetAtlas("UI-CastingBar-Fill", true)
             fill:SetHorizTile(false)
-            UnsnapTex(fill)
         end
         if castbar.castTintLayer then castbar.castTintLayer:SetAtlas("UI-CastingBar-Fill", true) end
         return
@@ -1491,7 +1483,6 @@ ns.ApplyCastBarTexture = function(castbar, texKey)
     local fill = castbar:GetStatusBarTexture()
     if fill then
         fill:SetHorizTile(false)
-        UnsnapTex(fill)
     end
     if castbar.castTintLayer then castbar.castTintLayer:SetTexture(path) end
     -- The shield tint keeps its creation WHITE8X8: 12.1 renders the loose
@@ -1966,7 +1957,7 @@ local function ApplyDarkTheme(health, unit)
             AnchorHealthBg(health)
             -- Background opacity rides the texture alpha; region alpha stays 1 so
             -- the two never multiply into a double-darkened background.
-            health.bg:SetColorTexture(dbr, dbg, dbb, dba)
+            health.bg:SetTexture(dbr, dbg, dbb, dba)
             health.bg:SetAlpha(1)
         end
         -- Re-apply dark color after oUF's class-color attempt and re-anchor bg to the
@@ -2080,20 +2071,20 @@ local function ApplyDarkTheme(health, unit)
                 end
                 if bgClassOk then
                     -- Full class color; opacity comes from customBgAlpha (SetAlpha).
-                    self.bg:SetColorTexture(bgClassR, bgClassG, bgClassB, 1)
+                    self.bg:SetTexture(bgClassR, bgClassG, bgClassB, 1)
                 elseif cBg then
-                    self.bg:SetColorTexture(cBg.r, cBg.g, cBg.b, 1)
+                    self.bg:SetTexture(cBg.r, cBg.g, cBg.b, 1)
                 elseif cFill and not classColored then
-                    self.bg:SetColorTexture(cFill.r * 0.2, cFill.g * 0.2, cFill.b * 0.2, 1)
+                    self.bg:SetTexture(cFill.r * 0.2, cFill.g * 0.2, cFill.b * 0.2, 1)
                 elseif color and color.GetRGB then
                     local r, g, b = color:GetRGB()
-                    -- SetColorTexture takes secrets; the multiply does not, and there is no
+                    -- SetTexture takes secrets; the multiply does not, and there is no
                     -- C-side blend to darken one with. So a restricted unit's background
                     -- degrades to the default dark rather than throwing on the tint.
-                    self.bg:SetColorTexture(r * 0.2, g * 0.2, b * 0.2, 1)
+                    self.bg:SetTexture(r * 0.2, g * 0.2, b * 0.2, 1)
                 else
                     -- No color source (e.g. no target): default bg.
-                    self.bg:SetColorTexture(DARK_HEALTH_R, DARK_HEALTH_G, DARK_HEALTH_B, 1)
+                    self.bg:SetTexture(DARK_HEALTH_R, DARK_HEALTH_G, DARK_HEALTH_B, 1)
                 end
             end
         end
@@ -2108,14 +2099,14 @@ local function ApplyDarkTheme(health, unit)
             end
             if bgClassOk then
                 -- Full class color; PostUpdateColor keeps it correct on updates.
-                health.bg:SetColorTexture(bgClassR, bgClassG, bgClassB, 1)
+                health.bg:SetTexture(bgClassR, bgClassG, bgClassB, 1)
             elseif customBg then
-                health.bg:SetColorTexture(customBg.r, customBg.g, customBg.b, 1)
+                health.bg:SetTexture(customBg.r, customBg.g, customBg.b, 1)
             elseif customFill then
-                health.bg:SetColorTexture(customFill.r * 0.2, customFill.g * 0.2, customFill.b * 0.2, 1)
+                health.bg:SetTexture(customFill.r * 0.2, customFill.g * 0.2, customFill.b * 0.2, 1)
             else
                 -- No custom colors: default dark bg (#111).
-                health.bg:SetColorTexture(DARK_HEALTH_R, DARK_HEALTH_G, DARK_HEALTH_B, 1)
+                health.bg:SetTexture(DARK_HEALTH_R, DARK_HEALTH_G, DARK_HEALTH_B, 1)
             end
         end
         -- Converge the SETUP paint with the REPAINT paint. Everything above only
@@ -2653,7 +2644,7 @@ end
 -- border and the custom Enemy Colors override. On ns for the local cap.
 -- Returns ok, r, g, b -- ok is a PLAIN boolean, r/g/b may be SECRET numbers on an
 -- identity-restricted unit (ToT/focus-target): callers must branch on ok, never on
--- the truthiness of r, and may only ever hand r/g/b to a setter like SetColorTexture.
+-- the truthiness of r, and may only ever hand r/g/b to a setter like SetTexture.
 ns.ResolveBgClassColor = function(classUnit)
     if not classUnit then return false end
     if UnitIsPlayer(classUnit) or (UnitInPartyIsAI and UnitInPartyIsAI(classUnit)) then
@@ -3663,7 +3654,7 @@ function ns.UF_LayoutCastIconSeam(seam)
         return
     end
     local onePixel = es > 0 and PP.perfect / es or PP.mult
-    t:SetColorTexture(1, 1, 1, 1)
+    t:SetTexture(1, 1, 1, 1)
     t:SetTexCoord(0, 1, 0, 1)
     t:ClearAllPoints()
     if seam._right then
@@ -3722,7 +3713,7 @@ function ns.UF_CastIconPortraitLayout(ico, tex, bd, s)
         PP.ShowBorder(ico)
         if ico._bg then ico._bg:Show() end
         if tex then
-            if ico._pMaskOn then tex:RemoveMaskTexture(ico._pMask); ico._pMaskOn = nil end
+            if ico._pMaskOn then  ico._pMaskOn = nil end
             tex:ClearAllPoints()
             tex:SetPoint("TOPLEFT", ico, "TOPLEFT", 1, -1)
             tex:SetPoint("BOTTOMRIGHT", ico, "BOTTOMRIGHT", -1, 1)
@@ -3788,11 +3779,9 @@ function ns.UF_CastIconPortraitLayout(ico, tex, bd, s)
         end
         m:Show()
         if not ico._pMaskOn then
-            tex:AddMaskTexture(m)
             ico._pMaskOn = true
         end
     elseif ico._pMaskOn then
-        tex:RemoveMaskTexture(ico._pMask)
         ico._pMaskOn = nil
     end
 end
@@ -4484,7 +4473,7 @@ function ns.UF_PortraitDragon(host, e, mirrored)
             holder:Hide()
             if holder._unclipped then
                 holder._unclipped = nil
-                if host._isInside then host:SetClipsChildren(true) end
+                if host._isInside then end
             end
         end
         return nil
@@ -4507,7 +4496,6 @@ function ns.UF_PortraitDragon(host, e, mirrored)
     -- backdrop that left Inside this session keeps that clip (the reload
     -- pass resets it only for attached portraits).
     if not host._isPreview then
-        host:SetClipsChildren(false)
         holder._unclipped = true
     end
     return tex
@@ -4711,7 +4699,6 @@ function ns.UF_PortraitExtras(host, s, shape)
         end
         local mask = host._shapeMask
         if mask and shadow._mask ~= mask then
-            shadow:AddMaskTexture(mask)
             shadow._mask = mask
         end
         shadow:Show()
@@ -4746,12 +4733,10 @@ function ns.UF_SetClassPortraitPoints(tex, host, zoom, insetX, insetY)
             tex._classZoomMask = mask
         end
         if not tex._classZoomMasked then
-            tex:AddMaskTexture(mask)
             mask:Show()
             tex._classZoomMasked = true
         end
     elseif tex._classZoomMasked then
-        tex:RemoveMaskTexture(mask)
         mask:Hide()
         tex._classZoomMasked = nil
     end
@@ -4826,9 +4811,9 @@ local function ApplyDetachedPortraitShape(backdrop, uSettings, unitToken)
     -- Not detached: drop the mask and reset texture positions.
     if not isDetached then
         if backdrop._shapeMask then
-            if backdrop._2d then backdrop._2d:RemoveMaskTexture(backdrop._shapeMask) end
-            if backdrop._class then backdrop._class:RemoveMaskTexture(backdrop._shapeMask) end
-            if backdrop._bg then backdrop._bg:RemoveMaskTexture(backdrop._shapeMask) end
+            if backdrop._2d then end
+            if backdrop._class then end
+            if backdrop._bg then end
             backdrop._shapeMask:Hide()
         end
         if backdrop._shapeBorderTex then backdrop._shapeBorderTex:Hide() end
@@ -4863,9 +4848,9 @@ local function ApplyDetachedPortraitShape(backdrop, uSettings, unitToken)
         -- Drop mask, border and background.
         if backdrop._bg then backdrop._bg:Hide() end
         if backdrop._shapeMask then
-            if backdrop._2d then pcall(backdrop._2d.RemoveMaskTexture, backdrop._2d, backdrop._shapeMask) end
-            if backdrop._class then pcall(backdrop._class.RemoveMaskTexture, backdrop._class, backdrop._shapeMask) end
-            if backdrop._bg then pcall(backdrop._bg.RemoveMaskTexture, backdrop._bg, backdrop._shapeMask) end
+            if backdrop._2d then end
+            if backdrop._class then end
+            if backdrop._bg then end
             backdrop._shapeMask:Hide()
         end
         if backdrop._shapeBorderTex then backdrop._shapeBorderTex:Hide() end
@@ -4909,9 +4894,9 @@ local function ApplyDetachedPortraitShape(backdrop, uSettings, unitToken)
         end
         backdrop._shapeMask:SetTexture(maskPath, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
         backdrop._shapeMask:Show()
-        if backdrop._2d then backdrop._2d:AddMaskTexture(backdrop._shapeMask) end
-        if backdrop._class then backdrop._class:AddMaskTexture(backdrop._shapeMask) end
-        if backdrop._bg then backdrop._bg:AddMaskTexture(backdrop._shapeMask) end
+        if backdrop._2d then end
+        if backdrop._class then end
+        if backdrop._bg then end
     end
 
     -- Hide legacy square border textures if this frame has them.
@@ -4940,9 +4925,8 @@ local function ApplyDetachedPortraitShape(backdrop, uSettings, unitToken)
         PP.Point(sbt, "TOPLEFT", backdrop, "TOPLEFT", -off, off)
         PP.Point(sbt, "BOTTOMRIGHT", backdrop, "BOTTOMRIGHT", off, -off)
         if sbtMask then
-            pcall(sbt.RemoveMaskTexture, sbt, sbtMask)
             -- Mask the border too so its inner edge is clipped.
-            if not ringInset then sbt:AddMaskTexture(sbtMask) end
+            if not ringInset then end
         end
         local borderPath = PORTRAIT_BORDERS[shape]
         if borderPath then sbt:SetTexture(borderPath) end
@@ -5020,7 +5004,7 @@ local function CreateBottomTextBar(frame, unit, settings, anchorFrame, xOffset, 
     local bga = settings.btbBgOpacity or 1.0
     local bg = btb:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(bgc.r, bgc.g, bgc.b, bga)
+    bg:SetTexture(bgc.r, bgc.g, bgc.b, bga)
     btb.bg = bg
 
     -- Text overlay, above the unified border at frame+10.
@@ -5207,7 +5191,6 @@ local function EnsureBarClip(frame)
     if frame._barClip then return frame._barClip end
     local clip = CreateFrame("Frame", nil, frame)
     clip:SetAllPoints(frame)
-    clip:SetClipsChildren(true)
     clip:SetFrameLevel(frame:GetFrameLevel())
     clip:EnableMouse(false)
     frame._barClip = clip
@@ -5582,7 +5565,7 @@ local function CreateHealthBar(frame, unit, height, xOffset, settings, rightInse
     local bg = health:CreateTexture(nil, "BACKGROUND")
     PP.Point(bg, "TOPLEFT", health, "TOPLEFT", 0, 0)
     PP.Point(bg, "BOTTOMRIGHT", health, "BOTTOMRIGHT", 0, 0)
-    bg:SetColorTexture(0, 0, 0, 0.5)
+    bg:SetTexture(0, 0, 0, 0.5)
     health.bg = bg
 
     health.colorClass = true
@@ -5700,7 +5683,7 @@ local function ApplyAbsorbStyle(absorbBar, style, settings)
         fill:SetDrawLayer("ARTWORK", 1)
         fill:SetHorizTile(tiled)
         fill:SetVertTile(tiled)
-        if mask then fill:AddMaskTexture(mask) end
+        if mask then end
     end
     -- New fill object + tiling state: re-derive rotation (stretch styles rotate
     -- on a vertical bar, tiled ones must not).
@@ -5714,7 +5697,7 @@ local function ApplyAbsorbStyle(absorbBar, style, settings)
             fwFill:SetDrawLayer("ARTWORK", 1)
             fwFill:SetHorizTile(tiled)
             fwFill:SetVertTile(tiled)
-            if mask then fwFill:AddMaskTexture(mask) end
+            if mask then end
         end
         ns.ApplyFillRotation(fw)
     end
@@ -5741,7 +5724,7 @@ local function ApplyHealAbsorbStyle(haBar, style, settings)
         fill:SetDrawLayer("ARTWORK", 2)
         fill:SetHorizTile(tiled)
         fill:SetVertTile(tiled)
-        if mask then fill:AddMaskTexture(mask) end
+        if mask then end
     end
     ns.ApplyFillRotation(haBar)
 end
@@ -6117,7 +6100,7 @@ function ns.UF_NewHealPredBar(ab)
     local bar = CreateFrame("StatusBar", nil, ab._missClip)
     bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     local fill = bar:GetStatusBarTexture()
-    if fill and ab._absorbMask then fill:AddMaskTexture(ab._absorbMask) end
+    if fill and ab._absorbMask then end
     bar:SetMinMaxValues(0, 1)
     bar:SetValue(0)
     bar:SetFrameLevel(ab._hpBar:GetFrameLevel() + 1)
@@ -6139,12 +6122,10 @@ function ns.UF_HealPredMasks(ab)
         local fill = bar:GetStatusBarTexture()
         if fill then
             if edge then
-                pcall(fill.RemoveMaskTexture, fill, edge)
-                if inside then fill:AddMaskTexture(edge) end
+                if inside then end
             end
             if shape then
-                pcall(fill.RemoveMaskTexture, fill, shape)
-                if inside and ab._blizzMaskOn then fill:AddMaskTexture(shape) end
+                if inside and ab._blizzMaskOn then end
             end
         end
     end
@@ -6258,7 +6239,7 @@ function ns.UF_HealPredApply(frame, unitKey, s)
             local bar = (i == 1) and my or other
             bar:SetStatusBarTexture(path)
             local fill = bar:GetStatusBarTexture()
-            if fill then UnsnapTex(fill) end
+            if fill then end
         end
     end
     -- While off, the re-anchor pass skips the bars, so turning on re-seats
@@ -6277,7 +6258,6 @@ function ns.UF_HealPredApply(frame, unitKey, s)
             local holder = ab._predHolder
             if not holder then
                 holder = CreateFrame("Frame", nil, frame)
-                holder:SetClipsChildren(true)
                 ab._predHolder = holder
             end
             holder:SetFrameLevel(hp:GetFrameLevel() + 1)
@@ -6364,7 +6344,6 @@ function ns.UF_BuildAbsorbGlow(ab)
     -- would otherwise be cut by the missing-health clip.
     local host = CreateFrame("Frame", nil, hp)
     host:SetAllPoints(hp)
-    host:SetClipsChildren(true)
     host:SetFrameLevel(hp:GetFrameLevel() + 4)
     -- Each line sits on its own frame: boolean alpha works on frames (on a
     -- texture it renders nothing on this client).
@@ -6674,7 +6653,6 @@ local function CreateAbsorbBar(frame, unit, settings)
         curClip:SetPoint("TOPLEFT",     hpBar, "TOPLEFT",  0, 0)
         curClip:SetPoint("BOTTOMRIGHT", hpBar:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
     end
-    curClip:SetClipsChildren(true)
 
     -- Missing HP clip: bounds the forward bar to the empty health area.
     local missClip = CreateFrame("Frame", nil, hpBar)
@@ -6685,13 +6663,12 @@ local function CreateAbsorbBar(frame, unit, settings)
         missClip:SetPoint("TOPLEFT",     hpBar:GetStatusBarTexture(), "TOPRIGHT", -1, 0)
         missClip:SetPoint("BOTTOMRIGHT", hpBar, "BOTTOMRIGHT", 0, 0)
     end
-    missClip:SetClipsChildren(true)
 
     -- Backfill bar (overflow): grows into filled health from the edge.
     local backfillBar = CreateFrame("StatusBar", nil, curClip)
     backfillBar:SetStatusBarTexture(ABSORB_SHIELD_TEX)
     local bfFill = backfillBar:GetStatusBarTexture()
-    if bfFill then bfFill:SetDrawLayer("ARTWORK", 1); bfFill:AddMaskTexture(absorbMask) end
+    if bfFill then bfFill:SetDrawLayer("ARTWORK", 1); end
     backfillBar:SetStatusBarColor(1, 1, 1, 0.8)
     backfillBar:SetReverseFill(not isReversed)
     if isReversed then
@@ -6710,7 +6687,7 @@ local function CreateAbsorbBar(frame, unit, settings)
     local forwardBar = CreateFrame("StatusBar", nil, missClip)
     forwardBar:SetStatusBarTexture(ABSORB_SHIELD_TEX)
     local fwFill = forwardBar:GetStatusBarTexture()
-    if fwFill then fwFill:SetDrawLayer("ARTWORK", 1); fwFill:AddMaskTexture(absorbMask) end
+    if fwFill then fwFill:SetDrawLayer("ARTWORK", 1); end
     forwardBar:SetStatusBarColor(1, 1, 1, 0.8)
     forwardBar:SetReverseFill(isReversed)
     if isReversed then
@@ -6737,12 +6714,11 @@ local function CreateAbsorbBar(frame, unit, settings)
         healClip:SetPoint("TOPLEFT",     hpBar, "TOPLEFT", 0, 0)
         healClip:SetPoint("BOTTOMRIGHT", hpBar:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
     end
-    healClip:SetClipsChildren(true)
     local healAbsorbBar = CreateFrame("StatusBar", nil, healClip)
     healAbsorbBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     healAbsorbBar._absorbMask = absorbMask
     local haFill = healAbsorbBar:GetStatusBarTexture()
-    if haFill then haFill:SetDrawLayer("ARTWORK", 2); haFill:AddMaskTexture(absorbMask) end
+    if haFill then haFill:SetDrawLayer("ARTWORK", 2); end
     healAbsorbBar:SetStatusBarColor(0.8, 0.15, 0.15, 0.65)
     healAbsorbBar:SetReverseFill(not isReversed)
     if isReversed then
@@ -6761,8 +6737,8 @@ local function CreateAbsorbBar(frame, unit, settings)
     -- drawn UNDER the fill (ARTWORK sublevel 1 < fill's 2), masked + SetAllPoints'd to
     -- the fill rect each update so it tracks the secret heal-absorb amount.
     local haBg = healAbsorbBar:CreateTexture(nil, "ARTWORK", nil, 1)
-    haBg:SetColorTexture(0, 0, 0, 0.15)
-    if absorbMask then haBg:AddMaskTexture(absorbMask) end
+    haBg:SetTexture(0, 0, 0, 0.15)
+    if absorbMask then end
     haBg:Hide()
     healAbsorbBar._bg = haBg
 
@@ -7084,7 +7060,7 @@ local function CreateAbsorbBar(frame, unit, settings)
                     -- Black backing tracks the fill rect; opacity from settings.
                     local hbg = ha._bg
                     if hbg then
-                        hbg:SetColorTexture(0, 0, 0, ((s and s.healAbsorbBgOpacity) or 15) / 100)
+                        hbg:SetTexture(0, 0, 0, ((s and s.healAbsorbBgOpacity) or 15) / 100)
                         hbg:SetAllPoints(ha:GetStatusBarTexture())
                         hbg:Show()
                     end
@@ -7462,7 +7438,7 @@ local function CreatePowerBar(frame, unit, settings)
     power:GetStatusBarTexture():SetHorizTile(false)
     do
         local pFill = power:GetStatusBarTexture()
-        if pFill then UnsnapTex(pFill) end
+        if pFill then end
     end
 
     local bg = power:CreateTexture(nil, "BACKGROUND")
@@ -7470,11 +7446,10 @@ local function CreatePowerBar(frame, unit, settings)
     PP.Point(bg, "BOTTOMRIGHT", power, "BOTTOMRIGHT", 0, 0)
     local initBg = settings.customPowerBgColor
     if initBg then
-        bg:SetColorTexture(initBg.r, initBg.g, initBg.b, 1)
+        bg:SetTexture(initBg.r, initBg.g, initBg.b, 1)
     else
-        bg:SetColorTexture(17/255, 17/255, 17/255, 1)
+        bg:SetTexture(17/255, 17/255, 17/255, 1)
     end
-    UnsnapTex(bg)
     power.bg = bg
 
     -- Fill color is driven by the powerPercentPowerColor toggle; the gradient
@@ -7528,7 +7503,7 @@ local function CreatePowerBar(frame, unit, settings)
             local pr, pg, pb = EllesmereUI.ResolveUnitPowerColor(unit)
             if pr then
                 local f = EllesmereUI.GetPowerBgDarkenFactor()
-                self.bg:SetColorTexture(pr * f, pg * f, pb * f, 1)
+                self.bg:SetTexture(pr * f, pg * f, pb * f, 1)
             end
         end
         -- Keep power-percent text color in sync with THIS unit (fires on target/focus
@@ -7545,7 +7520,7 @@ local function CreatePowerBar(frame, unit, settings)
 
     local customBg = settings.customPowerBgColor
     if customBg then
-        bg:SetColorTexture(customBg.r, customBg.g, customBg.b, 1)
+        bg:SetTexture(customBg.r, customBg.g, customBg.b, 1)
     end
 
     power:SetReverseFill(settings.powerReverseFill and true or false)
@@ -7685,7 +7660,7 @@ local function CreatePowerBar(frame, unit, settings)
         if shouldGray and not self._grayedOut then
             self._grayedOut = true
             if self.bg then
-                self.bg:SetColorTexture(0.25, 0.25, 0.25, 1)
+                self.bg:SetTexture(0.25, 0.25, 0.25, 1)
                 self.bg:SetAlpha(1)
             end
         elseif not shouldGray and self._grayedOut then
@@ -7696,14 +7671,14 @@ local function CreatePowerBar(frame, unit, settings)
                 local pr, pg, pb = EllesmereUI.ResolveUnitPowerColor(u)
                 if pr then
                     local f = EllesmereUI.GetPowerBgDarkenFactor()
-                    self.bg:SetColorTexture(pr * f, pg * f, pb * f, 1)
-                else self.bg:SetColorTexture(17/255, 17/255, 17/255, 1) end
+                    self.bg:SetTexture(pr * f, pg * f, pb * f, 1)
+                else self.bg:SetTexture(17/255, 17/255, 17/255, 1) end
             else
                 local customBg = s.customPowerBgColor
                 if customBg then
-                    if self.bg then self.bg:SetColorTexture(customBg.r, customBg.g, customBg.b, 1) end
+                    if self.bg then self.bg:SetTexture(customBg.r, customBg.g, customBg.b, 1) end
                 else
-                    if self.bg then self.bg:SetColorTexture(17/255, 17/255, 17/255, 1) end
+                    if self.bg then self.bg:SetTexture(17/255, 17/255, 17/255, 1) end
                 end
             end
             -- Bg alpha comes from customPowerBgAlpha (matching ApplyPowerBarAlpha),
@@ -7779,12 +7754,11 @@ local function CreatePortrait(frame, side, frameHeight, unit)
     else
         PP.Size(backdrop, adjustedHeight, adjustedHeight)
     end
-    backdrop:SetClipsChildren(false)
 
     local bgTex = backdrop:CreateTexture(nil, "BACKGROUND")
     PP.Point(bgTex, "TOPLEFT", backdrop, "TOPLEFT", 0, 0)
     PP.Point(bgTex, "BOTTOMRIGHT", backdrop, "BOTTOMRIGHT", 0, 0)
-    bgTex:SetColorTexture(0.1, 0.1, 0.1, 1)
+    bgTex:SetTexture(0.1, 0.1, 0.1, 1)
     if isInside then bgTex:Hide() end
     backdrop._bg = bgTex
 
@@ -7907,7 +7881,6 @@ local function CreatePortrait(frame, side, frameHeight, unit)
     -- snap and re-anchor after every portrait repaint (PortraitOverride). hasStateChanged
     -- is set only by the 2D lane's call (the class lane's NPC paint passes none).
     tex2D.PostUpdate = function(self, _, hasStateChanged)
-        UnsnapTex(self)
         self:ClearAllPoints()
         -- When detached, ApplyDetachedPortraitShape uses expanded offsets for mask
         -- fill; re-apply those instead of resetting to default.
@@ -8119,7 +8092,7 @@ local function UpdateUnitFrameKickTick(castbar)
     castbar.kickMarker:SetSize(barW, barH)
     castbar.kickPositioner:SetValue(castDuration:GetElapsedDuration())
     castbar.kickMarker:SetValue(interruptCD:GetRemainingDuration())
-    castbar.kickTick:SetColorTexture(1, 1, 1, 1)
+    castbar.kickTick:SetTexture(1, 1, 1, 1)
     if isChannel and not isEmpowered then
         castbar.kickPositioner:SetFillStyle(Enum.StatusBarFillStyle.Reverse)
         castbar.kickMarker:SetFillStyle(Enum.StatusBarFillStyle.Reverse)
@@ -8127,9 +8100,7 @@ local function UpdateUnitFrameKickTick(castbar)
         -- hook does not re-fire on a cached bar. Re-disable snap so the summed
         -- elapsed+remaining edge stays an exact float.
         local pt = castbar.kickPositioner:GetStatusBarTexture()
-        if pt and pt.SetSnapToPixelGrid then pt:SetSnapToPixelGrid(false); pt:SetTexelSnappingBias(0) end
         local mt = castbar.kickMarker:GetStatusBarTexture()
-        if mt and mt.SetSnapToPixelGrid then mt:SetSnapToPixelGrid(false); mt:SetTexelSnappingBias(0) end
         castbar.kickMarker:ClearAllPoints()
         castbar.kickTick:ClearAllPoints()
         castbar.kickMarker:SetPoint("RIGHT", castbar.kickPositioner:GetStatusBarTexture(), "LEFT")
@@ -8150,9 +8121,7 @@ local function UpdateUnitFrameKickTick(castbar)
         -- LOAD-BEARING: re-disable snap on the re-minted fill textures (see the
         -- reverse branch) so the tick stays stationary across every re-pin.
         local pt = castbar.kickPositioner:GetStatusBarTexture()
-        if pt and pt.SetSnapToPixelGrid then pt:SetSnapToPixelGrid(false); pt:SetTexelSnappingBias(0) end
         local mt = castbar.kickMarker:GetStatusBarTexture()
-        if mt and mt.SetSnapToPixelGrid then mt:SetSnapToPixelGrid(false); mt:SetTexelSnappingBias(0) end
         castbar.kickMarker:ClearAllPoints()
         castbar.kickTick:ClearAllPoints()
         castbar.kickMarker:SetPoint("LEFT", castbar.kickPositioner:GetStatusBarTexture(), "RIGHT")
@@ -8345,7 +8314,7 @@ local function CreateCastBar(frame, unit, settings)
     -- Background color/alpha default to black 0.5 unless castBgColor/castBgAlpha
     -- are set.
     local _cbgC = settings.castBgColor
-    bgTex:SetColorTexture(_cbgC and _cbgC.r or 0, _cbgC and _cbgC.g or 0, _cbgC and _cbgC.b or 0, settings.castBgAlpha or 0.5)
+    bgTex:SetTexture(_cbgC and _cbgC.r or 0, _cbgC and _cbgC.g or 0, _cbgC and _cbgC.b or 0, settings.castBgAlpha or 0.5)
     castbarBg._bgTex = bgTex
 
     local castbar = CreateFrame("StatusBar", nil, castbarBg)
@@ -8533,7 +8502,6 @@ local function CreateCastBar(frame, unit, settings)
     if IsKickCastbarUnit(unit) then
         local kickClip = CreateFrame("Frame", nil, castbar)
         kickClip:SetAllPoints(castbar)
-        kickClip:SetClipsChildren(true)
         castbar.kickClip = kickClip
         local kickPositioner = CreateFrame("StatusBar", nil, kickClip)
         kickPositioner:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
@@ -8542,10 +8510,6 @@ local function CreateCastBar(frame, unit, settings)
         -- at positioner_width + marker_width; independent per-fill snapping makes
         -- round(a) + round(b) wobble 1px even though the summed fraction is
         -- invariant. Load-bearing unsnap is after each SetFillStyle below.
-        if kickPositioner:GetStatusBarTexture().SetSnapToPixelGrid then
-            kickPositioner:GetStatusBarTexture():SetSnapToPixelGrid(false)
-            kickPositioner:GetStatusBarTexture():SetTexelSnappingBias(0)
-        end
         kickPositioner:SetPoint("CENTER", castbar)
         kickPositioner:SetFrameLevel(castbar:GetFrameLevel() + 1)
         kickPositioner:Hide()
@@ -8553,17 +8517,13 @@ local function CreateCastBar(frame, unit, settings)
         local kickMarker = CreateFrame("StatusBar", nil, kickClip)
         kickMarker:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
         kickMarker:GetStatusBarTexture():SetAlpha(0)
-        if kickMarker:GetStatusBarTexture().SetSnapToPixelGrid then
-            kickMarker:GetStatusBarTexture():SetSnapToPixelGrid(false)
-            kickMarker:GetStatusBarTexture():SetTexelSnappingBias(0)
-        end
         kickMarker:SetPoint("LEFT", kickPositioner:GetStatusBarTexture(), "RIGHT")
         kickMarker:SetSize(1, 1)
         kickMarker:SetFrameLevel(castbar:GetFrameLevel() + 2)
         kickMarker:Hide()
         castbar.kickMarker = kickMarker
         local kickTick = kickMarker:CreateTexture(nil, "OVERLAY", nil, 3)
-        kickTick:SetColorTexture(1, 1, 1, 1)
+        kickTick:SetTexture(1, 1, 1, 1)
         kickTick:SetWidth(2)
         kickTick:SetPoint("TOP", kickMarker, "TOP", 0, 0)
         kickTick:SetPoint("BOTTOM", kickMarker, "BOTTOM", 0, 0)
@@ -8580,7 +8540,7 @@ local function CreateCastBar(frame, unit, settings)
         -- (OVERLAY) and the uninterruptible grey (sublevel 2). Anchors are (re)applied
         -- per cast in UpdateUnitFrameKickTick.
         local kickReadyFill = castbar:CreateTexture(nil, "ARTWORK", nil, 1)
-        kickReadyFill:SetColorTexture(1, 1, 1, 1)
+        kickReadyFill:SetTexture(1, 1, 1, 1)
         kickReadyFill:SetAlpha(0)
         kickReadyFill:Hide()
         castbar.kickReadyFill = kickReadyFill
@@ -8626,7 +8586,7 @@ local function CreateCastBar(frame, unit, settings)
     PP.Point(iconFrame, "TOPRIGHT", castbarBg, "TOPLEFT", 0, 0)
     local iconBg = iconFrame:CreateTexture(nil, "BACKGROUND")
     iconBg:SetAllPoints()
-    iconBg:SetColorTexture(0, 0, 0, 1)
+    iconBg:SetTexture(0, 0, 0, 1)
     iconFrame._bg = iconBg
     -- 1px black border via unified PP system
     PP.CreateBorder(iconFrame, 0, 0, 0, 1)
@@ -9315,7 +9275,6 @@ local function ApplyAbsorbGate(frame, unit, textOverlay, zone, fs, content)
             g:SetMinMaxValues(0, 1)
             g:SetValue(0)
             local clip = CreateFrame("Frame", nil, textOverlay)
-            clip:SetClipsChildren(true)
             clip:SetFrameLevel(textOverlay:GetFrameLevel() + 1)
             clip:SetPoint("TOPLEFT", g, "TOPLEFT", 0, 0)
             clip:SetPoint("BOTTOMRIGHT", g:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
@@ -9984,7 +9943,7 @@ local function StyleSimpleFrame(frame, unit)
     local bg = health:CreateTexture(nil, "BACKGROUND")
     PP.Point(bg, "TOPLEFT", health, "TOPLEFT", 0, 0)
     PP.Point(bg, "BOTTOMRIGHT", health, "BOTTOMRIGHT", 0, 0)
-    bg:SetColorTexture(0, 0, 0, 0.5)
+    bg:SetTexture(0, 0, 0, 0.5)
     health.bg = bg
 
     if unit ~= "pet" then health.colorClass = true end
@@ -10688,7 +10647,7 @@ local function CreateCustomClassPower(playerFrame, style)
     local bgCol = db.profile.player.classPowerBgColor or { r = 0.082, g = 0.082, b = 0.082, a = 1.0 }
     local containerBg = container:CreateTexture(nil, "BACKGROUND")
     containerBg:SetAllPoints()
-    containerBg:SetColorTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
+    containerBg:SetTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
     container._bg = containerBg
 
     -- Empty pip color (shown when pip is not filled)
@@ -10742,7 +10701,7 @@ local function CreateCustomClassPower(playerFrame, style)
             pipEmpty:SetTexture("Interface\\COMMON\\Indicator-Gray")
             pipEmpty:SetVertexColor(emptyCol.r, emptyCol.g, emptyCol.b, emptyCol.a)
         else
-            pipEmpty:SetColorTexture(emptyCol.r, emptyCol.g, emptyCol.b, emptyCol.a)
+            pipEmpty:SetTexture(emptyCol.r, emptyCol.g, emptyCol.b, emptyCol.a)
         end
 
         -- Fill color (on top of empty)
@@ -10753,7 +10712,7 @@ local function CreateCustomClassPower(playerFrame, style)
             pipFill:SetTexture("Interface\\COMMON\\Indicator-Gray")
             pipFill:SetVertexColor(cr, cg, cb, 1)
         else
-            pipFill:SetColorTexture(cr, cg, cb, 1)
+            pipFill:SetTexture(cr, cg, cb, 1)
         end
 
         pip._fill = pipFill
@@ -11800,8 +11759,6 @@ end
 -- Re-seat a mask on a fill (AddMaskTexture is additive, so drop first).
 function ns.UF_SetMask(tex, mask)
     if not tex or not mask then return end
-    pcall(tex.RemoveMaskTexture, tex, mask)
-    tex:AddMaskTexture(mask)
 end
 -- Health + power bars: the user's own Bar Texture stays on the fills (the
 -- stock fill art is pre-coloured and would darken every chosen colour), so
@@ -11847,12 +11804,12 @@ function ns.UF_ApplyBlizzBarArt(frame)
         else
             -- Mirrored small frame (or no mask art): plain fills.
             if mask then
-                if fill then pcall(fill.RemoveMaskTexture, fill, mask) end
-                if health.bg then pcall(health.bg.RemoveMaskTexture, health.bg, mask) end
+                if fill then end
+                if health.bg then end
                 for i = 1, #bars do
                     local sb = bars[i]
                     local t = sb and sb.GetStatusBarTexture and sb:GetStatusBarTexture()
-                    if t then pcall(t.RemoveMaskTexture, t, mask) end
+                    if t then end
                 end
             end
             if hp then hp._blizzMaskOn = nil end
@@ -11881,8 +11838,7 @@ function ns.UF_ApplyBlizzBarArt(frame)
                 ns.UF_BlizzBarShadow(power, pm, G.power.h)
             else
                 if pm then
-                    pcall(pfill.RemoveMaskTexture, pfill, pm)
-                    if power.bg then pcall(power.bg.RemoveMaskTexture, power.bg, pm) end
+                    if power.bg then end
                 end
                 if power._blizzMasked then
                     -- Mirrored small frame: in the track, unmasked.
@@ -11904,7 +11860,6 @@ function ns.UF_PaintBlizzArt(frame, atlas)
     local art = af._art
     if not art then
         art = af:CreateTexture(nil, "BACKGROUND")
-        UnsnapTex(art)
         af._art = art
     end
     local file, l, r, t, b, w, h, point, x, y
@@ -11962,7 +11917,6 @@ function ns.UF_BlizzBarShadow(bar, mask, h)
         for i = 1, 4 do
             local tex = bar:CreateTexture(nil, "OVERLAY", nil, -3)
             tex:SetTexture("Interface\\Buttons\\WHITE8X8")
-            UnsnapTex(tex)
             sh[i] = tex
         end
         -- VERTICAL runs bottom -> top, HORIZONTAL left -> right.
@@ -11974,8 +11928,8 @@ function ns.UF_BlizzBarShadow(bar, mask, h)
     -- nil = unmasked strips (mirrored small frames): an earlier mask comes off.
     if sh._mask ~= mask then
         for i = 1, 4 do
-            if sh._mask then pcall(sh[i].RemoveMaskTexture, sh[i], sh._mask) end
-            if mask then sh[i]:AddMaskTexture(mask) end
+            if sh._mask then end
+            if mask then end
         end
         sh._mask = mask
     end
@@ -12004,10 +11958,8 @@ function ns.UF_ApplyBlizzFrameArt(frame, G)
     -- frame renders on the target art; a side change can turn them off again.
     if frame._blizzExtras and not af._rep then
         local rep = af:CreateTexture(nil, "BACKGROUND", nil, 1)
-        UnsnapTex(rep)
         af._rep = rep
         local dragon = af:CreateTexture(nil, "BACKGROUND", nil, 2)
-        UnsnapTex(dragon)
         dragon:Hide()
         af._dragon = dragon
         -- One shared event frame refreshes every target-family frame's
@@ -12065,8 +12017,7 @@ function ns.UF_ApplyBlizzFrameArt(frame, G)
             bf:SetAllPoints(frame)
             bf:EnableMouse(false)
             local bk = bf:CreateTexture(nil, "BACKGROUND")
-            bk:SetColorTexture(0, 0, 0, 0.5)
-            UnsnapTex(bk)
+            bk:SetTexture(0, 0, 0, 0.5)
             bf._tex = bk
             af._backFrame = bf
         end
@@ -12191,15 +12142,14 @@ function ns.UF_ApplyBlizzPortrait(frame, G)
     local clip = frame._barClip
     bd:SetFrameStrata((clip and clip:GetFrameStrata()) or frame:GetFrameStrata())
     bd:SetFrameLevel(math.max(0, ((clip and clip:GetFrameLevel()) or frame:GetFrameLevel()) - 2))
-    bd:SetClipsChildren(false)
     if bd._bg then bd._bg:SetAlpha(0) end
     if bd._2d then bd._2d:SetTexCoord(0, 1, 0, 1) end
     local m = bd._blizzMask
     if not m and ns.UF_AtlasOK(G.portrait.mask) then
         m = bd:CreateMaskTexture()
         m:SetAllPoints(bd)
-        if bd._2d then bd._2d:AddMaskTexture(m) end
-        if bd._class then bd._class:AddMaskTexture(m) end
+        if bd._2d then end
+        if bd._class then end
         bd._blizzMask = m
     end
     -- Re-set each pass: a side change swaps the player crop for the circle.
@@ -12331,7 +12281,6 @@ function ns.UF_BlizzLevelPass(frame)
         local badge = frame._blizzLevelBadge
         if not badge then
             badge = host:CreateTexture(nil, "OVERLAY", nil, -1)
-            UnsnapTex(badge)
             ns.UF_SetArt(badge, B.atlas)
             frame._blizzLevelBadge = badge
         end
@@ -12357,8 +12306,6 @@ function ns.UF_BlizzLevelPass(frame)
         if not els then
             els = { pvpBackground = host:CreateTexture(nil, "OVERLAY", nil, 2),
                     pvpIcon = host:CreateTexture(nil, "OVERLAY", nil, 3) }
-            UnsnapTex(els.pvpBackground)
-            UnsnapTex(els.pvpIcon)
             -- Blizzard's own scale and offsets, so the badge lands where the
             -- stock frame puts it whatever the scale does to the offsets.
             els.pvpBackground:SetScale(PV.scale)
@@ -12573,7 +12520,6 @@ function ns.UF_ApplyBlizzCastbar(cb)
             af:SetFrameLevel(host:GetFrameLevel() + 3)
             cb._classicArt = af
             local fr = af:CreateTexture(nil, "OVERLAY", nil, 2)
-            UnsnapTex(fr)
             cb._blizzFrame = fr
         end
         if cb._blizzFrame then ns.UF_SeatClassicCastFrame(cb._blizzFrame, host, nil, cb._classicPct) end
@@ -12595,7 +12541,7 @@ function ns.UF_ApplyBlizzCastbar(cb)
     cb._blizzFillKind = nil
     cb:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     local fill = cb:GetStatusBarTexture()
-    if fill then fill:SetHorizTile(false); UnsnapTex(fill) end
+    if fill then fill:SetHorizTile(false); end
     ns.UF_SetBlizzCastFill(cb, cb.channeling and "channel" or "cast")
     cb:SetStatusBarColor(1, 1, 1, cb._fillOp or 1)
     if cb.castTintLayer then
@@ -12622,10 +12568,8 @@ function ns.UF_ApplyBlizzCastbar(cb)
         af:EnableMouse(false)
         cb._blizzArtFr = af
         local fr = af:CreateTexture(nil, "OVERLAY", nil, 2)
-        UnsnapTex(fr)
         cb._blizzFrame = fr
         local tb = host:CreateTexture(nil, "BACKGROUND", nil, -1)
-        UnsnapTex(tb)
         cb._blizzTextBox = tb
         local orig = cb._layoutTextZones
         if orig then
@@ -13056,7 +13000,6 @@ ReloadFramesBody = function()
                     if frameH < 1 then frameH = 46 end
                     local pDim = frameH + pSizeAdj
                     if pDim < 8 then pDim = 8 end
-                    bd:SetClipsChildren(true)
                     bd:SetFrameLevel(frame:GetFrameLevel() + 3)
                     -- Raise border above 3D model (PlayerModel ignores frame level):
                     -- a 3D portrait, or Class art whose non-player fallback is 3D.
@@ -13079,7 +13022,6 @@ ReloadFramesBody = function()
                     end
                 elseif pStyle == "attached" then
                     if bd._bg then bd._bg:Show() end
-                    bd:SetClipsChildren(false)
                     bd:ClearAllPoints()
                     if pSide == "left" then
                         PP.Point(bd, "TOPLEFT", frame, "TOPLEFT", 0, 0)
@@ -13209,7 +13151,6 @@ ReloadFramesBody = function()
                             end
                         end
                         if frame.Portrait.backdrop._2d then
-                            UnsnapTex(frame.Portrait.backdrop._2d)
                         end
                         if frame:IsElementEnabled("Portrait") and frame.Portrait.ForceUpdate then
                             frame.Portrait:ForceUpdate()
@@ -13286,7 +13227,7 @@ ReloadFramesBody = function()
                             if shouldGray then
                                 frame.Power._grayedOut = true
                                 if frame.Power.bg then
-                                    frame.Power.bg:SetColorTexture(0.25, 0.25, 0.25, 1)
+                                    frame.Power.bg:SetTexture(0.25, 0.25, 0.25, 1)
                                     frame.Power.bg:SetAlpha(1)
                                 end
                             else
@@ -13307,7 +13248,7 @@ ReloadFramesBody = function()
                                 PP.Size(castbarBg, cbW, cbH)
                                 if castbarBg._bgTex then
                                     local cbg = settings.castBgColor
-                                    castbarBg._bgTex:SetColorTexture(cbg and cbg.r or 0, cbg and cbg.g or 0, cbg and cbg.b or 0, settings.castBgAlpha or 0.5)
+                                    castbarBg._bgTex:SetTexture(cbg and cbg.r or 0, cbg and cbg.g or 0, cbg and cbg.b or 0, settings.castBgAlpha or 0.5)
                                 end
                                 local pIconOffX, pIconOffY = CastIconOffsets("player", settings)
                                 LayoutCastbarIcon(frame.Castbar, CastIconInWidth("player", settings), settings.playerCastbarHeight or 14, CastIconOnRight("player", settings), pIconOffX, pIconOffY, CastIconShown("player", settings), settings.playerCastbarStockBorderScale,
@@ -13470,7 +13411,7 @@ ReloadFramesBody = function()
                             if btb.bg then
                                 local bgc = settings.btbBgColor or { r = 0.2, g = 0.2, b = 0.2 }
                                 local bga = settings.btbBgOpacity or 1.0
-                                btb.bg:SetColorTexture(bgc.r, bgc.g, bgc.b, bga)
+                                btb.bg:SetTexture(bgc.r, bgc.g, bgc.b, bga)
                             end
                             if btb._applyBTBTextTags then
                                 btb._applyBTBTextTags(settings.btbLeftContent or "none", settings.btbRightContent or "none", settings.btbCenterContent or "none")
@@ -13535,7 +13476,6 @@ ReloadFramesBody = function()
                             end
                         end
                         if frame.Portrait.backdrop._2d then
-                            UnsnapTex(frame.Portrait.backdrop._2d)
                         end
                         if frame:IsElementEnabled("Portrait") and frame.Portrait.ForceUpdate then
                             frame.Portrait:ForceUpdate()
@@ -13607,7 +13547,7 @@ ReloadFramesBody = function()
                             if shouldGray then
                                 frame.Power._grayedOut = true
                                 if frame.Power.bg then
-                                    frame.Power.bg:SetColorTexture(0.25, 0.25, 0.25, 1)
+                                    frame.Power.bg:SetTexture(0.25, 0.25, 0.25, 1)
                                     frame.Power.bg:SetAlpha(1)
                                 end
                             else
@@ -13655,7 +13595,7 @@ ReloadFramesBody = function()
                             if btb.bg then
                                 local bgc = settings.btbBgColor or { r = 0.2, g = 0.2, b = 0.2 }
                                 local bga = settings.btbBgOpacity or 1.0
-                                btb.bg:SetColorTexture(bgc.r, bgc.g, bgc.b, bga)
+                                btb.bg:SetTexture(bgc.r, bgc.g, bgc.b, bga)
                             end
                             if btb._applyBTBTextTags then
                                 btb._applyBTBTextTags(settings.btbLeftContent or "none", settings.btbRightContent or "none", settings.btbCenterContent or "none")
@@ -13683,7 +13623,7 @@ ReloadFramesBody = function()
                                 PP.Size(castbarBg, cbW2, cbH2)
                                 if castbarBg._bgTex then
                                     local cbg = settings.castBgColor
-                                    castbarBg._bgTex:SetColorTexture(cbg and cbg.r or 0, cbg and cbg.g or 0, cbg and cbg.b or 0, settings.castBgAlpha or 0.5)
+                                    castbarBg._bgTex:SetTexture(cbg and cbg.r or 0, cbg and cbg.g or 0, cbg and cbg.b or 0, settings.castBgAlpha or 0.5)
                                 end
                                 local tIconOffX, tIconOffY = CastIconOffsets("target", settings)
                                 LayoutCastbarIcon(frame.Castbar, CastIconInWidth("target", settings), settings.castbarHeight or 14, CastIconOnRight("target", settings), tIconOffX, tIconOffY, CastIconShown("target", settings), settings.castbarStockBorderScale,
@@ -13840,7 +13780,6 @@ ReloadFramesBody = function()
                     end
                     -- Re-apply pixel snap disable after resize
                     if frame.Portrait.backdrop._2d then
-                        UnsnapTex(frame.Portrait.backdrop._2d)
                     end
                     if frame:IsElementEnabled("Portrait") and frame.Portrait.ForceUpdate then
                         frame.Portrait:ForceUpdate()
@@ -13933,7 +13872,7 @@ ReloadFramesBody = function()
                         if btb.bg then
                             local bgc = settings.btbBgColor or { r = 0.2, g = 0.2, b = 0.2 }
                             local bga = settings.btbBgOpacity or 1.0
-                            btb.bg:SetColorTexture(bgc.r, bgc.g, bgc.b, bga)
+                            btb.bg:SetTexture(bgc.r, bgc.g, bgc.b, bga)
                         end
                         if btb._applyBTBTextTags then
                             btb._applyBTBTextTags(settings.btbLeftContent or "none", settings.btbRightContent or "none", settings.btbCenterContent or "none")
@@ -13961,7 +13900,7 @@ ReloadFramesBody = function()
                             PP.Size(castbarBg, cbW3, cbH3)
                             if castbarBg._bgTex then
                                 local cbg = settings.castBgColor
-                                castbarBg._bgTex:SetColorTexture(cbg and cbg.r or 0, cbg and cbg.g or 0, cbg and cbg.b or 0, settings.castBgAlpha or 0.5)
+                                castbarBg._bgTex:SetTexture(cbg and cbg.r or 0, cbg and cbg.g or 0, cbg and cbg.b or 0, settings.castBgAlpha or 0.5)
                             end
                             local fIconOffX, fIconOffY = CastIconOffsets("focus", settings)
                             LayoutCastbarIcon(frame.Castbar, CastIconInWidth("focus", settings), settings.castbarHeight or 14, CastIconOnRight("focus", settings), fIconOffX, fIconOffY, CastIconShown("focus", settings), settings.castbarStockBorderScale,
@@ -14215,7 +14154,7 @@ ReloadFramesBody = function()
                         if shouldGray then
                             frame.Power._grayedOut = true
                             if frame.Power.bg then
-                                frame.Power.bg:SetColorTexture(0.25, 0.25, 0.25, 1)
+                                frame.Power.bg:SetTexture(0.25, 0.25, 0.25, 1)
                                 frame.Power.bg:SetAlpha(1)
                             end
                         else
@@ -14230,7 +14169,7 @@ ReloadFramesBody = function()
                     if castbarBg then
                         if castbarBg._bgTex then
                             local cbg = settings.castBgColor
-                            castbarBg._bgTex:SetColorTexture(cbg and cbg.r or 0, cbg and cbg.g or 0, cbg and cbg.b or 0, settings.castBgAlpha or 0.5)
+                            castbarBg._bgTex:SetTexture(cbg and cbg.r or 0, cbg and cbg.g or 0, cbg and cbg.b or 0, settings.castBgAlpha or 0.5)
                         end
                         if settings.showCastbar ~= false then
                             if not frame:IsElementEnabled("Castbar") then
@@ -14424,7 +14363,7 @@ ReloadFramesBody = function()
                         local pr, pg, pb = EllesmereUI.ResolveUnitPowerColor(unit)
                         if pr then
                             local f = EllesmereUI.GetPowerBgDarkenFactor()
-                            self.bg:SetColorTexture(pr * f, pg * f, pb * f, 1)
+                            self.bg:SetTexture(pr * f, pg * f, pb * f, 1)
                         end
                     end
                     -- Keep the power-percent text color in sync with this unit
@@ -14441,9 +14380,9 @@ ReloadFramesBody = function()
                 end
                 local customBg = settings.customPowerBgColor
                 if customBg and frame.Power.bg then
-                    frame.Power.bg:SetColorTexture(customBg.r, customBg.g, customBg.b, 1)
+                    frame.Power.bg:SetTexture(customBg.r, customBg.g, customBg.b, 1)
                 elseif frame.Power.bg then
-                    frame.Power.bg:SetColorTexture(17/255, 17/255, 17/255, 1)
+                    frame.Power.bg:SetTexture(17/255, 17/255, 17/255, 1)
                 end
                 frame.Power:SetReverseFill(settings.powerReverseFill and true or false)
                 -- Reverse-fill direction is only final here; re-derive Fill Opacity state
@@ -14904,8 +14843,6 @@ function ns.UF_BuildComboArc(tf)
         -- The pip's own gate spans its three textures (the shine rides 4 up).
         local g, m = ns.UF_ComboGate(pip, 14, 20)
         g:SetPoint("TOPLEFT", pip, "TOPLEFT", 0, 4)
-        hl:AddMaskTexture(m)
-        shine:AddMaskTexture(m)
         -- A newly filled point: the highlight fades in, then the shine flashes.
         local ag = pip:CreateAnimationGroup()
         ag:SetToFinalAlpha(true)
@@ -14961,8 +14898,7 @@ function ns.UF_ComboArcLayout(arc)
             -- extra points; every point in colourblind mode).
             local want = (cb or i >= extra) and pip._mask or arc._mask
             if pip._baseMask ~= want then
-                if pip._baseMask then pip._base:RemoveMaskTexture(pip._baseMask) end
-                pip._base:AddMaskTexture(want)
+                if pip._baseMask then end
                 pip._baseMask = want
             end
             pip:Show()
@@ -15668,7 +15604,6 @@ function InitializeFrames()
                 end
             end
             if frame.Portrait.backdrop._2d then
-                UnsnapTex(frame.Portrait.backdrop._2d)
             end
             if frame:IsElementEnabled("Portrait") and frame.Portrait.ForceUpdate then
                 frame.Portrait:ForceUpdate()
@@ -15731,7 +15666,7 @@ function InitializeFrames()
             -- Show 1px bottom border matching frame border color
             if bar._bottomBdrFrame then
                 local bdrC = db.profile.player.borderColor or { r = 0, g = 0, b = 0 }
-                bar._bottomBdr:SetColorTexture(bdrC.r, bdrC.g, bdrC.b, 1)
+                bar._bottomBdr:SetTexture(bdrC.r, bdrC.g, bdrC.b, 1)
                 bar._bottomBdrFrame:Show()
             end
             if ns.UF_Blizz() then ns.UF_ApplyBlizzardLayout(frames.player, "player") end
@@ -17787,10 +17722,7 @@ function SetupOptionsPanel()
             -- the layering matches the live boss aura buttons.
             cd:SetFrameLevel(iconFrame:GetFrameLevel() + 3)
             cd:SetDrawEdge(false)
-            cd:SetDrawBling(false)
             cd:SetReverse(false)
-            cd:SetDrawSwipe(true)
-            cd:SetSwipeColor(0, 0, 0, 0.6)
             cd:SetHideCountdownNumbers(true)
             local frac = FAKE_DEBUFF_FRACS[idx] or 0.6
             cd:SetCooldown(now - 3600 * (1 - frac), 3600)

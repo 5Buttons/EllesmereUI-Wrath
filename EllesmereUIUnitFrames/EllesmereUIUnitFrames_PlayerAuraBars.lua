@@ -900,12 +900,6 @@ local OPPOSITE_POINT = {
     CENTER = "CENTER",
 }
 
-local function SetTexturePixelSnap(texture, enabled)
-    if not (texture and texture.SetSnapToPixelGrid) then return end
-    texture:SetSnapToPixelGrid(enabled)
-    texture:SetTexelSnappingBias(0)
-end
-
 -- Secondary text-styling pass: AK calls style.applyExtra as (button, d, style), where
 -- d.duration/d.stack are the FontStrings AK's own initializer creates. Adds what AK has
 -- no native field for: duration/stack text color and independent stack-text show/hide
@@ -1025,22 +1019,16 @@ local function PAB_ApplyExtraText(button, d, style)
     if d.pabCenteredSnap and d.icon and not d.pabIconSnapHooked then
         d.pabIconSnapHooked = true
         hooksecurefunc(d.icon, "SetTexture", function(texture)
-            if d.pabCenteredSnap then SetTexturePixelSnap(texture, true) end
+            if d.pabCenteredSnap then end
         end)
     end
-    SetTexturePixelSnap(d.icon, d.pabCenteredSnap)
     local border = d.borderHost and EllesmereUI.PP.GetBorders(d.borderHost)
     if border then
-        SetTexturePixelSnap(border._top, d.pabCenteredSnap)
-        SetTexturePixelSnap(border._bottom, d.pabCenteredSnap)
-        SetTexturePixelSnap(border._left, d.pabCenteredSnap)
-        SetTexturePixelSnap(border._right, d.pabCenteredSnap)
     end
     -- Textured borders use the secret-safe eight-slice renderer rather than PP.
     -- Keep its edge art on the same centered-growth snapping policy.
     if d._secretBorderEdges then
         for _, tex in pairs(d._secretBorderEdges) do
-            SetTexturePixelSnap(tex, d.pabCenteredSnap)
         end
     end
 end
@@ -5991,7 +5979,7 @@ local function RenderPreviewIcons(box, icons, isBuff, cfg, fontPath, pool)
                 -- here. Border still draws -- only icon texture and duration/stack
                 -- text are placeholder-specific.
                 btn.icon:SetTexture(nil)
-                btn.icon:SetColorTexture(0.16, 0.16, 0.16, 1)
+                btn.icon:SetTexture(0.16, 0.16, 0.16, 1)
                 btn.placeholder:ClearAllPoints()
                 local inset = iconSize * 0.2
                 btn.placeholder:SetPoint("TOPLEFT", btn.icon, "TOPLEFT", inset, -inset)
@@ -6033,8 +6021,6 @@ local function RenderPreviewIcons(box, icons, isBuff, cfg, fontPath, pool)
                 local zoom = style.iconZoom or 0.055
                 local shapeKey = style.iconShape .. "|" .. sz .. "|" .. zoom
                 if btn._shapeApplied ~= shapeKey then
-                    pcall(btn.icon.RemoveMaskTexture, btn.icon, btn.shapeMask)
-                    btn.icon:AddMaskTexture(btn.shapeMask)
                     local insetPx = style.shapeInsetPx or 17
                     local visRatio = (128 - 2 * insetPx) / 128
                     local fullExpand = ((1 / visRatio) - 1) * 0.5
@@ -6047,7 +6033,6 @@ local function RenderPreviewIcons(box, icons, isBuff, cfg, fontPath, pool)
                 end
             else
                 if btn._shapeApplied then
-                    pcall(btn.icon.RemoveMaskTexture, btn.icon, btn.shapeMask)
                     btn.icon:ClearAllPoints()
                     btn.icon:SetAllPoints()
                     btn._shapeApplied = nil
@@ -6123,13 +6108,7 @@ local function RenderPreviewIcons(box, icons, isBuff, cfg, fontPath, pool)
             local cdMaskKey = shapeActive and style.iconShape or nil
             if btn._cdShapeApplied ~= cdMaskKey then
                 if cdMaskKey then
-                    pcall(btn.cooldown.AddMaskTexture, btn.cooldown, btn.shapeMask)
-                    if btn.cooldown.SetSwipeTexture then
-                        pcall(btn.cooldown.SetSwipeTexture, btn.cooldown, style.shapeMaskPath)
-                    end
                 else
-                    pcall(btn.cooldown.RemoveMaskTexture, btn.cooldown, btn.shapeMask)
-                    if btn.cooldown.SetSwipeTexture then pcall(btn.cooldown.SetSwipeTexture, btn.cooldown, "") end
                 end
                 btn._cdShapeApplied = cdMaskKey
             end
@@ -6236,7 +6215,6 @@ function ns.PAB_BuildPreviewBox(outerFrame, fontPath, startY, kind, id, cfg)
         local hdrClip = CreateFrame("Frame", nil, outerFrame)
         hdrClip:SetPoint("TOPLEFT", outerFrame, "TOPLEFT", -padDiff, sy)
         hdrClip:SetSize(math.max(visibleW, 1) + padDiff * 2, hdrH)
-        hdrClip:SetClipsChildren(true)
 
         local hdrBody = CreateFrame("Frame", nil, hdrClip)
         hdrBody:SetSize(visibleW + padDiff * 2, hdrH)
@@ -6250,7 +6228,7 @@ function ns.PAB_BuildPreviewBox(outerFrame, fontPath, startY, kind, id, cfg)
 
         local BC = EllesmereUI.BORDER_COLOR or { r = 1, g = 1, b = 1 }
         local sep = hdrBody:CreateTexture(nil, "ARTWORK")
-        sep:SetColorTexture(BC.r, BC.g, BC.b, 0.02)
+        sep:SetTexture(BC.r, BC.g, BC.b, 0.02)
         sep:SetHeight(1)
         sep:SetPoint("BOTTOMLEFT", hdrBody, "BOTTOMLEFT", contentPad, 0)
         sep:SetPoint("BOTTOMRIGHT", hdrBody, "BOTTOMRIGHT", -contentPad, 0)
@@ -6272,7 +6250,7 @@ function ns.PAB_BuildPreviewBox(outerFrame, fontPath, startY, kind, id, cfg)
     local headerBg = outerFrame._pabPreviewHeaderBg
     if not headerBg then
         headerBg = outerFrame:CreateTexture(nil, "BACKGROUND")
-        headerBg:SetColorTexture(0, 0, 0, 0.15)
+        headerBg:SetTexture(0, 0, 0, 0.15)
         outerFrame._pabPreviewHeaderBg = headerBg
     end
     -- The tinted band covers the PREVIEW header + box only, starting at startY --
@@ -6284,7 +6262,7 @@ function ns.PAB_BuildPreviewBox(outerFrame, fontPath, startY, kind, id, cfg)
     local divider = outerFrame._pabPreviewDivider
     if not divider then
         divider = outerFrame:CreateTexture(nil, "OVERLAY")
-        divider:SetColorTexture(1, 1, 1, 0.10)
+        divider:SetTexture(1, 1, 1, 0.10)
         divider:SetHeight(1)
         outerFrame._pabPreviewDivider = divider
     end

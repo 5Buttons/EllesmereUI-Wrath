@@ -445,23 +445,11 @@ local function AcquireOverlay()
     SetFSFont(overlay.name, 9, "")
     overlay.name:SetPoint("CENTER", overlay, "CENTER", 0, 0)
     -- 12.0.7: shadow is primed by SetFSFont above (FontObject-based); instance shadow removed.
-    if overlay.name.SetSnapToPixelGrid then
-        overlay.name:SetSnapToPixelGrid(false)
-    end
-    if overlay.name.SetTexelSnappingBias then
-        overlay.name:SetTexelSnappingBias(0)
-    end
     -- Title FontString (below name)
     overlay.title = overlay:CreateFontString(nil, "OVERLAY")
     SetFSFont(overlay.title, 9, "")
     overlay.title:SetPoint("TOP", overlay.name, "BOTTOM", 0, -1)
     -- 12.0.7: shadow is primed by SetFSFont above (FontObject-based); instance shadow removed.
-    if overlay.title.SetSnapToPixelGrid then
-        overlay.title:SetSnapToPixelGrid(false)
-    end
-    if overlay.title.SetTexelSnappingBias then
-        overlay.title:SetTexelSnappingBias(0)
-    end
     overlay.title:Hide()
     return overlay
 end
@@ -490,12 +478,6 @@ local function ApplyOverlayStyle(overlay, unit)
     if Prime then Prime(overlay.name, shadow) end
     overlay.name:SetFont(font, GetNPCOverlayNameSize(), outline)
     overlay.name:SetTextColor(GetNPCNameColor(unit))
-    if overlay.name.SetSnapToPixelGrid then
-        overlay.name:SetSnapToPixelGrid(false)
-    end
-    if overlay.name.SetTexelSnappingBias then
-        overlay.name:SetTexelSnappingBias(0)
-    end
     if Prime then Prime(overlay.title, shadow) end
     overlay.title:SetFont(font, GetNPCTitleSize(), outline)
     overlay.title:SetTextColor(GetNPCTitleColor(unit))
@@ -1024,7 +1006,6 @@ end)
 --  Frame pool for custom friendly plates
 -------------------------------------------------------------------------------
 local friendlyFrameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(plate)
-    plate:SetFlattensRenderLayers(true)
 
     plate.health = CreateFrame("StatusBar", nil, plate)
     plate.health:SetFrameLevel(10)
@@ -1034,7 +1015,7 @@ local friendlyFrameCache = CreateFramePool("Frame", UIParent, nil, nil, false, f
 
     plate.healthBG = plate.health:CreateTexture(nil, "BACKGROUND")
     plate.healthBG:SetAllPoints()
-    plate.healthBG:SetColorTexture(0.12, 0.12, 0.12, 1.0)
+    plate.healthBG:SetTexture(0.12, 0.12, 0.12, 1.0)
 
     -- Border: pixel-perfect PP.CreateBorder mirroring the enemy nameplate border
     -- exactly. Reads the same enemy border settings (showBorder, borderSize,
@@ -1155,7 +1136,7 @@ local friendlyFrameCache = CreateFramePool("Frame", UIParent, nil, nil, false, f
     plate.highlight:SetAllPoints()
     local _hc = (FP() and FP().hoverColor) or ns.defaults.hoverColor
     local _ha = (FP() and FP().hoverAlpha) or ns.defaults.hoverAlpha
-    plate.highlight:SetColorTexture(_hc.r, _hc.g, _hc.b, _ha)
+    plate.highlight:SetTexture(_hc.r, _hc.g, _hc.b, _ha)
     plate.highlight:Hide()
 
     plate.name = plate:CreateFontString(nil, "OVERLAY")

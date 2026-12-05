@@ -123,7 +123,6 @@ strip:SetFrameStrata("MEDIUM")
 -- Level 100, like the old tab hosts: the panel border frame occupies MEDIUM
 -- levels 96-98 across this exact band and must never draw over the tabs.
 strip:SetFrameLevel(100)
-strip:SetClipsChildren(true)
 if strip.SetMouseClickEnabled then
     strip:SetMouseClickEnabled(false)
     strip:SetMouseMotionEnabled(true)
@@ -131,15 +130,9 @@ if strip.SetMouseClickEnabled then
     -- would swallow clicks meant for the (invisible) tabs beneath; propagate
     -- sends them through. Field-measured: without this, only the sliver of
     -- tab above the strip's rect was clickable.
-    if strip.SetPropagateMouseClicks then
-        strip:SetPropagateMouseClicks(true)
-    end
     -- Motion propagates too: the tab under the cursor must keep receiving
     -- OnEnter/OnLeave (stock tab tooltip). Field-measured: without this the
     -- tooltip died the moment the cursor crossed into the strip's rect.
-    if strip.SetPropagateMouseMotion then
-        strip:SetPropagateMouseMotion(true)
-    end
 else
     strip:EnableMouse(false)
 end
@@ -182,7 +175,6 @@ local floatSeen = {}   -- wiped scratch set for the float surplus sweep
 -- bounds with the strip's vertical bounds, live-anchored, so ghost clipping
 -- tracks Blizzard's -- including partial clips during the scroll animation.
 local dynClip = CreateFrame("Frame", nil, strip)
-dynClip:SetClipsChildren(true)
 dynClip:EnableMouse(false)
 local dynClipAnchored = false
 local function EnsureDynClip()
@@ -229,7 +221,6 @@ local function BuildGhost()
     underline:SetPoint("BOTTOMLEFT", g, "BOTTOMLEFT", 0, 0)
     underline:SetPoint("BOTTOMRIGHT", g, "BOTTOMRIGHT", 0, 0)
     underline:Hide()
-    if PP and PP.DisablePixelSnap then PP.DisablePixelSnap(underline) end
     g._underline = underline
 
     local sep = g:CreateTexture(nil, "OVERLAY", nil, 7)
@@ -237,7 +228,6 @@ local function BuildGhost()
     sep:SetPoint("TOPLEFT", g, "TOPRIGHT", 0, 0)
     sep:SetPoint("BOTTOMLEFT", g, "BOTTOMRIGHT", 0, 0)
     sep:Hide()
-    if PP and PP.DisablePixelSnap then PP.DisablePixelSnap(sep) end
     g._sep = sep
 
     local borderHost = CreateFrame("Frame", nil, g)
@@ -443,7 +433,7 @@ local function StyleGhost(g, isActive)
         g._bg:SetVertexColor(bgc.r, bgc.g, bgc.b, bgc.a)
     else
         g._bg:SetVertexColor(1, 1, 1, 1)
-        g._bg:SetColorTexture(bgc.r, bgc.g, bgc.b, bgc.a)
+        g._bg:SetTexture(bgc.r, bgc.g, bgc.b, bgc.a)
     end
 
     -- Active underline.
@@ -453,7 +443,7 @@ local function StyleGhost(g, isActive)
         if mode == "border" then mode = "custom" end
         local ur, ug, ub, ua = ResolveModeColor(mode, cfg.activeUnderlineColor,
             { r = .05, g = .82, b = .61, a = 1 })
-        underline:SetColorTexture(ur, ug, ub, ua)
+        underline:SetTexture(ur, ug, ub, ua)
         underline:Show()
     else
         underline:Hide()
@@ -470,7 +460,7 @@ local function StyleGhost(g, isActive)
             local c = cfg.innerBorderColor or { r = 1, g = 1, b = 1, a = 0.06 }
             r, gg, b, a = c.r or 1, c.g or 1, c.b or 1, c.a == nil and 0.06 or c.a
         end
-        g._sep:SetColorTexture(r, gg, b, a)
+        g._sep:SetTexture(r, gg, b, a)
         g._sep:Show()
     else
         g._sep:Hide()
@@ -530,8 +520,6 @@ local function RefreshFloatGhost(cf, height, fontPath, fontSize, padX, labelY, s
         if g.SetMouseClickEnabled then
             g:SetMouseClickEnabled(false)
             g:SetMouseMotionEnabled(true)
-            if g.SetPropagateMouseClicks then g:SetPropagateMouseClicks(true) end
-            if g.SetPropagateMouseMotion then g:SetPropagateMouseMotion(true) end
             g:SetScript("OnEnter", function()
                 if ECHAT.FollowArm then ECHAT.FollowArm() end
                 if ECHAT.ResetIdleTimer then ECHAT.ResetIdleTimer() end
@@ -868,13 +856,7 @@ function ECHAT.TabsSweepBlizzard()
         end
         local ob = gdm.overflowButton
         if ob then
-            if ob.SetIgnoreParentAlpha and not ob:IsIgnoringParentAlpha() then
-                ob:SetIgnoreParentAlpha(true)
-            end
             local list = ob.list
-            if list and list.SetIgnoreParentAlpha and not list:IsIgnoringParentAlpha() then
-                list:SetIgnoreParentAlpha(true)
-            end
         end
     end
 

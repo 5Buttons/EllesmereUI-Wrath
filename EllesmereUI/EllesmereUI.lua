@@ -404,7 +404,7 @@ function EllesmereUI.CreatePortalFlyout(opts)
 
     local bg = flyout:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(opts.bg[1], opts.bg[2], opts.bg[3], 0.95)
+    bg:SetTexture(opts.bg[1], opts.bg[2], opts.bg[3], 0.95)
 
     if PP and PP.CreateBorder then
         PP.CreateBorder(flyout, 1, 1, 1, 0.06, 1, "OVERLAY", 7)
@@ -428,8 +428,6 @@ function EllesmereUI.CreatePortalFlyout(opts)
         local cd = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate")
         cd:SetAllPoints()
         cd:SetHideCountdownNumbers(true)
-        cd:SetDrawSwipe(true)
-        cd:SetDrawBling(false)
         cd:SetDrawEdge(false)
         btn.cooldown = cd
         return btn, cd
@@ -438,11 +436,11 @@ function EllesmereUI.CreatePortalFlyout(opts)
     local function AddHighlights(btn)
         local hover = btn:CreateTexture(nil, "HIGHLIGHT")
         hover:SetAllPoints()
-        hover:SetColorTexture(1, 1, 1, 0.20)
+        hover:SetTexture(1, 1, 1, 0.20)
         -- Casting highlight overlay
         local castHL = btn:CreateTexture(nil, "OVERLAY", nil, 1)
         castHL:SetAllPoints()
-        castHL:SetColorTexture(1, 1, 1, 0.4)
+        castHL:SetTexture(1, 1, 1, 0.4)
         castHL:Hide()
         btn._castHL = castHL
     end
@@ -928,26 +926,17 @@ end
 
 local function SolidTex(parent, layer, r, g, b, a)
     local tex = parent:CreateTexture(nil, layer or "BACKGROUND")
-    tex:SetColorTexture(r, g, b, a or 1)
+    tex:SetTexture(r, g, b, a or 1)
     return tex
 end
 
 -- PP and PanelPP come from EllesmereUI_PixelPerfect.lua, which loads before this file
 local PP = EllesmereUI.PP
 
--- Disable WoW pixel snapping on a texture/frame so 1px elements never round to 0.
-local function DisablePixelSnap(obj)
-    if obj.SetSnapToPixelGrid then
-        obj:SetSnapToPixelGrid(false)
-        obj:SetTexelSnappingBias(0)
-    end
-end
-
 -- Dropdown arrow: square canvas, arrow centered, two-point anchored so it inherits the parent's pixel-aligned bounds.
 local function MakeDropdownArrow(parent, xPad, ppOverride)
     local pp = ppOverride or PP
     local arrow = parent:CreateTexture(nil, "ARTWORK")
-    pp.DisablePixelSnap(arrow)
     arrow:SetTexture(ICONS_PATH .. "eui-arrow.tga")
     local pad = (xPad or 12) + 5
     local sz = 26
@@ -994,11 +983,9 @@ local function RowBg(frame, parent)
     local splitParent = parent._splitParent
     local bgParent = splitParent or frame
     local bg = bgParent:CreateTexture(nil, "BACKGROUND")
-    bg:SetColorTexture(0, 0, 0, alpha)
+    bg:SetTexture(0, 0, 0, alpha)
     -- Always panel context: PanelPP (EllesmereUI_PixelPerfect.lua, loaded before this file)
     local ppp = EllesmereUI.PanelPP or PP
-    ppp.DisablePixelSnap(bg)
-    bg:SetIgnoreParentAlpha(true)
     if splitParent then
         bg:SetPoint("LEFT", splitParent, "LEFT", 0, 0)
         bg:SetPoint("RIGHT", splitParent, "RIGHT", 0, 0)
@@ -1010,8 +997,7 @@ local function RowBg(frame, parent)
     -- Center divider (1px vertical at row midpoint); only when parent._showRowDivider is set
     if parent._showRowDivider and not frame._skipRowDivider then
         local div = frame:CreateTexture(nil, "ARTWORK")
-        div:SetColorTexture(1, 1, 1, 0.06)
-        if div.SetSnapToPixelGrid then div:SetSnapToPixelGrid(false); div:SetTexelSnappingBias(0) end
+        div:SetTexture(1, 1, 1, 0.06)
         div:SetWidth(1)
         ppp.Point(div, "TOP",    frame, "TOP",    0, 0)
         ppp.Point(div, "BOTTOM", frame, "BOTTOM", 0, 0)
@@ -2219,7 +2205,6 @@ end
 EllesmereUI.SolidTex          = SolidTex
 EllesmereUI.MakeFont          = MakeFont
 EllesmereUI.MakeBorder        = MakeBorder
-EllesmereUI.DisablePixelSnap  = DisablePixelSnap
 EllesmereUI.RowBg             = RowBg
 EllesmereUI.ResetRowCounters  = ResetRowCounters
 EllesmereUI.lerp              = lerp
@@ -3151,10 +3136,10 @@ do
         -- Dark base + faint accent wash for an on-brand tint
         local bg = f:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.02, 0.02, 0.03, 0.62)
+        bg:SetTexture(0.02, 0.02, 0.03, 0.62)
         local wash = f:CreateTexture(nil, "BORDER")
         wash:SetAllPoints()
-        wash:SetColorTexture(accent.r, accent.g, accent.b, 0.06)
+        wash:SetTexture(accent.r, accent.g, accent.b, 0.06)
 
         -- Accent 1px border (our own frame, safe)
         if PP and PP.CreateBorder then
@@ -3167,7 +3152,6 @@ do
         dot:SetVertexColor(accent.r, accent.g, accent.b, 1)
         dot:SetSize(7, 7)
         dot:SetPoint("LEFT", f, "LEFT", 9, 0)
-        if dot.SetSnapToPixelGrid then dot:SetSnapToPixelGrid(false); dot:SetTexelSnappingBias(0) end
         local ag = dot:CreateAnimationGroup()
         ag:SetLooping("BOUNCE")
         local pulse = ag:CreateAnimation("Alpha")

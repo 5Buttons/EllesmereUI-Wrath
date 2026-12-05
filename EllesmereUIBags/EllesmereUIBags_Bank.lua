@@ -202,7 +202,7 @@ bgAtlas:SetAllPoints()
 bgAtlas:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\modern_blizz.tga")
 local bgOverlay = EUI_Bank:CreateTexture(nil, "BACKGROUND", nil, 1)
 bgOverlay:SetAllPoints()
-bgOverlay:SetColorTexture(0, 0, 0, 0.25)
+bgOverlay:SetTexture(0, 0, 0, 0.25)
 EUI.MakeBorder(EUI_Bank, 1, 1, 1, 0.15, EUI.PP)
 
 -------------------------------------------------------------------------------
@@ -213,7 +213,7 @@ header:SetPoint("TOPLEFT", EUI_Bank, "TOPLEFT", 0, 0)
 header:SetPoint("TOPRIGHT", EUI_Bank, "TOPRIGHT", 0, 0)
 header:SetHeight(HEADER_H)
 local hdrBg = header:CreateTexture(nil, "BACKGROUND", nil, 1)
-hdrBg:SetAllPoints(); hdrBg:SetColorTexture(0, 0, 0, 0.5)
+hdrBg:SetAllPoints(); hdrBg:SetTexture(0, 0, 0, 0.5)
 
 local title = header:CreateFontString(nil, "OVERLAY")
 SetBankFont(title, 13)
@@ -236,7 +236,7 @@ bankSearch:SetAutoFocus(false)
 bankSearch:SetTextInsets(5, 26, 0, 0)
 local searchBg = bankSearch:CreateTexture(nil, "BACKGROUND")
 searchBg:SetAllPoints()
-searchBg:SetColorTexture(0.02, 0.02, 0.02, 1)
+searchBg:SetTexture(0.02, 0.02, 0.02, 1)
 if EUI and EUI.PanelPP then EUI.PanelPP.CreateBorder(bankSearch, 0.25, 0.25, 0.25, 1, 1, "OVERLAY", 7) end
 
 local searchPlaceholder = bankSearch:CreateFontString(nil, "OVERLAY")
@@ -357,7 +357,7 @@ do
     hdrSep:SetHeight(px)
     hdrSep:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", 0, 0)
     hdrSep:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", 0, 0)
-    hdrSep:SetColorTexture(0.15, 0.15, 0.15, 1)
+    hdrSep:SetTexture(0.15, 0.15, 0.15, 1)
 end
 
 -------------------------------------------------------------------------------
@@ -376,7 +376,7 @@ if EUI.IS_FOREVER then
     bagsWin:SetClampedToScreen(true)
     local winBg = bagsWin:CreateTexture(nil, "BACKGROUND")
     winBg:SetAllPoints()
-    winBg:SetColorTexture(0.02, 0.02, 0.02, 0.95)
+    winBg:SetTexture(0.02, 0.02, 0.02, 0.95)
     EUI.PanelPP.CreateBorder(bagsWin, 0.1, 0.1, 0.1, 1, 1, "OVERLAY", 7)
 
     local bagsBtn = CreateFrame("Button", nil, header)
@@ -497,7 +497,7 @@ do
     footer:SetPoint("BOTTOMRIGHT", EUI_Bank, "BOTTOMRIGHT", 0, 0)
     footer:SetHeight(FOOTER_H)
     local ftrBg = footer:CreateTexture(nil, "BACKGROUND", nil, 1)
-    ftrBg:SetAllPoints(); ftrBg:SetColorTexture(0, 0, 0, 0.35)
+    ftrBg:SetAllPoints(); ftrBg:SetTexture(0, 0, 0, 0.35)
 
     -- Top-edge separator
     local PP = EUI and EUI.PP
@@ -506,7 +506,7 @@ do
     ftrSep:SetHeight(px)
     ftrSep:SetPoint("TOPLEFT", footer, "TOPLEFT", 0, 0)
     ftrSep:SetPoint("TOPRIGHT", footer, "TOPRIGHT", 0, 0)
-    ftrSep:SetColorTexture(0.15, 0.15, 0.15, 1)
+    ftrSep:SetTexture(0.15, 0.15, 0.15, 1)
 
     -- Shared formatting
     local GOLD_ICON = "|TInterface\\MoneyFrame\\UI-GoldIcon:14:14:0:0|t"
@@ -718,7 +718,7 @@ local function EnsureBankTabConfigFrame()
     bgAtlasBTC:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\modern_blizz.tga")
     local bgOverlayBTC = EUI_BankTabConfigFrame:CreateTexture(nil, "BACKGROUND", nil, 1)
     bgOverlayBTC:SetAllPoints()
-    bgOverlayBTC:SetColorTexture(0, 0, 0, 0.25)
+    bgOverlayBTC:SetTexture(0, 0, 0, 0.25)
     EUI.MakeBorder(EUI_BankTabConfigFrame, 1, 1, 1, 0.15, EUI.PP)
 
     -- Header
@@ -727,7 +727,7 @@ local function EnsureBankTabConfigFrame()
     headerBTC:SetPoint("TOPRIGHT", EUI_BankTabConfigFrame, "TOPRIGHT", 0, 0)
     headerBTC:SetHeight(HEADER_H)
     local hdrBgBTC = headerBTC:CreateTexture(nil, "BACKGROUND", nil, 1)
-    hdrBgBTC:SetAllPoints(); hdrBgBTC:SetColorTexture(0, 0, 0, 0.5)
+    hdrBgBTC:SetAllPoints(); hdrBgBTC:SetTexture(0, 0, 0, 0.5)
 
     local titleBTC = headerBTC:CreateFontString(nil, "OVERLAY")
     SetBankFont(titleBTC, 13)
@@ -741,7 +741,7 @@ local function EnsureBankTabConfigFrame()
     footerBTC:SetPoint("BOTTOMRIGHT", EUI_BankTabConfigFrame, "BOTTOMRIGHT", 0, 0)
     footerBTC:SetHeight(FOOTER_H)
     local ftrBgBTC = footerBTC:CreateTexture(nil, "BACKGROUND", nil, 1)
-    ftrBgBTC:SetAllPoints(); ftrBgBTC:SetColorTexture(0, 0, 0, 0.35)
+    ftrBgBTC:SetAllPoints(); ftrBgBTC:SetTexture(0, 0, 0, 0.35)
 
     -- Top-edge separator
     local PP = EUI and EUI.PP
@@ -750,7 +750,7 @@ local function EnsureBankTabConfigFrame()
     ftrSepBTC:SetHeight(px)
     ftrSepBTC:SetPoint("TOPLEFT", footerBTC, "TOPLEFT", 0, 0)
     ftrSepBTC:SetPoint("TOPRIGHT", footerBTC, "TOPRIGHT", 0, 0)
-    ftrSepBTC:SetColorTexture(0.15, 0.15, 0.15, 1)
+    ftrSepBTC:SetTexture(0.15, 0.15, 0.15, 1)
 
     -------------------------------------------------------------------------------
     -- Content for Bank Tab Settings Frame
@@ -784,7 +784,7 @@ local function EnsureBankTabConfigFrame()
     bankTabNameEditBox:SetTextInsets(5, 5, 0, 0)
     local bankTabNameBg = bankTabNameEditBox:CreateTexture(nil, "BACKGROUND")
     bankTabNameBg:SetAllPoints()
-    bankTabNameBg:SetColorTexture(0.02, 0.02, 0.02, 1)
+    bankTabNameBg:SetTexture(0.02, 0.02, 0.02, 1)
     if EUI and EUI.PanelPP then EUI.PanelPP.CreateBorder(bankTabNameEditBox, 0.25, 0.25, 0.25, 1, 1, "OVERLAY", 7) end
     contentHeight = contentHeight + bankTabNameEditBox:GetHeight() + (PADDING_Y / 2)
 
@@ -999,7 +999,7 @@ sidebar:SetPoint("TOPLEFT", EUI_Bank, "TOPLEFT", 0, -HEADER_H)
 sidebar:SetPoint("BOTTOMLEFT", EUI_Bank, "BOTTOMLEFT", 0, FOOTER_H)
 sidebar:SetWidth(GetBankSidebarWidth())
 local sidebarBg = sidebar:CreateTexture(nil, "BACKGROUND", nil, 2)
-sidebarBg:SetAllPoints(); sidebarBg:SetColorTexture(0, 0, 0, 0.25)
+sidebarBg:SetAllPoints(); sidebarBg:SetTexture(0, 0, 0, 0.25)
 
 -- Right-edge separator
 do
@@ -1009,7 +1009,7 @@ do
     sidebarSep:SetWidth(px)
     sidebarSep:SetPoint("TOPRIGHT", sidebar, "TOPRIGHT", 0, 0)
     sidebarSep:SetPoint("BOTTOMRIGHT", sidebar, "BOTTOMRIGHT", 0, 0)
-    sidebarSep:SetColorTexture(0.15, 0.15, 0.15, 1)
+    sidebarSep:SetTexture(0.15, 0.15, 0.15, 1)
 end
 
 -- Secure purchase buttons: inherit BankPanelPurchaseButtonScriptTemplate so
@@ -1026,10 +1026,10 @@ do
         b:Hide()
         -- Hover: brighten the visual entry underneath
         b:SetScript("OnEnter", function(self)
-            if self._visualBtn then self._visualBtn._bg:SetColorTexture(1, 1, 1, 0.06) end
+            if self._visualBtn then self._visualBtn._bg:SetTexture(1, 1, 1, 0.06) end
         end)
         b:SetScript("OnLeave", function(self)
-            if self._visualBtn then self._visualBtn._bg:SetColorTexture(1, 1, 1, 0) end
+            if self._visualBtn then self._visualBtn._bg:SetTexture(1, 1, 1, 0) end
         end)
         return b
     end
@@ -1785,7 +1785,7 @@ local function GetOrCreateBankHeader(idx)
     f._line:SetHeight(px)
     f._line:SetPoint("LEFT", f._label, "RIGHT", 6, 0)
     f._line:SetPoint("RIGHT", f, "RIGHT", -SPACING, 0)
-    f._line:SetColorTexture(0.7, 0.7, 0.7, 0.2)
+    f._line:SetTexture(0.7, 0.7, 0.7, 0.2)
     _bankHeaders[idx] = f
     return f
 end
@@ -2388,15 +2388,15 @@ function EUI_Bank:RefreshBank()
                 if d >= 2 then
                     SetBankFont(hdr._label, 10)
                     hdr._label:SetTextColor(0.45, 0.45, 0.45)
-                    hdr._line:SetColorTexture(0.7, 0.7, 0.7, 0.06)
+                    hdr._line:SetTexture(0.7, 0.7, 0.7, 0.06)
                 elseif d == 1 then
                     SetBankFont(hdr._label, 10)
                     hdr._label:SetTextColor(0.55, 0.55, 0.55)
-                    hdr._line:SetColorTexture(0.7, 0.7, 0.7, 0.10)
+                    hdr._line:SetTexture(0.7, 0.7, 0.7, 0.10)
                 else
                     SetBankFont(hdr._label, 11)
                     hdr._label:SetTextColor(0.7, 0.7, 0.7)
-                    hdr._line:SetColorTexture(0.7, 0.7, 0.7, 0.2)
+                    hdr._line:SetTexture(0.7, 0.7, 0.7, 0.2)
                 end
                 hdr._label:SetText(entry.label)
                 hdr:Show()
@@ -2478,7 +2478,7 @@ function BuildBankSidebar()
         btn._indicator:SetPoint("TOPLEFT", btn, "TOPLEFT", 0, 0)
         btn._indicator:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 0, 0)
         btn._bg = btn:CreateTexture(nil, "BACKGROUND", nil, 2)
-        btn._bg:SetAllPoints(); btn._bg:SetColorTexture(1, 1, 1, 0)
+        btn._bg:SetAllPoints(); btn._bg:SetTexture(1, 1, 1, 0)
         btn._icon = btn:CreateTexture(nil, "ARTWORK")
         btn._icon:SetSize(SIDEBAR_ICON_SIZE, SIDEBAR_ICON_SIZE)
         btn._icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -2495,7 +2495,7 @@ function BuildBankSidebar()
         btn:SetScript("OnEnter", function(self)
             local showEditableTabTooltip = EUI.ShowWidgetTooltip and not self._isPurchaseTab and self._viewIdx and self._viewIdx > 0
 
-            if not self._isSelected then self._bg:SetColorTexture(1, 1, 1, 0.06) end
+            if not self._isSelected then self._bg:SetTexture(1, 1, 1, 0.06) end
             if (BP().bankSidebarCollapsed) and EUI.ShowWidgetTooltip then
                 EUI.ShowWidgetTooltip(self, (self._entryName or "?") .. " (" .. (self._entryCount or 0) .. ")" .. (showEditableTabTooltip and ("\n|cffdab842" .. BANK_TAB_TOOLTIP_CLICK_INSTRUCTION .. "|r") or ""))
             end
@@ -2504,7 +2504,7 @@ function BuildBankSidebar()
             end
         end)
         btn:SetScript("OnLeave", function(self)
-            if not self._isSelected then self._bg:SetColorTexture(1, 1, 1, 0) end
+            if not self._isSelected then self._bg:SetTexture(1, 1, 1, 0) end
             EUI.HideWidgetTooltip()
         end)
         btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -2562,7 +2562,7 @@ function BuildBankSidebar()
         btn._entryName = locLabel
         btn._entryCount = 0
         btn._indicator:Hide()
-        btn._bg:SetColorTexture(1, 1, 1, 0)
+        btn._bg:SetTexture(1, 1, 1, 0)
         btn:SetParent(sidebarChild)
         btn:ClearAllPoints()
         btn:SetPoint("TOPLEFT", sidebarChild, "TOPLEFT", 0, y)
@@ -2640,11 +2640,11 @@ function BuildBankSidebar()
         end
 
         if isSelected then
-            btn._indicator:SetColorTexture(ar, ag, ab, 1); btn._indicator:Show()
-            btn._bg:SetColorTexture(ar, ag, ab, 0.1)
+            btn._indicator:SetTexture(ar, ag, ab, 1); btn._indicator:Show()
+            btn._bg:SetTexture(ar, ag, ab, 0.1)
         else
             btn._indicator:Hide()
-            btn._bg:SetColorTexture(1, 1, 1, 0)
+            btn._bg:SetTexture(1, 1, 1, 0)
         end
         btn:Show()
         y = y - SIDEBAR_BTN_H - SIDEBAR_PAD
@@ -2714,7 +2714,7 @@ function BuildBankSidebar()
             local px = (PP and PP.mult) or 1
             local div = sidebarChild:CreateTexture(nil, "ARTWORK")
             div:SetHeight(px)
-            div:SetColorTexture(0.2, 0.2, 0.2, 1)
+            div:SetTexture(0.2, 0.2, 0.2, 1)
             sidebarChild[key] = div
         end
         y = y - 4

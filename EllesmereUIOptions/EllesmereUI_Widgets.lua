@@ -13,7 +13,6 @@ local isRussian = GetLocale() == "ruRU"
 local SolidTex         = EllesmereUI.SolidTex
 local MakeFont         = EllesmereUI.MakeFont
 local MakeBorder       = EllesmereUI.MakeBorder
-local DisablePixelSnap = EllesmereUI.DisablePixelSnap
 local RowBg            = EllesmereUI.RowBg
 local lerp             = EllesmereUI.lerp
 local MakeDropdownArrow = EllesmereUI.MakeDropdownArrow
@@ -126,7 +125,6 @@ local function BuildToggleControl(parent, frameLevel, getValue, setValue, opts)
     toggle:SetFrameLevel(frameLevel)
 
     local tBg = SolidTex(toggle, "BACKGROUND", offTR, offTG, offTB, offTA)
-    DisablePixelSnap(tBg)
     tBg:SetAllPoints()
 
     -- PanelPP for knob offsets: SetPoint coords are relative to the toggle (panel coordinate space).
@@ -134,8 +132,7 @@ local function BuildToggleControl(parent, frameLevel, getValue, setValue, opts)
     local snappedPad = PanelPP.Scale(KNOB_PAD)
 
     local knob = toggle:CreateTexture(nil, "ARTWORK")
-    DisablePixelSnap(knob)
-    knob:SetColorTexture(offKR, offKG, offKB, offKA)
+    knob:SetTexture(offKR, offKG, offKB, offKA)
 
     -- Two-point vertical anchoring: knob top/bottom sit exactly snappedPad from the track edges (no independent size calc); width is set explicitly from snapped track height minus the two pads so the knob stays square.
     local snappedTrackH = PanelPP.Scale(TOGGLE_H)
@@ -177,17 +174,16 @@ local function BuildToggleControl(parent, frameLevel, getValue, setValue, opts)
             end
         end
         SetKnobPos(xOff)
-        tBg:SetColorTexture(
+        tBg:SetTexture(
             lerp(offTR, ELLESMERE_GREEN.r, p),
             lerp(offTG, ELLESMERE_GREEN.g, p),
             lerp(offTB, ELLESMERE_GREEN.b, p),
             lerp(offTA, onTA, p))
-        knob:SetColorTexture(
+        knob:SetTexture(
             lerp(offKR, onKR, p),
             lerp(offKG, onKG, p),
             lerp(offKB, onKB, p),
             lerp(offKA, onKA, p))
-        DisablePixelSnap(knob)
     end
     ApplyVisual(animProgress)
 
@@ -245,24 +241,22 @@ local function BuildCheckboxControl(parent, frameLevel)
     box:SetFrameLevel(frameLevel)
 
     local boxBg = SolidTex(box, "BACKGROUND", CB.BOX_R, CB.BOX_G, CB.BOX_B, 1)
-    DisablePixelSnap(boxBg)
     boxBg:SetAllPoints()
     local boxBorder = MakeBorder(box, BORDER_R, BORDER_G, BORDER_B, CB.BRD_A, PP)
 
     local check = SolidTex(box, "ARTWORK", ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
-    DisablePixelSnap(check)
     RealPP.SetInside(check, box, BOX_PAD, BOX_PAD)
 
     local function ApplyVisual(isOn, isHovering)
-        check:SetColorTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
+        check:SetTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
         if isOn then
             check:Show()
-            boxBg:SetColorTexture(CB.BOX_R, CB.BOX_G, CB.BOX_B, 1)
+            boxBg:SetTexture(CB.BOX_R, CB.BOX_G, CB.BOX_B, 1)
             boxBorder:SetColor(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, CB.ACT_BRD_A)
         else
             check:Hide()
             local a = isHovering and 1 or 0.8
-            boxBg:SetColorTexture(CB.BOX_R, CB.BOX_G, CB.BOX_B, 1 * a)
+            boxBg:SetTexture(CB.BOX_R, CB.BOX_G, CB.BOX_B, 1 * a)
             boxBorder:SetColor(BORDER_R, BORDER_G, BORDER_B, CB.BRD_A * a)
         end
     end
@@ -482,7 +476,6 @@ local function BuildDropdownMenu(ddBtn, menuW, order, values, getValue, setValue
     menu:SetFrameStrata("FULLSCREEN_DIALOG")
     menu:SetFrameLevel(200)
     menu:SetClampedToScreen(true)
-    menu:SetClipsChildren(true)
     menu:EnableMouse(true)
     menu:SetSize(menuW, 10)
     -- Anchor: default opens downward; _menuOpts.anchor opens left/right so it can't sit behind controls below it.
@@ -512,7 +505,7 @@ local function BuildDropdownMenu(ddBtn, menuW, order, values, getValue, setValue
         searchEdit:SetTextInsets(4, 4, 0, 0)
         local sBg = searchEdit:CreateTexture(nil, "BACKGROUND")
         sBg:SetAllPoints()
-        sBg:SetColorTexture(0, 0, 0, 0.4)
+        sBg:SetTexture(0, 0, 0, 0.4)
         searchPlaceholder = searchEdit:CreateFontString(nil, "OVERLAY")
         searchPlaceholder:SetFont(fontPath, 11, "")
         searchPlaceholder:SetTextColor(0.5, 0.5, 0.5, 0.6)
@@ -533,7 +526,7 @@ local function BuildDropdownMenu(ddBtn, menuW, order, values, getValue, setValue
         if IsDividerKey(key) then
             local div = innerContainer:CreateTexture(nil, "ARTWORK")
             div:SetHeight(1)
-            div:SetColorTexture(1, 1, 1, 0.10)
+            div:SetTexture(1, 1, 1, 0.10)
             div:SetPoint("TOPLEFT", innerContainer, "TOPLEFT", 1, -mH - 4)
             div:SetPoint("TOPRIGHT", innerContainer, "TOPRIGHT", -1, -mH - 4)
             mH = mH + 9
@@ -725,7 +718,7 @@ local function BuildDropdownMenu(ddBtn, menuW, order, values, getValue, setValue
                         local b = bgLook.base
                         local baseTex = item:CreateTexture(nil, "BACKGROUND", nil, 0)
                         baseTex:SetAllPoints()
-                        baseTex:SetColorTexture(b[1], b[2], b[3], 1)
+                        baseTex:SetTexture(b[1], b[2], b[3], 1)
                         baseTex:SetAlpha(0.45)
                     end
                     local tile = bgLook and bgLook.tile and "REPEAT" or nil
@@ -774,12 +767,9 @@ local function BuildDropdownMenu(ddBtn, menuW, order, values, getValue, setValue
                     iconBtn:SetPoint("RIGHT", item, "RIGHT", -6, 0)
                     iconBtn:SetFrameLevel(item:GetFrameLevel() + 2)
                     if _haveAtlas then
-                        iconBtn:SetNormalAtlas(_haveAtlas)
                         local pressedAtlas = _moIconPressedAtlas and _moIconPressedAtlas(key)
                         if pressedAtlas then
-                            iconBtn:SetPushedAtlas(pressedAtlas)
                         end
-                        iconBtn:SetHighlightAtlas(_haveAtlas)
                         -- Atlas icons carry an intrinsic colour; SetVertexColor only scales it, so desaturate first, then tint to #929292
                         -- (skipped when the menu keeps native colours).
                         local _nr, _ng, _nb = 0.573, 0.573, 0.573
@@ -1238,12 +1228,12 @@ local function WireDropdownScripts(ddBtn, ddLbl, bg, brd, menu, refresh, s, keep
     local function ApplyNormal()
         ddLbl:SetTextColor(s[17], s[18], s[19], s[20])
         brd:SetColor(s[9], s[10], s[11], s[12])
-        bg:SetColorTexture(s[1], s[2], s[3], s[4])
+        bg:SetTexture(s[1], s[2], s[3], s[4])
     end
     local function ApplyHover()
         ddLbl:SetTextColor(s[21], s[22], s[23], s[24])
         brd:SetColor(s[13], s[14], s[15], s[16])
-        bg:SetColorTexture(s[5], s[6], s[7], s[8])
+        bg:SetTexture(s[5], s[6], s[7], s[8])
     end
     ddBtn:SetScript("OnEnter", function()
         ApplyHover()
@@ -1392,10 +1382,9 @@ local function BuildSliderCore(parent, trackW, trackH, thumbSz, inputW, inputH, 
     local thumbBlockerFrame = CreateFrame("Frame", nil, thumb)
     thumbBlockerFrame:SetAllPoints()
     thumbBlockerFrame:SetFrameLevel(thumb:GetFrameLevel())
-    thumbBlockerFrame:SetIgnoreParentAlpha(true)
     local thumbBlocker = thumbBlockerFrame:CreateTexture(nil, "BACKGROUND")
     thumbBlocker:SetAllPoints()
-    thumbBlocker:SetColorTexture(DARK_BG.r, DARK_BG.g, DARK_BG.b, 1)
+    thumbBlocker:SetTexture(DARK_BG.r, DARK_BG.g, DARK_BG.b, 1)
     local thumbTex = SolidTex(thumb, "ARTWORK", ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
     thumbTex:SetAllPoints()
 
@@ -1630,8 +1619,8 @@ local function BuildSliderCore(parent, trackW, trackH, thumbSz, inputW, inputH, 
         if v then
             currentVal = v; rawDragVal = v; UpdateSliderVisual(v)
         end
-        trackFill:SetColorTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, SL.FILL_A)
-        thumbTex:SetColorTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
+        trackFill:SetTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, SL.FILL_A)
+        thumbTex:SetTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
     end
     RegisterWidgetRefresh(RefreshSlider)
 
@@ -1833,7 +1822,7 @@ function WidgetFactory:SectionHeader(parent, text, yOffset)
     -- Separator spans full width when in split mode
     local sepParent = splitParent or frame
     local sep = sepParent:CreateTexture(nil, "ARTWORK")
-    sep:SetColorTexture(BORDER_COLOR.r, BORDER_COLOR.g, BORDER_COLOR.b, 0.02)
+    sep:SetTexture(BORDER_COLOR.r, BORDER_COLOR.g, BORDER_COLOR.b, 0.02)
     if splitParent then
         sep:SetHeight(1)
         PP.Point(sep, "LEFT", splitParent, "LEFT", CONTENT_PAD, 0)
@@ -1916,12 +1905,12 @@ local function BuildDropdownControl(parent, ddW, fLevel, values, order, getValue
     local function ApplyNormal()
         ddLbl:SetTextColor(s[17], s[18], s[19], s[20])
         ddBrd:SetColor(s[9], s[10], s[11], s[12])
-        ddBg:SetColorTexture(s[1], s[2], s[3], s[4])
+        ddBg:SetTexture(s[1], s[2], s[3], s[4])
     end
     local function ApplyHover()
         ddLbl:SetTextColor(s[21], s[22], s[23], s[24])
         ddBrd:SetColor(s[13], s[14], s[15], s[16])
-        ddBg:SetColorTexture(s[5], s[6], s[7], s[8])
+        ddBg:SetTexture(s[5], s[6], s[7], s[8])
     end
     ddBtn:SetScript("OnEnter", function()
         ApplyHover()
@@ -2301,7 +2290,7 @@ local function BuildColorPickerPopup()
     end)
 
     local bg = popup:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(); bg:SetColorTexture(0.06, 0.08, 0.10, 1)
+    bg:SetAllPoints(); bg:SetTexture(0.06, 0.08, 0.10, 1)
 
     MakeBorder(popup, BORDER_R, BORDER_G, BORDER_B, 0.15, PP)
 
@@ -2324,8 +2313,6 @@ local function BuildColorPickerPopup()
     closeIcon:SetAllPoints()
     closeIcon:SetTexture(MEDIA_PATH .. "icons/close-popup-4.tga")
     closeIcon:SetAlpha(0.40)
-    closeIcon:SetSnapToPixelGrid(false)
-    closeIcon:SetTexelSnappingBias(0)
     closeBtn:SetScript("OnEnter", function() closeIcon:SetAlpha(0.50) end)
     closeBtn:SetScript("OnLeave", function() closeIcon:SetAlpha(0.40) end)
     closeBtn:SetScript("OnClick", function()
@@ -2359,7 +2346,7 @@ local function BuildColorPickerPopup()
         if UpdateAlphaBar then UpdateAlphaBar(r, g, b, currentA) end
         if UpdateHexInput then UpdateHexInput(r, g, b) end
         if UpdateOpacityInput then UpdateOpacityInput(currentA) end
-        if newPreviewTex then newPreviewTex:SetColorTexture(r, g, b, currentA) end
+        if newPreviewTex then newPreviewTex:SetTexture(r, g, b, currentA) end
         updating = false
     end
 
@@ -2369,27 +2356,27 @@ local function BuildColorPickerPopup()
     svPad:EnableMouse(true)
 
     local svHue = svPad:CreateTexture(nil, "BACKGROUND")
-    svHue:SetAllPoints(); svHue:SetColorTexture(1, 0, 0, 1)
+    svHue:SetAllPoints(); svHue:SetTexture(1, 0, 0, 1)
 
     local svWhite = svPad:CreateTexture(nil, "BORDER")
-    svWhite:SetAllPoints(); svWhite:SetColorTexture(1, 1, 1, 1)
+    svWhite:SetAllPoints(); svWhite:SetTexture(1, 1, 1, 1)
     svWhite:SetGradient("HORIZONTAL", CreateColor(1, 1, 1, 1), CreateColor(1, 1, 1, 0))
 
     local svBlack = svPad:CreateTexture(nil, "ARTWORK")
-    svBlack:SetAllPoints(); svBlack:SetColorTexture(0, 0, 0, 1)
+    svBlack:SetAllPoints(); svBlack:SetTexture(0, 0, 0, 1)
     svBlack:SetGradient("VERTICAL", CreateColor(0, 0, 0, 1), CreateColor(0, 0, 0, 0))
 
     MakeBorder(svPad, 1, 1, 1, 0.06, PP)
 
     local ARM = 6
-    local chT = svPad:CreateTexture(nil, "OVERLAY", nil, 7); chT:SetSize(1, ARM); chT:SetColorTexture(1,1,1,0.9)
-    local chB = svPad:CreateTexture(nil, "OVERLAY", nil, 7); chB:SetSize(1, ARM); chB:SetColorTexture(1,1,1,0.9)
-    local chL = svPad:CreateTexture(nil, "OVERLAY", nil, 7); chL:SetSize(ARM, 1); chL:SetColorTexture(1,1,1,0.9)
-    local chR = svPad:CreateTexture(nil, "OVERLAY", nil, 7); chR:SetSize(ARM, 1); chR:SetColorTexture(1,1,1,0.9)
+    local chT = svPad:CreateTexture(nil, "OVERLAY", nil, 7); chT:SetSize(1, ARM); chT:SetTexture(1,1,1,0.9)
+    local chB = svPad:CreateTexture(nil, "OVERLAY", nil, 7); chB:SetSize(1, ARM); chB:SetTexture(1,1,1,0.9)
+    local chL = svPad:CreateTexture(nil, "OVERLAY", nil, 7); chL:SetSize(ARM, 1); chL:SetTexture(1,1,1,0.9)
+    local chR = svPad:CreateTexture(nil, "OVERLAY", nil, 7); chR:SetSize(ARM, 1); chR:SetTexture(1,1,1,0.9)
 
     UpdateSVPadHue = function(h)
         local r, g, b = HSVtoRGB(h, 1, 1)
-        svHue:SetColorTexture(r, g, b, 1)
+        svHue:SetTexture(r, g, b, 1)
     end
     UpdateSVCrosshair = function(s, v)
         local x = s * SV_SIZE
@@ -2436,14 +2423,14 @@ local function BuildColorPickerPopup()
     for i = 1, 6 do
         local seg = hueBar:CreateTexture(nil, "BACKGROUND")
         seg:SetSize(BAR_W, segH); seg:SetPoint("TOPLEFT", hueBar, "TOPLEFT", 0, -(i-1)*segH)
-        seg:SetColorTexture(1,1,1,1)
+        seg:SetTexture(1,1,1,1)
         local top, bot = HUE_COLORS[i], HUE_COLORS[i+1]
         seg:SetGradient("VERTICAL", CreateColor(bot[1],bot[2],bot[3],1), CreateColor(top[1],top[2],top[3],1))
     end
     MakeBorder(hueBar, 1, 1, 1, 0.06, PP)
 
     local hueInd = hueBar:CreateTexture(nil, "OVERLAY", nil, 7)
-    hueInd:SetSize(BAR_W + 4, 2); hueInd:SetColorTexture(1,1,1,1)
+    hueInd:SetSize(BAR_W + 4, 2); hueInd:SetTexture(1,1,1,1)
 
     UpdateHueIndicator = function(h)
         hueInd:ClearAllPoints()
@@ -2480,15 +2467,15 @@ local function BuildColorPickerPopup()
             local c = ((row + col) % 2 == 0) and 0.3 or 0.15
             local ck = alphaBar:CreateTexture(nil, "BACKGROUND")
             ck:SetSize(CK, CK); ck:SetPoint("TOPLEFT", alphaBar, "TOPLEFT", col * CK, -row * CK)
-            ck:SetColorTexture(c, c, c, 1)
+            ck:SetTexture(c, c, c, 1)
         end
     end
 
     local alphaGrad = alphaBar:CreateTexture(nil, "ARTWORK")
-    alphaGrad:SetAllPoints(); alphaGrad:SetColorTexture(1,0,0,1)
+    alphaGrad:SetAllPoints(); alphaGrad:SetTexture(1,0,0,1)
 
     local alphaInd = alphaBar:CreateTexture(nil, "OVERLAY", nil, 7)
-    alphaInd:SetSize(BAR_W+4, 2); alphaInd:SetColorTexture(1,1,1,1)
+    alphaInd:SetSize(BAR_W+4, 2); alphaInd:SetTexture(1,1,1,1)
     MakeBorder(alphaBar, 1, 1, 1, 0.06, PP)
 
     -- Reused CreateColor objects: no per-frame allocation during drag
@@ -2543,12 +2530,12 @@ local function BuildColorPickerPopup()
 
     newPreviewTex = rightCol:CreateTexture(nil, "ARTWORK")
     newPreviewTex:SetSize(RIGHT_W, 26); newPreviewTex:SetPoint("TOPLEFT", rightCol, "TOPLEFT", 0, -14)
-    newPreviewTex:SetColorTexture(1,1,1,1)
+    newPreviewTex:SetTexture(1,1,1,1)
 
     -- Prev preview sits directly below New
     local prevPrev = rightCol:CreateTexture(nil, "ARTWORK")
     prevPrev:SetSize(RIGHT_W, 26); prevPrev:SetPoint("TOPLEFT", newPreviewTex, "BOTTOMLEFT", 0, -4)
-    prevPrev:SetColorTexture(1,1,1,1)
+    prevPrev:SetTexture(1,1,1,1)
     prevPreviewTex = prevPrev
 
     -- Clicking the prev swatch restores the previous color
@@ -2573,7 +2560,7 @@ local function BuildColorPickerPopup()
     hexBox:SetMaxLetters(6); hexBox:SetAutoFocus(false); hexBox:EnableMouse(true)
     hexBox:SetJustifyH("CENTER")
     local hbg = hexBox:CreateTexture(nil, "BACKGROUND")
-    hbg:SetAllPoints(); hbg:SetColorTexture(0.22, 0.24, 0.28, 0.5)
+    hbg:SetAllPoints(); hbg:SetTexture(0.22, 0.24, 0.28, 0.5)
     MakeBorder(hexBox, 1, 1, 1, 0.04, PP)
 
     local lastValidHex = "FFFFFF"
@@ -2628,7 +2615,7 @@ local function BuildColorPickerPopup()
     opacityBox:SetMaxLetters(3); opacityBox:SetAutoFocus(false); opacityBox:EnableMouse(true)
     opacityBox:SetNumeric(true); opacityBox:SetJustifyH("CENTER")
     local obg = opacityBox:CreateTexture(nil, "BACKGROUND")
-    obg:SetAllPoints(); obg:SetColorTexture(0.22, 0.24, 0.28, 0.5)
+    obg:SetAllPoints(); obg:SetTexture(0.22, 0.24, 0.28, 0.5)
     MakeBorder(opacityBox, 1, 1, 1, 0.04, PP)
 
     local lastOpacityPct = -1
@@ -2767,7 +2754,7 @@ local function BuildColorPickerPopup()
             if not btn then btn = MakeSwatchBtn(row, row._isFavorites); swatchPool[i] = btn end
             if i <= count then
                 btn._color = data[i]
-                btn._tex:SetColorTexture(data[i][1], data[i][2], data[i][3], 1)
+                btn._tex:SetTexture(data[i][1], data[i][2], data[i][3], 1)
                 btn:Show(); btn:ClearAllPoints()
                 if i == 1 then btn:SetPoint("LEFT", row, "LEFT", 0, 0)
                 else btn:SetPoint("LEFT", swatchPool[i-1], "RIGHT", SWATCH_SPACING, 0) end
@@ -2817,7 +2804,7 @@ local function BuildColorPickerPopup()
         prevR, prevG, prevB, prevA = r, g, b, a
         currentH, currentS, currentV = RGBtoHSV(r, g, b)
         currentA = hasOpacity and a or 1
-        prevPreviewTex:SetColorTexture(r, g, b, hasOpacity and a or 1)
+        prevPreviewTex:SetTexture(r, g, b, hasOpacity and a or 1)
         -- Reposition the right column by alpha-bar visibility. With an alpha slider ONLY the right column grows taller, so OK/Cancel clear the Opacity input below Hex#. Favorites/recent rows sit on the LEFT, clear of that column, so they and the popup height stay put.
         rightCol:ClearAllPoints()
         if hasOpacity then
@@ -2906,28 +2893,28 @@ local function BuildColorSwatch(parentFrame, baseLevel, getValue, setValue, hasA
         local T = CS.BRD_THICK
 
         local wt = swatch:CreateTexture(nil, "BORDER")
-        wt:SetColorTexture(1, 1, 1, 1)
+        wt:SetTexture(1, 1, 1, 1)
         wt:SetPoint("BOTTOMLEFT", swatch, "TOPLEFT", -T, 0); wt:SetPoint("BOTTOMRIGHT", swatch, "TOPRIGHT", T, 0); PP.Height(wt, T)
         local wb = swatch:CreateTexture(nil, "BORDER")
-        wb:SetColorTexture(1, 1, 1, 1)
+        wb:SetTexture(1, 1, 1, 1)
         wb:SetPoint("TOPLEFT", swatch, "BOTTOMLEFT", -T, 0); wb:SetPoint("TOPRIGHT", swatch, "BOTTOMRIGHT", T, 0); PP.Height(wb, T)
         local wl = swatch:CreateTexture(nil, "BORDER")
-        wl:SetColorTexture(1, 1, 1, 1)
+        wl:SetTexture(1, 1, 1, 1)
         wl:SetPoint("TOPLEFT", swatch, "TOPLEFT", -T, 0); wl:SetPoint("BOTTOMLEFT", swatch, "BOTTOMLEFT", -T, 0); PP.Width(wl, T)
         local wr = swatch:CreateTexture(nil, "BORDER")
-        wr:SetColorTexture(1, 1, 1, 1)
+        wr:SetTexture(1, 1, 1, 1)
         wr:SetPoint("TOPRIGHT", swatch, "TOPRIGHT", T, 0); wr:SetPoint("BOTTOMRIGHT", swatch, "BOTTOMRIGHT", T, 0); PP.Width(wr, T)
     end
 
     local function UpdateSwatch()
         local r, g, b, a = getValue()
-        sFill:SetColorTexture(r or 0, g or 0, b or 0, a or 1)
+        sFill:SetTexture(r or 0, g or 0, b or 0, a or 1)
     end
 
     -- Initial fill color (no border needed yet)
     do
         local r, g, b, a = getValue()
-        sFill:SetColorTexture(r or 0, g or 0, b or 0, a or 1)
+        sFill:SetTexture(r or 0, g or 0, b or 0, a or 1)
     end
 
     -- Border builds lazily on first show, or now if already visible
@@ -2945,7 +2932,7 @@ local function BuildColorSwatch(parentFrame, baseLevel, getValue, setValue, hasA
             if not popup then return end
             local cr, cg, cb = popup:GetColorRGB()
             local ca = hasAlpha and popup:GetColorAlpha() or 1
-            sFill:SetColorTexture(cr, cg, cb, ca)
+            sFill:SetTexture(cr, cg, cb, ca)
             setValue(cr, cg, cb, ca)
             UpdateSwatch()
         end
@@ -3177,7 +3164,7 @@ function EllesmereUI.BuildKeybindButton(parent, opts)
         if padArmed and not padHeld then padArmed = false; btn:EnableGamePadButton(false) end
         -- OnLeave keeps the hover look while armed; drop it once capture ends.
         if not btn:IsMouseOver() then
-            bg:SetColorTexture(DD_BG_R, DD_BG_G, DD_BG_B, DD_BG_A)
+            bg:SetTexture(DD_BG_R, DD_BG_G, DD_BG_B, DD_BG_A)
             btn._border:SetColor(1, 1, 1, DD_BRD_A)
         end
     end
@@ -3282,14 +3269,14 @@ function EllesmereUI.BuildKeybindButton(parent, opts)
             ShowWidgetTooltip(self, DisabledTooltip(tip))
             return
         end
-        bg:SetColorTexture(DD_BG_R, DD_BG_G, DD_BG_B, DD_BG_HA)
+        bg:SetTexture(DD_BG_R, DD_BG_G, DD_BG_B, DD_BG_HA)
         btn._border:SetColor(1, 1, 1, 0.3)
         ShowWidgetTooltip(self, opts.tooltip or EllesmereUI.L("Left-click to set a keybind.\nRight-click to unbind."))
     end)
     btn:SetScript("OnLeave", function()
         HideWidgetTooltip()
         if listening then return end
-        bg:SetColorTexture(DD_BG_R, DD_BG_G, DD_BG_B, DD_BG_A)
+        bg:SetTexture(DD_BG_R, DD_BG_G, DD_BG_B, DD_BG_A)
         btn._border:SetColor(1, 1, 1, DD_BRD_A)
     end)
     btn:SetScript("OnHide", function()
@@ -3297,7 +3284,7 @@ function EllesmereUI.BuildKeybindButton(parent, opts)
         -- A hidden button gets no release: drop a controller press still held.
         if padHeld then padHeld = nil; padArmed = false; btn:EnableGamePadButton(false) end
         -- Hidden is never hovered: always come back in the resting look.
-        bg:SetColorTexture(DD_BG_R, DD_BG_G, DD_BG_B, DD_BG_A)
+        bg:SetTexture(DD_BG_R, DD_BG_G, DD_BG_B, DD_BG_A)
         btn._border:SetColor(1, 1, 1, DD_BRD_A)
         HideWidgetTooltip()
     end)
@@ -3679,7 +3666,7 @@ function WidgetFactory:DualRow(parent, yOffset, leftCfg, rightCfg)
                 box:SetFont(EXPRESSWAY or "Fonts\\FRIZQT__.TTF", 11, "")
                 box:SetJustifyH("LEFT")
                 box:SetTextInsets(10, 10, 0, 0)
-                boxBg:SetColorTexture(0, 0, 0, 0.5)
+                boxBg:SetTexture(0, 0, 0, 0.5)
                 MakeBorder(box, 1, 1, 1, 0.2)
                 if cfg.placeholder then
                     local ph = box:CreateFontString(nil, "ARTWORK")
@@ -3695,7 +3682,7 @@ function WidgetFactory:DualRow(parent, yOffset, leftCfg, rightCfg)
                 box:SetFont(EXPRESSWAY or "Fonts\\FRIZQT__.TTF", 13, "")
                 box:SetJustifyH("CENTER")
                 box:SetTextInsets(4, 4, 0, 0)
-                boxBg:SetColorTexture(0.12, 0.12, 0.12, 0.85)
+                boxBg:SetTexture(0.12, 0.12, 0.12, 0.85)
             end
             local function RefreshInput()
                 if box:HasFocus() then return end
@@ -3745,7 +3732,7 @@ function WidgetFactory:DualRow(parent, yOffset, leftCfg, rightCfg)
     -- 1px center divider (global BORDER style)
     if not fullWidth then
         local div = frame:CreateTexture(nil, "ARTWORK")
-        div:SetColorTexture(BORDER_R, BORDER_G, BORDER_B, 0.05)
+        div:SetTexture(BORDER_R, BORDER_G, BORDER_B, 0.05)
         div:SetWidth(1)
         div:SetPoint("TOP", frame, "TOP", 0, 0)
         div:SetPoint("BOTTOM", frame, "BOTTOM", 0, 0)
@@ -4085,8 +4072,7 @@ function WidgetFactory:TripleRow(parent, yOffset, leftCfg, midCfg, rightCfg, spl
     -- 1px column-boundary dividers (RowBg center-divider style)
     for _, rgn in ipairs({ leftRegion, midRegion }) do
         local div = frame:CreateTexture(nil, "ARTWORK")
-        div:SetColorTexture(1, 1, 1, 0.06)
-        if div.SetSnapToPixelGrid then div:SetSnapToPixelGrid(false); div:SetTexelSnappingBias(0) end
+        div:SetTexture(1, 1, 1, 0.06)
         div:SetWidth(1)
         PP.Point(div, "TOP", rgn, "TOPRIGHT", 0, 0)
         PP.Point(div, "BOTTOM", rgn, "BOTTOMRIGHT", 0, 0)
@@ -4286,7 +4272,7 @@ function WidgetFactory:DropdownWithOffsets(parent, yOffset, dropdownCfg, xSlider
 
     -- 1px center divider between dropdown and sliders
     local div = frame:CreateTexture(nil, "ARTWORK")
-    div:SetColorTexture(BORDER_R, BORDER_G, BORDER_B, 0.05)
+    div:SetTexture(BORDER_R, BORDER_G, BORDER_B, 0.05)
     div:SetWidth(1)
     div:SetPoint("TOP", frame, "TOP", 0, 0)
     div:SetPoint("BOTTOM", frame, "BOTTOM", 0, 0)
@@ -5045,10 +5031,10 @@ local function BuildCogPopup(opts)
                     saveLbl:SetText(EllesmereUI.L("Save"))
                     saveLbl:SetPoint("CENTER")
                     saveBtn:SetScript("OnEnter", function()
-                        saveBg:SetColorTexture(EG.r + (1 - EG.r) * 0.25, EG.g + (1 - EG.g) * 0.25, EG.b + (1 - EG.b) * 0.25, 0.95)
+                        saveBg:SetTexture(EG.r + (1 - EG.r) * 0.25, EG.g + (1 - EG.g) * 0.25, EG.b + (1 - EG.b) * 0.25, 0.95)
                         saveLbl:SetAlpha(1)
                     end)
-                    saveBtn:SetScript("OnLeave", function() saveBg:SetColorTexture(EG.r, EG.g, EG.b, 0.85); saveLbl:SetAlpha(0.9) end)
+                    saveBtn:SetScript("OnLeave", function() saveBg:SetTexture(EG.r, EG.g, EG.b, 0.85); saveLbl:SetAlpha(0.9) end)
                 end
 
                 local box = CreateFrame("EditBox", nil, pf)
@@ -5075,10 +5061,10 @@ local function BuildCogPopup(opts)
                     if pf._refresh then pf._refresh() end
                     -- Brief white flash on the save button as confirmation
                     if saveBg then
-                        saveBg:SetColorTexture(1, 1, 1, 0.9)
+                        saveBg:SetTexture(1, 1, 1, 0.9)
                         saveLbl:SetText(EllesmereUI.L("Saved"))
                         C_Timer.After(0.4, function()
-                            saveBg:SetColorTexture(EG.r, EG.g, EG.b, 0.85)
+                            saveBg:SetTexture(EG.r, EG.g, EG.b, 0.85)
                             saveLbl:SetText(EllesmereUI.L("Save"))
                         end)
                     end
@@ -5133,8 +5119,8 @@ local function BuildCogPopup(opts)
                 btnLbl:SetAlpha(0.7)
                 btnLbl:SetPoint("CENTER")
                 btnLbl:SetText(EllesmereUI.L(row.label))
-                btn:SetScript("OnEnter", function() btnBg:SetColorTexture(0.25, 0.25, 0.25, 0.85); btnLbl:SetAlpha(1) end)
-                btn:SetScript("OnLeave", function() btnBg:SetColorTexture(0.18, 0.18, 0.18, 0.85); btnLbl:SetAlpha(0.7) end)
+                btn:SetScript("OnEnter", function() btnBg:SetTexture(0.25, 0.25, 0.25, 0.85); btnLbl:SetAlpha(1) end)
+                btn:SetScript("OnLeave", function() btnBg:SetTexture(0.18, 0.18, 0.18, 0.85); btnLbl:SetAlpha(0.7) end)
                 btn:SetScript("OnClick", function()
                     if row.action then row.action() end
                     if pf._refresh then pf._refresh() end
@@ -5160,12 +5146,12 @@ local function BuildCogPopup(opts)
                 local rArrow = MakeDropdownArrow(ddBtn, 12, PP)
                 rLbl:SetPoint("RIGHT", rArrow, "LEFT", -5, 0)
                 ddBtn:SetScript("OnEnter", function()
-                    rBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
+                    rBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
                     rBrd:SetColor(1, 1, 1, EllesmereUI.DD_BRD_HA)
                     rLbl:SetAlpha(EllesmereUI.DD_TXT_HA)
                 end)
                 ddBtn:SetScript("OnLeave", function()
-                    rBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+                    rBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
                     rBrd:SetColor(1, 1, 1, EllesmereUI.DD_BRD_A)
                     rLbl:SetAlpha(EllesmereUI.DD_TXT_A)
                 end)
@@ -5248,7 +5234,7 @@ local function BuildCogPopup(opts)
                 local insLine = sChild:CreateTexture(nil, "OVERLAY", nil, 7)
                 insLine:SetHeight(2)
                 local EG2 = EllesmereUI.ELLESMERE_GREEN or { r = 0.05, g = 0.82, b = 0.62 }
-                insLine:SetColorTexture(EG2.r, EG2.g, EG2.b, 0.9)
+                insLine:SetTexture(EG2.r, EG2.g, EG2.b, 0.9)
                 insLine:Hide()
 
                 local function PersistOrder()
@@ -5282,15 +5268,15 @@ local function BuildCogPopup(opts)
                     grip:SetTextColor(1, 1, 1, 0.2)
 
                     local rHL = rf:CreateTexture(nil, "ARTWORK")
-                    rHL:SetAllPoints(); rHL:SetColorTexture(1, 1, 1, 0)
+                    rHL:SetAllPoints(); rHL:SetTexture(1, 1, 1, 0)
 
                     rf:SetScript("OnEnter", function()
                         if isDragging then return end
-                        rl:SetTextColor(1, 1, 1, 1); rHL:SetColorTexture(1, 1, 1, 0.04)
+                        rl:SetTextColor(1, 1, 1, 1); rHL:SetTexture(1, 1, 1, 0.04)
                     end)
                     rf:SetScript("OnLeave", function()
                         if isDragging then return end
-                        rl:SetTextColor(0.75, 0.75, 0.75, 1); rHL:SetColorTexture(1, 1, 1, 0)
+                        rl:SetTextColor(0.75, 0.75, 0.75, 1); rHL:SetTexture(1, 1, 1, 0)
                     end)
 
                     rf:SetScript("OnMouseDown", function(self, b)
@@ -5490,7 +5476,7 @@ local function BuildCogPopup(opts)
                     end
                     -- Re-apply save button colour for the current theme
                     if rw.saveBg then
-                        rw.saveBg:SetColorTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 0.85)
+                        rw.saveBg:SetTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 0.85)
                     end
                 elseif rw.type == 'segmented' then
                     if rw.disOverlay and rw.disCheck then
@@ -5764,7 +5750,7 @@ local function BuildSegmentedControl(cfg)
 
     local bg = pillBody:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0, 0, 0, 0)  -- transparent; per-segment segBg handles background
+    bg:SetTexture(0, 0, 0, 0)  -- transparent; per-segment segBg handles background
 
     -------------------------------------------------------------------
     -- Pill caps
@@ -5883,36 +5869,36 @@ local function BuildSegmentedControl(cfg)
         -- Per-segment hover background overlay
         local segBg = btn:CreateTexture(nil, "BACKGROUND", nil, 1)
         segBg:SetAllPoints()
-        segBg:SetColorTexture(PILL_BG[1], PILL_BG[2], PILL_BG[3], PILL_BGA)
+        segBg:SetTexture(PILL_BG[1], PILL_BG[2], PILL_BG[3], PILL_BGA)
 
         -- Accent tint overlay for checked/active segments (5% opacity)
         local accentBg = btn:CreateTexture(nil, "BACKGROUND", nil, 2)
         accentBg:SetAllPoints()
-        accentBg:SetColorTexture(ACCENT.r, ACCENT.g, ACCENT.b, 0.05)
+        accentBg:SetTexture(ACCENT.r, ACCENT.g, ACCENT.b, 0.05)
         accentBg:Hide()
 
         -- Full 1px border on all 4 sides matches MakeBorder's pixel-perfect technique: vertical edges inset by 1px to avoid overlapping corners.
         local segTop = btn:CreateTexture(nil, "ARTWORK", nil, 7)
-        segTop:SetColorTexture(INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A)
+        segTop:SetTexture(INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A)
         segTop:SetHeight(1)
         PP.Point(segTop, "TOPLEFT", btn, "TOPLEFT", 0, 0)
         PP.Point(segTop, "TOPRIGHT", btn, "TOPRIGHT", 0, 0)
 
         local segBot = btn:CreateTexture(nil, "ARTWORK", nil, 7)
-        segBot:SetColorTexture(INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A)
+        segBot:SetTexture(INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A)
         segBot:SetHeight(1)
         PP.Point(segBot, "BOTTOMLEFT", btn, "BOTTOMLEFT", 0, 0)
         PP.Point(segBot, "BOTTOMRIGHT", btn, "BOTTOMRIGHT", 0, 0)
 
         -- Vertical edges anchored to horizontal edges (inset 1px) to avoid bright corners
         local segLeft = btn:CreateTexture(nil, "ARTWORK", nil, 7)
-        segLeft:SetColorTexture(INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A)
+        segLeft:SetTexture(INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A)
         segLeft:SetWidth(1)
         PP.Point(segLeft, "TOPLEFT", segTop, "BOTTOMLEFT", 0, 0)
         PP.Point(segLeft, "BOTTOMLEFT", segBot, "TOPLEFT", 0, 0)
 
         local segRight = btn:CreateTexture(nil, "ARTWORK", nil, 7)
-        segRight:SetColorTexture(INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A)
+        segRight:SetTexture(INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A)
         segRight:SetWidth(1)
         PP.Point(segRight, "TOPRIGHT", segTop, "BOTTOMRIGHT", 0, 0)
         PP.Point(segRight, "BOTTOMRIGHT", segBot, "TOPRIGHT", 0, 0)
@@ -6016,10 +6002,10 @@ local function BuildSegmentedControl(cfg)
                 br, bg2, bb, ba = INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A
             end
 
-            seg.segTop:SetColorTexture(br, bg2, bb, ba)
-            seg.segBot:SetColorTexture(br, bg2, bb, ba)
-            seg.segLeft:SetColorTexture(br, bg2, bb, ba)
-            seg.segRight:SetColorTexture(br, bg2, bb, ba)
+            seg.segTop:SetTexture(br, bg2, bb, ba)
+            seg.segBot:SetTexture(br, bg2, bb, ba)
+            seg.segLeft:SetTexture(br, bg2, bb, ba)
+            seg.segRight:SetTexture(br, bg2, bb, ba)
 
             -- All 4 borders visible, except (pill mode only): first segment hides its left, last hides its right -- the rounded caps draw those edges. In square mode those outer edges are the box border, kept.
             seg.segTop:Show()
@@ -6031,20 +6017,20 @@ local function BuildSegmentedControl(cfg)
 
             -- Background: disabled = 50% opacity, hover = lighten by 4%, normal = PILL_BGA
             if disabled then
-                seg.segBg:SetColorTexture(PILL_BG[1], PILL_BG[2], PILL_BG[3], 0.50)
+                seg.segBg:SetTexture(PILL_BG[1], PILL_BG[2], PILL_BG[3], 0.50)
                 seg.accentBg:Hide()
             elseif isHover then
                 local hr, hg, hb = PILL_BG[1] + BG_HOVER_BOOST, PILL_BG[2] + BG_HOVER_BOOST, PILL_BG[3] + BG_HOVER_BOOST
-                seg.segBg:SetColorTexture(hr, hg, hb, PILL_BGA)
+                seg.segBg:SetTexture(hr, hg, hb, PILL_BGA)
                 if checked then
-                    seg.accentBg:SetColorTexture(ACCENT.r, ACCENT.g, ACCENT.b, 0.05); seg.accentBg:Show()
+                    seg.accentBg:SetTexture(ACCENT.r, ACCENT.g, ACCENT.b, 0.05); seg.accentBg:Show()
                 else
                     seg.accentBg:Hide()
                 end
             else
-                seg.segBg:SetColorTexture(PILL_BG[1], PILL_BG[2], PILL_BG[3], PILL_BGA)
+                seg.segBg:SetTexture(PILL_BG[1], PILL_BG[2], PILL_BG[3], PILL_BGA)
                 if checked then
-                    seg.accentBg:SetColorTexture(ACCENT.r, ACCENT.g, ACCENT.b, 0.05); seg.accentBg:Show()
+                    seg.accentBg:SetTexture(ACCENT.r, ACCENT.g, ACCENT.b, 0.05); seg.accentBg:Show()
                 else
                     seg.accentBg:Hide()
                 end
@@ -6132,7 +6118,7 @@ local function PlaySyncFlash(targetFrame)
         local ar, ag, ab = EllesmereUI.GetAccentColor()
         local function MkEdge()
             local t = glow:CreateTexture(nil, "OVERLAY", nil, 7)
-            t:SetColorTexture(ar, ag, ab, 1)
+            t:SetTexture(ar, ag, ab, 1)
             glow["_c_" .. (glow._edgeN or 0)] = t
             glow._edgeN = (glow._edgeN or 0) + 1
             return t
@@ -6153,7 +6139,7 @@ local function PlaySyncFlash(targetFrame)
     local ar, ag, ab = EllesmereUI.GetAccentColor()
     for i = 0, (glow._edgeN or 0) - 1 do
         local e = glow["_c_" .. i]
-        if e then e:SetColorTexture(ar, ag, ab, 1) end
+        if e then e:SetTexture(ar, ag, ab, 1) end
     end
     glow:SetAllPoints(targetFrame)
     glow:SetFrameLevel(targetFrame:GetFrameLevel() + 5)
@@ -6186,7 +6172,7 @@ local function PlayWhiteFlash(targetFrame)
     -- Recolor edges white
     for i = 0, (glow._edgeN or 0) - 1 do
         local e = glow["_c_" .. i]
-        if e then e:SetColorTexture(1, 1, 1, 1) end
+        if e then e:SetTexture(1, 1, 1, 1) end
     end
     glow:SetAllPoints(targetFrame)
     glow:SetFrameLevel(targetFrame:GetFrameLevel() + 5)
@@ -6223,8 +6209,7 @@ EllesmereUI.MakeSettingGlow = function(opts)
             if type(px) == "function" then px = px() end
             local function MkEdge()
                 local t = glow:CreateTexture(nil, "OVERLAY", nil, 7)
-                t:SetColorTexture(c.r, c.g, c.b, 1)
-                if opts.noSnap and t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
+                t:SetTexture(c.r, c.g, c.b, 1)
                 return t
             end
             local top, bot, lft, rgt = MkEdge(), MkEdge(), MkEdge(), MkEdge()
@@ -6409,7 +6394,7 @@ local function BuildMultiApplyDropdown(anchorFrame, opts, flashTargets)
 
     local mBg = menu:CreateTexture(nil, "BACKGROUND")
     mBg:SetAllPoints()
-    mBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, 0.96)
+    mBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, 0.96)
     EllesmereUI.MakeBorder(menu, 1, 1, 1, EllesmereUI.DD_BRD_A, PP)
 
     local ppScale = EllesmereUI.GetPopupScale() or 1
@@ -6435,7 +6420,7 @@ local function BuildMultiApplyDropdown(anchorFrame, opts, flashTargets)
     local DB_BG = EllesmereUI.DARK_BG or { r = 0.05, g = 0.07, b = 0.09 }
     local applyBg = applyRow:CreateTexture(nil, "BACKGROUND")
     applyBg:SetAllPoints()
-    applyBg:SetColorTexture(DB_BG.r, DB_BG.g, DB_BG.b, 0.92)
+    applyBg:SetTexture(DB_BG.r, DB_BG.g, DB_BG.b, 0.92)
     local applyBrd = EllesmereUI.MakeBorder(applyRow, 1, 1, 1, 0.4, PP)
 
     local applyLbl = applyRow:CreateFontString(nil, "OVERLAY")
@@ -6474,7 +6459,7 @@ local function BuildMultiApplyDropdown(anchorFrame, opts, flashTargets)
     sep:SetHeight(1)
     sep:SetPoint("TOPLEFT", applyRow, "BOTTOMLEFT", 0, -1)
     sep:SetPoint("TOPRIGHT", applyRow, "BOTTOMRIGHT", 0, -1)
-    sep:SetColorTexture(1, 1, 1, 0.08)
+    sep:SetTexture(1, 1, 1, 0.08)
 
     -- Count checked (excluding current) for disabled state
     local function CountChecked()
@@ -6490,12 +6475,12 @@ local function BuildMultiApplyDropdown(anchorFrame, opts, flashTargets)
         if n > 0 then
             applyLbl:SetTextColor(1, 1, 1, 0.5)
             applyBrd:SetColor(1, 1, 1, 0.4)
-            applyBg:SetColorTexture(DB_BG.r, DB_BG.g, DB_BG.b, 0.92)
+            applyBg:SetTexture(DB_BG.r, DB_BG.g, DB_BG.b, 0.92)
             applyRow:Enable()
         else
             applyLbl:SetTextColor(1, 1, 1, 0.2)
             applyBrd:SetColor(1, 1, 1, 0.15)
-            applyBg:SetColorTexture(DB_BG.r, DB_BG.g, DB_BG.b, 0.92)
+            applyBg:SetTexture(DB_BG.r, DB_BG.g, DB_BG.b, 0.92)
             applyRow:Disable()
         end
     end
@@ -6516,13 +6501,13 @@ local function BuildMultiApplyDropdown(anchorFrame, opts, flashTargets)
         box:SetPoint("LEFT", row, "LEFT", 10, 0)
         local boxBg = box:CreateTexture(nil, "BACKGROUND")
         boxBg:SetAllPoints()
-        boxBg:SetColorTexture(0.12, 0.12, 0.14, 1)
+        boxBg:SetTexture(0.12, 0.12, 0.14, 1)
         local boxBrd = EllesmereUI.MakeBorder(box, 0.4, 0.4, 0.4, 0.6, PP)
 
         local chk = box:CreateTexture(nil, "ARTWORK")
         PP.SetInside(chk, box, 2, 2)
         local gr = EllesmereUI.ELLESMERE_GREEN
-        chk:SetColorTexture(gr.r, gr.g, gr.b, 1)
+        chk:SetTexture(gr.r, gr.g, gr.b, 1)
 
         local lbl = row:CreateFontString(nil, "OVERLAY")
         lbl:SetFont(fontPath, 13, "")
@@ -6531,7 +6516,7 @@ local function BuildMultiApplyDropdown(anchorFrame, opts, flashTargets)
 
         local hl = row:CreateTexture(nil, "ARTWORK")
         hl:SetAllPoints()
-        hl:SetColorTexture(1, 1, 1, 0)
+        hl:SetTexture(1, 1, 1, 0)
 
         local function UpdateCheck()
             if checked[key] then
@@ -6555,11 +6540,11 @@ local function BuildMultiApplyDropdown(anchorFrame, opts, flashTargets)
             UpdateCheck()
             row:SetScript("OnEnter", function()
                 lbl:SetTextColor(1, 1, 1, 1)
-                hl:SetColorTexture(1, 1, 1, 0.04)
+                hl:SetTexture(1, 1, 1, 0.04)
             end)
             row:SetScript("OnLeave", function()
                 lbl:SetTextColor(0.75, 0.75, 0.75, 1)
-                hl:SetColorTexture(1, 1, 1, 0)
+                hl:SetTexture(1, 1, 1, 0)
             end)
             row:SetScript("OnClick", function()
                 checked[key] = not checked[key]
@@ -7275,7 +7260,7 @@ function EllesmereUI.ShowPickMenu(anchor, opts)
         menu:SetClampedToScreen(true)
         local bg = menu:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.067, 0.067, 0.067, 0.98)
+        bg:SetTexture(0.067, 0.067, 0.067, 0.98)
         EllesmereUI.MakeBorder(menu, 1, 1, 1, 0.2)
 
         local catcher = CreateFrame("Button", nil, EllesmereUI.OverlayParent())
@@ -7314,7 +7299,6 @@ function EllesmereUI.ShowPickMenu(anchor, opts)
         menu._title = title
 
         local scroll = CreateFrame("ScrollFrame", nil, menu)
-        scroll:SetClipsChildren(true)
         menu._scroll = scroll
         local child = CreateFrame("Frame", nil, scroll)
         scroll:SetScrollChild(child)
@@ -7358,7 +7342,7 @@ function EllesmereUI.ShowPickMenu(anchor, opts)
             row:SetPoint("RIGHT", menu._child, "RIGHT", 0, 0)
             local hov = row:CreateTexture(nil, "BACKGROUND")
             hov:SetAllPoints()
-            hov:SetColorTexture(1, 1, 1, 0)
+            hov:SetTexture(1, 1, 1, 0)
             row._hov = hov
             local ic = row:CreateTexture(nil, "ARTWORK")
             ic:SetSize(16, 16)
@@ -7371,10 +7355,10 @@ function EllesmereUI.ShowPickMenu(anchor, opts)
             lbl:SetWordWrap(false)
             row._lbl = lbl
             row:SetScript("OnEnter", function(self)
-                if not self._disabled then self._hov:SetColorTexture(1, 1, 1, 0.07) end
+                if not self._disabled then self._hov:SetTexture(1, 1, 1, 0.07) end
             end)
             row:SetScript("OnLeave", function(self)
-                self._hov:SetColorTexture(1, 1, 1, 0)
+                self._hov:SetTexture(1, 1, 1, 0)
             end)
             row:SetScript("OnClick", function(self)
                 if self._disabled then return end
@@ -7385,7 +7369,7 @@ function EllesmereUI.ShowPickMenu(anchor, opts)
         end
         row._key = it.key
         row._disabled = it.disabled and true or false
-        row._hov:SetColorTexture(1, 1, 1, 0)
+        row._hov:SetTexture(1, 1, 1, 0)
         row._lbl:SetFont(fontPath, 12, "")
         row._lbl:SetText(it.label or tostring(it.key))
         row._lbl:ClearAllPoints()
@@ -7591,7 +7575,7 @@ function EllesmereUI.ShowTrackedAurasPopup(opts)
     dimmer:EnableMouseWheel(true)
     dimmer:SetScript("OnMouseWheel", function() end)
     local dim = dimmer:CreateTexture(nil, "BACKGROUND")
-    dim:SetAllPoints(); dim:SetColorTexture(0, 0, 0, 0.35)
+    dim:SetAllPoints(); dim:SetTexture(0, 0, 0, 0.35)
     dimmer:SetScript("OnClick", function()
         dimmer:Hide(); _trackedAurasDimmer = nil
     end)
@@ -7603,16 +7587,13 @@ function EllesmereUI.ShowTrackedAurasPopup(opts)
     panel:SetFrameLevel(dimmer:GetFrameLevel() + 10)
     panel:EnableMouse(true)
     local pbg = panel:CreateTexture(nil, "BACKGROUND")
-    pbg:SetAllPoints(); pbg:SetColorTexture(0.06, 0.08, 0.10, 1)
+    pbg:SetAllPoints(); pbg:SetTexture(0.06, 0.08, 0.10, 1)
     -- One-physical-pixel border (announcement-popup chrome): four edge textures, snap disabled, scale-derived thickness.
     do
         local onePhys = 1 / (panel:GetEffectiveScale() or 1)
         local function Edge()
             local t = panel:CreateTexture(nil, "BORDER")
-            t:SetColorTexture(1, 1, 1, 0.15)
-            if t.SetSnapToPixelGrid then
-                t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0)
-            end
+            t:SetTexture(1, 1, 1, 0.15)
             return t
         end
         local eT = Edge(); eT:SetPoint("TOPLEFT", 0, 0); eT:SetPoint("TOPRIGHT", 0, 0); eT:SetHeight(onePhys)
@@ -7681,11 +7662,11 @@ function EllesmereUI.ShowTrackedAurasPopup(opts)
         local box = CreateFrame("Frame", nil, tog)
         box:SetSize(16, 16); box:SetPoint("LEFT", tog, "LEFT", 0, 0)
         local bbg = box:CreateTexture(nil, "BACKGROUND")
-        bbg:SetAllPoints(); bbg:SetColorTexture(0.12, 0.12, 0.14, 1)
+        bbg:SetAllPoints(); bbg:SetTexture(0.12, 0.12, 0.14, 1)
         local bbrd = EllesmereUI.MakeBorder(box, 0.4, 0.4, 0.4, 0.6, PP)
         local chk = box:CreateTexture(nil, "ARTWORK")
         PP.SetInside(chk, box, 2, 2)
-        chk:SetColorTexture(EG.r, EG.g, EG.b, 1)
+        chk:SetTexture(EG.r, EG.g, EG.b, 1)
         local tl = tog:CreateFontString(nil, "OVERLAY")
         tl:SetFont(fontPath, 13, "")
         tl:SetPoint("LEFT", box, "RIGHT", 8, 0)
@@ -7720,7 +7701,7 @@ function EllesmereUI.ShowTrackedAurasPopup(opts)
         applyBtn:SetSize(64, 24)
         applyBtn:SetPoint("RIGHT", panel, "TOPRIGHT", -24, -80 - hdrY)
         local apBg = applyBtn:CreateTexture(nil, "BACKGROUND")
-        apBg:SetAllPoints(); apBg:SetColorTexture(0.06, 0.08, 0.10, 0.92)
+        apBg:SetAllPoints(); apBg:SetTexture(0.06, 0.08, 0.10, 0.92)
         local apBrd = EllesmereUI.MakeBorder(applyBtn, EG.r, EG.g, EG.b, 0.35, PP)
         local apLbl = applyBtn:CreateFontString(nil, "OVERLAY")
         apLbl:SetFont(fontPath, 12, "")
@@ -7740,7 +7721,7 @@ function EllesmereUI.ShowTrackedAurasPopup(opts)
         ddBtn:SetSize(110, 24)
         ddBtn:SetPoint("RIGHT", applyBtn, "LEFT", -8, 0)
         local ddBg = ddBtn:CreateTexture(nil, "BACKGROUND")
-        ddBg:SetAllPoints(); ddBg:SetColorTexture(0.12, 0.12, 0.14, 1)
+        ddBg:SetAllPoints(); ddBg:SetTexture(0.12, 0.12, 0.14, 1)
         EllesmereUI.MakeBorder(ddBtn, 0.4, 0.4, 0.4, 0.6, PP)
         local ddLbl = ddBtn:CreateFontString(nil, "OVERLAY")
         ddLbl:SetFont(fontPath, 12, "")
@@ -7758,7 +7739,7 @@ function EllesmereUI.ShowTrackedAurasPopup(opts)
         menu:SetPoint("TOPLEFT", ddBtn, "BOTTOMLEFT", 0, -2)
         menu:SetSize(110, #cf.choices * 22 + 8)
         local mBg = menu:CreateTexture(nil, "BACKGROUND")
-        mBg:SetAllPoints(); mBg:SetColorTexture(0.06, 0.08, 0.10, 0.98)
+        mBg:SetAllPoints(); mBg:SetTexture(0.06, 0.08, 0.10, 0.98)
         EllesmereUI.MakeBorder(menu, 1, 1, 1, 0.15, PP)
         menu:Hide()
         for i = 1, #cf.choices do
@@ -7768,14 +7749,14 @@ function EllesmereUI.ShowTrackedAurasPopup(opts)
             mrow:SetPoint("TOPLEFT", menu, "TOPLEFT", 1, -4 - (i - 1) * 22)
             mrow:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -1, -4 - (i - 1) * 22)
             local hl = mrow:CreateTexture(nil, "BACKGROUND")
-            hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0)
+            hl:SetAllPoints(); hl:SetTexture(1, 1, 1, 0)
             local rl = mrow:CreateFontString(nil, "OVERLAY")
             rl:SetFont(fontPath, 12, "")
             rl:SetPoint("LEFT", mrow, "LEFT", 8, 0)
             rl:SetTextColor(0.85, 0.85, 0.85)
             rl:SetText(EllesmereUI.L(choice.label))
-            mrow:SetScript("OnEnter", function() hl:SetColorTexture(1, 1, 1, 0.06) end)
-            mrow:SetScript("OnLeave", function() hl:SetColorTexture(1, 1, 1, 0) end)
+            mrow:SetScript("OnEnter", function() hl:SetTexture(1, 1, 1, 0.06) end)
+            mrow:SetScript("OnLeave", function() hl:SetTexture(1, 1, 1, 0) end)
             mrow:SetScript("OnClick", function()
                 chosen = choice.key
                 ddLbl:SetText(EllesmereUI.L(choice.label))
@@ -7802,17 +7783,14 @@ function EllesmereUI.ShowTrackedAurasPopup(opts)
     div:SetHeight(1)
     div:SetPoint("TOPLEFT", panel, "TOPLEFT", 20, secY)
     div:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -20, secY)
-    div:SetColorTexture(1, 1, 1, 0.08)
+    div:SetTexture(1, 1, 1, 0.08)
 
     -- Vertical divider down the column gutter (panel center), spanning the list section. One PHYSICAL pixel via the panel border's recipe above (snap disabled, scale-derived width): an unsnapped quad exactly 1 physical px wide always rasterizes exactly one pixel column at any UI scale.
     local vdiv = panel:CreateTexture(nil, "ARTWORK")
     vdiv:SetWidth(1 / (panel:GetEffectiveScale() or 1))
-    if vdiv.SetSnapToPixelGrid then
-        vdiv:SetSnapToPixelGrid(false); vdiv:SetTexelSnappingBias(0)
-    end
     vdiv:SetPoint("TOP", panel, "TOP", 0, secY - 8)
     vdiv:SetPoint("BOTTOM", panel, "BOTTOM", 0, 62)
-    vdiv:SetColorTexture(1, 1, 1, 0.08)
+    vdiv:SetTexture(1, 1, 1, 0.08)
 
     local COL_W = 228
     -- withMine: the caller's includeMine descriptor (INCLUDED column only). Two
@@ -7851,7 +7829,7 @@ function EllesmereUI.ShowTrackedAurasPopup(opts)
         addBtn:SetSize(96, 24)
         addBtn:SetPoint("TOPRIGHT", panel, "TOPRIGHT", x + COL_W - 520, secY - 8)
         local abg = addBtn:CreateTexture(nil, "BACKGROUND")
-        abg:SetAllPoints(); abg:SetColorTexture(0.06, 0.08, 0.10, 0.92)
+        abg:SetAllPoints(); abg:SetTexture(0.06, 0.08, 0.10, 0.92)
         local abrd = EllesmereUI.MakeBorder(addBtn, EG.r, EG.g, EG.b, 0.35, PP)
         local al = addBtn:CreateFontString(nil, "OVERLAY")
         al:SetFont(fontPath, 12, "")
@@ -7900,17 +7878,17 @@ function EllesmereUI.ShowTrackedAurasPopup(opts)
                     row:SetPoint("TOPLEFT", child, "TOPLEFT", 0, -(i - 1) * 29)
                     row.hl = row:CreateTexture(nil, "BACKGROUND")
                     row.hl:SetAllPoints()
-                    row.hl:SetColorTexture(1, 1, 1, 0)
+                    row.hl:SetTexture(1, 1, 1, 0)
                     -- Checkbox (checkbox-dropdown visuals)
                     row.box = CreateFrame("Frame", nil, row)
                     row.box:SetSize(16, 16)
                     row.box:SetPoint("LEFT", row, "LEFT", 2, 0)
                     local bxbg = row.box:CreateTexture(nil, "BACKGROUND")
-                    bxbg:SetAllPoints(); bxbg:SetColorTexture(0.12, 0.12, 0.14, 1)
+                    bxbg:SetAllPoints(); bxbg:SetTexture(0.12, 0.12, 0.14, 1)
                     row.boxBrd = EllesmereUI.MakeBorder(row.box, 0.4, 0.4, 0.4, 0.6, PP)
                     row.chk = row.box:CreateTexture(nil, "ARTWORK")
                     PP.SetInside(row.chk, row.box, 2, 2)
-                    row.chk:SetColorTexture(EG.r, EG.g, EG.b, 1)
+                    row.chk:SetTexture(EG.r, EG.g, EG.b, 1)
                     row.icon = row:CreateTexture(nil, "ARTWORK")
                     row.icon:SetSize(20, 20)
                     row.icon:SetPoint("LEFT", row.box, "RIGHT", 6, 0)
@@ -7966,8 +7944,8 @@ function EllesmereUI.ShowTrackedAurasPopup(opts)
                         self:SetAlpha(0.5)
                         EllesmereUI.HideWidgetTooltip()
                     end)
-                    row:SetScript("OnEnter", function(self) self.hl:SetColorTexture(1, 1, 1, 0.04) end)
-                    row:SetScript("OnLeave", function(self) self.hl:SetColorTexture(1, 1, 1, 0) end)
+                    row:SetScript("OnEnter", function(self) self.hl:SetTexture(1, 1, 1, 0.04) end)
+                    row:SetScript("OnLeave", function(self) self.hl:SetTexture(1, 1, 1, 0) end)
                     rows[i] = row
                 end
                 local entry = sorted[i]
@@ -8060,7 +8038,7 @@ function EllesmereUI.ShowTrackedAurasPopup(opts)
     doneBtn:SetSize(150, 32)
     doneBtn:SetPoint("BOTTOM", panel, "BOTTOM", 0, 14)
     local dbg2 = doneBtn:CreateTexture(nil, "BACKGROUND")
-    dbg2:SetAllPoints(); dbg2:SetColorTexture(0.06, 0.08, 0.10, 0.92)
+    dbg2:SetAllPoints(); dbg2:SetTexture(0.06, 0.08, 0.10, 0.92)
     local dbrd = EllesmereUI.MakeBorder(doneBtn, EG.r, EG.g, EG.b, 0.9, PP)
     local dl2 = doneBtn:CreateFontString(nil, "OVERLAY")
     dl2:SetFont(fontPath, 14, "")
@@ -8175,14 +8153,14 @@ function EllesmereUI.ShowSpellBlacklistPopup(opts)
     addBtn:SetPoint("LEFT", addBox, "RIGHT", 8, 0)
     local addBg = addBtn:CreateTexture(nil, "BACKGROUND")
     addBg:SetAllPoints()
-    addBg:SetColorTexture(eg.r, eg.g, eg.b, 0.8)
+    addBg:SetTexture(eg.r, eg.g, eg.b, 0.8)
     local addLbl = addBtn:CreateFontString(nil, "OVERLAY")
     addLbl:SetFont(fontPath, 11, "")
     addLbl:SetPoint("CENTER")
     addLbl:SetTextColor(1, 1, 1)
     addLbl:SetText(EllesmereUI.L("Add"))
-    addBtn:SetScript("OnEnter", function() addBg:SetColorTexture(eg.r, eg.g, eg.b, 1) end)
-    addBtn:SetScript("OnLeave", function() addBg:SetColorTexture(eg.r, eg.g, eg.b, 0.8) end)
+    addBtn:SetScript("OnEnter", function() addBg:SetTexture(eg.r, eg.g, eg.b, 1) end)
+    addBtn:SetScript("OnLeave", function() addBg:SetTexture(eg.r, eg.g, eg.b, 0.8) end)
 
     local sf = CreateFrame("ScrollFrame", nil, popup)
     sf:SetPoint("TOPLEFT", popup, "TOPLEFT", 12, -94)
@@ -8320,7 +8298,7 @@ function EllesmereUI.AttachEmptyFilterWarn(rgn, cbDD, warnText, hasContentFn)
     bubble:SetPoint("BOTTOM", cbDD, "TOP", 0, 5)
     local bg = bubble:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.12, 0.03, 0.03, 0.95)
+    bg:SetTexture(0.12, 0.03, 0.03, 0.95)
     PP.CreateBorder(bubble, 0.85, 0.2, 0.2, 1, 1)
     bubble:Hide()
 
@@ -8331,7 +8309,7 @@ function EllesmereUI.AttachEmptyFilterWarn(rgn, cbDD, warnText, hasContentFn)
 
     local flash = cbDD:CreateTexture(nil, "OVERLAY", nil, 7)
     flash:SetAllPoints()
-    flash:SetColorTexture(0.9, 0.15, 0.15, 0.45)
+    flash:SetTexture(0.9, 0.15, 0.15, 0.45)
     flash:SetAlpha(0)
     local ag = flash:CreateAnimationGroup()
     local a1 = ag:CreateAnimation("Alpha")
@@ -8375,7 +8353,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
     ddBtn:SetFrameLevel(fLevel)
     local ddBg = ddBtn:CreateTexture(nil, "BACKGROUND")
     ddBg:SetAllPoints()
-    ddBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+    ddBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
     local ddBrd = EllesmereUI.MakeBorder(ddBtn, 1, 1, 1, EllesmereUI.DD_BRD_A, PP)
     local ddLbl = ddBtn:CreateFontString(nil, "OVERLAY")
     -- Options panel is Expressway-locked by design (locale-aware: CJK/Cyrillic get the system glyph font). The user's global font intentionally does not restyle the settings UI.
@@ -8475,7 +8453,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
         end
         local mBg = menu:CreateTexture(nil, "BACKGROUND")
         mBg:SetAllPoints()
-        mBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA or 0.92)
+        mBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA or 0.92)
         EllesmereUI.MakeBorder(menu, 1, 1, 1, EllesmereUI.DD_BRD_A, PP)
         local ppScale = EllesmereUI.GetPopupScale() or 1
         menu:SetScale(ppScale)
@@ -8501,7 +8479,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 lbl:SetText(EllesmereUI.L(item.label))
                 local hl = row:CreateTexture(nil, "ARTWORK")
                 hl:SetAllPoints()
-                hl:SetColorTexture(1, 1, 1, 0)
+                hl:SetTexture(1, 1, 1, 0)
                 -- Opt-in locked state (item.lockedFn + item.lockedTooltip): evaluated LIVE on hover/click (checkbox toggles can flip it while the menu is open), plus once at build for the initial tint.
                 local function TALocked()
                     return item.lockedFn and item.lockedFn() or false
@@ -8524,10 +8502,10 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                         end
                         return
                     end
-                    hl:SetColorTexture(1, 1, 1, 0.06)
+                    hl:SetTexture(1, 1, 1, 0.06)
                 end)
                 row:SetScript("OnLeave", function()
-                    hl:SetColorTexture(1, 1, 1, 0)
+                    hl:SetTexture(1, 1, 1, 0)
                     EllesmereUI.HideWidgetTooltip()
                     TATint()
                 end)
@@ -8542,7 +8520,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
             divider:SetHeight(1)
             divider:SetPoint("TOPLEFT", menu, "TOPLEFT", 10, ay - 3)
             divider:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -10, ay - 3)
-            divider:SetColorTexture(0.3, 0.3, 0.3, 0.5)
+            divider:SetTexture(0.3, 0.3, 0.3, 0.5)
         end
 
         -- Search box (optional)
@@ -8560,7 +8538,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
             searchEdit:SetTextInsets(4, 4, 0, 0)
             local sBg = searchEdit:CreateTexture(nil, "BACKGROUND")
             sBg:SetAllPoints()
-            sBg:SetColorTexture(0, 0, 0, 0.4)
+            sBg:SetTexture(0, 0, 0, 0.4)
             searchPlaceholder = searchEdit:CreateFontString(nil, "OVERLAY")
             searchPlaceholder:SetFont(fontPath, 11, "")
             searchPlaceholder:SetTextColor(0.5, 0.5, 0.5, 0.6)
@@ -8587,7 +8565,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
         cbTrack:SetFrameLevel(sf:GetFrameLevel() + 2)
         local cbTrackBg = cbTrack:CreateTexture(nil, "BACKGROUND")
         cbTrackBg:SetAllPoints()
-        cbTrackBg:SetColorTexture(1, 1, 1, 0.02)
+        cbTrackBg:SetTexture(1, 1, 1, 0.02)
 
         local cbThumb = CreateFrame("Button", nil, cbTrack)
         cbThumb:SetWidth(4)
@@ -8596,7 +8574,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
         cbThumb:RegisterForDrag("LeftButton")
         local cbThumbBg = cbThumb:CreateTexture(nil, "ARTWORK")
         cbThumbBg:SetAllPoints()
-        cbThumbBg:SetColorTexture(1, 1, 1, 0.27)
+        cbThumbBg:SetTexture(1, 1, 1, 0.27)
         -- Controller cursor: it scrolls the list to the row itself; the pointer-drag thumb is no stop.
         EllesmereUI.PadHint(cbThumb, "nodeignore")
 
@@ -8682,7 +8660,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 local hdrLine = hdr:CreateTexture(nil, "ARTWORK")
                 hdrLine:SetHeight(1)
                 hdrLine:SetPoint("LEFT", hdrLbl, "RIGHT", 6, 0)
-                hdrLine:SetColorTexture(0.3, 0.3, 0.3, 0.5)
+                hdrLine:SetTexture(0.3, 0.3, 0.3, 0.5)
                 -- Opt-in right caption (item.rightLabel): labels the hide-lane column on dual menus.
                 if item.rightLabel then
                     local hdrR = hdr:CreateFontString(nil, "OVERLAY")
@@ -8728,7 +8706,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 row._updateActionLabel = UpdateActionLabel
                 local hl = row:CreateTexture(nil, "ARTWORK")
                 hl:SetAllPoints()
-                hl:SetColorTexture(1, 1, 1, 0)
+                hl:SetTexture(1, 1, 1, 0)
                 local EG_r, EG_g, EG_b = EllesmereUI.ELLESMERE_GREEN.r, EllesmereUI.ELLESMERE_GREEN.g, EllesmereUI.ELLESMERE_GREEN.b
                 local function UpdateActionLocked()
                     local isLocked = item.lockedFn and item.lockedFn()
@@ -8742,8 +8720,8 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 end
                 row._updateLocked = UpdateActionLocked
                 UpdateActionLocked()
-                row:SetScript("OnEnter", function() lbl:SetTextColor(1, 1, 1, 1); hl:SetColorTexture(1, 1, 1, 0.04) end)
-                row:SetScript("OnLeave", function() UpdateActionLocked(); hl:SetColorTexture(1, 1, 1, 0) end)
+                row:SetScript("OnEnter", function() lbl:SetTextColor(1, 1, 1, 1); hl:SetTexture(1, 1, 1, 0.04) end)
+                row:SetScript("OnLeave", function() UpdateActionLocked(); hl:SetTexture(1, 1, 1, 0) end)
                 row:SetScript("OnClick", function()
                     if item.lockedFn and item.lockedFn() then return end
                     setFn(item.key, true)
@@ -8773,12 +8751,11 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 box:SetPoint("LEFT", row, "LEFT", 10, 0)
                 local boxBg = box:CreateTexture(nil, "BACKGROUND")
                 boxBg:SetAllPoints()
-                boxBg:SetColorTexture(0.12, 0.12, 0.14, 1)
+                boxBg:SetTexture(0.12, 0.12, 0.14, 1)
                 boxBrd = EllesmereUI.MakeBorder(box, 0.4, 0.4, 0.4, 0.6, PP)
                 chk = box:CreateTexture(nil, "ARTWORK")
                 PP.SetInside(chk, box, 2, 2)
-                chk:SetColorTexture(EllesmereUI.ELLESMERE_GREEN.r, EllesmereUI.ELLESMERE_GREEN.g, EllesmereUI.ELLESMERE_GREEN.b, 1)
-                chk:SetSnapToPixelGrid(false)
+                chk:SetTexture(EllesmereUI.ELLESMERE_GREEN.r, EllesmereUI.ELLESMERE_GREEN.g, EllesmereUI.ELLESMERE_GREEN.b, 1)
             end
             -- Optional icon (spell icon etc.) between checkbox and label
             local lblAnchor = box
@@ -8818,7 +8795,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
             lbl:SetText(EllesmereUI.L(item.label))
             local hl = row:CreateTexture(nil, "ARTWORK")
             hl:SetAllPoints()
-            hl:SetColorTexture(1, 1, 1, 0)
+            hl:SetTexture(1, 1, 1, 0)
             -- Opt-in dual-lane rows (item.dual): a second right-aligned box is the HIDE lane.
             -- Lane state reads getFn(key, true) and writes setFn(key, v, true); the show lane
             -- keeps the plain getFn(key)/setFn(key, v) contract, so single-lane callers are
@@ -8832,12 +8809,11 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 negBox:SetFrameLevel(row:GetFrameLevel() + 1)
                 local negBg = negBox:CreateTexture(nil, "BACKGROUND")
                 negBg:SetAllPoints()
-                negBg:SetColorTexture(0.12, 0.12, 0.14, 1)
+                negBg:SetTexture(0.12, 0.12, 0.14, 1)
                 negBrd = EllesmereUI.MakeBorder(negBox, 0.4, 0.4, 0.4, 0.6, PP)
                 negChk = negBox:CreateTexture(nil, "ARTWORK")
                 PP.SetInside(negChk, negBox, 2, 2)
-                negChk:SetColorTexture(0.85, 0.3, 0.3, 1)
-                negChk:SetSnapToPixelGrid(false)
+                negChk:SetTexture(0.85, 0.3, 0.3, 1)
             end
             local function ShowLaneLocked()
                 return item.showLockedFn and item.showLockedFn() or false
@@ -8904,7 +8880,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                     return
                 end
                 lbl:SetTextColor(1, 1, 1, 1)
-                hl:SetColorTexture(1, 1, 1, 0.04)
+                hl:SetTexture(1, 1, 1, 0.04)
                 local tip = item.tooltip
                 if type(tip) == "function" then tip = tip() end
                 if tip then
@@ -8919,7 +8895,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                     return
                 end
                 lbl:SetTextColor(RestColor())
-                hl:SetColorTexture(1, 1, 1, 0)
+                hl:SetTexture(1, 1, 1, 0)
                 if item.tooltip then
                     EllesmereUI.HideWidgetTooltip()
                 end
@@ -8988,7 +8964,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                         return
                     end
                     lbl:SetTextColor(1, 1, 1, 1)
-                    hl:SetColorTexture(1, 1, 1, 0.04)
+                    hl:SetTexture(1, 1, 1, 0.04)
                     local hlt = opts.hideLaneTooltip
                     if type(hlt) == "function" then hlt = hlt(item.key) end
                     EllesmereUI.ShowWidgetTooltip(negBox,
@@ -8997,7 +8973,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 end)
                 negBox:SetScript("OnLeave", function()
                     if not row._isLocked then lbl:SetTextColor(RestColor()) end
-                    hl:SetColorTexture(1, 1, 1, 0)
+                    hl:SetTexture(1, 1, 1, 0)
                     EllesmereUI.HideWidgetTooltip()
                 end)
                 -- The SHOW box mirrors the hide box's self-explanation, but
@@ -9007,14 +8983,14 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 if box then
                     box:SetScript("OnEnter", function()
                         lbl:SetTextColor(1, 1, 1, 1)
-                        hl:SetColorTexture(1, 1, 1, 0.04)
+                        hl:SetTexture(1, 1, 1, 0.04)
                         local tt = item.showLockedTooltip
                         if type(tt) == "function" then tt = tt() end
                         if tt then EllesmereUI.ShowWidgetTooltip(box, tt) end
                     end)
                     box:SetScript("OnLeave", function()
                         if not row._isLocked then lbl:SetTextColor(RestColor()) end
-                        hl:SetColorTexture(1, 1, 1, 0)
+                        hl:SetTexture(1, 1, 1, 0)
                         EllesmereUI.HideWidgetTooltip()
                     end)
                 end
@@ -9053,7 +9029,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 seal:SetFrameLevel(menu:GetFrameLevel() + 8)
                 local wash = seal:CreateTexture(nil, "BACKGROUND")
                 wash:SetAllPoints()
-                wash:SetColorTexture(0.9, 0.2, 0.2, 0.05)
+                wash:SetTexture(0.9, 0.2, 0.2, 0.05)
                 if PP and PP.CreateBorder then
                     PP.CreateBorder(seal, 0.9, 0.2, 0.2, 0.9, 1, "OVERLAY", 7)
                 end
@@ -9069,7 +9045,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 -- for the width of the text: the seal sits at a higher frame level than
                 -- the header, so anything it draws covers that line.
                 local plate = seal:CreateTexture(nil, "ARTWORK", nil, 6)
-                plate:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G,
+                plate:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G,
                     EllesmereUI.DD_BG_B, 1)
                 plate:SetPoint("TOPLEFT", sealLbl, "TOPLEFT", -5, 2)
                 plate:SetPoint("BOTTOMRIGHT", sealLbl, "BOTTOMRIGHT", 5, -2)
@@ -9101,15 +9077,15 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
             local closeBg = closeBtn:CreateTexture(nil, "BACKGROUND")
             closeBg:SetAllPoints()
             local EG = EllesmereUI.ELLESMERE_GREEN or { r = 0.05, g = 0.82, b = 0.62 }
-            closeBg:SetColorTexture(EG.r, EG.g, EG.b, 0.85)
+            closeBg:SetTexture(EG.r, EG.g, EG.b, 0.85)
             local closeLbl = closeBtn:CreateFontString(nil, "OVERLAY")
             closeLbl:SetFont(fontPath, 12, "")
             closeLbl:SetPoint("CENTER")
             closeLbl:SetText(EllesmereUI.L(type(closeButton) == "string" and closeButton or "Okay"))
             closeLbl:SetTextColor(1, 1, 1, 1)
             closeBtn:SetScript("OnClick", function() menu:Hide() end)
-            closeBtn:SetScript("OnEnter", function() closeBg:SetColorTexture(EG.r, EG.g, EG.b, 1) end)
-            closeBtn:SetScript("OnLeave", function() closeBg:SetColorTexture(EG.r, EG.g, EG.b, 0.85) end)
+            closeBtn:SetScript("OnEnter", function() closeBg:SetTexture(EG.r, EG.g, EG.b, 1) end)
+            closeBtn:SetScript("OnLeave", function() closeBg:SetTexture(EG.r, EG.g, EG.b, 0.85) end)
             yOff = yOff - CLOSE_H - closePad
         end
 
@@ -9215,12 +9191,12 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
     local function ApplyNormal()
         ddLbl:SetTextColor(1, 1, 1, EllesmereUI.DD_TXT_A)
         ddBrd:SetColor(1, 1, 1, EllesmereUI.DD_BRD_A)
-        ddBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+        ddBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
     end
     local function ApplyHover()
         ddLbl:SetTextColor(1, 1, 1, EllesmereUI.DD_TXT_HA)
         ddBrd:SetColor(1, 1, 1, EllesmereUI.DD_BRD_HA)
-        ddBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
+        ddBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
     end
     ddBtn:SetScript("OnEnter", function()
         ApplyHover()
@@ -10138,7 +10114,7 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
     ddBtn:SetFrameLevel(fLevel)
     local ddBg = ddBtn:CreateTexture(nil, "BACKGROUND")
     ddBg:SetAllPoints()
-    ddBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+    ddBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
     local ddBrd = EllesmereUI.MakeBorder(ddBtn, 1, 1, 1, EllesmereUI.DD_BRD_A, PP)
     local ddLbl = ddBtn:CreateFontString(nil, "OVERLAY")
     ddLbl:SetFont(fontPath, 13, "")
@@ -10193,7 +10169,7 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
         menu:Hide()
         local mBg = menu:CreateTexture(nil, "BACKGROUND")
         mBg:SetAllPoints()
-        mBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA or 0.92)
+        mBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA or 0.92)
         EllesmereUI.MakeBorder(menu, 1, 1, 1, EllesmereUI.DD_BRD_A, PP)
         -- Controller cursor: the list blocks what is under it but is not a stop itself;
         -- Cancel clicks the dropdown button (it toggles the list closed).
@@ -10221,7 +10197,7 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
         local isDragging = false
         local insLine = menu:CreateTexture(nil, "OVERLAY", nil, 7)
         insLine:SetHeight(2)
-        insLine:SetColorTexture(EG.r, EG.g, EG.b, 0.9)
+        insLine:SetTexture(EG.r, EG.g, EG.b, 0.9)
         insLine:Hide()
 
         local function SlotY(i) return ROWS_BASE_Y - (i - 1) * ITEM_H end
@@ -10239,12 +10215,11 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
             box:SetPoint("LEFT", row, "LEFT", 10, 0)
             local boxBg = box:CreateTexture(nil, "BACKGROUND")
             boxBg:SetAllPoints()
-            boxBg:SetColorTexture(0.12, 0.12, 0.14, 1)
+            boxBg:SetTexture(0.12, 0.12, 0.14, 1)
             local boxBrd = EllesmereUI.MakeBorder(box, 0.4, 0.4, 0.4, 0.6, PP)
             local chk = box:CreateTexture(nil, "ARTWORK")
             PP.SetInside(chk, box, 2, 2)
-            chk:SetColorTexture(EG.r, EG.g, EG.b, 1)
-            chk:SetSnapToPixelGrid(false)
+            chk:SetTexture(EG.r, EG.g, EG.b, 1)
             local lbl = row:CreateFontString(nil, "OVERLAY")
             lbl:SetFont(fontPath, 13, "")
             lbl:SetTextColor(0.75, 0.75, 0.75, 1)
@@ -10256,7 +10231,7 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
             lbl:SetText(EllesmereUI.L(item.label))
             local hl = row:CreateTexture(nil, "ARTWORK")
             hl:SetAllPoints()
-            hl:SetColorTexture(1, 1, 1, 0)
+            hl:SetTexture(1, 1, 1, 0)
             local function UpdateCheck()
                 if getFn(row._item.key) then
                     chk:Show()
@@ -10272,12 +10247,12 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
             row:SetScript("OnEnter", function()
                 if isDragging then return end
                 lbl:SetTextColor(1, 1, 1, 1)
-                hl:SetColorTexture(1, 1, 1, 0.04)
+                hl:SetTexture(1, 1, 1, 0.04)
             end)
             row:SetScript("OnLeave", function()
                 if isDragging then return end
                 lbl:SetTextColor(0.75, 0.75, 0.75, 1)
-                hl:SetColorTexture(1, 1, 1, 0)
+                hl:SetTexture(1, 1, 1, 0)
             end)
             row:SetScript("OnClick", function()
                 if row._suppressClick then row._suppressClick = nil; return end
@@ -10423,7 +10398,7 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
             dl:SetHeight(1)
             dl:SetPoint("TOPLEFT", menu, "TOPLEFT", 10, divY)
             dl:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -10, divY)
-            dl:SetColorTexture(1, 1, 1, 0.08)
+            dl:SetTexture(1, 1, 1, 0.08)
             for i = 1, #fixedItems do
                 BuildRow(fixedItems[i], ROWS_BASE_Y - #movable * ITEM_H - DIV_H - (i - 1) * ITEM_H, false)
             end
@@ -10456,12 +10431,12 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
     local function ApplyNormal()
         ddLbl:SetTextColor(1, 1, 1, EllesmereUI.DD_TXT_A)
         ddBrd:SetColor(1, 1, 1, EllesmereUI.DD_BRD_A)
-        ddBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+        ddBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
     end
     local function ApplyHover()
         ddLbl:SetTextColor(1, 1, 1, EllesmereUI.DD_TXT_HA)
         ddBrd:SetColor(1, 1, 1, EllesmereUI.DD_BRD_HA)
-        ddBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
+        ddBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
     end
     ddBtn:SetScript("OnEnter", ApplyHover)
     ddBtn:SetScript("OnLeave", function()
@@ -10529,7 +10504,7 @@ function EllesmereUI.BuildUnlockPlaceholder(opts)
     -- Dark background matching unlock mode movers
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.075, 0.113, 0.141, 0.95)
+    bg:SetTexture(0.075, 0.113, 0.141, 0.95)
     f._bg = bg
 
     -- Accent border at 60% alpha
@@ -10798,14 +10773,14 @@ function EllesmereUI.BuildModuleCard(parent, y, W, tile, opts)
 
     local strip
     local function ApplyHeaderHover()
-        hbg:SetColorTexture(1, 1, 1, 0.05)
+        hbg:SetTexture(1, 1, 1, 0.05)
         title:SetAlpha(1)
         if chev then chev:SetAlpha(0.85) end
         if brd then brd:SetColor(1, 1, 1, 0.22) end
     end
     local function ClearHeaderHover()
         if hdr:IsMouseOver() then return end
-        hbg:SetColorTexture(0, 0, 0, 0)
+        hbg:SetTexture(0, 0, 0, 0)
         title:SetAlpha(0.9)
         if chev then chev:SetAlpha(0.45) end
         if brd then brd:SetColor(1, 1, 1, expanded and 0.16 or 0.12) end
@@ -10836,11 +10811,10 @@ function EllesmereUI.BuildModuleCard(parent, y, W, tile, opts)
 
     if expanded then
         local div = hdr:CreateTexture(nil, "ARTWORK")
-        div:SetColorTexture(1, 1, 1, 0.07)
+        div:SetTexture(1, 1, 1, 0.07)
         div:SetHeight(1)
         PP.Point(div, "BOTTOMLEFT", hdr, "BOTTOMLEFT", 1, 0)
         PP.Point(div, "BOTTOMRIGHT", hdr, "BOTTOMRIGHT", -1, 0)
-        PP.DisablePixelSnap(div)
 
         y = y - 8
         y = tile.buildContent(parent, y, W, tile)
@@ -10860,13 +10834,12 @@ function EllesmereUI.BuildModuleCard(parent, y, W, tile, opts)
     strip = bg:CreateTexture(nil, "ARTWORK")
     strip:SetWidth(2)
     if enabled then
-        strip:SetColorTexture(EG.r, EG.g, EG.b, 0.7)
+        strip:SetTexture(EG.r, EG.g, EG.b, 0.7)
     else
-        strip:SetColorTexture(1, 1, 1, 0.10)
+        strip:SetTexture(1, 1, 1, 0.10)
     end
     PP.Point(strip, "TOPLEFT", hdr, "TOPLEFT", 1, -1)
     PP.Point(strip, "BOTTOMLEFT", hdr, "BOTTOMLEFT", 1, 1)
-    if strip.SetSnapToPixelGrid then strip:SetSnapToPixelGrid(false); strip:SetTexelSnappingBias(0) end
 
     return y - MC_CARD_GAP
 end
@@ -10891,23 +10864,23 @@ function EllesmereUI.BuildManagerTile(parentFrame, y, opts)
 
     local bg = tile:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(1, 1, 1, opts.selected and 0.06 or 0)
+    bg:SetTexture(1, 1, 1, opts.selected and 0.06 or 0)
 
     if opts.selected then
         local accent = tile:CreateTexture(nil, "ARTWORK", nil, 2)
         accent:SetSize(2, TILE_H)
         accent:SetPoint("TOPLEFT", tile, "TOPLEFT", 0, 0)
         if opts.inheritedTooltip then
-            accent:SetColorTexture(IR, IG, IB, 1)
+            accent:SetTexture(IR, IG, IB, 1)
         else
             local ac = EllesmereUI.ELLESMERE_GREEN
-            accent:SetColorTexture(ac.r, ac.g, ac.b, 1)
+            accent:SetTexture(ac.r, ac.g, ac.b, 1)
         end
     elseif opts.inheritedTooltip then
         local edge = tile:CreateTexture(nil, "ARTWORK", nil, 2)
         edge:SetSize(2, TILE_H)
         edge:SetPoint("TOPLEFT", tile, "TOPLEFT", 0, 0)
-        edge:SetColorTexture(IR, IG, IB, 0.45)
+        edge:SetTexture(IR, IG, IB, 0.45)
     end
 
     local textX = 12
@@ -10979,13 +10952,13 @@ function EllesmereUI.BuildManagerTile(parentFrame, y, opts)
     end
 
     tile:SetScript("OnEnter", function()
-        if not opts.selected then bg:SetColorTexture(1, 1, 1, 0.04) end
+        if not opts.selected then bg:SetTexture(1, 1, 1, 0.04) end
         if opts.inheritedTooltip then
             EllesmereUI.ShowWidgetTooltip(tile, opts.inheritedTooltip)
         end
     end)
     tile:SetScript("OnLeave", function()
-        bg:SetColorTexture(1, 1, 1, opts.selected and 0.06 or 0)
+        bg:SetTexture(1, 1, 1, opts.selected and 0.06 or 0)
         if opts.inheritedTooltip then
             EllesmereUI.HideWidgetTooltip()
         end
@@ -11007,22 +10980,19 @@ function EllesmereUI.BuildManagerTile(parentFrame, y, opts)
         toggleBtn:SetFrameLevel(tile:GetFrameLevel() + 2)
         -- Inherited rows: the pill is the per-spec control and stays
         -- full-brightness when the row dims.
-        if opts.inheritedTooltip and toggleBtn.SetIgnoreParentAlpha then
-            toggleBtn:SetIgnoreParentAlpha(true)
-        end
         local toggleBg = toggleBtn:CreateTexture(nil, "BACKGROUND")
         toggleBg:SetAllPoints()
         local toggleKnob = toggleBtn:CreateTexture(nil, "ARTWORK")
         toggleKnob:SetSize(toggleH - 4, toggleH - 4)
         if opts.enabled then
             local acr, acg, acb = EllesmereUI.ResolveActiveAccent()
-            toggleBg:SetColorTexture(acr, acg, acb, 1)
+            toggleBg:SetTexture(acr, acg, acb, 1)
             toggleKnob:SetPoint("RIGHT", toggleBtn, "RIGHT", -2, 0)
-            toggleKnob:SetColorTexture(1, 1, 1, 1)
+            toggleKnob:SetTexture(1, 1, 1, 1)
         else
-            toggleBg:SetColorTexture(0.25, 0.25, 0.25, 1)
+            toggleBg:SetTexture(0.25, 0.25, 0.25, 1)
             toggleKnob:SetPoint("LEFT", toggleBtn, "LEFT", 2, 0)
-            toggleKnob:SetColorTexture(0.5, 0.5, 0.5, 1)
+            toggleKnob:SetTexture(0.5, 0.5, 0.5, 1)
         end
         toggleBtn:SetScript("OnClick", function()
             if opts.onToggle then opts.onToggle(not opts.enabled) end
@@ -11059,9 +11029,6 @@ function EllesmereUI.BuildManagerTile(parentFrame, y, opts)
         editBtn:SetFrameLevel(tile:GetFrameLevel() + 2)
         local editTex = editBtn:CreateTexture(nil, "OVERLAY")
         editTex:SetAllPoints()
-        if not opts.editSnap and editTex.SetSnapToPixelGrid then
-            editTex:SetSnapToPixelGrid(false); editTex:SetTexelSnappingBias(0)
-        end
         editTex:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-edit.tga")
         editBtn:SetAlpha(0.5)
         local tip = opts.editTooltip
@@ -11080,7 +11047,7 @@ function EllesmereUI.BuildManagerTile(parentFrame, y, opts)
     sep:SetHeight(1)
     sep:SetPoint("BOTTOMLEFT", tile, "BOTTOMLEFT", 0, 0)
     sep:SetPoint("BOTTOMRIGHT", tile, "BOTTOMRIGHT", 0, 0)
-    sep:SetColorTexture(1, 1, 1, 0.04)
+    sep:SetTexture(1, 1, 1, 0.04)
 
     if opts.dimmed then tile:SetAlpha(0.55) end
 
@@ -11099,7 +11066,7 @@ function EllesmereUI.BuildActivationOverlay(outerRoot, opts)
     ov._searchIgnore = true
     local bg = ov:CreateTexture(nil, "OVERLAY")
     bg:SetAllPoints()
-    bg:SetColorTexture(13/255, 17/255, 25/255, 0.98)
+    bg:SetTexture(13/255, 17/255, 25/255, 0.98)
     local title = ov:CreateFontString(nil, "OVERLAY")
     title:SetFont(fontPath, 15, "")
     title:SetPoint("CENTER", ov, "CENTER", 0, 60)

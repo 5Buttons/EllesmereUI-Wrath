@@ -915,7 +915,7 @@ local function EnsureSearchUI()
     popup:Hide()
     local popupBg = popup:CreateTexture(nil, "BACKGROUND")
     popupBg:SetAllPoints()
-    popupBg:SetColorTexture(0.10, 0.10, 0.12, 0.97)
+    popupBg:SetTexture(0.10, 0.10, 0.12, 0.97)
     EllesmereUI.MakeBorder(popup, 1, 1, 1, 0.12, PP)
 
     local resultsFrame = CreateFrame("Frame", nil, popup)
@@ -931,7 +931,7 @@ local function EnsureSearchUI()
 
         local hl = row:CreateTexture(nil, "ARTWORK")
         hl:SetAllPoints()
-        hl:SetColorTexture(1, 1, 1, 0)
+        hl:SetTexture(1, 1, 1, 0)
 
         local lbl = row:CreateFontString(nil, "OVERLAY")
         EllesmereUI.PrimeFontShadow(lbl, true)
@@ -949,8 +949,8 @@ local function EnsureSearchUI()
         sub:SetPoint("LEFT", row, "LEFT", 8, -9)
         sub:SetJustifyH("LEFT")
 
-        row:SetScript("OnEnter", function() hl:SetColorTexture(1, 1, 1, 0.08) end)
-        row:SetScript("OnLeave", function() hl:SetColorTexture(1, 1, 1, i == selIdx and 0.08 or 0) end)
+        row:SetScript("OnEnter", function() hl:SetTexture(1, 1, 1, 0.08) end)
+        row:SetScript("OnLeave", function() hl:SetTexture(1, 1, 1, i == selIdx and 0.08 or 0) end)
 
         row._hl = hl
         row._label = lbl
@@ -960,9 +960,9 @@ local function EnsureSearchUI()
     end
 
     local function SetSelected(i)
-        resultRows[selIdx]._hl:SetColorTexture(1, 1, 1, 0)
+        resultRows[selIdx]._hl:SetTexture(1, 1, 1, 0)
         selIdx = i
-        resultRows[selIdx]._hl:SetColorTexture(1, 1, 1, 0.08)
+        resultRows[selIdx]._hl:SetTexture(1, 1, 1, 0.08)
     end
 
     local RunSearch

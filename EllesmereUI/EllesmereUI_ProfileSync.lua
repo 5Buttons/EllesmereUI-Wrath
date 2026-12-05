@@ -539,7 +539,7 @@ do
             nf:SetFrameLevel(150)
             nf:EnableMouse(true)
             local bg = nf:CreateTexture(nil, "BACKGROUND")
-            bg:SetAllPoints(); bg:SetColorTexture(15/255, 17/255, 22/255, 1)
+            bg:SetAllPoints(); bg:SetTexture(15/255, 17/255, 22/255, 1)
             nf._bg = bg
             -- Fullscreen dimmer: darkens and click-blocks everything behind
             local dim = CreateFrame("Frame", nil, overlayParent)
@@ -549,7 +549,7 @@ do
             dim:EnableMouse(true)
             dim:Hide()
             local dimTex = dim:CreateTexture(nil, "BACKGROUND")
-            dimTex:SetAllPoints(); dimTex:SetColorTexture(0, 0, 0, 0.55)
+            dimTex:SetAllPoints(); dimTex:SetTexture(0, 0, 0, 0.55)
             nf._dimmer = dim
             nf:SetScript("OnHide", function(self) self._dimmer:Hide() end)
             EllesmereUI._syncConfirmFrame = nf
@@ -638,13 +638,13 @@ do
             btn:SetSize(120, 26)
             btn:SetFrameLevel(f:GetFrameLevel() + 1)
             local bgT = btn:CreateTexture(nil, "BACKGROUND")
-            bgT:SetAllPoints(); bgT:SetColorTexture(r, g, b, a)
+            bgT:SetAllPoints(); bgT:SetTexture(r, g, b, a)
             local lbl = btn:CreateFontString(nil, "OVERLAY")
             if EllesmereUI and EllesmereUI.PrimeFontShadow then EllesmereUI.PrimeFontShadow(lbl, false) end
             lbl:SetFont(fontPath, 10, "")
             lbl:SetTextColor(1, 1, 1, 1); lbl:SetPoint("CENTER"); lbl:SetText(label)
-            btn:SetScript("OnEnter", function() bgT:SetColorTexture(hr, hg, hb, 1) end)
-            btn:SetScript("OnLeave", function() bgT:SetColorTexture(r, g, b, a) end)
+            btn:SetScript("OnEnter", function() bgT:SetTexture(hr, hg, hb, 1) end)
+            btn:SetScript("OnLeave", function() bgT:SetTexture(r, g, b, a) end)
             return btn
         end
 
@@ -741,7 +741,7 @@ do
             _syncPopup:SetFrameLevel(200)
             _syncPopup:EnableMouse(true)
             local bg = _syncPopup:CreateTexture(nil, "BACKGROUND")
-            bg:SetAllPoints(); bg:SetColorTexture(15/255, 17/255, 22/255, 1)
+            bg:SetAllPoints(); bg:SetTexture(15/255, 17/255, 22/255, 1)
             _syncPopup._bg = bg
             -- Controller cursor: born hidden, so the Show below runs its OnShow
             -- (the click-away) on the first open too.
@@ -838,7 +838,7 @@ do
             row:SetFrameLevel(popup:GetFrameLevel() + 1)
             local rowBg = row:CreateTexture(nil, "BACKGROUND")
             rowBg:SetAllPoints()
-            rowBg:SetColorTexture(1, 1, 1, 0.05)
+            rowBg:SetTexture(1, 1, 1, 0.05)
 
             local isSynced = currentSynced[profName] == true
             toggleState[profName] = isSynced
@@ -857,11 +857,11 @@ do
                 tgSnap(toggleState[profName])
                 if refreshSyncBtnLabel then refreshSyncBtnLabel() end
             end)
-            row:SetScript("OnEnter", function() rowBg:SetColorTexture(1, 1, 1, 0.08) end)
-            row:SetScript("OnLeave", function() rowBg:SetColorTexture(1, 1, 1, 0.05) end)
+            row:SetScript("OnEnter", function() rowBg:SetTexture(1, 1, 1, 0.08) end)
+            row:SetScript("OnLeave", function() rowBg:SetTexture(1, 1, 1, 0.05) end)
             -- Toggle hover fires the row's OnLeave (child frame); keep the card lit
-            tg:HookScript("OnEnter", function() rowBg:SetColorTexture(1, 1, 1, 0.08) end)
-            tg:HookScript("OnLeave", function() rowBg:SetColorTexture(1, 1, 1, 0.05) end)
+            tg:HookScript("OnEnter", function() rowBg:SetTexture(1, 1, 1, 0.08) end)
+            tg:HookScript("OnLeave", function() rowBg:SetTexture(1, 1, 1, 0.05) end)
 
             local lblText = MakeFont(row, 12, 1, 1, 1, 0.85)
             lblText:SetPoint("LEFT", row, "LEFT", 10, 0)
@@ -896,18 +896,18 @@ do
         local function ApplyBtnState(dirty)
             syncBtn._dirty = dirty
             if dirty then
-                sBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.08)
+                sBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.08)
                 if sBrd then sBrd:SetColor(accentColor.r, accentColor.g, accentColor.b, 0.7) end
                 sLbl:SetTextColor(accentColor.r, accentColor.g, accentColor.b, 1)
             else
-                sBg:SetColorTexture(1, 1, 1, 0.03)
+                sBg:SetTexture(1, 1, 1, 0.03)
                 if sBrd then sBrd:SetColor(1, 1, 1, 0.15) end
                 sLbl:SetTextColor(1, 1, 1, 0.35)
             end
         end
         syncBtn:SetScript("OnEnter", function()
             if not syncBtn._dirty then return end
-            sBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.18)
+            sBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.18)
         end)
         syncBtn:SetScript("OnLeave", function()
             ApplyBtnState(syncBtn._dirty)

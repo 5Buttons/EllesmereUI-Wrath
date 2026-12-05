@@ -108,7 +108,7 @@ local function ApplyReticle(p, size, r, g, b, a)
     -- ~20% of the ring so the mask has enough pixels to stay circular.
     local dot = max(4, floor(size * 0.2 + 0.5))
     reticle:SetSize(dot, dot)
-    reticle:SetColorTexture(r, g, b, a)
+    reticle:SetTexture(r, g, b, a)
     reticle:Show()
 end
 
@@ -375,16 +375,12 @@ local function CreateRing(parent, radius, ringTex, r, g, b, a)
     ring._cd:SetFrameLevel(ring:GetFrameLevel() + 1)
     ring._cd:SetHideCountdownNumbers(true)
     ring._cd:SetDrawEdge(false)
-    ring._cd:SetDrawBling(false)
     ring._cd:SetReverse(true)
-    ring._cd:SetSwipeTexture(texPath)
-    ring._cd:SetSwipeColor(r, g, b, a)
     ring._cd:Hide()
 
     function ring:SetRingColor(nr, ng, nb, na)
         self._r, self._g, self._b, self._a = nr, ng, nb, na
         self._fg:SetVertexColor(nr, ng, nb, na)
-        self._cd:SetSwipeColor(nr, ng, nb, na)
     end
 
     function ring:SetRingRadius(newRadius)
@@ -395,7 +391,6 @@ local function CreateRing(parent, radius, ringTex, r, g, b, a)
     function ring:SetRingTexture(newKey)
         local tp = RING_TEXTURES[newKey] or RING_TEXTURES.normal
         self._fg:SetTexture(tp)
-        self._cd:SetSwipeTexture(tp)
     end
 
     function ring:StartRing(elapsed, maxDur)
@@ -1393,16 +1388,11 @@ function ECL:OnEnable()
     -- same construction as the patch-notes sidebar dot.
     reticle = f:CreateTexture(nil, "OVERLAY", nil, 1)
     reticle:SetPoint("CENTER")
-    reticle:SetColorTexture(1, 1, 1, 1)
-    if reticle.SetSnapToPixelGrid then
-        reticle:SetSnapToPixelGrid(false)
-        reticle:SetTexelSnappingBias(0)
-    end
+    reticle:SetTexture(1, 1, 1, 1)
     local reticleMask = f:CreateMaskTexture()
     reticleMask:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\portraits\\circle_mask.tga",
         "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     reticleMask:SetAllPoints(reticle)
-    reticle:AddMaskTexture(reticleMask)
     reticle:Hide()
 
     -- No OnUpdate: the shared cursor service drives positioning. The frame

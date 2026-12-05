@@ -2293,7 +2293,7 @@ local function FxApplyInner(button, dd, refs, fx)
             dd.dmFxGeo = sig
         end
         local tex = dd.dmFxSq
-        if tex then tex:SetColorTexture(fx.r or 1, fx.g or 1, fx.b or 1, fx.a or 1) end
+        if tex then tex:SetTexture(fx.r or 1, fx.g or 1, fx.b or 1, fx.a or 1) end
         gf:Show()
 
     elseif fx.kind == "bar" then
@@ -2347,7 +2347,7 @@ local function FxApplyInner(button, dd, refs, fx)
         gf:SetStatusBarColor(fx.r or 0.25, fx.g or 0.8, fx.b or 0.45,
             (fx.colorOp or 100) / 100)
         if dd.dmFxBarBg then
-            dd.dmFxBarBg:SetColorTexture(fx.bgR or 0, fx.bgG or 0, fx.bgB or 0,
+            dd.dmFxBarBg:SetTexture(fx.bgR or 0, fx.bgG or 0, fx.bgB or 0,
                 (fx.bgOp or 50) / 100)
         end
         gf:Show()

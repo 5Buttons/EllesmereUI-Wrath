@@ -95,7 +95,7 @@ function EllesmereUI.BuildPopupShell(name, opts)
     if opts.bump then dimmer:SetScale(GetPopupScale()) end
     local dimTex = dimmer:CreateTexture(nil, "BACKGROUND")
     dimTex:SetAllPoints()
-    dimTex:SetColorTexture(0, 0, 0, opts.dimAlpha or 0.35)
+    dimTex:SetTexture(0, 0, 0, opts.dimAlpha or 0.35)
 
     local popup = CreateFrame("Frame", name .. "Popup", dimmer)
     if opts.bump then popup:SetScale(EllesmereUI.PopupBump(opts.bump)) end
@@ -109,15 +109,14 @@ function EllesmereUI.BuildPopupShell(name, opts)
     local c = opts.bg or { 0.06, 0.08, 0.10 }
     local bg = popup:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(c[1], c[2], c[3], 1)
+    bg:SetTexture(c[1], c[2], c[3], 1)
 
     -- Edge width is read after every scale above, so it lands on whole physical pixels.
     local e = opts.edge or { 1, 1, 1, 0.15 }
     local edgeW = (1 / (popup:GetEffectiveScale() or 1)) * (opts.edgePx or 1)
     local function MakeEdge()
         local t = popup:CreateTexture(nil, "BORDER")
-        t:SetColorTexture(e[1], e[2], e[3], e[4])
-        if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
+        t:SetTexture(e[1], e[2], e[3], e[4])
         return t
     end
     local spT = MakeEdge(); spT:SetPoint("TOPLEFT", 0, 0); spT:SetPoint("TOPRIGHT", 0, 0); spT:SetHeight(edgeW)
@@ -158,7 +157,7 @@ function EllesmereUI.MakeActionButton(parent, font, text, r, g, b, opts)
     PanelPP.Size(btn, opts.w, 38)
     local bbg = btn:CreateTexture(nil, "BACKGROUND")
     bbg:SetAllPoints()
-    bbg:SetColorTexture(0.06, 0.08, 0.10, 0.92)
+    bbg:SetTexture(0.06, 0.08, 0.10, 0.92)
     local brd = MakeBorder(btn, r, g, b, secondary and 0.35 or 0.9, PanelPP)
     local lbl = btn:CreateFontString(nil, "OVERLAY")
     lbl:SetFont(font, 15, "")
@@ -323,7 +322,7 @@ local function CreateConfirmPopup()
     popBgAtlas:SetAllPoints()
     popBgAtlas:Hide()
     local popBgOverlay = popup:CreateTexture(nil, "BACKGROUND", nil, 1)
-    popBgOverlay:SetColorTexture(0, 0, 0, 0.6)
+    popBgOverlay:SetTexture(0, 0, 0, 0.6)
     popBgOverlay:SetAllPoints()
     popBgOverlay:Hide()
     popup._popBgFlat = popBgFlat
@@ -924,7 +923,7 @@ function EllesmereUI:ShowInputPopup(opts)
         popBgAtlas:SetAllPoints()
         popBgAtlas:Hide()
         local popBgOverlay = popup:CreateTexture(nil, "BACKGROUND", nil, 1)
-        popBgOverlay:SetColorTexture(0, 0, 0, 0.6)
+        popBgOverlay:SetTexture(0, 0, 0, 0.6)
         popBgOverlay:SetAllPoints()
         popBgOverlay:Hide()
         popup._popBgFlat = popBgFlat

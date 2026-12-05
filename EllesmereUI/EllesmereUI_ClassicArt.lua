@@ -82,7 +82,6 @@ function CF.Create(parent, layer, sub)
     for i = 1, N do
         local t = parent:CreateTexture(nil, layer or "OVERLAY", nil, sub or 2)
         t:SetTexture(FILE)
-        if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
         p[i] = t
     end
     return p

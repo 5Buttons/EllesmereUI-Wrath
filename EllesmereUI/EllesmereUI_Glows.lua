@@ -330,10 +330,10 @@ local function StartProceduralAnts(wrapper, N, th, period, lineLen, cr, cg, cb, 
         bgA = bgA or 1
         d.bgTop:SetHeight(th); d.bgBottom:SetHeight(th)
         d.bgLeft:SetWidth(th); d.bgRight:SetWidth(th)
-        d.bgTop:SetColorTexture(bgR, bgG or 0, bgB or 0, bgA);       d.bgTop:Show()
-        d.bgBottom:SetColorTexture(bgR, bgG or 0, bgB or 0, bgA);    d.bgBottom:Show()
-        d.bgLeft:SetColorTexture(bgR, bgG or 0, bgB or 0, bgA);      d.bgLeft:Show()
-        d.bgRight:SetColorTexture(bgR, bgG or 0, bgB or 0, bgA);     d.bgRight:Show()
+        d.bgTop:SetTexture(bgR, bgG or 0, bgB or 0, bgA);       d.bgTop:Show()
+        d.bgBottom:SetTexture(bgR, bgG or 0, bgB or 0, bgA);    d.bgBottom:Show()
+        d.bgLeft:SetTexture(bgR, bgG or 0, bgB or 0, bgA);      d.bgLeft:Show()
+        d.bgRight:SetTexture(bgR, bgG or 0, bgB or 0, bgA);     d.bgRight:Show()
     elseif d.bgTop then
         d.bgTop:Hide(); d.bgBottom:Hide(); d.bgLeft:Hide(); d.bgRight:Hide()
     end
@@ -625,7 +625,7 @@ local function StartShapeGlow(wrapper, sz, cr, cg, cb, scale, opts)
     if maskPath then
         d.glow:SetTexture(maskPath, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     else
-        d.glow:SetColorTexture(1, 1, 1, 1)
+        d.glow:SetTexture(1, 1, 1, 1)
     end
     d.glow:SetVertexColor(cr, cg, cb, 1)
     d.glow:SetAlpha(1); d.glow:Show()
@@ -638,7 +638,7 @@ local function StartShapeGlow(wrapper, sz, cr, cg, cb, scale, opts)
     if borderPath then
         d.bright:SetTexture(borderPath)
     else
-        d.bright:SetColorTexture(0, 0, 0, 0)
+        d.bright:SetTexture(0, 0, 0, 0)
     end
     d.bright:SetVertexColor(cr, cg, cb, 1)
     d.bright:SetAlpha(0.5); d.bright:Show()
@@ -646,8 +646,6 @@ local function StartShapeGlow(wrapper, sz, cr, cg, cb, scale, opts)
     -- Mask the pulsing glow with the shape mask texture
     local shapeMask = opts.shapeMask
     if shapeMask then
-        pcall(d.glow.RemoveMaskTexture, d.glow, shapeMask)
-        pcall(d.glow.AddMaskTexture, d.glow, shapeMask)
     end
     _Register(wrapper, _ShapeGlowOnUpdate, "shape")
 end
@@ -697,10 +695,6 @@ end
 local function ApplyMaskWith(wrapper, mask)
     if not (wrapper and mask) then return end
     for _, r in ipairs({ wrapper:GetRegions() }) do
-        if r.AddMaskTexture and r._euiTGMask ~= mask then
-            r._euiTGMask = mask
-            r:AddMaskTexture(mask)
-        end
     end
 end
 

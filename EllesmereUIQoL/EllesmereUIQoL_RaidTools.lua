@@ -159,10 +159,10 @@ local function SkinPanelBg(f)
     bg:SetTexture(SKIN_BG_TEX)
     bg:SetAllPoints(f)
     local overlay = f:CreateTexture(nil, "BACKGROUND", nil, -7)
-    overlay:SetColorTexture(0, 0, 0, 0.62)
+    overlay:SetTexture(0, 0, 0, 0.62)
     overlay:SetAllPoints(f)
     local topBar = f:CreateTexture(nil, "BACKGROUND", nil, -5)
-    topBar:SetColorTexture(0, 0, 0, 0.5)
+    topBar:SetTexture(0, 0, 0, 0.5)
     topBar:SetPoint("TOPLEFT")
     topBar:SetPoint("TOPRIGHT")
     topBar:SetHeight(TOPBAR_H)
@@ -208,11 +208,11 @@ end
 -- (Buttons show that layer on mouseover natively, so no scripts).
 local function SkinButtonChrome(b)
     local fill = b:CreateTexture(nil, "BACKGROUND")
-    fill:SetColorTexture(BTN_R, BTN_G, BTN_B, BTN_A)
+    fill:SetTexture(BTN_R, BTN_G, BTN_B, BTN_A)
     fill:SetAllPoints(b)
     EllesmereUI.MakeBorder(b, BRD_R, BRD_G, BRD_B, BRD_A, EllesmereUI.PP)
     local hover = b:CreateTexture(nil, "HIGHLIGHT")
-    hover:SetColorTexture(1, 1, 1, 0.1)
+    hover:SetTexture(1, 1, 1, 0.1)
     hover:SetAllPoints(b)
 end
 
@@ -663,7 +663,7 @@ local function MakeMarkerButton(parent, index, kind)
         active:SetHeight(2)
         local ar, ag, ab = 0.05, 0.82, 0.62
         if EllesmereUI.GetAccentColor then ar, ag, ab = EllesmereUI.GetAccentColor() end
-        active:SetColorTexture(ar, ag, ab, 0.95)
+        active:SetTexture(ar, ag, ab, 0.95)
         b._activeHost = host
     end
     b:SetScript("OnEnter", function(self)
@@ -1097,7 +1097,7 @@ do
         tip:Hide()
         local bg = tip:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.067, 0.067, 0.067, 0.97)
+        bg:SetTexture(0.067, 0.067, 0.067, 0.97)
         if EllesmereUI.PP and EllesmereUI.PP.CreateBorder then
             EllesmereUI.PP.CreateBorder(tip, 0, 0, 0, 0.9, 1, "OVERLAY", 7)
         end
@@ -1370,7 +1370,7 @@ local function BuildCompactContent()
     compactPullButton:SetPoint("RIGHT", compactReadyButton, "LEFT", -COMPACT_GAP, 0)
 
     compactDivider = compactHolder:CreateTexture(nil, "ARTWORK")
-    compactDivider:SetColorTexture(1, 1, 1, 0.10)
+    compactDivider:SetTexture(1, 1, 1, 0.10)
     compactDivider:SetWidth(1)
     compactDivider:SetPoint("TOP", compactPullButton, "TOPLEFT",
         -COMPACT_DIVIDER_OFFSET, -2)
@@ -1499,7 +1499,7 @@ local ICON_CORNER = {
 local function ApplyShellMaterial(f, compact)
     if f._bgArt then f._bgArt:SetShown(not compact) end
     if f._titleBar then f._titleBar:SetShown(not compact) end
-    if f._bgOverlay then f._bgOverlay:SetColorTexture(0, 0, 0, 0.62) end
+    if f._bgOverlay then f._bgOverlay:SetTexture(0, 0, 0, 0.62) end
     if f._windowBorder then f._windowBorder:SetShown(not compact) end
 end
 

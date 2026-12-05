@@ -462,17 +462,17 @@ function ECHAT.ApplyBackground()
         if cf and CFD(cf).bg then
             local bgTex = CFD(cf).bg:GetRegions()
             if bgTex then
-                if stock and bgTex.SetColorTexture then
+                if stock and bgTex.SetTexture then
                     if bgTex.SetVertexColor then bgTex:SetVertexColor(1, 1, 1, 1) end
-                    bgTex:SetColorTexture(0, 0, 0, 0)
+                    bgTex:SetTexture(0, 0, 0, 0)
                 elseif texPath and bgTex.SetTexture then
                     bgTex:SetTexture(texPath)
                     bgTex:SetVertexColor(BG_R, BG_G, BG_B, BG_A)
-                elseif bgTex.SetColorTexture then
+                elseif bgTex.SetTexture then
                     -- Clear the texture-mode tint before returning to solid, or
                     -- the color double-tints through the vertex color.
                     if bgTex.SetVertexColor then bgTex:SetVertexColor(1, 1, 1, 1) end
-                    bgTex:SetColorTexture(BG_R, BG_G, BG_B, BG_A)
+                    bgTex:SetTexture(BG_R, BG_G, BG_B, BG_A)
                 end
             end
         end
@@ -482,8 +482,8 @@ function ECHAT.ApplyBackground()
     local cf1 = _G.ChatFrame1
     if cf1 and CFD(cf1).sidebar then
         local sbBg = CFD(cf1).sidebar:GetRegions()
-        if sbBg and sbBg.SetColorTexture then
-            sbBg:SetColorTexture(BG_R, BG_G, BG_B, stock and 0 or BG_A)
+        if sbBg and sbBg.SetTexture then
+            sbBg:SetTexture(BG_R, BG_G, BG_B, stock and 0 or BG_A)
         end
         -- Blizzard Style column backdrop: the window colour, re-read.
         if ECHAT.SB_SyncBackdrop then ECHAT.SB_SyncBackdrop(true) end
@@ -534,7 +534,7 @@ function ECHAT.ApplyExtendedBackground()
     end
     if ext then
         ext:SetHeight(GetTabAreaHeight())
-        if ns._chatBgExtTex then ns._chatBgExtTex:SetColorTexture(BG_R, BG_G, BG_B, BG_A) end
+        if ns._chatBgExtTex then ns._chatBgExtTex:SetTexture(BG_R, BG_G, BG_B, BG_A) end
         -- BACKGROUND strata (still above the 3D world) puts tabs in front;
         -- the strip never overlaps chat text or the sidebar.
         ext:SetFrameStrata("BACKGROUND")
@@ -565,18 +565,17 @@ function ECHAT.ApplyExtendedBackground()
             local div = sext:CreateTexture(nil, "OVERLAY", nil, 7)
             div._euiOwned = true
             div:SetWidth((PP and PP.mult) or 1)
-            div:SetColorTexture(GetInnerBorderColor(cfg))
-            if PP and PP.DisablePixelSnap then PP.DisablePixelSnap(div) end
+            div:SetTexture(GetInnerBorderColor(cfg))
             d1.sidebarExt = sext
             d1.sidebarExtTex = t
             d1.sidebarExtDiv = div
         end
         if sext then
             sext:SetHeight(GetTabAreaHeight())
-            if d1.sidebarExtTex then d1.sidebarExtTex:SetColorTexture(BG_R, BG_G, BG_B, BG_A) end
+            if d1.sidebarExtTex then d1.sidebarExtTex:SetTexture(BG_R, BG_G, BG_B, BG_A) end
             local div = d1.sidebarExtDiv
             if div then
-                div:SetColorTexture(GetInnerBorderColor(cfg))
+                div:SetTexture(GetInnerBorderColor(cfg))
                 div:ClearAllPoints()
                 if cfg.sidebarRight then
                     div:SetPoint("TOPLEFT", sext, "TOPLEFT", 0, 0)
@@ -895,7 +894,7 @@ function ECHAT.ApplyBorders()
             PP.GetBorders(CFD(cf).bg):SetShown(not hide)
         end
         if cf and CFD(cf).inputDiv then
-            CFD(cf).inputDiv:SetColorTexture(r, g, b, a)
+            CFD(cf).inputDiv:SetTexture(r, g, b, a)
             -- Input-on-top: the divider marks the overlaid input's edge, so it
             -- shares that input's shown state (ECHAT.ApplyInputTopStrip) --
             -- otherwise it cuts across a message once the strip is released.
@@ -911,7 +910,7 @@ function ECHAT.ApplyBorders()
             PP.GetBorders(CFD(cf1).sidebar):SetShown(not hide and not sbBgHidden)
         end
         if CFD(cf1).sidebarDiv then
-            CFD(cf1).sidebarDiv:SetColorTexture(r, g, b, a)
+            CFD(cf1).sidebarDiv:SetTexture(r, g, b, a)
             CFD(cf1).sidebarDiv:SetShown(not hide)
         end
     end
@@ -3599,7 +3598,7 @@ local function ShowCopyPopup(text)
         track:RegisterForClicks("AnyUp")
 
         local thumb = track:CreateTexture(nil, "ARTWORK")
-        thumb:SetColorTexture(1, 1, 1, 0.27)
+        thumb:SetTexture(1, 1, 1, 0.27)
         thumb:SetWidth(4)
         thumb:SetHeight(40)
         thumb:SetPoint("TOP", track, "TOP", 0, 0)
@@ -3770,7 +3769,7 @@ local function ShowUrlPopup(url)
         urlBackdrop:SetAllPoints(UIParent)
         local bdTex = urlBackdrop:CreateTexture(nil, "BACKGROUND")
         bdTex:SetAllPoints()
-        bdTex:SetColorTexture(0, 0, 0, 0.10)
+        bdTex:SetTexture(0, 0, 0, 0.10)
         local fadeIn = urlBackdrop:CreateAnimationGroup()
         fadeIn:SetToFinalAlpha(true)
         local a = fadeIn:CreateAnimation("Alpha")
@@ -3793,7 +3792,7 @@ local function ShowUrlPopup(url)
 
         local bg = urlPopup:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.06, 0.08, 0.10, 0.97)
+        bg:SetTexture(0.06, 0.08, 0.10, 0.97)
         if PP and PP.CreateBorder then
             PP.CreateBorder(urlPopup, 1, 1, 1, 0.15, 1, "OVERLAY", 7)
         end
@@ -3811,7 +3810,7 @@ local function ShowUrlPopup(url)
         eb:SetAutoFocus(false)
         eb:SetJustifyH("CENTER")
         local ebBg = eb:CreateTexture(nil, "BACKGROUND")
-        ebBg:SetColorTexture(0.10, 0.12, 0.16, 1)
+        ebBg:SetTexture(0.10, 0.12, 0.16, 1)
         ebBg:SetPoint("TOPLEFT", -6, 4); ebBg:SetPoint("BOTTOMRIGHT", 6, -4)
         if PP and PP.CreateBorder then
             PP.CreateBorder(eb, 1, 1, 1, 0.02, 1, "OVERLAY", 7)
@@ -4302,7 +4301,7 @@ local function SkinChatFrame(cf)
         bgTex:SetAllPoints()
         -- Unpainted under the stock styles (Blizzard's own background shows;
         -- WoW Forever fills its own framed boxes).
-        bgTex:SetColorTexture(BG_R, BG_G, BG_B, ns.ChatStock() and 0 or BG_A)
+        bgTex:SetTexture(BG_R, BG_G, BG_B, ns.ChatStock() and 0 or BG_A)
 
         -- NO cf:HookScript("OnShow") to mirror visibility: FCF_OpenTemporary- Window
         -- shows the pooled frame partway through (via SetShown), so on any frame
@@ -4332,7 +4331,7 @@ local function SkinChatFrame(cf)
 
         local sbBg = sidebar:CreateTexture(nil, "BACKGROUND")
         sbBg:SetAllPoints()
-        sbBg:SetColorTexture(BG_R, BG_G, BG_B, ns.ChatStock() and 0 or BG_A)
+        sbBg:SetTexture(BG_R, BG_G, BG_B, ns.ChatStock() and 0 or BG_A)
         if ECHAT.SB_KIT and ECHAT.SB_KIT.backdrop then ECHAT.SB_BuildBackdrop(sidebar, CFD(cf)) end
 
         sidebar:EnableMouse(true)
@@ -4371,10 +4370,9 @@ local function SkinChatFrame(cf)
         local sbDiv = sidebar:CreateTexture(nil, "OVERLAY", nil, 7)
         sbDiv._euiOwned = true
         sbDiv:SetWidth(onePx)
-        sbDiv:SetColorTexture(GetInnerBorderColor(ECHAT.DB()))
+        sbDiv:SetTexture(GetInnerBorderColor(ECHAT.DB()))
         sbDiv:SetPoint("TOPRIGHT", sidebar, "TOPRIGHT", 0, 0)
         sbDiv:SetPoint("BOTTOMRIGHT", sidebar, "BOTTOMRIGHT", 0, 0)
-        if PP and PP.DisablePixelSnap then PP.DisablePixelSnap(sbDiv) end
         if ECHAT.BordersHidden(ECHAT.DB()) then sbDiv:Hide() end
         CFD(cf).sidebarDiv = sbDiv
 
@@ -4784,10 +4782,9 @@ local function SkinChatFrame(cf)
         local div = CFD(cf).bg:CreateTexture(nil, "OVERLAY", nil, 7)
         div._euiOwned = true
         div:SetHeight(onePx)
-        div:SetColorTexture(GetInnerBorderColor(ECHAT.DB()))
+        div:SetTexture(GetInnerBorderColor(ECHAT.DB()))
         div:SetPoint("BOTTOMLEFT", cf, "BOTTOMLEFT", -10, -8)
         div:SetPoint("BOTTOMRIGHT", cf, "BOTTOMRIGHT", 10, -8)
-        if PP and PP.DisablePixelSnap then PP.DisablePixelSnap(div) end
         -- Stock styles: no divider (Blizzard's own input box is below the frame).
         if ns.ChatStock() then div:Hide() end
         CFD(cf).inputDiv = div
@@ -5010,7 +5007,7 @@ local function SkinChatFrame(cf)
 
             local qbfBg = qbf:CreateTexture(nil, "BACKGROUND")
             qbfBg:SetAllPoints()
-            qbfBg:SetColorTexture(BG_R, BG_G, BG_B, 1)
+            qbfBg:SetTexture(BG_R, BG_G, BG_B, 1)
             end
 
 
@@ -5019,10 +5016,9 @@ local function SkinChatFrame(cf)
             local qbfDiv = qbf:CreateTexture(nil, "OVERLAY", nil, 7)
             qbfDiv._euiOwned = true
             qbfDiv:SetHeight(onePx)
-            qbfDiv:SetColorTexture(1, 1, 1, 0.06)
+            qbfDiv:SetTexture(1, 1, 1, 0.06)
             qbfDiv:SetPoint("BOTTOMLEFT", qbf, "BOTTOMLEFT", 0, 0)
             qbfDiv:SetPoint("BOTTOMRIGHT", qbf, "BOTTOMRIGHT", 0, 0)
-            if PP and PP.DisablePixelSnap then PP.DisablePixelSnap(qbfDiv) end
 
             -- Restyle filter buttons; accent-color the active one.
             local EG = EUI.ELLESMERE_GREEN or { r = 0.05, g = 0.82, b = 0.61 }

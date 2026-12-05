@@ -46,12 +46,12 @@ local function MakeStyledButton(btn, text, fontSize, colours, onClick)
     btn:SetScript("OnEnter", function()
         lbl:SetTextColor(c[21], c[22], c[23], c[24])
         brd:SetColor(c[13], c[14], c[15], c[16])
-        bg:SetColorTexture(c[5], c[6], c[7], c[8])
+        bg:SetTexture(c[5], c[6], c[7], c[8])
     end)
     btn:SetScript("OnLeave", function()
         lbl:SetTextColor(c[17], c[18], c[19], c[20])
         brd:SetColor(c[9], c[10], c[11], c[12])
-        bg:SetColorTexture(c[1], c[2], c[3], c[4])
+        bg:SetTexture(c[1], c[2], c[3], c[4])
     end)
     btn:SetScript("OnClick", function() if onClick then onClick() end end)
     return bg, brd, lbl
@@ -109,7 +109,7 @@ local function GetTooltipFrame()
         tooltipFrame:Hide()
     end
     -- Unified user-customizable background (shared with the Blizzard tooltip reskin via GetTooltipBg), re-applied each call so a settings change shows on the next tooltip. Border is fixed (not customizable).
-    tooltipFrame.bg:SetColorTexture(EllesmereUI.GetTooltipBg())
+    tooltipFrame.bg:SetTexture(EllesmereUI.GetTooltipBg())
     return tooltipFrame
 end
 
@@ -318,9 +318,9 @@ local _gradEnd   = CreateColor(0, 0, 0, 0)
 local function UpdateAccentElements(r, g, b)
     for _, entry in ipairs(EllesmereUI._accentElements) do
         if entry.type == "solid" and entry.obj then
-            entry.obj:SetColorTexture(r, g, b, entry.a or 1)
+            entry.obj:SetTexture(r, g, b, entry.a or 1)
         elseif entry.type == "gradient" and entry.obj then
-            entry.obj:SetColorTexture(r, g, b, 1)
+            entry.obj:SetTexture(r, g, b, 1)
             _gradStart.r, _gradStart.g, _gradStart.b, _gradStart.a = r, g, b, entry.startA or 0.15
             _gradEnd.r, _gradEnd.g, _gradEnd.b, _gradEnd.a = r, g, b, 0
             entry.obj:SetGradient("HORIZONTAL", _gradStart, _gradEnd)
@@ -523,7 +523,7 @@ end
 
 -- Lit: hovered or active.
 local function CtxPaint(row, lit)
-    row._hl:SetColorTexture(1, 1, 1, lit and (EllesmereUI.DD_ITEM_HL_A or 0.08) or 0)
+    row._hl:SetTexture(1, 1, 1, lit and (EllesmereUI.DD_ITEM_HL_A or 0.08) or 0)
     local EG = lit and (row._panel._look.lit or EllesmereUI.ELLESMERE_GREEN)
     if EG then
         row._lbl:SetTextColor(EG.r, EG.g, EG.b, 1)
@@ -645,7 +645,7 @@ local function CtxNewPanel(look, level)
     p:EnableMouse(true)
     local bg = p:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(RS.BG_R or 0.067, RS.BG_G or 0.067, RS.BG_B or 0.067,
+    bg:SetTexture(RS.BG_R or 0.067, RS.BG_G or 0.067, RS.BG_B or 0.067,
         look.ctxBg and (RS.CTX_ALPHA or 0.95) or (RS.QT_ALPHA or 0.97))
     p._bg = bg
     local PP_L = EllesmereUI.PP
@@ -655,7 +655,7 @@ local function CtxNewPanel(look, level)
         art:SetPoint("TOPLEFT", p, "TOPLEFT", -10, 7)
         art:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 10, -13)
         art:SetAlpha(0.925)
-        bg:SetColorTexture(0, 0, 0, 0)
+        bg:SetTexture(0, 0, 0, 0)
         p._art = art
     elseif PP_L and PP_L.CreateBorder then
         PP_L.CreateBorder(p, 1, 1, 1, RS.BRD_ALPHA or 0.18, 1)
@@ -699,7 +699,7 @@ local function CtxSep(row)
         sep:SetHeight(1)
         sep:SetPoint("LEFT", row, "LEFT", 6, 0)
         sep:SetPoint("RIGHT", row, "RIGHT", -6, 0)
-        sep:SetColorTexture(1, 1, 1, 0.12)
+        sep:SetTexture(1, 1, 1, 0.12)
         row._sep = sep
     end
     return sep
@@ -730,7 +730,7 @@ local function CtxBox(row, fontPath, outline)
         box:SetJustifyH("CENTER")
         local bg = box:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0, 0, 0, 0.4)
+        bg:SetTexture(0, 0, 0, 0.4)
         box:SetAutoFocus(false)
         box:SetNumeric(true)
         box:SetMaxLetters(5)
@@ -796,7 +796,7 @@ local function CtxLayout(panel, items, minW, fontKey)
             end
             lbl:SetFont(fontPath, size, outline)
         end
-        row._hl:SetColorTexture(1, 1, 1, 0)
+        row._hl:SetTexture(1, 1, 1, 0)
         if row._sep then row._sep:Hide() end
         if row._arrow then row._arrow:Hide() end
         if row._box then row._box:Hide() end

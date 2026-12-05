@@ -1077,7 +1077,7 @@ initFrame:SetScript("OnEvent", function(self)
                                 hFill:SetVertexColor(pv._hR or 0.8, pv._hG or 0.2, pv._hB or 0.2, 1)
                             else
                                 hFill:SetVertexColor(1, 1, 1, 1)
-                                hFill:SetColorTexture(pv._hR or 0.8, pv._hG or 0.2, pv._hB or 0.2, 1)
+                                hFill:SetTexture(pv._hR or 0.8, pv._hG or 0.2, pv._hB or 0.2, 1)
                             end
                         end
                         local pFill = pv._powerFill
@@ -1088,7 +1088,7 @@ initFrame:SetScript("OnEvent", function(self)
                                 pFill:SetVertexColor(pvR, pvG, pvB, 1)
                             else
                                 pFill:SetVertexColor(1, 1, 1, 1)
-                                pFill:SetColorTexture(pvR, pvG, pvB, 1)
+                                pFill:SetTexture(pvR, pvG, pvB, 1)
                             end
                         end
                     end
@@ -1289,7 +1289,7 @@ initFrame:SetScript("OnEvent", function(self)
         -- Remove mask when not detached
         if not isDetached then
             if pFrame._shapeMask then
-                for _, tex in ipairs(texList) do tex:RemoveMaskTexture(pFrame._shapeMask) end
+                for _, tex in ipairs(texList) do end
                 pFrame._shapeMask:Hide()
             end
             if pFrame._shapeBorderTex then pFrame._shapeBorderTex:Hide() end
@@ -1321,7 +1321,7 @@ initFrame:SetScript("OnEvent", function(self)
             -- "None": remove mask, border, and background
             if pFrame._previewBg then pFrame._previewBg:Hide() end
             if pFrame._shapeMask then
-                for _, tex in ipairs(texList) do pcall(tex.RemoveMaskTexture, tex, pFrame._shapeMask) end
+                for _, tex in ipairs(texList) do end
                 pFrame._shapeMask:Hide()
             end
             if pFrame._shapeBorderTex then pFrame._shapeBorderTex:Hide() end
@@ -1355,7 +1355,7 @@ initFrame:SetScript("OnEvent", function(self)
             end
             pFrame._shapeMask:SetTexture(maskPath, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
             pFrame._shapeMask:Show()
-            for _, tex in ipairs(texList) do tex:AddMaskTexture(pFrame._shapeMask) end
+            for _, tex in ipairs(texList) do end
         end
 
         -- Hide old square border textures if they exist on this frame
@@ -1366,7 +1366,6 @@ initFrame:SetScript("OnEvent", function(self)
         -- === TGA BORDER OVERLAY ===
         if not pFrame._shapeBorderTex then
             pFrame._shapeBorderTex = pFrame:CreateTexture(nil, "OVERLAY")
-            if pFrame._shapeBorderTex.SetSnapToPixelGrid then pFrame._shapeBorderTex:SetSnapToPixelGrid(false); pFrame._shapeBorderTex:SetTexelSnappingBias(0) end
         end
         -- Pixels Circle (ns.UF_UNMASKED_RING) keeps its ring outside the mask,
         -- inset from the frame edge, exactly as on the live portrait.
@@ -1377,8 +1376,7 @@ initFrame:SetScript("OnEvent", function(self)
         PP.Point(pFrame._shapeBorderTex, "BOTTOMRIGHT", pFrame, "BOTTOMRIGHT", off, -off)
         -- Add border to mask so the mask clips its inner edge
         if pFrame._shapeMask then
-            pcall(pFrame._shapeBorderTex.RemoveMaskTexture, pFrame._shapeBorderTex, pFrame._shapeMask)
-            if not ringInset then pFrame._shapeBorderTex:AddMaskTexture(pFrame._shapeMask) end
+            if not ringInset then end
         end
         if showBorder then
             local bp = PORTRAIT_BORDERS_P[shape]
@@ -1434,7 +1432,6 @@ initFrame:SetScript("OnEvent", function(self)
         -- its own after this).
         ns.UF_PortraitExtras(pFrame, s, shape)
         if ringInset or (pFrame._outerRing and pFrame._outerRing:IsShown()) then
-            pFrame:SetClipsChildren(false)
         end
     end
 
@@ -1663,7 +1660,7 @@ initFrame:SetScript("OnEvent", function(self)
             if gEnabled then
                 local gr, gg, gbb = 0.20, 0.20, 0.80
                 if gColor then gr, gg, gbb = gColor.r, gColor.g, gColor.b end
-                if texPath then tex:SetTexture(texPath) else tex:SetColorTexture(1, 1, 1, 1) end
+                if texPath then tex:SetTexture(texPath) else tex:SetTexture(1, 1, 1, 1) end
                 tex:SetVertexColor(1, 1, 1, 1)
                 -- Gradient overrides region alpha, so Bar Opacity is baked into
                 -- the gradient endpoint alphas.
@@ -1673,7 +1670,7 @@ initFrame:SetScript("OnEvent", function(self)
                 tex:SetTexture(texPath)
                 tex:SetVertexColor(br, bg, bb, 1)
             else
-                tex:SetColorTexture(br, bg, bb, 1)
+                tex:SetTexture(br, bg, bb, 1)
             end
         end
         local p = db.profile
@@ -1804,10 +1801,9 @@ initFrame:SetScript("OnEvent", function(self)
         if hasPortraitSupport then
             portraitFrame = CreateFrame("Frame", nil, pf)
             PP.Size(portraitFrame, barH, barH)
-            portraitFrame:SetClipsChildren(true)
             local portraitBg = portraitFrame:CreateTexture(nil, "BACKGROUND")
             portraitBg:SetAllPoints()
-            portraitBg:SetColorTexture(0.082, 0.082, 0.082, 1)
+            portraitBg:SetTexture(0.082, 0.082, 0.082, 1)
             portraitFrame._previewBg = portraitBg
             if side == "left" then
                 PP.Point(portraitFrame, "TOPLEFT", barArea, "TOPLEFT", 0, 0)
@@ -1877,7 +1873,6 @@ initFrame:SetScript("OnEvent", function(self)
                 portraitFrame._previewMode = mode
                 -- The preview reuses one texture for class art and 2D portraits.
                 if mode ~= "class" and portraitTex._classZoomMasked then
-                    portraitTex:RemoveMaskTexture(portraitTex._classZoomMask)
                     portraitTex._classZoomMask:Hide()
                     portraitTex._classZoomMasked = nil
                 end
@@ -2002,7 +1997,7 @@ initFrame:SetScript("OnEvent", function(self)
         -- pass below re-anchors this for reverse fill (matches live frames).
         healthBgColor:SetPoint("TOPLEFT", health, "TOPLEFT", math.floor(frameW * (_previewHealthPct or 0.70) + 0.5), 0)
         healthBgColor:SetPoint("BOTTOMRIGHT", health, "BOTTOMRIGHT", 0, 0)
-        healthBgColor:SetColorTexture(bgR, bgG, bgB, 1)
+        healthBgColor:SetTexture(bgR, bgG, bgB, 1)
         healthBgColor:SetAlpha(bgA)
         local pvPowerAboveOff = (initPpPos == "above") and powerH or 0
         if showPortrait and portraitFrame then
@@ -2017,7 +2012,7 @@ initFrame:SetScript("OnEvent", function(self)
 
         local healthBg = health:CreateTexture(nil, "BACKGROUND", nil, -1)
         healthBg:SetAllPoints()
-        healthBg:SetColorTexture(0.1, 0.1, 0.1, 0.75)
+        healthBg:SetTexture(0.1, 0.1, 0.1, 0.75)
 
         local healthFill = health:CreateTexture(nil, "ARTWORK")
         healthFill:SetPoint("TOPLEFT", health, "TOPLEFT", 0, 0)
@@ -2360,7 +2355,7 @@ initFrame:SetScript("OnEvent", function(self)
                 pbR, pbG, pbB = 17/255, 17/255, 17/255
             end
             local powerOpacity = (settings.powerBarOpacity or 100) / 100
-            powerBg:SetColorTexture(pbR, pbG, pbB, 1)
+            powerBg:SetTexture(pbR, pbG, pbB, 1)
             powerBg:SetAlpha((settings.customPowerBgAlpha or 100) / 100)
             PV_FillColor(powerFill, nil, pfR, pfG, pfB, settings.powerGradientEnabled, settings.powerGradientColor, settings.powerGradientDir, powerOpacity)
             powerFill:SetAlpha(powerOpacity)
@@ -2479,7 +2474,7 @@ initFrame:SetScript("OnEvent", function(self)
             -- Background matching real castbar: black 50% alpha
             local cbBg = castbar:CreateTexture(nil, "BACKGROUND")
             cbBg:SetAllPoints(castbar)
-            cbBg:SetColorTexture(0, 0, 0, 0.5)
+            cbBg:SetTexture(0, 0, 0, 0.5)
             castbar._previewBgTex = cbBg
 
             -- Black borders via unified PP system
@@ -2491,7 +2486,7 @@ initFrame:SetScript("OnEvent", function(self)
             PP.Point(castFill, "BOTTOMLEFT", castbar, "BOTTOMLEFT", 1, 1)
             PP.Width(castFill, math.max(0, pvBarW - 2) * (_previewCastFill or 0.6))
             -- Initial placeholder; real color + bar texture applied in the Update closure.
-            castFill:SetColorTexture(0.114, 0.655, 0.514, 1)
+            castFill:SetTexture(0.114, 0.655, 0.514, 1)
 
             -- Cast spell name and icon -- class spell for player, generic for enemies
             local castSpellName, castSpellIcon
@@ -2570,7 +2565,7 @@ initFrame:SetScript("OnEvent", function(self)
             end
             local iconBg = castIconFrame:CreateTexture(nil, "BACKGROUND")
             iconBg:SetAllPoints()
-            iconBg:SetColorTexture(0, 0, 0, 1)
+            iconBg:SetTexture(0, 0, 0, 1)
             castIconFrame._bg = iconBg
             -- 1px black border via unified PP system
             PP.CreateBorder(castIconFrame, 0, 0, 0, 1)
@@ -2620,7 +2615,7 @@ initFrame:SetScript("OnEvent", function(self)
             local bga = settings.btbBgOpacity or 1.0
             btbBg = btbFrame:CreateTexture(nil, "BACKGROUND")
             btbBg:SetAllPoints()
-            btbBg:SetColorTexture(bgc.r, bgc.g, bgc.b, bga)
+            btbBg:SetTexture(bgc.r, bgc.g, bgc.b, bga)
 
             -- No BTB border of its own: the main frame border encompasses the BTB.
 
@@ -2771,12 +2766,12 @@ initFrame:SetScript("OnEvent", function(self)
             local cpBgTex = cpPipContainer:CreateTexture(nil, "BACKGROUND")
             cpBgTex:SetAllPoints()
             local initBg = settings.classPowerBgColor or { r=0.082, g=0.082, b=0.082, a=1.0 }
-            cpBgTex:SetColorTexture(initBg.r, initBg.g, initBg.b, initBg.a)
+            cpBgTex:SetTexture(initBg.r, initBg.g, initBg.b, initBg.a)
             cpPipContainer._bgTex = cpBgTex
             cpPips = {}
             for i = 1, cpMax do
                 local pip = cpPipContainer:CreateTexture(nil, "OVERLAY", nil, 3)
-                pip:SetColorTexture(1, 1, 1, 1)
+                pip:SetTexture(1, 1, 1, 1)
                 PP.Size(pip, 8, 3)
                 cpPips[i] = pip
             end
@@ -2784,7 +2779,7 @@ initFrame:SetScript("OnEvent", function(self)
             local previewFilled = math.min(3, cpMax)
             for i = 1, cpMax do
                 if i <= previewFilled then
-                    cpPips[i]:SetColorTexture(cpColor[1], cpColor[2], cpColor[3], 1)
+                    cpPips[i]:SetTexture(cpColor[1], cpColor[2], cpColor[3], 1)
                 end
             end
             cpPipContainer:Hide()  -- shown in Update() if style ~= "none"
@@ -2796,7 +2791,7 @@ initFrame:SetScript("OnEvent", function(self)
             PP.Point(cpBottomBdr, "BOTTOMLEFT", cpPipContainer, "BOTTOMLEFT", 0, 0)
             PP.Point(cpBottomBdr, "BOTTOMRIGHT", cpPipContainer, "BOTTOMRIGHT", 0, 0)
             local initBdrC = settings.borderColor or { r = 0, g = 0, b = 0 }
-            cpBottomBdr:SetColorTexture(initBdrC.r, initBdrC.g, initBdrC.b, 1)
+            cpBottomBdr:SetTexture(initBdrC.r, initBdrC.g, initBdrC.b, 1)
             cpBottomBdr:Hide()  -- shown only when position is "above"
             cpPipContainer._bottomBdr = cpBottomBdr
             end -- cpMax > 0
@@ -2919,7 +2914,6 @@ initFrame:SetScript("OnEvent", function(self)
             local absClip = CreateFrame("Frame", nil, health)
             absClip:SetAllPoints(health)
             absClip:SetFrameLevel(health:GetFrameLevel() + 1)
-            absClip:SetClipsChildren(true)
 
             -- Shield (damage) absorb
             local absStyle = settings.showPlayerAbsorb
@@ -2973,7 +2967,7 @@ initFrame:SetScript("OnEvent", function(self)
             -- Black backing under the heal-absorb fill (healAbsorbBgOpacity), one
             -- sublevel below it and tracking its rect.
             local haBgPv = healAbsorbBar:CreateTexture(nil, "ARTWORK", nil, 1)
-            haBgPv:SetColorTexture(0, 0, 0, ((settings.healAbsorbBgOpacity) or 15) / 100)
+            haBgPv:SetTexture(0, 0, 0, ((settings.healAbsorbBgOpacity) or 15) / 100)
             haBgPv:SetAllPoints(healAbsorbBar:GetStatusBarTexture())
             healAbsorbBar._bg = haBgPv
 
@@ -3073,10 +3067,7 @@ initFrame:SetScript("OnEvent", function(self)
                 cd:SetPoint("BOTTOMRIGHT", df, "BOTTOMRIGHT", -1, 1)
                 cd:SetFrameLevel(df:GetFrameLevel() + 1)
                 cd:SetDrawEdge(false)
-                cd:SetDrawBling(false)
                 cd:SetReverse(false)
-                cd:SetDrawSwipe(true)
-                cd:SetSwipeColor(0, 0, 0, 0.6)
                 cd:SetHideCountdownNumbers(true)
                 local frac = 0.25 + (((i - 1) % 5) * 0.15)
                 cd:SetCooldown(GetTime() - 3600 * (1 - frac), 3600)
@@ -3224,7 +3215,7 @@ initFrame:SetScript("OnEvent", function(self)
                 local bk = pf._blizzBack
                 if not bk then
                     bk = barArea:CreateTexture(nil, "BACKGROUND", nil, -2)
-                    bk:SetColorTexture(0, 0, 0, 0.5)
+                    bk:SetTexture(0, 0, 0, 0.5)
                     pf._blizzBack = bk
                 end
                 bk:ClearAllPoints()
@@ -3386,7 +3377,7 @@ initFrame:SetScript("OnEvent", function(self)
                 hm:SetPoint("TOPLEFT", health, "TOPLEFT", G.health.mx, G.health.my)
                 for i = 1, #hTex do ns.UF_SetMask(hTex[i], hm) end
             elseif hm then
-                for i = 1, #hTex do pcall(hTex[i].RemoveMaskTexture, hTex[i], hm) end
+                for i = 1, #hTex do end
             end
             ns.UF_BlizzBarShadow(health, hMaskOK and hm or nil, G.health.h)
 
@@ -3400,7 +3391,7 @@ initFrame:SetScript("OnEvent", function(self)
                     pw = CreateFrame("Frame", nil, pf)
                     local bg = pw:CreateTexture(nil, "BACKGROUND")
                     bg:SetAllPoints()
-                    bg:SetColorTexture(17/255, 17/255, 17/255, 1)
+                    bg:SetTexture(17/255, 17/255, 17/255, 1)
                     local fill = pw:CreateTexture(nil, "ARTWORK")
                     fill:SetPoint("TOPLEFT", pw, "TOPLEFT", 0, 0)
                     fill:SetPoint("BOTTOMLEFT", pw, "BOTTOMLEFT", 0, 0)
@@ -3449,18 +3440,18 @@ initFrame:SetScript("OnEvent", function(self)
                     ns.UF_SetMask(bg, pm)
                     ns.UF_SetMask(pf._pvCostSeg, pm)
                 elseif pm then
-                    if fill then pcall(fill.RemoveMaskTexture, fill, pm) end
-                    if bg then pcall(bg.RemoveMaskTexture, bg, pm) end
+                    if fill then end
+                    if bg then end
                     local cs = pf._pvCostSeg
-                    if cs then pcall(cs.RemoveMaskTexture, cs, pm) end
+                    if cs then end
                 end
                 ns.UF_BlizzBarShadow(pw, pMaskOK and pm or nil, G.power.h)
                 if isMini or (s.powerHeight or 6) > 0 then pw:Show() end
             elseif pw and pw._blizzMask then
                 -- Detached now: the track pieces come off.
                 local fill = pf._powerFill
-                if fill then pcall(fill.RemoveMaskTexture, fill, pw._blizzMask) end
-                if pf._powerBg then pcall(pf._powerBg.RemoveMaskTexture, pf._powerBg, pw._blizzMask) end
+                if fill then end
+                if pf._powerBg then end
                 if pw._blizzShadow then
                     for i = 1, 4 do pw._blizzShadow[i]:Hide() end
                 end
@@ -3474,7 +3465,6 @@ initFrame:SetScript("OnEvent", function(self)
                 ns.UF_BlizzPoint(portraitFrame, G.portrait.point, barArea, G.portrait.point, G.portrait.x, G.portrait.y, mirror)
                 portraitFrame:SetSize(G.portrait.size, G.portrait.size)
                 portraitFrame:SetFrameLevel(lvl + 1)
-                portraitFrame:SetClipsChildren(false)
                 if portraitFrame._previewBg then portraitFrame._previewBg:Hide() end
                 if portraitFrame._shapeBorderTex then portraitFrame._shapeBorderTex:Hide() end
                 if portraitFrame._sqBorderTexs then
@@ -3484,7 +3474,7 @@ initFrame:SetScript("OnEvent", function(self)
                 ns.UF_PortraitDragon(portraitFrame, nil)
                 local tex = portraitFrame._previewTex
                 if portraitFrame._shapeMask then
-                    if tex then pcall(tex.RemoveMaskTexture, tex, portraitFrame._shapeMask) end
+                    if tex then end
                     portraitFrame._shapeMask:Hide()
                 end
                 local model = portraitFrame._previewModel
@@ -3853,7 +3843,6 @@ initFrame:SetScript("OnEvent", function(self)
                 if pvIsInside then
                     -- Inside: portrait overlays the health bar
                     PP.Point(health, "TOPLEFT", barArea, "TOPLEFT", 0, -cpAboveH - btbTopOff - pvPwAbove)
-                    portraitFrame:SetClipsChildren(true)
                     if portraitFrame._previewBg then portraitFrame._previewBg:Hide() end
                     if effectiveSide == "insideleft" then
                         portraitFrame:SetPoint("TOPLEFT", health, "TOPLEFT", pXOff, pYOff)
@@ -3864,7 +3853,6 @@ initFrame:SetScript("OnEvent", function(self)
                     end
                 elseif isAttached then
                     -- Attached: portrait to barArea, then health to portrait
-                    portraitFrame:SetClipsChildren(true)
                     if portraitFrame._previewBg then portraitFrame._previewBg:Show() end
                     if effectiveSide == "left" then
                         portraitFrame:SetPoint("TOPLEFT", barArea, "TOPLEFT", 0, 0)
@@ -3877,7 +3865,6 @@ initFrame:SetScript("OnEvent", function(self)
                     -- Detached: health to barArea, then portrait floats. Clip back
                     -- on; ApplyPreviewPortraitShape (later this Update) turns it off
                     -- again for Pixels Circle or a shown Outer Ring.
-                    portraitFrame:SetClipsChildren(true)
                     if portraitFrame._previewBg then portraitFrame._previewBg:Show() end
                     PP.Point(health, "TOPLEFT", barArea, "TOPLEFT", 0, -cpAboveH - btbTopOff - pvPwAbove)
                     if effectiveSide == "top" then
@@ -3975,7 +3962,7 @@ initFrame:SetScript("OnEvent", function(self)
                         end
                     end
                 end
-                healthFill:SetColorTexture(uHR, uHG, uHB, 1)
+                healthFill:SetTexture(uHR, uHG, uHB, 1)
                 -- Bg covers only the empty portion so a reduced fill opacity reveals
                 -- the backdrop, not the bg color (live frame edge-anchor).
                 healthBgColor:ClearAllPoints()
@@ -4000,7 +3987,7 @@ initFrame:SetScript("OnEvent", function(self)
                         end
                     end
                 end
-                healthBgColor:SetColorTexture(uBgR, uBgG, uBgB, 1)
+                healthBgColor:SetTexture(uBgR, uBgG, uBgB, 1)
                 -- Bar texture on the fills; mini frames use the donor texture unless
                 -- they set their own override.
                 do
@@ -4029,7 +4016,7 @@ initFrame:SetScript("OnEvent", function(self)
                             pf._powerFill:SetVertexColor(pvFR, pvFG, pvFB, 1)
                         else
                             pf._powerFill:SetVertexColor(1, 1, 1, 1)
-                            pf._powerFill:SetColorTexture(pvFR, pvFG, pvFB, 1)
+                            pf._powerFill:SetTexture(pvFR, pvFG, pvFB, 1)
                         end
                     end
                 end
@@ -4154,7 +4141,7 @@ initFrame:SetScript("OnEvent", function(self)
                     -- keep it at 1 there to avoid double-dimming (as the real frame does).
                     pf._powerFill:SetAlpha(s.powerGradientEnabled and 1 or pOpacity)
                 end
-                if pf._powerBg then pf._powerBg:SetColorTexture(pvPbR, pvPbG, pvPbB, 1) end
+                if pf._powerBg then pf._powerBg:SetTexture(pvPbR, pvPbG, pvPbB, 1) end
                 -- Spell Cost Prediction eyeball (player, WoW Forever): the last
                 -- third of the fill in the prediction color, as during a cast.
                 -- Mana only, as live.
@@ -4172,7 +4159,7 @@ initFrame:SetScript("OnEvent", function(self)
                         seg:SetTexture(curTP)
                         seg:SetVertexColor(r, g, b, 1)
                     else
-                        seg:SetColorTexture(r, g, b, 1)
+                        seg:SetTexture(r, g, b, 1)
                     end
                     seg:SetAlpha(pOpacity)
                     seg:ClearAllPoints()
@@ -4284,7 +4271,6 @@ initFrame:SetScript("OnEvent", function(self)
                             (unitKey == "player") ~= pvDragon.flip)
                         if dt then
                             dt:Show()
-                            portraitFrame:SetClipsChildren(false)
                         end
                     else
                         ns.UF_PortraitDragon(portraitFrame, nil)
@@ -4328,7 +4314,7 @@ initFrame:SetScript("OnEvent", function(self)
                     end
                     local bgc = s.btbBgColor or { r = 0.2, g = 0.2, b = 0.2 }
                     local bga = s.btbBgOpacity or 1.0
-                    btbBg:SetColorTexture(bgc.r, bgc.g, bgc.b, bga)
+                    btbBg:SetTexture(bgc.r, bgc.g, bgc.b, bga)
                     ApplyBTBPreviewTexts(s)
                     if not btbFrame:IsShown() then btbFrame:Show() end
                 else
@@ -4366,7 +4352,7 @@ initFrame:SetScript("OnEvent", function(self)
                     -- Re-apply bg color/alpha so Bar Background updates live.
                     if castbar._previewBgTex then
                         local cbgC = s.castBgColor
-                        castbar._previewBgTex:SetColorTexture(cbgC and cbgC.r or 0, cbgC and cbgC.g or 0, cbgC and cbgC.b or 0, s.castBgAlpha or 0.5)
+                        castbar._previewBgTex:SetTexture(cbgC and cbgC.r or 0, cbgC and cbgC.g or 0, cbgC and cbgC.b or 0, s.castBgAlpha or 0.5)
                     end
                     if castFill then
                         castFill:ClearAllPoints()
@@ -4520,7 +4506,7 @@ initFrame:SetScript("OnEvent", function(self)
 
                     local cpBgCol = s.classPowerBgColor or { r=0.082, g=0.082, b=0.082, a=1.0 }
                     if cpPipContainer._bgTex then
-                        cpPipContainer._bgTex:SetColorTexture(cpBgCol.r, cpBgCol.g, cpBgCol.b, cpBgCol.a)
+                        cpPipContainer._bgTex:SetTexture(cpBgCol.r, cpBgCol.g, cpBgCol.b, cpBgCol.a)
                     end
 
                     cpPipContainer:ClearAllPoints()
@@ -4586,7 +4572,7 @@ initFrame:SetScript("OnEvent", function(self)
                     -- 1px bottom border on pip container (only for "above" position)
                     if cpPipContainer._bottomBdr then
                         if cpPos == "above" then
-                            cpPipContainer._bottomBdr:SetColorTexture(bc.r, bc.g, bc.b, 1)
+                            cpPipContainer._bottomBdr:SetTexture(bc.r, bc.g, bc.b, 1)
                             cpPipContainer._bottomBdr:Show()
                         else
                             cpPipContainer._bottomBdr:Hide()
@@ -4613,10 +4599,10 @@ initFrame:SetScript("OnEvent", function(self)
                     local previewFilled = math.min(3, cpMax)
                     for i = 1, cpMax do
                         if i <= previewFilled then
-                            cpPips[i]:SetColorTexture(cpCr, cpCg, cpCb, 1)
+                            cpPips[i]:SetTexture(cpCr, cpCg, cpCb, 1)
                             cpPips[i]:SetAlpha(1)
                         else
-                            cpPips[i]:SetColorTexture(cpEmptyCol.r, cpEmptyCol.g, cpEmptyCol.b, cpEmptyCol.a)
+                            cpPips[i]:SetTexture(cpEmptyCol.r, cpEmptyCol.g, cpEmptyCol.b, cpEmptyCol.a)
                             cpPips[i]:SetAlpha(1)
                         end
                     end
@@ -4711,7 +4697,7 @@ initFrame:SetScript("OnEvent", function(self)
                     healAbsorbBar:SetHeight(hh)
                     healAbsorbBar:Show()
                     if healAbsorbBar._bg then
-                        healAbsorbBar._bg:SetColorTexture(0, 0, 0, ((s.healAbsorbBgOpacity) or 15) / 100)
+                        healAbsorbBar._bg:SetTexture(0, 0, 0, ((s.healAbsorbBgOpacity) or 15) / 100)
                         healAbsorbBar._bg:SetAllPoints(healAbsorbBar:GetStatusBarTexture())
                         healAbsorbBar._bg:Show()
                     end
@@ -4732,7 +4718,6 @@ initFrame:SetScript("OnEvent", function(self)
                     local alpha = (s.healPredOpacity or 60) / 100
                     local mc = s.healPredColor or ns.UF_HEAL_PRED_MY or { r = 102/255, g = 243/255, b = 102/255 }
                     local oc = s.healPredOtherColor or ns.UF_HEAL_PRED_OTHER or { r = 40/255, g = 170/255, b = 40/255 }
-                    pf._pvPredHolder:SetClipsChildren(over == 0)
                     -- Texture as render resolves it; Health Bar reads the unit's health texture key.
                     local texKey = s.healPredTexture or "health"
                     if texKey == "health" then
@@ -4792,7 +4777,7 @@ initFrame:SetScript("OnEvent", function(self)
                     dispelOverlayPreview:SetVertexColor(1, 1, 1, 1)
                     if mode == "full" then
                         dispelOverlayPreview:SetAllPoints(health)
-                        dispelOverlayPreview:SetColorTexture(c.r, c.g, c.b, alpha)
+                        dispelOverlayPreview:SetTexture(c.r, c.g, c.b, alpha)
                     elseif mode == "gradient" or mode == "gradient_sharp" then
                         dispelOverlayPreview:SetAllPoints(health)
                         dispelOverlayPreview:SetTexture(mode == "gradient_sharp"
@@ -4801,7 +4786,7 @@ initFrame:SetScript("OnEvent", function(self)
                         dispelOverlayPreview:SetVertexColor(c.r, c.g, c.b, alpha)
                     else
                         dispelOverlayPreview:SetAllPoints(healthFill)
-                        dispelOverlayPreview:SetColorTexture(c.r, c.g, c.b, alpha)
+                        dispelOverlayPreview:SetTexture(c.r, c.g, c.b, alpha)
                     end
                     dispelOverlayPreview:Show()
                 else
@@ -6155,7 +6140,6 @@ initFrame:SetScript("OnEvent", function(self)
                         EllesmereUI.ShowWidgetTooltip(anchor, tip)
                     end)
                     hitFrame:SetScript("OnLeave", function() EllesmereUI.HideWidgetTooltip() end)
-                    securecallfunction(hitFrame.SetPassThroughButtons, hitFrame, "LeftButton", "RightButton")
                 end
                 MakeSupportHit(region._label)
                 MakeSupportHit(region._control)
@@ -6343,7 +6327,7 @@ initFrame:SetScript("OnEvent", function(self)
                     dis:EnableMouse(true)
                     local disTex = dis:CreateTexture(nil, "OVERLAY")
                     disTex:SetAllPoints()
-                    disTex:SetColorTexture(0.06, 0.08, 0.10, 0.7)
+                    disTex:SetTexture(0.06, 0.08, 0.10, 0.7)
                     dis:SetScript("OnEnter", function(self)
                         EllesmereUI.ShowWidgetTooltip(self, EllesmereUI.DisabledTooltip("the Frame Source to be EllesmereUI"))
                     end)

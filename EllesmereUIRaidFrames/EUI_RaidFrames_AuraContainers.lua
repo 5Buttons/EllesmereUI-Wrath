@@ -267,7 +267,7 @@ local function ApplyRFDebuffText(button, d, style)
             d.dmSqTex = tex
         end
         local c = style.squareColor
-        tex:SetColorTexture(c.r or 1, c.g or 0.35, c.b or 0.35, c.a or 1)
+        tex:SetTexture(c.r or 1, c.g or 0.35, c.b or 0.35, c.a or 1)
         tex:Show()
     elseif d.dmSqTex then
         d.dmSqTex:Hide()
@@ -635,7 +635,7 @@ local function ApplyRFDispelSlot(button, dd, style)
     elseif style.mode == "full" then
         tex:Show()
         tex:SetAllPoints(health)
-        tex:SetColorTexture(r, g, b, alpha)
+        tex:SetTexture(r, g, b, alpha)
         tex:SetVertexColor(1, 1, 1, 1)
     else -- "fill"
         tex:Show()
@@ -645,7 +645,7 @@ local function ApplyRFDispelSlot(button, dd, style)
         -- Inverted Fill the rest of the bar up to the fill's HP edge, so a unit at
         -- full health still shows the wash.
         ns.RF_AnchorCurHealth(tex, health, fillTex, style.fillVert, style.fillInvert)
-        tex:SetColorTexture(r, g, b, alpha)
+        tex:SetTexture(r, g, b, alpha)
         tex:SetVertexColor(1, 1, 1, 1)
     end
 
@@ -1304,7 +1304,7 @@ local function ApplyBmIconExtra(button, dd, style)
     -- re-show outside the hooked Lua method. Hook installs lazily on first hide.
     if dd.icon then
         -- Match the unsnapped border strips at fractional icon edges.
-        if EllesmereUI.PP then EllesmereUI.PP.DisablePixelSnap(dd.icon) end
+        if EllesmereUI.PP then end
         dd.bmHideIcon = style.hideIcon == true
         dd.icon:SetShown(not dd.bmHideIcon)
         if dd.bmHideIcon and not dd.bmIconHooked then
@@ -1423,7 +1423,7 @@ local function BmApplySquare(button, dd, style)
     if not dd.tex then return end
     local ind = style.ind
     local r, g, b = BmColor(style.sqColor, 12 / 255, 210 / 255, 157 / 255)
-    dd.tex:SetColorTexture(r, g, b, 1)
+    dd.tex:SetTexture(r, g, b, 1)
     -- Same hidden-swipe gate as AuraKit's style pass (engine SetCooldown re-shows
     -- a hidden swipe on aura churn; SetDrawSwipe is the persistent style knob
     -- that survives it), needed here too because square cooldowns are created
@@ -1434,7 +1434,6 @@ local function BmApplySquare(button, dd, style)
         dd.cooldown:SetShown(not hideSwipe)
         if dd.akHideSwipe ~= hideSwipe then
             dd.akHideSwipe = hideSwipe
-            if dd.cooldown.SetDrawSwipe then dd.cooldown:SetDrawSwipe(not hideSwipe) end
         end
     end
     local br, bg2, bb = BmColor(ind.indBorderColor, 0, 0, 0)
@@ -1482,7 +1481,7 @@ local function BmApplyBar(button, dd, style)
     end
     dd.bar:SetReverseFill(ind.reverseFill == true)
     local bgr, bgg, bgb = BmColor(ind.barBgColor, 0, 0, 0)
-    dd.barBg:SetColorTexture(bgr, bgg, bgb, (ind.barBgOpacity or 50) / 100)
+    dd.barBg:SetTexture(bgr, bgg, bgb, (ind.barBgOpacity or 50) / 100)
     -- Cached base + change-guarded level: see ApplyBmIconExtra.
     local base = dd.bmBase
     if not base then
@@ -1507,7 +1506,7 @@ local function BmApplyEffect(button, dd, style)
             if ind.type == "healthcolor" then
                 ns.RF_TintOverBarFill(dd.tex, dd.bmHealthBar, r, g, b, a)
             else
-                dd.tex:SetColorTexture(r, g, b, a)
+                dd.tex:SetTexture(r, g, b, a)
             end
         end
     elseif ind.type == "border" then
