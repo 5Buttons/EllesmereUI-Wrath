@@ -655,11 +655,21 @@ function Container:SetUnit(unit)
     self._unit = unit
     if unit then
         byUnit[unit] = byUnit[unit] or setmetatable({}, { __mode = "k" })
-        byUnit[unit][self] = true
+        if self._enabled then byUnit[unit][self] = true end
     end
     self:_Dirty()
 end
 function Container:GetUnit() return self._unit end
+-- Disabled (pooled/parked) containers leave their unit's refresh set and hide.
+function Container:SetEnabled(on)
+    on = on and true or false
+    if self._enabled == on then return end
+    self._enabled = on
+    local unit = self._unit
+    if unit and byUnit[unit] then byUnit[unit][self] = on or nil end
+    if on then self:Show(); self:_Dirty() else self:Hide() end
+end
+function Container:IsEnabled() return self._enabled end
 function Container:UpdateAllAuras() self:_Dirty() end
 
 local dirty = {}
@@ -820,6 +830,7 @@ function E.NewContainer(parent)
     c._groups, c._order, c._slots, c._slotOrder = {}, {}, {}, {}
     c._padding = { 0, 0, 0, 0 }
     c._seq = 0
+    c._enabled = true
     c:SetSize(1, 1)
     return c
 end

@@ -24,7 +24,6 @@ ns.EllesmereUI = EllesmereUI
 -- renamed folder name (ADDON_NAME), the per-addon key. "Standalone" survives
 -- the standalone token rename, so detection is rename-immune and the
 -- "EllesmereUI" literal is only reached in the suite. On ns (200-local cap).
-ns.NICK_ADDON = ADDON_NAME:find("Standalone") and ADDON_NAME or "EllesmereUI"
 
 -- Keep subgroup identity separate from its visual slot. Invalid imported
 -- orders fall back to the original layout without touching SavedVariables.
@@ -354,7 +353,7 @@ local defaults = {
         showWhenRaid     = true,
         frameStrata      = "LOW",
 
-        -- Friendly Boss Frames (boss1-5 healable NPC frames; raid, plus party
+        -- Friendly Boss Frames (boss1-4 healable NPC frames; raid, plus party
         -- via the opt-in showInDungeons key -- absent = raid only, no default
         -- on purpose so existing users keep the raid-only behavior)
         friendlyBoss = {
@@ -568,12 +567,6 @@ local defaults = {
         raidMarkerPosition = "center",  -- "topleft", "top", "topright", "left", "center", "right", "bottomleft", "bottom"
         raidMarkerOffsetX  = 0,
         raidMarkerOffsetY  = 0,
-        -- Ping marker: the mark a group member's ping puts on the pinged unit's frame (Blizzard art, 30 = native size)
-        showPingMarker     = true,
-        pingMarkerSize     = 30,
-        pingMarkerPosition = "center",
-        pingMarkerOffsetX  = 0,
-        pingMarkerOffsetY  = 0,
         -- WoW Forever: Missing Buffs (EUI_RaidFrames_ForeverMissingBuffs.lua).
         -- Forever-only defaults, absent on every other client.
         showMissingBuffs     = (EllesmereUI.IS_FOREVER == true) and true or nil,
@@ -889,141 +882,35 @@ do
         end
     end
 
-    local function handleFrame(frame, doNotReparent)
+    local function handleFrame(frame)
         if not frame then return end
         frame:UnregisterAllEvents()
         frame:Hide()
-        if not doNotReparent then
-            frame:SetParent(ns._blizzHiddenParent)
-            if not hookedFrames[frame] then
-                hooksecurefunc(frame, "SetParent", resetParent)
-                hookedFrames[frame] = true
-            end
+        frame:SetParent(ns._blizzHiddenParent)
+        if not hookedFrames[frame] then
+            hooksecurefunc(frame, "SetParent", resetParent)
+            hookedFrames[frame] = true
         end
-        local health = frame.healthBar or frame.healthbar or frame.HealthBar
-            or (frame.HealthBarsContainer and frame.HealthBarsContainer.healthBar)
-        if health then health:UnregisterAllEvents() end
-        local power = frame.manabar or frame.ManaBar
-        if power then power:UnregisterAllEvents() end
-        local castbar = frame.castBar or frame.spellbar or frame.CastingBarFrame
-        if castbar then castbar:UnregisterAllEvents() end
-        local altpower = frame.powerBarAlt or frame.PowerBarAlt
-        if altpower then altpower:UnregisterAllEvents() end
-        local buffs = frame.BuffFrame or frame.AurasFrame
-        if buffs then buffs:UnregisterAllEvents() end
-        local debuffs = frame.DebuffFrame
-        if debuffs then debuffs:UnregisterAllEvents() end
+        if frame.healthbar then frame.healthbar:UnregisterAllEvents() end
+        if frame.manabar then frame.manabar:UnregisterAllEvents() end
+        handleFrame(PartyMemberBackground)
     end
 
-    -- Suppress the Edit Mode selection overlay (mover box). Hide/reparent is NOT
-    -- enough (Edit Mode force-shows registered systems): scale the system frame
-    -- down so its Selection child renders invisibly small, plus alpha 0. SetScale
-    -- is combat-blocked but Edit Mode is always entered OOC, so skip it when
-    -- locked. pcall-wrapped: protected Blizzard frames.
-    local function suppressEditModeOverlay(frame)
-        if not frame then return end
-        pcall(function()
-            frame:SetAlpha(0)
-            if not InCombatLockdown() then
-                frame:SetScale(0.001)
-            end
-            -- Per-frame Blizzard selection textures. No-op if absent.
-            if frame.selectionHighlight and frame.selectionHighlight.SetShown then
-                frame.selectionHighlight:SetShown(false)
-            end
-            if frame.selectionIndicator and frame.selectionIndicator.SetShown then
-                frame.selectionIndicator:SetShown(false)
-            end
-        end)
-    end
-
-    -- CONTAINER always suppressed (we replace the raid unit frames). The MANAGER
-    -- (left sidebar: ready check / markers) is deliberately NOT touched; the
-    -- shared "Hide Blizzard Party Panel" toggle (EllesmereUI_BlizzardParty.lua)
-    -- owns it. OnShow re-asserts the scale-down: Edit Mode re-shows the system
-    -- (and may reset its scale) on every entry.
-    if CompactRaidFrameContainer then
-        handleFrame(CompactRaidFrameContainer)
-        CompactRaidFrameContainer:HookScript("OnShow", function(self)
-            self:Hide()
-            suppressEditModeOverlay(self)
-        end)
-    end
-
-    -- Callable from UpdateVisibility when "Show When: In a Group" is active.
-    -- early (OnEnable, login window): takes PartyFrame itself down so Blizzard's
-    -- party frames can never stand in for ours (a group joined in combat), without
-    -- latching -- the member frames, which Edit Mode can build later (raid-style),
-    -- are handled the first time our party frames show out of combat.
-    ns._SuppressBlizzParty = function(early)
+    -- 3.3.5 has no compact raid frames and no Edit Mode: only the four party
+    -- member frames (and the background behind them) stand in for ours. They
+    -- are secure buttons, so a request in combat waits for the regen edge.
+    local partyPending
+    ns._SuppressBlizzParty = function()
         if ns._blizzPartySuppressed then return end
-        if not early then ns._blizzPartySuppressed = true end
-        if PartyFrame then
-            handleFrame(PartyFrame)
-            if early then return end
-            if PartyFrame.PartyMemberFramePool then
-                for mf in PartyFrame.PartyMemberFramePool:EnumerateActive() do
-                    handleFrame(mf, true)
-                end
-            end
-            local MEMBERS_PER_GROUP = _G.MEMBERS_PER_RAID_GROUP or 5
-            for i = 1, MEMBERS_PER_GROUP do
-                handleFrame(_G["CompactPartyFrameMember" .. i])
-            end
-            -- Party Edit Mode overlay: only while we own the party frames (from
-            -- UpdateVisibility), so untouched Blizzard party frames keep movers.
-            -- PartyFrame = standard; CompactPartyFrame = raid-style (may be absent).
-            suppressEditModeOverlay(PartyFrame)
-            suppressEditModeOverlay(_G["CompactPartyFrame"])
+        if InCombatLockdown() then partyPending = true; return end
+        ns._blizzPartySuppressed = true
+        for i = 1, MAX_PARTY_MEMBERS do
+            handleFrame(_G["PartyMemberFrame" .. i])
         end
     end
-
-    -- Edit Mode re-shows registered systems (and can reset scale) on every entry,
-    -- so one call at load is not enough: re-apply on PLAYER_ENTERING_WORLD,
-    -- EDIT_MODE_LAYOUTS_UPDATED, EditModeManagerFrame show/hide, and the
-    -- CompactRaidFrameManager_UpdateShown global.
-    local function applyEditModeOverlaySuppression()
-        -- Manager omitted on purpose: the shared "Hide Blizzard Party Panel" toggle owns it.
-        suppressEditModeOverlay(CompactRaidFrameContainer)
-        -- Party overlays unconditional: Blizzard's party frame is empty/hidden when solo, so no group gate is needed.
-        suppressEditModeOverlay(PartyFrame)
-        suppressEditModeOverlay(_G["CompactPartyFrame"])
-    end
-    ns._ApplyEditModeOverlaySuppression = applyEditModeOverlaySuppression
-
-    local editModeWatcher = ns.TakeShell()
-    editModeWatcher:RegisterEvent("PLAYER_ENTERING_WORLD")
-    editModeWatcher:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
-    editModeWatcher:SetScript("OnEvent", function()
-        C_Timer.After(0, applyEditModeOverlaySuppression)
+    watcher:HookScript("OnEvent", function()
+        if partyPending then partyPending = nil; ns._SuppressBlizzParty() end
     end)
-
-    -- Edit Mode and the raid manager re-show the container through this global;
-    -- re-assert our suppression whenever it fires.
-    if type(_G.CompactRaidFrameManager_UpdateShown) == "function" then
-        hooksecurefunc("CompactRaidFrameManager_UpdateShown", function()
-            C_Timer.After(0, applyEditModeOverlaySuppression)
-        end)
-    end
-
-    local function hookEditModeManager()
-        if not EditModeManagerFrame then return end
-        local fd = EllesmereUI._GetFFD(EditModeManagerFrame)
-        if fd.rfOverlayHooked then return end
-        fd.rfOverlayHooked = true
-        -- OnShow = Edit Mode entered (overlay appears); Hide = Edit Mode closed.
-        EditModeManagerFrame:HookScript("OnShow", function()
-            C_Timer.After(0, applyEditModeOverlaySuppression)
-        end)
-        hooksecurefunc(EditModeManagerFrame, "Hide", function()
-            C_Timer.After(0, applyEditModeOverlaySuppression)
-        end)
-    end
-    if EditModeManagerFrame then
-        hookEditModeManager()
-    elseif EventUtil and EventUtil.ContinueOnAddOnLoaded then
-        EventUtil.ContinueOnAddOnLoaded("Blizzard_EditMode", hookEditModeManager)
-    end
 end
 
 -- FFD: external weak-keyed lookup for state on header-managed buttons
@@ -1856,77 +1743,11 @@ end
 -- health text keeps its own inline budget. On ns (local cap).
 ns.RF_NAME_WIDTH_FRACTION = 1.0
 
--- Display name for a unit. Nickname sources in order: Northern Sky Raid Tools (NSAPI), MethodInternal
--- (EasyNicknameAPI), TimelineReminders, the Liquid addon (LiquidAPI), then RakGaming Aliases
--- (RG_UnitName); falls back to the short character name. NSAPI
--- gets our addon key "EUI" (it has a dedicated per-addon setting + EUI_NICKNAME_TOGGLE callback):
--- NSAPI:GetName self-gates on its global nicknames toggle AND that checkbox and returns the short
--- name when unset, falling through to the next source. Every source gates itself entirely (no
--- EUI-side toggle); pcall keeps a misbehaving external API from breaking name rendering.
+-- Display name for a unit: the short character name, formatted and capped.
 local function ResolveDisplayName(unit, applyCap, s)
     local name, surname = UnitName(unit)
-    name = name or ""
-    local display
-    if NSAPI and NSAPI.GetName then
-        local ok, dn = pcall(NSAPI.GetName, NSAPI, name, "EUI")
-        if ok and type(dn) == "string" and dn ~= "" and dn ~= name then
-            display = dn
-        end
-    end
-    -- MethodInternal nicknames (EasyNicknameAPI), second source.
-    if not display and EasyNicknameAPI and EasyNicknameAPI.GetNicknameForUnitForSurface then
-        local ok, dn, handled = pcall(
-            EasyNicknameAPI.GetNicknameForUnitForSurface, unit, "raidFrames")
-        if ok and handled == true then
-            if type(dn) == "string" and dn ~= "" then
-                display = dn
-            else
-                display = EllesmereUI.WithSurname(name, surname)
-                if ns.RF_FormatName then display = ns.RF_FormatName(display, s) end
-            end
-        end
-    end
-    -- TimelineReminders, gated by its own EllesmereUI checkbox. GetNickname falls back to the
-    -- plain unit name when none is set, so HasNickname is checked first to keep the Ambiguate path.
-    if not display then
-        local TR = TimelineReminders
-        if TR and TR.GetNickname and TR.HasNickname and TR.NicknamesEnabledForAddOn then
-            local okGate, enabled = pcall(TR.NicknamesEnabledForAddOn, TR, ns.NICK_ADDON)
-            if okGate and enabled then
-                local okHas, has = pcall(TR.HasNickname, TR, unit)
-                if okHas and has then
-                    local ok, dn = pcall(TR.GetNickname, TR, unit)
-                    if ok and type(dn) == "string" and dn ~= "" then
-                        display = dn
-                    end
-                end
-            end
-        end
-    end
-    -- The Liquid addon's LiquidAPI.GetNicknameForEllesmereUI takes the raw UnitName string and returns a nickname or
-    -- nil (unset / disabled provider-side / secret or empty name) -- it gates itself. pcall-wrapped
-    -- (dot call, single arg, not a method); result re-checked as a clean non-empty string.
-    if not display and LiquidAPI and LiquidAPI.GetNicknameForEllesmereUI then
-        local ok, dn = pcall(LiquidAPI.GetNicknameForEllesmereUI, name)
-        if ok and type(dn) == "string" and dn ~= "" then
-            display = dn
-        end
-    end
-    -- Final alias source, RakGaming Aliases (RGA), gated on ns._rgaNick (maintained by
-    -- RegisterRGALIASNicknames + RGA's module callbacks: true only while RGA is present AND its
-    -- "ellesmereui" module is enabled), so this hot path costs one flag read and never dereferences
-    -- RGA's settings shape. dn ~= name keeps the Ambiguate path for unaliased units.
-    if not display and ns._rgaNick then
-        local ok, dn = pcall(RG_UnitName, unit)
-        if ok and type(dn) == "string" and dn ~= "" and dn ~= name then
-            display = dn
-        end
-    end
-    if not display then
-        if Ambiguate then name = Ambiguate(name, "short") end
-        display = EllesmereUI.WithSurname(name, surname)
-        if ns.RF_FormatName then display = ns.RF_FormatName(display, s) end
-    end
+    local display = EllesmereUI.WithSurname(name or "", surname)
+    if ns.RF_FormatName then display = ns.RF_FormatName(display, s) end
     -- Cap only the in-frame name (applyCap), not the top name bar banner.
     if applyCap then display = ns.CapName(display, s) end
     return display
@@ -4812,9 +4633,6 @@ local function StyleButton(button)
                 d._appliedHidePower = nil
             end
             d._lastGuid = d.styled and guid or nil
-            -- A ping marker belongs to the previous occupant; its pin-removed edge
-            -- can no longer reach this button once the person moved.
-            if d.pingFrame then d.pingFrame:Hide() end
             -- Containers first: the legacy refresh below still has restriction-era failure modes,
             -- and an error there must not starve the container of its unit assignment.
             if ns.RFC_OnUnitAssigned then ns.RFC_OnUnitAssigned(self, d, u) end
@@ -4874,194 +4692,12 @@ ns._StyleButtonSecure = function(button)
         button:SetAttribute("*type2", "togglemenu")
     end
 
-    -- Hover ping support, MIXIN-PURE: Blizzard's mixin methods run untouched
-    -- (its GetTargetInfo resolves the unit from our "unit" attribute, which
-    -- tracks the current occupant across sorts). Never override
-    -- GetIsPingable/GetTargetInfo -- addon Lua in the ping path makes a
-    -- secret GUID "inaccessible" to PingManager's securecopy (hard error +
-    -- wedged listener), and a secrecy-guarded override deadens pings in all
-    -- restricted content (both field-failed 2026-08-20). Writes are safe --
-    -- our own spawned secure template, once per button, out of combat.
-    if PingableType_UnitFrameMixin then
-        Mixin(button, PingableType_UnitFrameMixin)
-        button:SetAttribute("ping-receiver", true)
-    end
-
     -- Register for click-casting (EUI built-in system)
     if ns.CC_RegisterFrame then
         ns.CC_RegisterFrame(button)
     elseif ClickCastFrames then
         ClickCastFrames[button] = true
     end
-end
-
--------------------------------------------------------------------------------
---  Unit ping marker (parity with the default raid frames): when a group member
---  is pinged, the marker Blizzard draws on its compact frame appears on that
---  member's button here.
---
---  There is no direct channel: the pin events (UNIT_PING_PIN_ADDED / _REMOVED)
---  are restricted (addon RegisterEvent = forbidden, like the combat log) and
---  their only consumer template is forbidden to instantiate from addon code.
---  What IS reachable: the ping icon frame Blizzard already built on each of
---  its own compact frames is an ordinary object, and the raid module keeps
---  those frames alive -- the container is parked off-screen but the manager
---  still runs every roster layout through it (SetUpFrame fires per compact
---  frame per roster event). Blizzard's handler resolves the pinned GUID to a
---  frame and applies the showPingsOnRaidFrames CVar gate before it calls
---  ShowPing / ClearPing on that icon, so a secure post-hook on those two
---  methods hands us the texture kit and the owning compact frame's unit
---  token; the token maps to our button(s) and the same atlases go on our own
---  overlay. Hooks are installed per icon from a CompactUnitFrame_SetUpFrame
---  post-hook (once per icon object; nameplate compact frames are skipped for
---  good). Parity is total: same trigger, same CVar, same art. Zero work
---  between pings; overlays are built on first use.
---
---  Blizzard's own icon never clears when the pinged person moves to another
---  compact frame before the pin expires (the removed edge no longer matches
---  that frame), so a mirror needs two belts: our unit hook hides the overlay
---  on an occupant change, and a shown overlay expires on its own after the
---  longest a pin can live.
--------------------------------------------------------------------------------
-ns._pingHooked  = setmetatable({}, { __mode = "k" })  -- Blizzard icon -> true (hooked) / false (never)
-ns._pingLitBtn  = setmetatable({}, { __mode = "k" })  -- Blizzard icon -> our button it lit
-ns._pingLitXf   = setmetatable({}, { __mode = "k" })  -- Blizzard icon -> Extra Frames duplicate it lit
-ns.PING_EXPIRE  = 20
-
--- Position + size from the (party/extra-aware) settings: the same 9-point
--- anchor set as the raid marker, and the size as a factor of Blizzard's native
--- 30 so both atlases keep their proportions. Re-run by every reload path that
--- re-anchors the other indicators.
-ns._RFAnchorPing = function(d)
-    local pf = d.pingFrame
-    if not pf then return end
-    local s = d._isParty and ns._scaledPartyProxy or (d._isExtra and ns._scaledExtraProxy) or ns._scaledProfile
-    local size = PixelSnap(s.pingMarkerSize or 30)
-    pf:SetSize(size, size)
-    pf._factor = size / 30
-    local host = ns.RF_AnchorHost(d.health, s)
-    local pos = s.pingMarkerPosition or "center"
-    local ox = s.pingMarkerOffsetX or 0
-    local oy = s.pingMarkerOffsetY or 0
-    pf:ClearAllPoints()
-    if pos == "topleft" then
-        pf:SetPoint("TOPLEFT", host, "TOPLEFT", 2 + ox, -2 + oy)
-    elseif pos == "top" then
-        pf:SetPoint("TOP", host, "TOP", ox, -2 + oy)
-    elseif pos == "topright" then
-        pf:SetPoint("TOPRIGHT", host, "TOPRIGHT", -2 + ox, -2 + oy)
-    elseif pos == "left" then
-        pf:SetPoint("LEFT", host, "LEFT", 2 + ox, oy)
-    elseif pos == "right" then
-        pf:SetPoint("RIGHT", host, "RIGHT", -2 + ox, oy)
-    elseif pos == "bottomleft" then
-        pf:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", 2 + ox, 2 + oy)
-    elseif pos == "bottom" then
-        pf:SetPoint("BOTTOM", host, "BOTTOM", ox, 2 + oy)
-    elseif pos == "bottomright" then
-        pf:SetPoint("BOTTOMRIGHT", host, "BOTTOMRIGHT", -2 + ox, 2 + oy)
-    else
-        pf:SetPoint("CENTER", host, "CENTER", ox, oy)
-    end
-end
-
-ns._RFPingOverlay = function(button, d)
-    local pf = d.pingFrame
-    if pf then return pf end
-    pf = CreateFrame("Frame", nil, button)
-    pf:SetFrameLevel(button:GetFrameLevel() + ns.LVL_MARKER + 1)
-    pf:EnableMouse(false)
-    pf.bg = pf:CreateTexture(nil, "BACKGROUND")
-    pf.bg:SetPoint("CENTER")
-    pf.icon = pf:CreateTexture(nil, "ARTWORK")
-    pf.icon:SetPoint("CENTER")
-    pf:Hide()
-    d.pingFrame = pf
-    ns._RFAnchorPing(d)
-    return pf
-end
-
-ns._RFPingHide = function(button)
-    if not button then return end
-    local d = GetFFD(button)
-    if d.pingFrame then d.pingFrame:Hide() end
-end
-
--- Atlas at native size, then scaled by the configured factor (each texture
--- keeps its own native proportions). On ns (200-local cap).
-ns._SetPingAtlas = function(tex, atlas, factor)
-    tex:SetAtlas(atlas, true)
-    if factor ~= 1 then
-        local w, h = tex:GetSize()
-        tex:SetSize(w * factor, h * factor)
-    end
-end
-
-ns._RFPingLight = function(button, kit)
-    local d = GetFFD(button)
-    local s = d._isParty and ns._scaledPartyProxy or (d._isExtra and ns._scaledExtraProxy) or ns._scaledProfile
-    if s.showPingMarker == false then return end
-    local pf = ns._RFPingOverlay(button, d)
-    local factor = pf._factor or 1
-    ns._SetPingAtlas(pf.bg, "Ping_Frame_BG_" .. kit, factor)
-    ns._SetPingAtlas(pf.icon, "Ping_Frame_" .. kit, factor)
-    pf:Show()
-    -- Expiry belt: a pin has a finite engine lifetime; if its removed edge can
-    -- no longer reach this button (see header), the overlay still goes away.
-    local stamp = (d._pingStamp or 0) + 1
-    d._pingStamp = stamp
-    C_Timer.After(ns.PING_EXPIRE, function()
-        if d._pingStamp == stamp and d.pingFrame then d.pingFrame:Hide() end
-    end)
-end
-
-ns._OnCufShowPing = function(icon, kit)
-    if type(kit) ~= "string" then return end
-    local owner = icon:GetParent()
-    local unit = owner and owner.unit
-    if type(unit) ~= "string" then return end
-    local btn = unitToButton[unit] or ns._partyUnitToButton[unit]
-    local xf = ns._xfUnitToButton[unit]
-    -- The icon re-lit for a different occupant: release what it lit before.
-    local prevB, prevX = ns._pingLitBtn[icon], ns._pingLitXf[icon]
-    if prevB and prevB ~= btn then ns._RFPingHide(prevB) end
-    if prevX and prevX ~= xf then ns._RFPingHide(prevX) end
-    if btn then ns._RFPingLight(btn, kit) end
-    if xf then ns._RFPingLight(xf, kit) end
-    ns._pingLitBtn[icon], ns._pingLitXf[icon] = btn, xf
-end
-
-ns._OnCufClearPing = function(icon)
-    local b, x = ns._pingLitBtn[icon], ns._pingLitXf[icon]
-    if not b and not x then return end
-    ns._pingLitBtn[icon], ns._pingLitXf[icon] = nil, nil
-    ns._RFPingHide(b)
-    ns._RFPingHide(x)
-end
-
-ns._HookCufPingIcon = function(cuf)
-    local icon = cuf and cuf.pingIconFrame
-    if not icon then return end
-    local state = ns._pingHooked[icon]
-    if state ~= nil then return end
-    -- Nameplate compact frames carry the same child; never ours to mirror.
-    local okN, name = pcall(cuf.GetName, cuf)
-    if okN and type(name) == "string" and name:find("^NamePlate") then
-        ns._pingHooked[icon] = false
-        return
-    end
-    local okF, forbidden = pcall(icon.IsForbidden, icon)
-    if not okF or forbidden then
-        ns._pingHooked[icon] = false
-        return
-    end
-    ns._pingHooked[icon] = true
-    hooksecurefunc(icon, "ShowPing", ns._OnCufShowPing)
-    hooksecurefunc(icon, "ClearPing", ns._OnCufClearPing)
-end
-
-if type(CompactUnitFrame_SetUpFrame) == "function" then
-    hooksecurefunc("CompactUnitFrame_SetUpFrame", ns._HookCufPingIcon)
 end
 
 -------------------------------------------------------------------------------
@@ -6195,8 +5831,8 @@ ns._ResettleButtonHealth = function(button)
 end
 
 -------------------------------------------------------------------------------
---  Friendly Boss Frames (any group): five standalone secure unit buttons for
---  boss1-boss5. A secure visibility driver on [@bossN,help] is the entire
+--  Friendly Boss Frames (any group): four standalone secure unit buttons for
+--  boss1-boss4. A secure visibility driver on [@bossN,help] is the entire
 --  detection (encounters expose healable friendly NPCs as boss units) -- no
 --  NPC database, fully combat safe. Dungeon encounters use the same boss unit
 --  tokens as raids, so the group gate can cover party too -- behind the Show
@@ -6579,7 +6215,7 @@ FB.EnsureBuilt = function()
     container:Hide()
     FB.container = container
 
-    for i = 1, 5 do
+    for i = 1, MAX_BOSS_FRAMES do
         local b = CreateFrame("Button", "ERFFriendlyBoss" .. i, container, "SecureUnitButtonTemplate")
         b._fbUnit = "boss" .. i
         b:SetAttribute("unit", b._fbUnit)
@@ -6668,14 +6304,14 @@ FB.EnsureBuilt = function()
     -- Slot controller: collapses friendly bosses into the FIRST slots (button positions fixed;
     -- units assigned in bossN order, buttons shown/hidden). Runs in the restricted environment so
     -- mid-combat spawns/despawns reflow safely (insecure code cannot Show/Hide or re-unit protected
-    -- buttons in combat). Drivers registered in FB_Apply feed state-ingroup / state-fb1..5. One
+    -- buttons in combat). Drivers registered in FB_Apply feed state-ingroup / state-fb1..4. One
     -- shared body per attribute; FB_Apply also force-runs it via SecureHandlerExecute because the
     -- driver manager skips the handler when a re-registered driver's value is unchanged.
     FB.RELAYOUT = [[
         local ingroup = self:GetAttribute("state-ingroup")
         local slot = 0
         if ingroup == 1 or ingroup == "1" then
-            for i = 1, 5 do
+            for i = 1, 4 do
                 local v = self:GetAttribute("state-fb" .. i)
                 if v == 1 or v == "1" then
                     slot = slot + 1
@@ -6687,13 +6323,13 @@ FB.EnsureBuilt = function()
                 end
             end
         end
-        for j = slot + 1, 5 do
+        for j = slot + 1, 4 do
             local b = self:GetFrameRef("slot" .. j)
             if b then b:Hide() end
         end
     ]]
     local controller = CreateFrame("Frame", "ERFFriendlyBossController", nil, "SecureHandlerAttributeTemplate")
-    for i = 1, 5 do
+    for i = 1, MAX_BOSS_FRAMES do
         controller:SetFrameRef("slot" .. i, FB.buttons[i])
     end
     -- The template's handler attribute is "_onattributechanged" (wildcard receiving name/value).
@@ -7011,7 +6647,7 @@ function ns.FB_Apply()
         if FB.built then
             if FB.controller then
                 UnregisterAttributeDriver(FB.controller, "state-ingroup")
-                for i = 1, 5 do
+                for i = 1, MAX_BOSS_FRAMES do
                     UnregisterAttributeDriver(FB.controller, "state-fb" .. i)
                 end
             end
@@ -7039,7 +6675,7 @@ function ns.FB_Apply()
         and "[@raid1,exists][@party1,exists] 1; 0"
         or "[@raid1,exists] 1; 0"
     RegisterAttributeDriver(FB.controller, "state-ingroup", groupCond)
-    for i = 1, 5 do
+    for i = 1, MAX_BOSS_FRAMES do
         RegisterAttributeDriver(FB.controller, "state-fb" .. i, "[@boss" .. i .. ",help] 1; 0")
     end
     -- Force one relayout now: the driver manager fires attribute handlers only on VALUE CHANGES, so
@@ -7504,7 +7140,6 @@ XF.Layout = function()
             d.combatIcon:SetSize(cciSz, cciSz)
             if d.AnchorCombatIcon then d.AnchorCombatIcon() end
         end
-        if d.pingFrame then ns._RFAnchorPing(d) end
         if ns.RF_FvMissingAnchor then ns.RF_FvMissingAnchor(b, d) end
     end
 end
@@ -9407,7 +9042,7 @@ end
 -- show them, so the engine path (everyone visible, native order) runs until
 -- names resolve. Pass the sorted member entries (each carrying .name).
 -- noToken: per-group lists that cover EVERY separated header (Prioritize
--- Class, FrameSort) leave the token off -- it would pull a placeholder that
+-- Class) leave the token off -- it would pull a placeholder that
 -- appears mid-fight into all of those headers at once; such a member waits
 -- for the regen rebuild instead, and the builders drop a group whose own
 -- roster holds a placeholder to its native path.
@@ -9746,234 +9381,6 @@ function ns._BuildRaidClassLists(merged, visibleGroups, sortByRole, roleOrder, c
 end
 
 -------------------------------------------------------------------------------
---  FrameSort provider (compatibility shim for the FrameSort addon). With
---  Sort By = FrameSort the headers take their order from FrameSort's sorted
---  friendly unit list through a nameList built from OUR roster: every member
---  a header shows is listed (a nameList is a filter), members the list does
---  not rank sort last by index, and the ns._FinishNameList placeholder rules
---  apply. FrameSort never reads or moves our frames (self-managed provider);
---  its list is read in place, never modified. Everything below costs nothing
---  unless the mode is picked, and nothing at all when FrameSort is absent.
--------------------------------------------------------------------------------
-function ns._FrameSortApi()
-    local api = _G.FrameSortApi
-    api = api and api.v3
-    if api and api.Sorting and api.Sorting.GetFriendlyUnits then return api end
-    return nil
-end
-
--- The party mode is live only while FrameSort is loaded: a saved choice with
--- the addon gone runs the native order, and the self button keeps its job.
-function ns._FsPartyMode()
-    local p = db and db.profile
-    return p ~= nil and (p.partySortMode or p.sortMode) == "FRAMESORT" and ns._FrameSortApi() ~= nil
-end
-
--- rank[token] = position in FrameSort's list, players only (pets and the
--- tank-target tokens are not header members), in a reused map. nil when
--- FrameSort is absent or the list ranks no player. `fresh` drops FrameSort's
--- cache first: our own roster handlers can run before its invalidation and
--- would otherwise read the previous roster's order.
-function ns._FrameSortRanks(fresh)
-    local api = ns._FrameSortApi()
-    if not api then return nil end
-    if fresh and api.Caching and api.Caching.Invalidate then api.Caching:Invalidate() end
-    local units = api.Sorting:GetFriendlyUnits()
-    if type(units) ~= "table" then return nil end
-    local ok = ns._fsTokenOK
-    if not ok then
-        ok = { player = true }
-        for i = 1, 4 do ok["party" .. i] = true end
-        for i = 1, 40 do ok["raid" .. i] = true end
-        ns._fsTokenOK = ok
-    end
-    local rank = ns._fsRank
-    if rank then wipe(rank) else rank = {}; ns._fsRank = rank end
-    local n = 0
-    for i = 1, #units do
-        local tok = units[i]
-        if type(tok) == "string" and ok[tok] and not rank[tok] then
-            n = n + 1
-            rank[tok] = n
-        end
-    end
-    if n == 0 then return nil end
-    return rank
-end
-
-function ns._FsMemberLess(a, b)
-    if a.rank ~= b.rank then return a.rank < b.rank end
-    return a.index < b.index
-end
-
-function ns._FsRaidTok()
-    local tok = ns._raidTok
-    if not tok then
-        tok = {}
-        for i = 1, 40 do tok[i] = "raid" .. i end
-        ns._raidTok = tok
-    end
-    return tok
-end
-
--- Raid: separated mode returns one nameList per subgroup, without the
--- placeholder token (see ns._FinishNameList); a group missing from the result
--- (none of its members listed, or a placeholder in its roster) keeps the
--- native path. Merged mode returns the whole-raid list for the visible groups:
--- a placeholder in a hidden group bails, one in a visible group rides the
--- token. Names come from GetRaidRosterInfo (what the header matches against).
-function ns._BuildFrameSortRaidLists(rank, merged, visibleGroups)
-    if not IsInRaid() then return nil end
-    local tok = ns._FsRaidTok()
-    local groups, bad = ns._NLGroups()
-    local used = 0
-    local n = GetNumGroupMembers()
-    for i = 1, n do
-        local name, _, subgroup = GetRaidRosterInfo(i)
-        if not name or not subgroup then return nil end
-        local hidden = merged and visibleGroups and visibleGroups[subgroup] == false
-        if name == UNKNOWNOBJECT then
-            if merged then
-                if hidden then return nil end
-            else
-                bad[subgroup] = true
-            end
-        elseif not hidden then
-            used = used + 1
-            local m = ns._NLRec(used)
-            m.name, m.rank, m.index = name, rank[tok[i]] or 99, i
-            local g = groups[merged and 1 or subgroup]
-            g[#g + 1] = m
-        end
-    end
-    if merged then
-        local list = groups[1]
-        if #list == 0 then return nil end
-        table.sort(list, ns._FsMemberLess)
-        return ns._FinishNameList(list)
-    end
-    local out = ns._fsGroupLists
-    if out then wipe(out) else out = {}; ns._fsGroupLists = out end
-    for g = 1, 8 do
-        local list = groups[g]
-        if #list > 0 and not bad[g] then
-            table.sort(list, ns._FsMemberLess)
-            out[g] = ns._FinishNameList(list, true)
-        end
-    end
-    return out
-end
-
--- Party header on party units: the same UnitName + "-realm" form as
--- ns._BuildPartyClassNameList. Names can be secret in restricted content:
--- a secret or missing name bails to the native path.
-function ns._BuildFrameSortPartyNameList(rank, includePlayer)
-    if not IsInGroup() then return nil end
-    local members = {}
-    for i = includePlayer and 0 or 1, 4 do
-        local unit = (i == 0) and "player" or ("party" .. i)
-        if UnitExists(unit) then
-            local name, server = UnitName(unit)
-            if type(name) ~= "string" then
-                return nil
-            end
-            if name ~= UNKNOWNOBJECT then
-                if server and server ~= "" then name = name .. "-" .. server end
-                members[#members + 1] = { name = name, rank = rank[unit] or 99, index = i }
-            end
-        end
-    end
-    if #members == 0 then return nil end
-    table.sort(members, ns._FsMemberLess)
-    return ns._FinishNameList(members)
-end
-
--- Party header bound to raid units (arena, Small Raid): the arena builder's
--- membership rules (Hide Self, one kept subgroup) in FrameSort's order.
-function ns._BuildFrameSortRaidPartyNameList(rank, hideSelf, onlyGroup)
-    if not IsInRaid() then return nil end
-    local tok = ns._FsRaidTok()
-    local members = {}
-    local n = GetNumGroupMembers()
-    for i = 1, n do
-        local name, _, subgroup = GetRaidRosterInfo(i)
-        if not name then return nil end
-        if not (onlyGroup and subgroup ~= onlyGroup) then
-            local unit = tok[i]
-            if not (hideSelf and UnitIsUnit(unit, "player")) then
-                if name ~= UNKNOWNOBJECT then
-                    members[#members + 1] = { name = name, rank = rank[unit] or 99, index = i }
-                end
-            elseif name == UNKNOWNOBJECT then
-                return nil
-            end
-        elseif name == UNKNOWNOBJECT then
-            -- Outside the kept subgroup: the token would pull them in.
-            return nil
-        end
-    end
-    if #members == 0 then return nil end
-    table.sort(members, ns._FsMemberLess)
-    return ns._FinishNameList(members)
-end
-
--- FrameSort's sort request (and its settings-changed callback): re-apply the
--- headers from its list. Out of combat only (attribute writes); a request in
--- combat rides the regen flush. Returns whether any header attribute changed,
--- which FrameSort's post-sort callbacks key on.
-function ns._FrameSortApply()
-    -- Zero cost unless the mode is picked (FrameSort calls in on its own runs
-    -- and settings edits whatever our choice).
-    local p = db and db.profile
-    if not (p and (p.sortMode == "FRAMESORT" or (p.partySortMode or p.sortMode) == "FRAMESORT")) then
-        return false
-    end
-    if InCombatLockdown() then
-        ns._rosterDirtyInCombat = true
-        return false
-    end
-    if not ns._FrameSortApi() then return false end
-    ns._fsChanged = false
-    ns._fsFromProvider = true
-    if ns._raidFramesVisible and ns._ApplySortToHeaders then ns._ApplySortToHeaders() end
-    if ns._partyFramesVisible and ns._LayoutPartyFrames then ns._LayoutPartyFrames() end
-    ns._fsFromProvider = nil
-    return ns._fsChanged == true
-end
-
--- Registers once FrameSort's API exists (FrameSort loads after this addon).
--- A provider registered before FrameSort's own init is asked for Init, so
--- one is supplied; Containers is read on every provider at combat start.
--- Name is spliced into a secure attribute key and Enabled is written as an
--- attribute value, so both return plain values only.
-function ns._FrameSortRegister()
-    if ns._fsRegistered then return end
-    local api = ns._FrameSortApi()
-    if not (api and api.Sorting.RegisterFrameProvider) then return end
-    local none = {}
-    local provider = {
-        Name = function() return "EllesmereUI" end,
-        Enabled = function()
-            local p = db and db.profile
-            return p ~= nil and (p.sortMode == "FRAMESORT" or (p.partySortMode or p.sortMode) == "FRAMESORT")
-        end,
-        IsVisible = function()
-            return ns._raidFramesVisible == true or ns._partyFramesVisible == true
-        end,
-        IsSelfManaged = true,
-        Containers = function() return none end,
-        Init = function() end,
-        Sort = function() return ns._FrameSortApply() end,
-    }
-    if api.Sorting:RegisterFrameProvider(provider) then
-        ns._fsRegistered = true
-        if api.Options and api.Options.RegisterConfigurationChangedCallback then
-            api.Options:RegisterConfigurationChangedCallback(function() ns._FrameSortApply() end)
-        end
-    end
-end
-
--------------------------------------------------------------------------------
 --  Apply sort attributes to all headers. Show Self First (raid) uses the
 --  per-group nameList (see the Show Self First banner above); merged mode
 --  uses the whole-raid nameList (ns._BuildMergedSelfNameList). Expensive
@@ -9984,21 +9391,17 @@ local function ApplySortToHeaders()
     local s = db.profile
     local sortByRole = s.sortMode == "ROLE"
     local roleOrder = s.roleOrder or { "TANK", "HEALER", "DAMAGER" }
-    -- A raid set the group state hides takes no nameList (FrameSort, Role +
+    -- A raid set the group state hides takes no nameList (Role +
     -- Class, Self Position): a nameList is also a filter, and the visibility
     -- driver can show the set mid-fight, when no list can be rebuilt, so a stale
     -- list would drop every member it does not name. The shown pass applies them.
     local live = ns._RFVisWanted()
-    -- Sort By = FrameSort: its list owns the order (Self Position included);
-    -- with FrameSort absent, or no list yet, the Group sort runs (Prioritize
-    -- Class and Self Position included).
-    local fsRank = live and (s.sortMode == "FRAMESORT") and ns._FrameSortRanks(not ns._fsFromProvider) or nil
-    -- Prioritize Class (FrameSort's list wins). Group sort + class runs on the
+    -- Prioritize Class. Group sort + class runs on the
     -- headers' own CLASS grouping (Class Order, then name), so membership
     -- stays live in combat. A header groups by one key only, so Role + Class
     -- takes nameLists on every header instead: like Self Position's list, a
     -- member who joins mid-fight appears at the regen rebuild.
-    local classOn = s.prioritizeClass == true and not fsRank and IsInRaid()
+    local classOn = s.prioritizeClass == true and IsInRaid()
     local classNative = classOn and not sortByRole
     local classLists = live and classOn and sortByRole
     local selfOn = live and (s.showSelfFirst or s.showSelfLast) and IsInRaid()
@@ -10026,7 +9429,6 @@ local function ApplySortToHeaders()
             or (hdr:GetAttribute("nameList") ~= nl)
             or (hdr:GetAttribute("groupFilter") ~= gf)
         if needsHideShow then
-            ns._fsChanged = true
             -- Hide/Show makes a shown header re-read the set; one LayoutGroups
             -- hid (a hidden or empty group, the idle flat header) stays hidden
             -- and reads it when LayoutGroups shows it.
@@ -10048,14 +9450,10 @@ local function ApplySortToHeaders()
         -- and groupBy nil so the list order is what the header uses (same
         -- combo as the non-merged player's-group path). While names are
         -- unresolved (builder bailed) the engine path runs instead, with
-        -- LayoutGroups' groupFilter restored from ns._flatGfStr. FrameSort
-        -- mode and Prioritize Class (Role + Class, or with Self Position) use
+        -- LayoutGroups' groupFilter restored from ns._flatGfStr. Prioritize Class (Role + Class, or with Self Position) use
         -- the same whole-raid list shape; Group + Class alone runs native.
         local mergedList
-        if fsRank then
-            mergedList = ns._BuildFrameSortRaidLists(fsRank, true, ns._VisibleGroups())
-        end
-        if not mergedList and (classLists or (classNative and selfOn)) then
+        if classLists or (classNative and selfOn) then
             mergedList = ns._BuildRaidClassLists(true, ns._VisibleGroups(), sortByRole, roleOrder,
                 s.classOrder, s.showSelfFirst, selfLast)
         end
@@ -10070,9 +9468,7 @@ local function ApplySortToHeaders()
         end
     else
         local groupLists
-        if fsRank then
-            groupLists = ns._BuildFrameSortRaidLists(fsRank, false)
-        elseif classLists then
+        if classLists then
             groupLists = ns._BuildRaidClassLists(false, nil, true, roleOrder,
                 s.classOrder, s.showSelfFirst, selfLast)
         end
@@ -10426,12 +9822,11 @@ ns._LayoutGroupsImpl = function()
             -- applied by ApplySortToHeaders at the end of this pass), a
             -- groupFilter write here would fight its clear on every pass. Cache
             -- the string instead -- ApplySortToHeaders restores it whenever the
-            -- nameList bails on unresolved names. Role + Prioritize Class and
-            -- Sort By = FrameSort own it the same way.
+            -- nameList bails on unresolved names. Role + Prioritize Class owns
+            -- it the same way.
             ns._flatGfStr = gfStr
             local selfOwnsHeader = (s.showSelfFirst or s.showSelfLast
-                or (s.prioritizeClass == true and s.sortMode == "ROLE")
-                or s.sortMode == "FRAMESORT") and IsInRaid()
+                or (s.prioritizeClass == true and s.sortMode == "ROLE")) and IsInRaid()
             if not selfOwnsHeader and ns._flatHeader:GetAttribute("groupFilter") ~= gfStr then
                 ns._flatHeader:SetAttribute("groupFilter", gfStr)
             end
@@ -10838,8 +10233,6 @@ local function ReloadFrames(skipButtons)
             if d.AnchorCombatIcon then d.AnchorCombatIcon() end
         end
 
-        -- Ping marker size + position (overlay exists only after a first ping)
-        if d.pingFrame then ns._RFAnchorPing(d) end
         if ns.RF_FvMissingAnchor then ns.RF_FvMissingAnchor(btn, d) end
 
         -- Border
@@ -11794,7 +11187,7 @@ local function UpdateVisibility()
     local visible = ns._RFVisWanted()
     local wasVisible = framesVisible
     framesVisible = visible
-    ns._raidFramesVisible = visible  -- mirror for readers outside this file (the FrameSort provider)
+    ns._raidFramesVisible = visible
     -- Raid frames coming or going is the one change a tracker cannot learn from
     -- its own roster events (mirrors the party call in _UpdatePartyVisibility).
     if ns._NotifyTrackerProviders then ns._NotifyTrackerProviders() end
@@ -12061,9 +11454,9 @@ local function OnEvent(self, event, arg1, ...)
         end
         -- Party Prioritize Class and the arena self-order nameList are both
         -- role-aware, so a role change must rebuild them (native role sort
-        -- updates itself; these do not). FrameSort's list is role-aware too.
+        -- updates itself; these do not).
         if not inCombat and ns._partyFramesVisible
-            and (db.profile.partyPrioritizeClass or ns._PartyInRaid() or ns._FsPartyMode())
+            and (db.profile.partyPrioritizeClass or ns._PartyInRaid())
             and ns._LayoutPartyFrames then
             ns._LayoutPartyFrames()
         end
@@ -12320,7 +11713,7 @@ local function OnEvent(self, event, arg1, ...)
                     return
                 end
                 if ns._partyFramesVisible
-                    and (db.profile.partyPrioritizeClass or ns._PartyInRaid() or ns._FsPartyMode())
+                    and (db.profile.partyPrioritizeClass or ns._PartyInRaid())
                     and ns._LayoutPartyFrames then
                     ns._LayoutPartyFrames()
                 end
@@ -12470,7 +11863,7 @@ local function OnEvent(self, event, arg1, ...)
                 ns._ApplySortToHeaders()
             end
             if ns._partyFramesVisible
-                and (db.profile.partyPrioritizeClass or ns._PartyInRaid() or ns._FsPartyMode())
+                and (db.profile.partyPrioritizeClass or ns._PartyInRaid())
                 and ns._LayoutPartyFrames then
                 ns._LayoutPartyFrames()
             end
@@ -12646,7 +12039,6 @@ do
             "roleIconBehindBorder",
             "showRoleForTank", "showRoleForHealer", "showRoleForDPS",
             "showRaidMarker", "raidMarkerSize", "raidMarkerPosition", "raidMarkerOffsetX", "raidMarkerOffsetY",
-            "showPingMarker", "pingMarkerSize", "pingMarkerPosition", "pingMarkerOffsetX", "pingMarkerOffsetY",
             "showMissingBuffs", "missingBuffsSize", "missingBuffsPosition", "missingBuffsOffsetX", "missingBuffsOffsetY",
             "missingBuffsFort", "missingBuffsMark", "missingBuffsSpirit", "missingBuffsThorns", "missingBuffsBlessing",
             "missingBuffsGlowType", "missingBuffsGlowColorMode", "missingBuffsGlowR", "missingBuffsGlowG", "missingBuffsGlowB",
@@ -12819,7 +12211,7 @@ for _, k in ipairs({
     "nameSize", "healthTextSize", "healAbsorbTextSize", "statusTextSize", "powerTextSize", "levelTextSize",
     "debuffStacksTextSize", "debuffDurTextSize", "defDurTextSize",
     -- Icon sizes
-    "roleIconSize", "leaderIconSize", "raidMarkerSize", "combatIndicatorSize", "pingMarkerSize",
+    "roleIconSize", "leaderIconSize", "raidMarkerSize", "combatIndicatorSize",
     "missingBuffsSize",
     "debuffSize", "defSize", "dispellableDebuffSize",
     -- Offsets
@@ -13199,14 +12591,11 @@ ns._PositionPartySlots = function(bw, bh, cs, unitGrowth)
     -- so disable it there and let the header show the player natively (there
     -- showPlayer reduces to "not hideSelf" in _LayoutPartyFrames; the raid
     -- nameList -- not showPlayer -- is what omits the player when Hide Self is on).
-    -- Sort By = FrameSort: its list places the player, so the self button
-    -- stands down and the player stays inside the header.
     -- A party set the group state hides is laid out native (no self button, no
     -- centering): the visibility driver can show it mid-fight, when neither can
     -- be placed, and the header alone then shows every member from the first slot.
     local _, live = ns._RFVisWanted()
     local useSelf = live and (pSelfFirst or pSelfLast) and not hideSelf and IsInGroup() and not ns._PartyInRaid()
-        and not ns._FsPartyMode()
 
     -- The header's own size feeds the first child's centered anchor
     -- (point=TOP centers on header width; point=LEFT centers on height).
@@ -14332,9 +13721,6 @@ ns._LayoutPartyFrames = function()
         -- list can be rebuilt, so a stale one would drop the new members. The
         -- shown pass (_UpdatePartyVisibility) applies the lists.
         local _, live = ns._RFVisWanted()
-        -- Sort By = FrameSort: a nameList in FrameSort's order (native index
-        -- order while FrameSort is absent or its list is empty).
-        local fsRank = live and (pSortMode == "FRAMESORT") and ns._FrameSortRanks(not ns._fsFromProvider) or nil
         -- showPlayer is false when the self button owns the player (useSelf) or
         -- when hiding self; true only for a normal in-header player frame. In
         -- arena useSelf is forced false (no self button), so this reduces to
@@ -14358,18 +13744,13 @@ ns._LayoutPartyFrames = function()
             -- still shows every teammate -- the whole team in arena, group 1
             -- only in Small Raid mode (bailing to native order until names
             -- resolve; the fallback groupFilter below keeps the group limit).
-            if fsRank then
-                wantNameList = ns._BuildFrameSortRaidPartyNameList(fsRank, hideSelf, smallRaidGroup)
-            end
-            if not wantNameList then
+            do
                 local pSelfFirst = s.partyShowSelfFirst
                 if pSelfFirst == nil then pSelfFirst = s.showSelfFirst end
                 local pSelfLast = s.partySelfLast
                 if pSelfLast == nil then pSelfLast = s.showSelfLast end
                 wantNameList = ns._BuildArenaNameList(hideSelf, pSelfFirst, pSelfLast, sortByRole, roleOrder, smallRaidGroup)
             end
-        elseif fsRank then
-            wantNameList = ns._BuildFrameSortPartyNameList(fsRank, wantShowPlayer)
         elseif s.partyPrioritizeClass then
             wantNameList = ns._BuildPartyClassNameList(wantShowPlayer, sortByRole, roleOrder, s.partyClassOrder)
         end
@@ -14404,7 +13785,6 @@ ns._LayoutPartyFrames = function()
             or (ns._partyHeader:GetAttribute("showPlayer") ~= wantShowPlayer)
             or (ns._partyHeader:GetAttribute("nameList") ~= wantNameList)
             or (ns._partyHeader:GetAttribute("groupFilter") ~= wantGroupFilter)
-        if needsHideShow then ns._fsChanged = true end
         if needsHideShow and ns._partyHeader:IsShown() then
             ns._partyHeader:Hide()
             ApplyAttrs()
@@ -14830,8 +14210,6 @@ ns.ReloadPartyFrames = function(skipButtons)
             if d.AnchorCombatIcon then d.AnchorCombatIcon() end
         end
 
-        -- Ping marker
-        if d.pingFrame then ns._RFAnchorPing(d) end
         if ns.RF_FvMissingAnchor then ns.RF_FvMissingAnchor(btn, d) end
 
         -- Border
@@ -14862,7 +14240,7 @@ ns.ReloadPartyFrames = function(skipButtons)
     if ns.RF_PartyKit() and ns.FB_ReAnchor and not InCombatLockdown() then ns.FB_ReAnchor() end
     -- Portrait events follow the portrait settings (a no-op when unchanged).
     ns.RF_KitPortraitEvents(ns._partyFramesVisible)
-    -- Pets and target frames beside the party frames are styled from the party settings.
+    -- Pets beside the party frames are styled from the party settings.
     if not skipButtons then
         ns.PF_PartyRestyle()
         ns._PT_Restyle()
@@ -16989,9 +16367,7 @@ local function BuildPreviewRoles()
     -- selfLast picks the end.
     local selfLast = db.profile.showSelfLast
     local showSelfFirst = db.profile.showSelfFirst or db.profile.showSelfLast
-    -- Same gate as the live headers: FrameSort's list wins only while it is loaded.
     local prioritizeClass = db.profile.prioritizeClass == true
-        and not (sortMode == "FRAMESORT" and ns._FrameSortApi())
     previewRoles._playerSlot = 1  -- default: player is slot 1
 
     if sortMode == "ROLE" or showSelfFirst or prioritizeClass then
@@ -20352,7 +19728,6 @@ function ERF:OnEnable()
     -- proxies below materialize them.
     if ns.RF_Stock() then ns.RF_SeedStock(db.profile, ns.RF_Style()) end
     ns.RF_MigrateSmRaidBar(db.profile)
-    ns._FrameSortRegister()
 
     -- Inherit the Absorbs section's party-sync state from Health Bar for
     -- profiles saved before the section split (must precede any proxy reads).
@@ -20383,7 +19758,7 @@ function ERF:OnEnable()
     -- Blizzard's PartyFrame goes down here too, so it can never stand in for
     -- ours (a group joined in combat).
     ns._RFSyncVisDrivers()
-    ns._SuppressBlizzParty(true)
+    ns._SuppressBlizzParty()
 
     -- Size + position party container from profile
     do
@@ -20405,7 +19780,7 @@ function ERF:OnEnable()
     -- Party layout minus the restyle loop (bodies deferred)
     ns.ReloadPartyFrames(true)
 
-    -- Friendly Boss Frames: initial activation (raid-only boss1-5 frames)
+    -- Friendly Boss Frames: initial activation (raid-only boss1-4 frames)
     if ns.FB_Apply then ns.FB_Apply() end
     -- Extra Frames: initial activation (raid-only member duplicates)
     if ns.XF_Apply then ns.XF_Apply() end
@@ -20762,100 +20137,6 @@ function ERF:OnEnable()
         end
     end)
 
-    -- Nickname integrations. When Northern Sky Raid Tools (NSAPI) or Timeline
-    -- Reminders (TimelineReminders) is present, raid + party names use their
-    -- nicknames (see ResolveDisplayName). Callbacks refresh names instantly
-    -- without a /reload when nickname data changes or the user flips the addon's
-    -- dedicated EllesmereUI nicknames checkbox. Both addons may load after us, so
-    -- registration retries on PLAYER_LOGIN / PLAYER_ENTERING_WORLD until it sticks.
-    -- All registrations are dot calls, NOT colon: the first argument is the unique
-    -- registrant key (CallbackHandler keys registrations by it). A colon call would
-    -- pass the API table itself as the key and collide with other addons doing the same.
-    local function RegisterNSRTNicknames()
-        if ns._nsrtNickHooked then return true end
-        if NSAPI and NSAPI.RegisterCallback then
-            local function onChange() if ns.RefreshAllNames then ns.RefreshAllNames() end end
-            NSAPI.RegisterCallback("EllesmereUI", "NSRT_NICKNAME_UPDATED", onChange)
-            NSAPI.RegisterCallback("EllesmereUI", "EUI_NICKNAME_TOGGLE", onChange)
-            ns._nsrtNickHooked = true
-            return true
-        end
-        return false
-    end
-    local function RegisterMethodInternalNicknames()
-        if ns._methodInternalSurfaceNickHooked then return end
-        if EasyNicknameAPI and EasyNicknameAPI.RegisterCallback then
-            EasyNicknameAPI.RegisterCallback("SurfaceNicknamesChanged", function()
-                if ns.RefreshAllNames then ns.RefreshAllNames() end
-            end, "EllesmereUIRaidFrames")
-            ns._methodInternalSurfaceNickHooked = true
-        end
-    end
-    local function RegisterTRNicknames()
-        if ns._trNickHooked then return true end
-        local TR = TimelineReminders
-        if TR and TR.RegisterCallback then
-            -- CallbackHandler passes the event name as the first callback argument.
-            -- Toggle fires for every addon checkbox in TR, so filter on ours.
-            TR.RegisterCallback("EllesmereUI", "TimelineReminders_NicknameToggle", function(_, _, addOnName)
-                if addOnName == ns.NICK_ADDON and ns.RefreshAllNames then ns.RefreshAllNames() end
-            end)
-            TR.RegisterCallback("EllesmereUI", "TimelineReminders_NicknameUpdate", function()
-                if ns.RefreshAllNames then ns.RefreshAllNames() end
-            end)
-            ns._trNickHooked = true
-            return true
-        end
-        return false
-    end
-    local function RegisterRGALIASNicknames()
-        if ns._rgaliasNickHooked then return true end
-        local RGA = _G.RG_ALIAS
-        if RGA and RGA.RegisterCallback and _G.RG_UnitName then
-            -- ns._rgaNick gates the ResolveDisplayName consult. The settings
-            -- shape is nil-guarded and only read here and in callbacks, never
-            -- per name resolve; a fresh RGA install with no settings table
-            -- yet simply reads as module-off.
-            local function SyncRGAFlag()
-                local s = RG_ALTS_SETTINGS and RG_ALTS_SETTINGS.settings
-                ns._rgaNick = (s and s["ellesmereui"]) and true or nil
-                if ns.RefreshAllNames then ns.RefreshAllNames() end
-            end
-            -- pcall: RGA owns its RegisterCallback signature; a mismatch or
-            -- future change must not error our OnEnable. If registration
-            -- fails, the flag is still seeded once below -- module toggles
-            -- then need a /reload to be noticed (degraded, never broken).
-            pcall(RGA.RegisterCallback, "DbUpdated", SyncRGAFlag)
-            pcall(RGA.RegisterCallback, "ModuleEnabled", function(event, moduleName)
-                if moduleName == "ellesmereui" then SyncRGAFlag() end
-            end)
-            pcall(RGA.RegisterCallback, "ModuleDisabled", function(event, moduleName)
-                if moduleName == "ellesmereui" then SyncRGAFlag() end
-            end)
-            local s = RG_ALTS_SETTINGS and RG_ALTS_SETTINGS.settings
-            ns._rgaNick = (s and s["ellesmereui"]) and true or nil
-            ns._rgaliasNickHooked = true
-            return true
-        end
-        return false
-    end
-
-    local nsrtHooked = RegisterNSRTNicknames()
-    local trHooked = RegisterTRNicknames()
-    local rgaliasHooked = RegisterRGALIASNicknames()
-    if not (nsrtHooked and trHooked and rgaliasHooked) then
-        local nickFrame = ns.TakeShell()
-        nickFrame:RegisterEvent("PLAYER_LOGIN")
-        nickFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
-        nickFrame:SetScript("OnEvent", function(self, event)
-            local a = RegisterNSRTNicknames()
-            local b = RegisterTRNicknames()
-            local c = RegisterRGALIASNicknames()
-            -- Anything not loaded by first PLAYER_ENTERING_WORLD is not coming.
-            if (a and b and c) or event == "PLAYER_ENTERING_WORLD" then self:UnregisterAllEvents() end
-        end)
-    end
-    EventUtil.ContinueOnAddOnLoaded("MethodInternal", RegisterMethodInternalNicknames)
 
     -- Init options module if it loaded before us
     if ns._InitEUIModule then
