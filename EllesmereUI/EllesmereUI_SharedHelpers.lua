@@ -102,7 +102,7 @@ function EllesmereUI._BlizzCastBars()
     if bars then return bars end
 
     bars = {}
-    if PlayerCastingBarFrame then bars[#bars + 1] = { frame = PlayerCastingBarFrame, unit = "player" } end
+    if CastingBarFrame then bars[#bars + 1] = { frame = CastingBarFrame, unit = "player" } end
     if PetCastingBarFrame then bars[#bars + 1] = { frame = PetCastingBarFrame, unit = "pet" } end
     EllesmereUI._blizzCastBarList = bars
 
@@ -173,9 +173,9 @@ end
 -- outright ("attempted to iterate a table that cannot be accessed while tainted") and takes down
 -- whatever called it. Registering the events directly is what oUF does, is taint-clean, and touches no Blizzard code at all.
 local BLIZZ_CAST_EVENTS = {
-    "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_EMPOWER_START",
-    "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_EMPOWER_STOP",
-    "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_EMPOWER_UPDATE",
+    "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START",
+    "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_CHANNEL_STOP",
+    "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_UPDATE",
     "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED",
     "UNIT_SPELLCAST_INTERRUPTIBLE", "UNIT_SPELLCAST_NOT_INTERRUPTIBLE",
 }
@@ -191,7 +191,7 @@ function EllesmereUI.RearmBlizzCastBars()
         if not bar.foreign and not bar.frame:IsEventRegistered("UNIT_SPELLCAST_START") then
             bar.owned = false
             for j = 1, #BLIZZ_CAST_EVENTS do
-                bar.frame:RegisterUnitEvent(BLIZZ_CAST_EVENTS[j], bar.unit)
+                bar.frame:RegisterEvent(BLIZZ_CAST_EVENTS[j])  -- 3.3.5 bars filter the unit themselves
             end
             bar.frame:RegisterEvent("PLAYER_ENTERING_WORLD")
             if bar.unit == "pet" then bar.frame:RegisterEvent("UNIT_PET") end
@@ -205,7 +205,7 @@ end
 -- leaves every earlier silence unattributed. File scope runs during the ADDON_LOADED sequence,
 -- before any addon's PLAYER_LOGIN handler, so this closes the window to everything except
 -- file-scope silences in addons that load before EUI. Guarded on BOTH frames: the list is cached on first build, so building it while either frame is missing would drop that bar for the whole session.
-if PlayerCastingBarFrame and PetCastingBarFrame then
+if CastingBarFrame and PetCastingBarFrame then
     EllesmereUI._BlizzCastBars()
 end
 
@@ -229,7 +229,7 @@ function EllesmereUI.SetPlayerCastBarSuppressed(owner, suppressed)
         owners[owner] = nil
     end
 
-    local blizzBar = PlayerCastingBarFrame
+    local blizzBar = CastingBarFrame
     if not blizzBar then return end
 
     local shouldSuppress = next(owners) ~= nil
@@ -289,7 +289,7 @@ function EllesmereUI.SetPlayerCastBarSuppressed(owner, suppressed)
                 hooksecurefunc(selection, "Show", function(self)
                     -- Deferred: Show fires inside Edit Mode's secure ShowSystemSelections pass; write nothing there.
                     C_Timer.After(0, function()
-                        if PlayerCastingBarFrame and EllesmereUI._GetFFD(PlayerCastingBarFrame).castBarSuppressed then
+                        if CastingBarFrame and EllesmereUI._GetFFD(CastingBarFrame).castBarSuppressed then
                             self:SetAlpha(0)
                             self:EnableMouse(false)
                         end
