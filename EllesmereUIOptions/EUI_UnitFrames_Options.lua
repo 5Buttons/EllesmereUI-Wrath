@@ -6405,16 +6405,10 @@ initFrame:SetScript("OnEvent", function(self)
                       db.profile.darkTheme = v
                       ReloadAndUpdate(); UpdatePreview()
                       -- Dark Mode feeds the conditional-override condition.
-                      EllesmereUI.Conditions_Recheck()
                       EllesmereUI:RefreshPage()
                   end });  y = y - h
         -- This toggle IS the Dark Mode condition's input: lock it while a Dark Mode
         -- conditional is edited, or the override could capture a value flipping its own condition.
-        if EllesmereUI.SpecOverrides_AttachEditLock and not EllesmereUI._prebuilding then
-            EllesmereUI.SpecOverrides_AttachEditLock(barTexRow._rightRegion,
-                "Dark Mode drives a Dark Mode override condition and can't be changed while editing an override",
-                EllesmereUI.SpecOverrides_DarkCondEditActive)
-        end
         -- Sync icon: Bar Texture (left region) -- pushes this unit's texture to frames
         if not EllesmereUI._prebuilding then
             local rgn = barTexRow._leftRegion
@@ -8520,7 +8514,6 @@ initFrame:SetScript("OnEvent", function(self)
                 SSet("leftTextClassColor", true)
                 -- Bespoke write: notify for exact Spec Overrides attribution (the
                 -- forced RefreshPage below would otherwise resync-absorb it).
-                EllesmereUI._NotifySettingWrite(ltClassSwatch)
                 UpdatePreview(); EllesmereUI:RefreshPage()
             end)
             ltClassSwatch:SetScript("OnEnter", function() EllesmereUI.ShowWidgetTooltip(ltClassSwatch, "Class Colored") end)
@@ -8541,7 +8534,6 @@ initFrame:SetScript("OnEvent", function(self)
                 if SVal("leftTextContent", "name") == "none" then return end
                 if SVal("leftTextClassColor", false) then
                     SSet("leftTextClassColor", false)
-                    EllesmereUI._NotifySettingWrite(self)
                     UpdatePreview(); EllesmereUI:RefreshPage(); return
                 end
                 if ltOrigClick then ltOrigClick(self, ...) end
@@ -8705,7 +8697,6 @@ initFrame:SetScript("OnEvent", function(self)
                 SSet("rightTextClassColor", true)
                 -- Bespoke write: notify for exact Spec Overrides attribution (the
                 -- forced RefreshPage below would otherwise resync-absorb it).
-                EllesmereUI._NotifySettingWrite(rtClassSwatch)
                 UpdatePreview(); EllesmereUI:RefreshPage()
             end)
             rtClassSwatch:SetScript("OnEnter", function() EllesmereUI.ShowWidgetTooltip(rtClassSwatch, "Class Colored") end)
@@ -8725,7 +8716,6 @@ initFrame:SetScript("OnEvent", function(self)
                 if SVal("rightTextContent", "both") == "none" then return end
                 if SVal("rightTextClassColor", false) then
                     SSet("rightTextClassColor", false)
-                    EllesmereUI._NotifySettingWrite(self)
                     UpdatePreview(); EllesmereUI:RefreshPage(); return
                 end
                 if rtOrigClick then rtOrigClick(self, ...) end

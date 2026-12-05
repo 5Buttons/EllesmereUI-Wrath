@@ -1867,7 +1867,7 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
     local db = ns.db
     if not db then return 0 end
     -- Override-session gate: heals a stale BM layer FIRST (renders the edited group's fork) and reports the end overlay; nil = normal WYSIWYG.
-    local bmOverlayState = EllesmereUI.SpecOverrides_BmPagePrelude() or nil
+    local bmOverlayState = false
     local PP = EllesmereUI.PanelPP
 
     -- Auto-detect spec on first open
@@ -2045,12 +2045,10 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
             local chosen = "main"
             btn:SetScript("OnClick", function(self)
                 if createPopup and createPopup:IsShown() then createPopup:Hide(); return end
-                if not (EllesmereUI.SpecOverrides_ActivateBm and EllesmereUI.SpecOverrides_BmSeedSources
-                        and EllesmereUI.BuildDropdownControl) then
-                    EllesmereUI.SpecOverrides_ActivateBm(st.kind, st.gid)
+                do
                     return
                 end
-                local values, order = EllesmereUI.SpecOverrides_BmSeedSources(st.kind, st.gid)
+                local values, order = false
                 chosen = "main"
                 if not createPopup then
                     local POPUP_W, POPUP_PAD, ROW_H, LABEL_H = 260, 10, 30, 14
@@ -2113,7 +2111,6 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
                     cBtn:SetScript("OnLeave", function() cBg:SetTexture(ac.r, ac.g, ac.b, 0.8) end)
                     cBtn:SetScript("OnClick", function()
                         popup:Hide()
-                        EllesmereUI.SpecOverrides_ActivateBm(st.kind, st.gid, chosen)
                     end)
                     createPopup = popup
                 else
@@ -2361,25 +2358,6 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
     --  contains, so a spec with no indicators in it renders nothing. Say so
     --  in place of the blank tile list (fork live on this page only).
     -------------------------------------------------------------------
-    if #specIndicators == 0 and EllesmereUI.SpecOverrides_BmActiveInfo() then
-        local inhCount = 0
-        if inheritedGroups then
-            for gi = 1, #inheritedGroups do
-                inhCount = inhCount + #(GetSpecIndicators(db, inheritedGroups[gi]) or {})
-            end
-        end
-        if inhCount == 0 then
-            local hint = sidebarFrame:CreateFontString(nil, "OVERLAY")
-            hint:SetFont(fontPath, 11, "")
-            hint:SetPoint("TOP", sidebarFrame, "TOPLEFT", floor(sidebarW / 2), tileY - 8)
-            hint:SetWidth(sidebarW - 24)
-            hint:SetJustifyH("CENTER")
-            hint:SetWordWrap(true)
-            hint:SetTextColor(1, 0.75, 0.35, 0.9)
-            hint:SetText(EllesmereUI.L("This override has no indicators for this spec, so nothing shows here until you add some."))
-            tileY = tileY - hint:GetStringHeight() - 16
-        end
-    end
 
     -------------------------------------------------------------------
     --  "Add New" button at bottom of sidebar tiles

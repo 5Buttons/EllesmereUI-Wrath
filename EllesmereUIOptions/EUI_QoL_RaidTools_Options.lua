@@ -142,7 +142,6 @@ initFrame:SetScript("OnEvent", function(self)
                 set = function(v)
                     Set("toggleKey", v or false)
                     Refresh()
-                    EllesmereUI._NotifySettingWrite(rgn)
                 end,
                 disabled = Disabled, disabledTip = "Show Raid Tools",
                 tooltip = "Toggles the Raid Tools panels, in or out of combat.\n\nLeft-click to set a keybind.\nRight-click to unbind.",
@@ -244,7 +243,6 @@ initFrame:SetScript("OnEvent", function(self)
                     set = function(v)
                         Set(key, v or false)
                         Refresh()
-                        EllesmereUI._NotifySettingWrite(region)
                     end,
                     disabled = QuickFireDisabled,
                     disabledTip = function() return Disabled() and "Show Raid Tools" or "Enable Quick Fire" end,

@@ -90,7 +90,6 @@ local function BuildToggleControl(parent, frameLevel, getValue, setValue, opts)
         local _s = setValue
         setValue = function(...)
             _s(...)
-            EllesmereUI._NotifySettingWrite(parent)
         end
     end
     do local _r = setValue; setValue = function(...) _r(...); EllesmereUI._settingsChanged = true end end
@@ -431,7 +430,6 @@ local function BuildDropdownMenu(ddBtn, menuW, order, values, getValue, setValue
             _r(...)
             EllesmereUI._settingsChanged = true
             -- Spec Overrides auto-capture (see BuildToggleControl): dropdown button sits inside the host slot's region.
-            EllesmereUI._NotifySettingWrite(ddBtn)
         end
     end
     local isWide = (style == "wide")
@@ -1350,7 +1348,6 @@ local function BuildSliderCore(parent, trackW, trackH, thumbSz, inputW, inputH, 
         local _s = setValue
         setValue = function(...)
             _s(...)
-            EllesmereUI._NotifySettingWrite(parent)
         end
     end
     do local _r = setValue; setValue = function(...) _r(...); EllesmereUI._settingsChanged = true end end
@@ -2872,7 +2869,6 @@ local function BuildColorSwatch(parentFrame, baseLevel, getValue, setValue, hasA
         local _s = setValue
         setValue = function(...)
             _s(...)
-            EllesmereUI._NotifySettingWrite(parentFrame)
         end
     end
     do local _r = setValue; setValue = function(...) _r(...); EllesmereUI._settingsChanged = true end end
@@ -4522,7 +4518,6 @@ local function BuildCogPopup(opts)
                 local _s = row.set
                 row.set = function(...)
                     _s(...)
-                    EllesmereUI._NotifySettingWrite(popupOwner or opts.captureRegion)
                 end
             end
         end
@@ -4938,7 +4933,6 @@ local function BuildCogPopup(opts)
                         sc.getValue,
                         function(r, g, b, a)
                             if sc.setValue then sc.setValue(r, g, b, a) end
-                            EllesmereUI._NotifySettingWrite(popupOwner or opts.captureRegion)
                             if pf._refresh then pf._refresh() end
                         end,
                         sc.hasAlpha, 20)
@@ -4949,7 +4943,6 @@ local function BuildCogPopup(opts)
                         swatch._eabOrigClick = swatch:GetScript('OnClick')
                         swatch:SetScript('OnClick', function(self, ...)
                             sc.onClick(self, ...)
-                            EllesmereUI._NotifySettingWrite(popupOwner or opts.captureRegion)
                             if pf._refresh then pf._refresh() end
                         end)
                     end
@@ -8920,9 +8913,6 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 -- the write when it happens. ddBtn's parent carries the row's
                 -- _captureCfg, so the slot is attributed exactly. Opt-in: every other
                 -- checklist keeps the behaviour it has always had.
-                if opts.notifyWrites and EllesmereUI._NotifySettingWrite then
-                    EllesmereUI._NotifySettingWrite(ddBtn)
-                end
                 UpdateLabel()
                 -- Refresh checkbox visuals + dynamic action labels, so items whose checked state depends on others (e.g. "Always" in crosshair) update live. Locked visuals refresh too, so rows whose lockedFn depends on the current selection never show a stale gray/active state.
                 for _, r in ipairs(_allRows) do
@@ -9433,7 +9423,7 @@ function EllesmereUI.AttachVisibilityChecklist(region, opts)
     -- profile with nothing owning it. On those pages the row simply behaves as it does
     -- outside a session.
     local function OvSessionActive()
-        return (EllesmereUI.SpecOverrides_SlotOverridable()) and true or false
+        return false
     end
     local OV_LOCK_TIP = "Not overridable. These conditions are shared and can only be changed while no override is being edited. An override replaces the Visibility setting outright -- Never, Always or Mouseover -- and ignores everything set here while it applies."
     local OV_PICK_TIP = "Makes this the override. It replaces the whole Visibility setting, so the conditions below no longer apply while it does. Click it again to remove the override."
@@ -9682,16 +9672,10 @@ function EllesmereUI.AttachVisibilityChecklist(region, opts)
     -- take the overrides. Never inside a session -- the marker being edited is exactly the
     -- one no map holds yet -- and never for a marker a real override still owns, which
     -- simply gets written back on its next apply. WriteSel's clear stays as the belt.
-    if not EllesmereUI._prebuilding
-        and not (EllesmereUI.SpecOverrides_EditSessionActive()) then
+    if not EllesmereUI._prebuilding then
         local stores, healed = OvStores(), false
         for i = 1, #stores do
             local st = stores[i]
-            if st.visibilityOverride ~= nil and EllesmereUI.SpecOverrides_KeyIsOwned
-                and not EllesmereUI.SpecOverrides_KeyIsOwned(st, "visibilityOverride") then
-                st.visibilityOverride = nil
-                healed = true
-            end
         end
         -- The element is sitting on the state the marker pinned it to, so it needs the
         -- module's visibility pass to catch up. onOptionChanged, not onChanged: the light
@@ -9831,7 +9815,6 @@ function EllesmereUI.AttachVisibilityChecklist(region, opts)
                 -- at the end already sees the finished state and nothing diffs back into
                 -- a capture of its own.
                 for i = 1, #stores do stores[i].visibilityOverride = nil end
-                EllesmereUI.SpecOverrides_ClearStoreKey(stores, "visibilityOverride")
             else
                 for i = 1, #stores do stores[i].visibilityOverride = k end
             end

@@ -3567,11 +3567,6 @@ initFrame:SetScript("OnEvent", function(self)
             -- MAIN master writes the UF+RF dark flags = the Dark Mode conditional-override condition's inputs, so it locks during a Dark Mode
             -- conditional edit session (an override must not capture a change that flips its own condition). Class Resource Bar master is NOT
             -- a condition input (DarkModeMasterOn excludes it) and stays editable. SetDarkModeAll's tail rechecks the condition live for both.
-            if EllesmereUI.SpecOverrides_AttachEditLock and not EllesmereUI._prebuilding then
-                EllesmereUI.SpecOverrides_AttachEditLock(dmMasterRow._leftRegion,
-                    "Dark Mode drives a Dark Mode override condition and can't be changed while editing an override",
-                    EllesmereUI.SpecOverrides_DarkCondEditActive)
-            end
 
             -- Row 1: Dark Mode Fill Color | Dark Mode Fill Opacity
             _, h = W:DualRow(parent, y,
@@ -4109,8 +4104,7 @@ initFrame:SetScript("OnEvent", function(self)
 
         -- Safety net: if the active profile does not match the current spec assignment (e.g. spec info was unavailable at login), correct it now.
         do
-            local si = C_SpecializationInfo.GetSpecialization() or 0
-            local sid = si and si > 0 and C_SpecializationInfo.GetSpecializationInfo(si) or nil
+            local sid = EllesmereUI.CurrentSpecKey()
             if sid then
                 local assigned = EllesmereUI.GetSpecProfile(sid)
                 if assigned then
@@ -4533,23 +4527,6 @@ initFrame:SetScript("OnEvent", function(self)
             -- Import Addons section (mirrors per-addon export layout)
             local selectedImports = {}
             local includeLayoutImport = true     -- "Include layout" toggle (default on)
-            -- "Include Overrides" is all-or-nothing: the exporter's COMPLETE
-            -- override system (values + groups + custom unlock modes + BM forks) either replaces yours wholesale or none of it comes. Offered
-            -- only when the string carries override data; ON for full strings (or subsets exported with Overrides included), OFF otherwise.
-            local stringHasOverrides = false
-            do
-                local d = payload and payload.data
-                if d then
-                    stringHasOverrides = d.specOverrides ~= nil or d.condOverrides ~= nil
-                        or d.specOverrideGroups ~= nil or d.condOverrideGroups ~= nil
-                        or d.specUnlockOverrides ~= nil or d.condUnlockOverrides ~= nil
-                        or d.specBmOverrides ~= nil or d.condBmOverrides ~= nil
-                        or d.specDmOverrides ~= nil or d.condDmOverrides ~= nil
-                end
-            end
-            local includeOverridesImport = stringHasOverrides
-                and (payload.data.overridesIncluded == true
-                    or (payload.data.partialImport ~= true and payload.data.overridesExcluded ~= true))
                 or false
             -- "Include Window Skins": the exporter's Blizz UI Enhanced account-global bundle (Window Skins + Tooltips, Menus & Popups).
             -- Default OFF and confirmation-gated -- it overwrites the recipient's settings across ALL profiles. Grayed out when string has none.
@@ -4885,12 +4862,6 @@ initFrame:SetScript("OnEvent", function(self)
                 incLbl:SetText(EllesmereUI.L("Include:"))
 
                 local rowDefs = {
-                    { label = "Overrides", sum = "Overrides",
-                      enabled = stringHasOverrides,
-                      offTip = "This profile string does not carry any override data.",
-                      tip   = "Import the sharer's complete override setup: spec and conditional override values, groups, their custom Unlock Mode layouts, and Buff Manager overrides. This replaces ALL of your own overrides. Off = keep yours untouched.",
-                      get   = function() return includeOverridesImport end,
-                      set   = function() includeOverridesImport = not includeOverridesImport end },
                     { label = "Unlock Mode Layout", sum = "Layout",
                       enabled = true,
                       tip   = "Import the anchor & size-match relationships from this profile. Off = keep your own layout; only the selected modules' own positions/settings come in.",
@@ -5099,30 +5070,6 @@ initFrame:SetScript("OnEvent", function(self)
                 if filteredPayload and filteredPayload.data and not includeLayoutImport then
                     -- Baseline layout excluded; fork stores belong to the Include Overrides decision below, so they are not stripped here.
                     filteredPayload.data.layoutExcluded = true
-                end
-                -- Include Overrides (all-or-nothing): checked -> stamp the marker so ImportProfile takes the exporter's whole override system
-                -- even on subset strings; unchecked -> strip every override store and stamp the exclusion so nils read as "keep mine", not "wipe".
-                if filteredPayload and filteredPayload.data then
-                    if includeOverridesImport then
-                        filteredPayload.data.overridesIncluded = true
-                        filteredPayload.data.overridesExcluded = nil
-                    else
-                        filteredPayload.data.specOverrides       = nil
-                        filteredPayload.data.specOverrideGroups  = nil
-                        filteredPayload.data.specOverrideNextId  = nil
-                        filteredPayload.data.condOverrides       = nil
-                        filteredPayload.data.condOverrideGroups  = nil
-                        filteredPayload.data.condOverrideNextId  = nil
-                        filteredPayload.data.specUnlockOverrides = nil
-                        filteredPayload.data.condUnlockOverrides = nil
-                        filteredPayload.data.specBmOverrides     = nil
-                        filteredPayload.data.condBmOverrides     = nil
-                        filteredPayload.data.specDmOverrides     = nil
-                        filteredPayload.data.condDmOverrides     = nil
-                        filteredPayload.data.unlockOverrideAnchors = nil
-                        filteredPayload.data.overridesExcluded   = true
-                        filteredPayload.data.overridesIncluded   = nil
-                    end
                 end
                 -- Include Window Skins: checked -> stamp the opt-in so ImportProfile applies the Blizz UI Enhanced account-global bundle before
                 -- the reload; unchecked -> strip the bundle so nothing can apply and the recipient keeps their settings.
@@ -5541,8 +5488,7 @@ initFrame:SetScript("OnEvent", function(self)
                 local activeName = EllesmereUI.GetActiveProfileName()
                 local specAssigned
                 do
-                    local si = C_SpecializationInfo.GetSpecialization() or 0
-                    local sid = si and si > 0 and C_SpecializationInfo.GetSpecializationInfo(si) or nil
+                    local sid = EllesmereUI.CurrentSpecKey()
                     if sid then specAssigned = EllesmereUI.GetSpecProfile(sid) end
                 end
                 for _, name in ipairs(order) do
@@ -5830,48 +5776,37 @@ initFrame:SetScript("OnEvent", function(self)
             -- "Assign to Spec" label
             local specLabel = EllesmereUI.MakeFont(rowFrame, 12, nil, 1, 1, 1, 0.45)
             PP.Point(specLabel, "LEFT", profLabel, "LEFT", DD_W + GAP, 0)
-            specLabel:SetText(EllesmereUI.L("Assign to Spec"))
+            specLabel:SetText(EllesmereUI.L("Dual Spec"))
             specLabel:SetJustifyH("LEFT")
 
-            -- Assign to Spec button
-            local assignBtn = CreateFrame("Button", nil, rowFrame)
-            PP.Size(assignBtn, BTN_W, CTRL_H)
-            PP.Point(assignBtn, "TOPLEFT", specLabel, "BOTTOMLEFT", 0, -6)
-            assignBtn:SetFrameLevel(rowFrame:GetFrameLevel() + 2)
-            EllesmereUI.MakeStyledButton(assignBtn, "Assign to Spec", 11, PROF_BTN_COLOURS, function()
-                local db = EllesmereUIDB or {}
-                if not db.specProfiles then db.specProfiles = {} end
-                local tempDB = { _profileSpecs = {} }
-                local order, profiles = EllesmereUI.GetProfileList()
-                for _, pName in ipairs(order) do tempDB._profileSpecs[pName] = {} end
-                for specID, pName in pairs(db.specProfiles) do
-                    if tempDB._profileSpecs[pName] then
-                        tempDB._profileSpecs[pName][specID] = true
-                    end
+            -- Dual Spec: one button per talent group. A click assigns the active
+            -- profile to that group, a second click clears it.
+            local half = math.floor((BTN_W - 6) / 2)
+            for group = 1, 2 do
+                local b = CreateFrame("Button", nil, rowFrame)
+                PP.Size(b, half, CTRL_H)
+                if group == 1 then
+                    PP.Point(b, "TOPLEFT", specLabel, "BOTTOMLEFT", 0, -6)
+                else
+                    PP.Point(b, "TOPLEFT", specLabel, "BOTTOMLEFT", half + 6, -6)
                 end
-                local curActiveName = EllesmereUI.GetActiveProfileName()
-                EllesmereUI:ShowSpecAssignPopup({
-                    db = tempDB,
-                    dbKey = "_profileSpecs",
-                    presetKey = curActiveName,
-                    allPresetKeys = function()
-                        local list = {}
-                        for _, n in ipairs(order) do
-                            if profiles[n] then list[#list + 1] = { key = n, name = n } end
-                        end
-                        return list
-                    end,
-                    onDone = function()
-                        db.specProfiles = {}
-                        for pName, specSet in pairs(tempDB._profileSpecs) do
-                            for specID in pairs(specSet) do
-                                db.specProfiles[specID] = pName
-                            end
-                        end
-                        EllesmereUI:RefreshPage()
-                    end,
-                })
-            end)
+                b:SetFrameLevel(rowFrame:GetFrameLevel() + 2)
+                local groupName = group == 1 and "Primary" or "Secondary"
+                local _, _, lbl
+                local function Refresh()
+                    local sp = EllesmereUIDB and EllesmereUIDB.specProfiles
+                    local p = sp and sp[group]
+                    lbl:SetText(p and (EllesmereUI.L(groupName) .. ": " .. p) or EllesmereUI.L(groupName))
+                end
+                _, _, lbl = EllesmereUI.MakeStyledButton(b, groupName, 11, PROF_BTN_COLOURS, function()
+                    local db = EllesmereUIDB or {}
+                    if not db.specProfiles then db.specProfiles = {} end
+                    local cur = EllesmereUI.GetActiveProfileName()
+                    db.specProfiles[group] = db.specProfiles[group] ~= cur and cur or nil
+                    Refresh()
+                end)
+                Refresh()
+            end
 
             -- "New Profile" label
             local newLabel = EllesmereUI.MakeFont(rowFrame, 12, nil, 1, 1, 1, 0.45)
@@ -5991,10 +5926,6 @@ initFrame:SetScript("OnEvent", function(self)
             local selectedAddons = {}
             local includeLayoutExport = true     -- "Unlock Mode Layout" include (default on)
             local includeGlobalsExport = true    -- "Global Settings" include (default on)
-            -- "Overrides" include: nil = AUTO -- ON when every loaded module is checked, OFF for subsets, until the user toggles it in the
-            -- Include dropdown. Resolved via EffectiveIncludeOverrides (footer block).
-            local includeOverridesExport = nil
-            local EffectiveIncludeOverrides
             -- "Window & Tooltip Skins": the Blizz UI Enhanced account-global bundle (Window Skins + Tooltips, Menus & Popups). Default OFF --
             -- an importer who opts in gets them across ALL of their profiles.
             local includeWindowSkinsExport = false
@@ -6230,10 +6161,6 @@ initFrame:SetScript("OnEvent", function(self)
                     end
                     return true
                 end
-                EffectiveIncludeOverrides = function()
-                    if includeOverridesExport ~= nil then return includeOverridesExport end
-                    return AllLoadedSelected()
-                end
 
                 local ddBtn, ddLabelFS = MakeDropdown(footerFrame, 190, EXPORT_BTN_H, function() return "" end)
                 PP.Point(ddBtn, "RIGHT", exportSelBtn, "LEFT", -12, 0)
@@ -6247,8 +6174,7 @@ initFrame:SetScript("OnEvent", function(self)
 
                 local function Summary()
                     local parts = {}
-                    local total = hasBlizzSkinRow and 4 or 3
-                    if EffectiveIncludeOverrides() then parts[#parts + 1] = EllesmereUI.L("Overrides") end
+                    local total = hasBlizzSkinRow and 3 or 2
                     if includeLayoutExport then parts[#parts + 1] = EllesmereUI.L("Layout") end
                     if includeGlobalsExport then parts[#parts + 1] = EllesmereUI.L("Globals") end
                     if hasBlizzSkinRow and includeWindowSkinsExport then parts[#parts + 1] = EllesmereUI.L("Window Skins") end
@@ -6259,10 +6185,6 @@ initFrame:SetScript("OnEvent", function(self)
                 local function RefreshSummary() ddLabelFS:SetText(Summary()) end
 
                 local rowDefs = {
-                    { label = "Overrides",
-                      tip   = "Include your complete override setup: spec and conditional override values, groups, their custom Unlock Mode layouts, and Buff Manager overrides. On import this replaces the recipient's overrides entirely.",
-                      get   = function() return EffectiveIncludeOverrides() end,
-                      set   = function() includeOverridesExport = not EffectiveIncludeOverrides() end },
                     { label = "Unlock Mode Layout",
                       tip   = "Include the anchor & size-match relationships between modules. Off = export each module's own positions only, with no cross-module tying.",
                       get   = function() return includeLayoutExport end,
@@ -6352,9 +6274,8 @@ initFrame:SetScript("OnEvent", function(self)
                     if item.loaded and not selectedAddons[item.folder] then allSelected = false; break end
                 end
                 local exportFolders = (not allSelected) and folders or nil
-                local includeOverrides = EffectiveIncludeOverrides and EffectiveIncludeOverrides() or false
                 local function finishExport(includeCDM, cdmSpecs)
-                    local str = EllesmereUI.ExportProfile(activeName, exportFolders, includeLayoutExport, includeCDM, cdmSpecs, includeGlobalsExport, includeOverrides, includeWindowSkinsExport)
+                    local str = EllesmereUI.ExportProfile(activeName, exportFolders, includeLayoutExport, includeCDM, cdmSpecs, includeGlobalsExport, nil, includeWindowSkinsExport)
                     if str then EllesmereUI:ShowExportPopup(str) end
                 end
                 -- If the CDM module is selected, run the shared flow (ask -> spec picker); otherwise export straight away with no CDM spell layout.
@@ -6597,167 +6518,18 @@ initFrame:SetScript("OnEvent", function(self)
     })
 
     -- Profiles & Presets: its own sidebar module, reusing the profiles page builder; the profiles-root lifecycle rides the shared
-    -- CleanupProfilesRoot hooks below (keyed to PROFILES_KEY). Second tab: the Overrides management list (built by EllesmereUI_SpecOverrides.lua).
-    --
-    -- ONE tab, TWO pages: "Spec Overrides" and "Conditional Overrides" stay completely separate page builders with their own stores, prune
-    -- passes and row logic. The tab strip shows one "Overrides" entry and a centered segmented toggle picks the builder (the same control
-    -- Raid Frames uses for Simple Setup / Custom Buff Display). The mode is runtime-only, defaulting to the spec list.
-    local PAGE_OVERRIDES = "Overrides"
-
-    -- Builds the centered mode toggle, returning the vertical space used. Plain local closure on purpose: no widget row, no capture config, no saved state.
-    local function BuildOverridesModeToggle(parent, y)
-        local EG = EllesmereUI.ELLESMERE_GREEN or { r = 0.05, g = 0.82, b = 0.62 }
-        local fontPath = (EllesmereUI.GetFontPath())
-            or "Fonts\\FRIZQT__.TTF"
-        -- Wider than the Raid Frames pair (162): "Conditional Overrides" is a longer label than "Custom Buff Display" and must not clip.
-        local BTN_W, BTN_H = 180, 31
-        local wrap = CreateFrame("Frame", nil, parent)
-        wrap:SetSize(BTN_W * 2, BTN_H)
-        wrap:SetPoint("TOP", parent, "TOP", 0, y - 14)
-        wrap:SetFrameLevel(parent:GetFrameLevel() + 1)
-        if EllesmereUI.PP then
-            EllesmereUI.PP.CreateBorder(wrap, 1, 1, 1, 0.10, 1)
-        end
-        local MODES = {
-            { key = "spec", label = "Spec Overrides" },
-            { key = "cond", label = "Conditional Overrides" },
-        }
-        local cur = EllesmereUI._overridesTabMode or "spec"
-        for i, m in ipairs(MODES) do
-            local btn = CreateFrame("Button", nil, wrap)
-            btn:SetSize(BTN_W, BTN_H)
-            btn:SetPoint("LEFT", wrap, "LEFT", (i - 1) * BTN_W, 0)
-            local bg = btn:CreateTexture(nil, "BACKGROUND")
-            bg:SetAllPoints()
-            local lbl = btn:CreateFontString(nil, "OVERLAY")
-            lbl:SetFont(fontPath, 13, "")
-            lbl:SetPoint("CENTER")
-            lbl:SetText(EllesmereUI.L(m.label))
-            if cur == m.key then
-                bg:SetTexture(EG.r, EG.g, EG.b, 0.85)
-                lbl:SetTextColor(1, 1, 1, 1)
-            else
-                bg:SetTexture(0.10, 0.10, 0.11, 0.85)
-                lbl:SetTextColor(1, 1, 1, 0.55)
-                btn:SetScript("OnEnter", function()
-                    bg:SetTexture(0.16, 0.16, 0.17, 0.9); lbl:SetTextColor(1, 1, 1, 0.85)
-                end)
-                btn:SetScript("OnLeave", function()
-                    bg:SetTexture(0.10, 0.10, 0.11, 0.85); lbl:SetTextColor(1, 1, 1, 0.55)
-                end)
-                btn:SetScript("OnClick", function()
-                    EllesmereUI._overridesTabMode = m.key
-                    -- Forced: the two builders render entirely different rows.
-                    EllesmereUI:RefreshPage(true)
-                end)
-            end
-        end
-        -- 14 above + 15 below the buttons.
-        return BTN_H + 29
-    end
-
-    -- FULL EXPORT tab: a warning and one button, with its own exporter (EllesmereUI.ExportFullAccountData) sharing NO code path with the
-    -- Profiles tab's export flow, so nothing here changes a normal profile string.
-    local PAGE_FULLEXPORT = "Full Export"
-
-    local function BuildFullExportPage(parent, yOffset)
-        local PAD = EllesmereUI.CONTENT_PAD or 40
-        local y = yOffset - 10
-        local width = parent:GetWidth() - PAD * 2
-
-        -- Warning card (red-bordered, full width).
-        local warn = CreateFrame("Frame", nil, parent)
-        warn:SetPoint("TOPLEFT", parent, "TOPLEFT", PAD, y)
-        warn:SetWidth(width)
-        warn:SetFrameLevel(parent:GetFrameLevel() + 2)
-        local wbg = EllesmereUI.SolidTex(warn, "BACKGROUND", 0.10, 0.04, 0.04, 0.55)
-        wbg:SetAllPoints()
-        EllesmereUI.MakeBorder(warn, 0.8, 0.2, 0.2, 0.55)
-        local wtext = EllesmereUI.MakeFont(warn, 13, nil, 1, 0.55, 0.55, 1)
-        wtext:SetPoint("TOPLEFT", warn, "TOPLEFT", 16, -14)
-        wtext:SetWidth(width - 32)
-        wtext:SetJustifyH("LEFT")
-        wtext:SetSpacing(3)
-        wtext:SetText(EllesmereUI.L("This export includes cross profile settings that will overwrite the importing user's settings including Quality of Life, Hovercast and more that should typically not be shared with standard profiles. THIS IS NOT RECOMMENDED for public sharing of profiles."))
-        warn:SetHeight((wtext:GetStringHeight() or 40) + 28)
-        y = y - warn:GetHeight() - 40
-
-        -- Centered export button.
-        local BTN_W, BTN_H = 300, 38
-        local btn = CreateFrame("Button", nil, parent)
-        btn:SetSize(BTN_W, BTN_H)
-        btn:SetPoint("TOP", parent, "TOP", 0, y)
-        btn:SetFrameLevel(parent:GetFrameLevel() + 5)
-        local DARK_BG = EllesmereUI.DARK_BG or { r = 0.05, g = 0.07, b = 0.09 }
-        local bbg = EllesmereUI.SolidTex(btn, "BACKGROUND", DARK_BG.r, DARK_BG.g, DARK_BG.b, 0.92)
-        bbg:SetAllPoints()
-        local EG = EllesmereUI.ELLESMERE_GREEN or { r = 0.05, g = 0.82, b = 0.62 }
-        local bbrd = EllesmereUI.MakeBorder(btn, EG.r, EG.g, EG.b, 0.5)
-        local blbl = EllesmereUI.MakeFont(btn, 13, nil, EG.r, EG.g, EG.b, 1)
-        blbl:SetAlpha(0.8)
-        blbl:SetPoint("CENTER")
-        blbl:SetText(EllesmereUI.L("Export All Data with Profile"))
-        btn:SetScript("OnEnter", function()
-            blbl:SetAlpha(1)
-            if bbrd and bbrd.SetColor then bbrd:SetColor(EG.r, EG.g, EG.b, 0.9) end
-        end)
-        btn:SetScript("OnLeave", function()
-            blbl:SetAlpha(0.8)
-            if bbrd and bbrd.SetColor then bbrd:SetColor(EG.r, EG.g, EG.b, 0.5) end
-        end)
-        btn:SetScript("OnClick", function()
-            local str = EllesmereUI.ExportFullAccountData()
-            if str then
-                EllesmereUI:ShowExportPopup(str)
-            else
-                EllesmereUI:ShowInfoPopup({
-                    title = EllesmereUI.L("Export Failed"),
-                    content = EllesmereUI.L("Could not build the export string."),
-                })
-            end
-        end)
-        y = y - BTN_H - 20
-
-        return -y + 40
-    end
-
-    -- Runs the toggle, then the selected mode's builder. Builders return total content height measured from the ORIGINAL page top (they
-    -- accumulate from the startY handed in), so the toggle's space is already included.
-    local function BuildOverridesPage(parent, yOffset)
-        local y = yOffset - BuildOverridesModeToggle(parent, yOffset)
-        if (EllesmereUI._overridesTabMode or "spec") == "cond" then
-            if EllesmereUI.Conditions_BuildListPage then
-                return EllesmereUI.Conditions_BuildListPage(parent, y)
-            end
-        elseif EllesmereUI.SpecOverrides_BuildListPage then
-            return EllesmereUI.SpecOverrides_BuildListPage(parent, y)
-        end
-        return 200
-    end
+    -- CleanupProfilesRoot hooks below (keyed to PROFILES_KEY).
     -- PAGE_PRESETS is a NAVIGATION tab only: the in-game browser is retired, so the tab shows the presets-website popup over the normal Profiles page.
     -- The tab builds the profiles page and flips it to the presets subpage via the pending flag consumed at the end of BuildProfilesPage.
     EllesmereUI:RegisterModule(PROFILES_KEY, {
         title       = "Profiles & Presets",
         description = "Import, export, and switch EllesmereUI profiles and presets.",
-        pages       = { PAGE_PROFILES, PAGE_PRESETS, PAGE_OVERRIDES, PAGE_FULLEXPORT },
+        pages       = { PAGE_PROFILES, PAGE_PRESETS, PAGE_FULLEXPORT },
         buildPage   = function(pageName, parent, yOffset)
             -- BuildProfilesPage bypasses `parent` and builds onto the live shared _scrollFrame, and first checks the active profile against the
             -- current spec -- it can call SwitchProfile/RefreshAllAddons and pop a "Reload Required" confirmation. None of that is safe from a
             -- hidden indexing pass, so skip PAGE_PROFILES; it indexes on the player's first visit.
-            if EllesmereUI._prebuilding then
-                if pageName == PAGE_OVERRIDES then
-                    -- Index the spec list only: the conditional builder is not part of the hidden pre-build pass, and the toggle is chrome.
-                    if EllesmereUI.SpecOverrides_BuildListPage then
-                        return EllesmereUI.SpecOverrides_BuildListPage(parent, yOffset)
-                    end
-                    return 200
-                end
-                return
-            end
-            if pageName == PAGE_OVERRIDES then
-                CleanupProfilesRoot()
-                return BuildOverridesPage(parent, yOffset)
-            end
+            if EllesmereUI._prebuilding then return end
             if pageName == PAGE_FULLEXPORT then
                 CleanupProfilesRoot()
                 return BuildFullExportPage(parent, yOffset)
@@ -6775,15 +6547,6 @@ initFrame:SetScript("OnEvent", function(self)
                 -- The Profiles page builds onto the SHARED profiles root, which outlives page switches, so a cached Full Export page would show
                 -- profiles content layered over it. The page itself is static, so cleanup is enough -- no rebuild.
                 CleanupProfilesRoot()
-            elseif pageName == PAGE_OVERRIDES then
-                CleanupProfilesRoot()
-                -- The override list changes while the page is cached; rebuild.
-                C_Timer.After(0, function()
-                    if EllesmereUI:GetActiveModule() == PROFILES_KEY
-                       and EllesmereUI:GetActivePage() == pageName then
-                        EllesmereUI:RefreshPage(true)
-                    end
-                end)
             elseif pageName == PAGE_PRESETS then
                 -- Retired browser: the tab shows the website popup over the
                 -- normal Profiles view. An active API import session wins --

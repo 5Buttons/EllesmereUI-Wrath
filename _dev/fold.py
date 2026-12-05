@@ -17,6 +17,7 @@ from luaparser import ast, astnodes as A
 FALSE_FUNCS = {"issecretvalue", "issecrettable", "hasanysecretvalues"}
 TRUE_FUNCS = {"canaccessvalue", "canaccesstable", "canaccessallvalues"}
 SECRETS_TRUE = {"CanCompareUnitTokens"}          # C_Secrets.X -> true
+NIL_FIELDS = set()                                # --nil=Tbl.f: removed functions (nil)
 PURE_FUNCS = {"type", "tonumber", "tostring", "select", "rawget", "rawequal", "next", "unpack"}
 DEL = "\x00"                                      # deletion marker (removed in post-pass)
 TARGET_RE = re.compile(r"\b(issecretvalue|issecrettable|hasanysecretvalues|canaccess(?:value|table|allvalues)|C_Secrets)\b")
@@ -26,6 +27,7 @@ class Folder:
     def __init__(self, src):
         self.src = src
         self.aliases = {}   # local alias name -> True/False result of calling it
+        self.nil_aliases = set()
         self.changed = 0
 
     # ---------------------------------------------------------------- helpers
@@ -91,13 +93,26 @@ class Folder:
                 return f.idx.id
             if f.value.id == "C_Secrets":
                 return "C_Secrets." + f.idx.id
+            return f.value.id + "." + f.idx.id
         return None
+
+    @staticmethod
+    def dotted(n):
+        if isinstance(n, A.Index) and isinstance(n.value, A.Name) and isinstance(n.idx, A.Name)                 and getattr(n, "notation", None) != A.IndexNotation.SQUARE:
+            return n.value.id + "." + n.idx.id
+        return None
+
+    def is_nil(self, n):
+        """A removed function (or a local alias of one): nil on 3.3.5."""
+        if isinstance(n, A.Name):
+            return n.id in self.nil_aliases
+        return self.dotted(n) in NIL_FIELDS
 
     def call_const(self, n):
         name = self.callee_name(n)
         if name is None:
             return None
-        if name in FALSE_FUNCS:
+        if name in FALSE_FUNCS or name in NIL_FIELDS or name in self.nil_aliases:
             return False
         if name in TRUE_FUNCS:
             return True
@@ -108,6 +123,8 @@ class Folder:
         return None
 
     def is_target(self, n):
+        if isinstance(n, (A.Name, A.Index)) and self.is_nil(n):
+            return True
         if isinstance(n, A.Call) and self.call_const(n) is not None:
             return True
         if isinstance(n, A.Name) and (n.id in FALSE_FUNCS or n.id in TRUE_FUNCS
@@ -141,6 +158,8 @@ class Folder:
             return False
         if isinstance(n, A.Call):
             return self.call_const(n)
+        if isinstance(n, (A.Name, A.Index)) and self.is_nil(n):
+            return False           # the function was removed
         if isinstance(n, A.Name) and self.is_target(n):
             return True            # the function / table exists
         if isinstance(n, A.Index) and self.is_target(n):
@@ -326,7 +345,9 @@ class Folder:
         stmts = body.body if body is not None else []
         if not stmts:
             return DEL
-        if any(isinstance(st, (A.LocalAssign, A.LocalFunction)) for st in stmts):
+        # locals keep their scope; a return/break must stay the last statement of a block
+        if any(isinstance(st, (A.LocalAssign, A.LocalFunction)) for st in stmts) \
+                or isinstance(stmts[-1], (A.Return, A.Break)):
             return "do" + text + "end"
         lines = text.strip("\n").split("\n")
         # dedent one level relative to the first statement line
@@ -351,6 +372,8 @@ def fold_once(src):
                 and v.value.id == "_G" and isinstance(v.idx, A.Name) else None)
             if fn in FALSE_FUNCS or fn in TRUE_FUNCS:
                 f.aliases[node.targets[0].id] = fn in TRUE_FUNCS
+            elif Folder.dotted(v) in NIL_FIELDS:
+                f.nil_aliases.add(node.targets[0].id)
     out = []
     pos = 0
     for st in tree.body.body:
@@ -382,7 +405,8 @@ def cleanup(text):
         out.append(line)
     text = "\n".join(out)
     # unused alias locals
-    for m in list(re.finditer(r"^[ \t]*local\s+(\w+)\s*=\s*(?:_G\.)?(issecretvalue|issecrettable|hasanysecretvalues|canaccess\w+)[ \t]*\n(?![ \t]*(?:and|or)\b)", text, re.M)):
+    nil_alt = "".join("|" + re.escape(x) for x in sorted(NIL_FIELDS))
+    for m in list(re.finditer(r"^[ \t]*local\s+(\w+)\s*=\s*(?:_G\.)?(issecretvalue|issecrettable|hasanysecretvalues|canaccess\w+%s)[ \t]*\n(?![ \t]*(?:and|or)\b)" % nil_alt, text, re.M)):
         # rough: ignore comments and the declaration itself when counting uses
         code = re.sub(r"--[^\n]*", "", text.replace(m.group(0), "\n", 1))
         if not re.search(r"\b%s\b" % re.escape(m.group(1)), code):
@@ -408,8 +432,10 @@ def main():
             FALSE_FUNCS.update(a[8:].split(","))
         elif a.startswith("--true="):
             TRUE_FUNCS.update(a[7:].split(","))
+        elif a.startswith("--nil="):
+            NIL_FIELDS.update(a[6:].split(","))
     global TARGET_RE
-    names = "|".join(re.escape(x) for x in sorted(FALSE_FUNCS | TRUE_FUNCS))
+    names = "|".join(re.escape(x) for x in sorted(FALSE_FUNCS | TRUE_FUNCS | NIL_FIELDS))
     TARGET_RE = re.compile(r"\b(" + names + r"|C_Secrets)\b")
     files = [a for a in sys.argv[1:] if not a.startswith("--")]
     total = 0

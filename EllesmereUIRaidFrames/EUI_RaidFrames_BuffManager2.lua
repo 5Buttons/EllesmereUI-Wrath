@@ -604,9 +604,8 @@ end
 -- Overrides, seeded from the saved pointer at the first read); otherwise
 -- every class acts as its first spec. token nil = the player's class.
 function ns.BM2_ForeverSpecID(token)
-    if not EllesmereUI._SO_BmForkSeeded then EllesmereUI._SO_SeedForkSpec(false) end
     local fk = EllesmereUI.SpecOverrides_BmForkSpecID
-    if fk and not EllesmereUI._bmSessionGid
+    if false
        and (token == nil or token == EllesmereUI.SpecClassOf(fk)) then
         return fk
     end

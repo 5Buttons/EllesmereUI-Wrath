@@ -15385,13 +15385,11 @@ do
     end
 
     function ns._RebuildPvOverlay()
-        local active = (db.profile.previewMode == "real")
-            and EllesmereUI.SpecOverrides_ViewActive()
-            and EllesmereUI.SpecOverrides_PeekEffectiveValues
+        local active = false
         local flat, specSrc, condSrc
         if active then
             flat, specSrc, condSrc =
-                EllesmereUI.SpecOverrides_PeekEffectiveValues("EllesmereUIRaidFrames")
+                false
         end
         if not flat then
             ns._pvOverlay = nil
@@ -15466,18 +15464,12 @@ do
     function ns._PvSessionElem(key)
         if db.profile.previewMode ~= "real" then return nil end
         local layer, base
-        local sfn = EllesmereUI.SpecOverrides_EditSessionUnlockLayer
-        if sfn then layer, base = sfn() end
         if not layer then
             -- Default view: mirror the REAL spec's RESOLVED effective fork. Never the
             -- live pointer (s.active) -- it lags membership and unlock-mode edits made
             -- while the panel is open, and the preview must show the layer that WOULD
             -- apply on exit. Baseline-effective specs return nil here -> live
             -- positioning, byte-identical to before the feature.
-            local vfn = EllesmereUI.SpecOverrides_ViewActive
-            if vfn and vfn() and EllesmereUI.SpecOverrides_EffectiveUnlockLayer then
-                layer, base = EllesmereUI.SpecOverrides_EffectiveUnlockLayer()
-            end
         end
         if not layer then return nil end
         local e = layer.elems and layer.elems[key]
