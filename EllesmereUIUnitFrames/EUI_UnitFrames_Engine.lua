@@ -121,56 +121,79 @@ local CASTBAR_EVENTS = {
     "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_INTERRUPTIBLE",
     "UNIT_SPELLCAST_NOT_INTERRUPTIBLE",
     "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_CHANNEL_STOP",
-    "UNIT_SPELLCAST_EMPOWER_START", "UNIT_SPELLCAST_EMPOWER_UPDATE", "UNIT_SPELLCAST_EMPOWER_STOP",
 }
 
 -------------------------------------------------------------------------------
---  Castbar driver. Owns the cast state machine for frame.Castbar and calls
---  the bar's Post* hooks with the same shapes the old element wiring used, so
---  every existing hook runs unchanged. The bar itself stays hidden while
---  idle, and its OnUpdate only exists to serve the time text and the
---  post-interrupt hold -- the fill animation is engine-driven through
---  SetTimerDuration (secret-safe by construction; Lua never reads the clock).
---
---  Event payload note: 12.1 delivers the cast identifier used for
---  cross-checking at the FOURTH event argument (and interrupt/empower stops
---  carry their extras before it); the positional reads below mirror the
---  field-proven live behavior exactly.
+--  Castbar driver (3.3.5). Owns the cast state machine for frame.Castbar and
+--  calls the bar's Post* hooks. Cast state is re-read from the client's
+--  UnitCastingInfo / UnitChannelInfo (native shape: rank at position 2), so
+--  the driver never depends on event payloads: a STOP/FAILED/INTERRUPTED only
+--  ends the bar once the client no longer reports the cast. The fill and the
+--  time text run from the bar's OnUpdate.
 -------------------------------------------------------------------------------
 do
-    local UnitCastingInfo, UnitChannelInfo = UnitCastingInfo, UnitChannelInfo
-    local FALLBACK_ICON = 136243
+    local NativeCasting, NativeChannel = _G.UnitCastingInfo, _G.UnitChannelInfo
+    local GetTime = GetTime
+    local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
+
+    -- Duration view handed to CustomTimeText (the hook's retail shape).
+    local function MakeDuration(element)
+        local d = element._euiDur
+        if not d then
+            d = {}
+            function d.GetRemainingDuration()
+                local r = (element.endTime or 0) - GetTime()
+                return r > 0 and r or 0
+            end
+            function d.GetElapsedDuration()
+                local e = GetTime() - (element.startTime or 0)
+                return e > 0 and e or 0
+            end
+            function d.GetTotalDuration()
+                return (element.endTime or 0) - (element.startTime or 0)
+            end
+            element._euiDur = d
+        end
+        return d
+    end
 
     local function ResetCastState(element)
         element.casting, element.channeling, element.empowering = nil, nil, nil
         element.notInterruptible, element.spellID, element.castID = nil, nil, nil
         element.spellName = nil
-        -- Empower stage pips outlive the cast otherwise (the old element
-        -- wiring hid them in its reset).
-        if element.Pips then
-            for _, pip in next, element.Pips do pip:Hide() end
-        end
     end
 
     local function CastOnUpdate(self, elapsed)
-        if self.casting or self.channeling or self.empowering then
+        if self.casting or self.channeling then
+            local now = GetTime()
+            local total = (self.endTime or 0) - (self.startTime or 0)
+            if total <= 0 then total = 1 end
+            self:SetMinMaxValues(0, total)
+            if self.casting then
+                self:SetValue(math.min(now - self.startTime, total))
+            else
+                self:SetValue(math.max(self.endTime - now, 0))
+            end
             if self.Time then
-                local durationObject = self:GetTimerDuration()
-                if durationObject then
-                    if (self.delay or 0) ~= 0 then
-                        if self.CustomDelayText then
-                            self:CustomDelayText(durationObject)
-                        else
-                            self.Time:SetFormattedText("%.1f|cffff0000%s%.2f|r",
-                                durationObject:GetRemainingDuration(),
-                                self.channeling and "-" or "+", self.delay)
-                        end
-                    elseif self.CustomTimeText then
-                        self:CustomTimeText(durationObject)
+                local dur = MakeDuration(self)
+                if (self.delay or 0) ~= 0 then
+                    if self.CustomDelayText then
+                        self:CustomDelayText(dur)
                     else
-                        self.Time:SetFormattedText("%.1f", durationObject:GetRemainingDuration())
+                        self.Time:SetFormattedText("%.1f|cffff0000%s%.2f|r",
+                            dur.GetRemainingDuration(), self.channeling and "-" or "+", self.delay)
                     end
+                elseif self.CustomTimeText then
+                    self:CustomTimeText(dur)
+                else
+                    self.Time:SetFormattedText("%.1f", dur.GetRemainingDuration())
                 end
+            end
+            if now > self.endTime + 0.5 then
+                -- No stop event arrived (out of range, unit swap): let it go.
+                if self.PostCastStop then self:PostCastStop(self.__owner and self.__owner._euiUnit) end
+                ResetCastState(self)
+                self:Hide()
             end
         elseif (self.holdTime or 0) > 0 then
             self.holdTime = self.holdTime - elapsed
@@ -180,32 +203,16 @@ do
         end
     end
 
-    -- Full (re)derivation of the current cast: real cast-start events and
-    -- every identity repaint (target swap, show, force) land here, matching
-    -- the old full-update behavior on those paths.
+    -- Full (re)derivation of the current cast: cast-start events and every
+    -- identity repaint (target swap, show, force) land here.
     local function StartCast(frame, element, unit, event)
-        local direction = Enum.StatusBarTimerDirection.ElapsedTime
-        local duration
-        local name, text, texture, startTime, endTime, isTradeSkill, _, notInterruptible, spellID, castID =
-            UnitCastingInfo(unit)
+        local name, _, text, texture, startMS, endMS, isTradeSkill, castID, notInterruptible = NativeCasting(unit)
         if name then
-            element.casting = true
-            element.channeling, element.empowering = nil, nil
-            duration = UnitCastingDuration(unit)
+            element.casting, element.channeling = true, nil
         else
-            local isEmpowered
-            name, text, texture, startTime, endTime, isTradeSkill, notInterruptible, spellID, isEmpowered, _, castID =
-                UnitChannelInfo(unit)
-            if isEmpowered then
-                element.empowering = true
-                element.casting, element.channeling = nil, nil
-                duration = UnitEmpoweredChannelDuration(unit)
-            else
-                element.channeling = true
-                element.casting, element.empowering = nil, nil
-                duration = UnitChannelDuration(unit)
-                direction = Enum.StatusBarTimerDirection.RemainingTime
-            end
+            name, _, text, texture, startMS, endMS, isTradeSkill, notInterruptible = NativeChannel(unit)
+            castID = nil
+            if name then element.channeling, element.casting = true, nil end
         end
 
         if not name or (isTradeSkill and element.hideTradeSkills) then
@@ -220,26 +227,16 @@ do
 
         element.delay = 0
         element.holdTime = 0
-        element.notInterruptible = notInterruptible
+        element.notInterruptible = notInterruptible and true or false
         element.castID = castID
-        element.spellID = spellID
-        element.spellName = text
-
-        if unit == "player" then
-            -- Cast clock endpoints are only readable for the player.
-            element.startTime = startTime / 1000
-            if element.empowering then
-                element.endTime = (endTime + GetUnitEmpowerHoldAtMaxTime(unit)) / 1000
-            else
-                element.endTime = endTime / 1000
-            end
-        end
-
-        element:SetTimerDuration(duration, element.smoothing, direction)
+        element.spellName = name
+        element.spellID = nil
+        element.startTime = startMS / 1000
+        element.endTime = endMS / 1000
 
         if element.Icon then element.Icon:SetTexture(texture or FALLBACK_ICON) end
         if element.Spark then element.Spark:Show() end
-        if element.Text then element.Text:SetText(text) end
+        if element.Text then element.Text:SetText(text or name) end
         if element.Time then element.Time:SetText() end
 
         local safeZone = element.SafeZone
@@ -249,92 +246,56 @@ do
             safeZone:SetPoint(isHoriz and "TOP" or "LEFT")
             safeZone:SetPoint(isHoriz and "BOTTOM" or "RIGHT")
             if element.channeling then
-                safeZone:SetPoint(element:GetReverseFill() and (isHoriz and "RIGHT" or "TOP")
-                    or (isHoriz and "LEFT" or "BOTTOM"))
+                safeZone:SetPoint(isHoriz and "LEFT" or "BOTTOM")
             else
-                safeZone:SetPoint(element:GetReverseFill() and (isHoriz and "LEFT" or "BOTTOM")
-                    or (isHoriz and "RIGHT" or "TOP"))
+                safeZone:SetPoint(isHoriz and "RIGHT" or "TOP")
             end
-            local zoneEnd = endTime
-            if element.empowering then zoneEnd = zoneEnd + GetUnitEmpowerHoldAtMaxTime(unit) end
-            local ratio = (select(4, GetNetStats())) / (zoneEnd - startTime)
+            local ratio = (select(3, GetNetStats())) / (endMS - startMS)
             if ratio > 1 then ratio = 1 end
             safeZone[isHoriz and "SetWidth" or "SetHeight"](safeZone,
                 element[isHoriz and "GetWidth" or "GetHeight"](element) * ratio)
         end
 
-        if element.empowering and element.UpdatePips then
-            element:UpdatePips(UnitEmpoweredStagePercentages(unit))
-        end
-
         if element.PostCastStart then element:PostCastStart(unit) end
         element:Show()
+        CastOnUpdate(element, 0)
     end
 
-    local function UpdateCast(frame, element, unit, event, castID)
-        if not element:IsShown() or not castID or element.castID ~= castID then return end
-        local direction = Enum.StatusBarTimerDirection.ElapsedTime
-        local duration, name, startTime, _
+    local function UpdateCast(frame, element, unit, event)
+        if not element:IsShown() then return end
+        local name, startMS, endMS, _
         if event == "UNIT_SPELLCAST_DELAYED" then
-            name, _, _, startTime = UnitCastingInfo(unit)
-            duration = UnitCastingDuration(unit)
+            name, _, _, _, startMS, endMS = NativeCasting(unit)
         else
-            name, _, _, startTime = UnitChannelInfo(unit)
-            if event == "UNIT_SPELLCAST_EMPOWER_UPDATE" then
-                duration = UnitEmpoweredChannelDuration(unit)
-            else
-                duration = UnitChannelDuration(unit)
-                direction = Enum.StatusBarTimerDirection.RemainingTime
-            end
+            name, _, _, _, startMS, endMS = NativeChannel(unit)
         end
         if not name then return end
-        if unit == "player" then
-            -- Delay accumulates only for the player (readable clock).
-            startTime = startTime / 1000
-            local delta
-            if element.channeling then
-                delta = element.startTime - startTime
-            else
-                delta = startTime - element.startTime
-            end
-            if delta < 0 then delta = 0 end
-            element.delay = (element.delay or 0) + delta
-        end
-        element:SetTimerDuration(duration, element.smoothing, direction)
+        local startTime = startMS / 1000
+        local delta = element.channeling and (element.startTime - startTime) or (startTime - element.startTime)
+        if delta < 0 then delta = 0 end
+        element.delay = (element.delay or 0) + delta
+        element.startTime, element.endTime = startTime, endMS / 1000
         if element.PostCastUpdate then element:PostCastUpdate(unit) end
     end
 
-    local function StopCast(frame, element, unit, event, a, b, c)
-        local castID, interruptedBy, empowerComplete
-        if event == "UNIT_SPELLCAST_STOP" then
-            castID = a
-        elseif event == "UNIT_SPELLCAST_EMPOWER_STOP" then
-            empowerComplete, interruptedBy, castID = a, b, c
-        else -- UNIT_SPELLCAST_CHANNEL_STOP
-            interruptedBy, castID = a, b
-        end
-        if not element:IsShown() or not castID or element.castID ~= castID then return end
+    -- The client still reports a cast of the kind the bar shows: the event
+    -- belonged to another (queued/failed) attempt, keep the bar.
+    local function StillRunning(element, unit)
+        if element.casting then return NativeCasting(unit) ~= nil end
+        if element.channeling then return NativeChannel(unit) ~= nil end
+        return false
+    end
+
+    local function StopCast(frame, element, unit, event)
+        if not element:IsShown() or StillRunning(element, unit) then return end
         if element.Spark then element.Spark:Hide() end
-        if interruptedBy then
-            if element.Text then element.Text:SetText(INTERRUPTED) end
-            element.holdTime = element.timeToHold or 0
-            element:SetMinMaxValues(0, 1)
-            element:SetValue(1)
-            if element.PostCastInterrupted then element:PostCastInterrupted(unit, interruptedBy) end
-        else
-            if element.PostCastStop then element:PostCastStop(unit, empowerComplete) end
-        end
+        if element.PostCastStop then element:PostCastStop(unit) end
         ResetCastState(element)
     end
 
-    local function FailCast(frame, element, unit, event, a, b)
-        local castID, interruptedBy
-        if event == "UNIT_SPELLCAST_INTERRUPTED" then
-            interruptedBy, castID = a, b
-        else -- UNIT_SPELLCAST_FAILED
-            castID = a
-        end
-        if not element:IsShown() or not castID or element.castID ~= castID then return end
+    local function FailCast(frame, element, unit, event)
+        if not element:IsShown() or not (element.casting or element.channeling)
+            or StillRunning(element, unit) then return end
         if element.Text then
             element.Text:SetText(event == "UNIT_SPELLCAST_FAILED" and FAILED or INTERRUPTED)
         end
@@ -342,48 +303,30 @@ do
         element.holdTime = element.timeToHold or 0
         element:SetMinMaxValues(0, 1)
         element:SetValue(1)
-        if interruptedBy then
-            if element.PostCastInterrupted then element:PostCastInterrupted(unit, interruptedBy) end
+        if event == "UNIT_SPELLCAST_INTERRUPTED" then
+            if element.PostCastInterrupted then element:PostCastInterrupted(unit) end
         else
             if element.PostCastFail then element:PostCastFail(unit) end
         end
         ResetCastState(element)
     end
 
-    -- The castbar channel painter. Real events arrive as
-    -- (frame, unit, event, eventUnit, e2, e3, e4, e5, e6): the cast
-    -- identifier the handlers cross-check sits at event argument FOUR, with
-    -- the interrupt/empower extras leading it -- the positions the live
-    -- behavior is proven against. Identity repaints arrive with pseudo-event
-    -- names and re-derive the current cast in full.
-    local function CastbarPainter(frame, unit, event, _, e2, e3, e4, e5, e6)
+    local function CastbarPainter(frame, unit, event)
         local element = frame.Castbar
         if not element then return end
         if not Engine.ElementOn(frame, "Castbar") then return end
         if not element._euiCastDriver then
             element._euiCastDriver = true
-            -- One-time per-element state the old wiring seeded on enable:
-            -- the pip registry (the module's UpdatePips indexes it, and an
-            -- empower cast crashed StartCast before PostCastStart without
-            -- it -- taking the icon/text/target updates down with it).
-            element.Pips = element.Pips or {}
             element:SetScript("OnUpdate", CastOnUpdate)
         end
-        if event == "UNIT_SPELLCAST_START"
-            or event == "UNIT_SPELLCAST_CHANNEL_START"
-            or event == "UNIT_SPELLCAST_EMPOWER_START" then
+        if event == "UNIT_SPELLCAST_START" or event == "UNIT_SPELLCAST_CHANNEL_START" then
             StartCast(frame, element, unit, event)
-        elseif event == "UNIT_SPELLCAST_DELAYED"
-            or event == "UNIT_SPELLCAST_CHANNEL_UPDATE"
-            or event == "UNIT_SPELLCAST_EMPOWER_UPDATE" then
-            UpdateCast(frame, element, unit, event, e4)
-        elseif event == "UNIT_SPELLCAST_STOP"
-            or event == "UNIT_SPELLCAST_CHANNEL_STOP"
-            or event == "UNIT_SPELLCAST_EMPOWER_STOP" then
-            StopCast(frame, element, unit, event, e4, e5, e6)
-        elseif event == "UNIT_SPELLCAST_FAILED"
-            or event == "UNIT_SPELLCAST_INTERRUPTED" then
-            FailCast(frame, element, unit, event, e4, e5)
+        elseif event == "UNIT_SPELLCAST_DELAYED" or event == "UNIT_SPELLCAST_CHANNEL_UPDATE" then
+            UpdateCast(frame, element, unit, event)
+        elseif event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_CHANNEL_STOP" then
+            StopCast(frame, element, unit, event)
+        elseif event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_INTERRUPTED" then
+            FailCast(frame, element, unit, event)
         elseif event == "UNIT_SPELLCAST_INTERRUPTIBLE"
             or event == "UNIT_SPELLCAST_NOT_INTERRUPTIBLE" then
             if not element:IsShown() then return end

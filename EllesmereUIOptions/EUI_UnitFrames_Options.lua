@@ -16,10 +16,8 @@ local PAGE_UNLOCK    = "Unlock Mode"
 
 -- Threat % Position dropdown (WoW Forever only, so nil on retail). On ns: the
 -- Main Frames page builder is near its 60-upvalue cap.
-if EllesmereUI.IS_FOREVER then
-    ns._threatPctPositions = { RIGHT = "Inside Right", LEFT = "Inside Left", CENTER = "Inside Center" }
-    ns._threatPctPositionOrder = { "RIGHT", "LEFT", "CENTER" }
-end
+ns._threatPctPositions = { RIGHT = "Inside Right", LEFT = "Inside Left", CENTER = "Inside Center" }
+ns._threatPctPositionOrder = { "RIGHT", "LEFT", "CENTER" }
 
 -- Settings-cog rows of a text slot that can show a name. WoW Forever puts its
 -- Name Format row at the top (the name's first word, its last word, or all of
@@ -27,7 +25,7 @@ end
 -- slot's key prefix ("leftText", "btbLeft"): content at <prefix>Content, format
 -- at <prefix>NameFormat. get(key, default) / set(key, v) are the page's
 -- accessors. On ns for the same upvalue cap.
-if EllesmereUI.IS_FOREVER then
+do
     local HAS_NAME = { name = true, levelname = true, namelevel = true, nametotarget = true, targetname = true }
     local FORMATS = { first = "First Name", last = "Last Name", full = "First and Last" }
     local FORMAT_ORDER = { "first", "last", "full" }
@@ -41,8 +39,6 @@ if EllesmereUI.IS_FOREVER then
             disabledTooltip="This option only applies when the text shows a name." })
         return rows
     end
-else
-    function ns.UF_NameFormatRows(_, _, _, _, rows) return rows end
 end
 
 -- Classic WoW UI: a cast bar section's closing Border Size row (the odd last
@@ -3156,7 +3152,7 @@ initFrame:SetScript("OnEvent", function(self)
         -- WoW Forever: the pet's happiness icon (the happy face as the sample),
         -- placed each Update beside the frame as the live icon is. It sits on
         -- its own frame so the page's click overlay shows and hides with it.
-        if unitKey == "pet" and EllesmereUI.IS_FOREVER == true then
+        if unitKey == "pet" then
             local happyInd = CreateFrame("Frame", nil, pf)
             happyInd:SetFrameLevel(pf:GetFrameLevel() + 20)
             local happyTex = happyInd:CreateTexture(nil, "OVERLAY")
@@ -7077,7 +7073,7 @@ initFrame:SetScript("OnEvent", function(self)
         -- Threat % text (WoW Forever only): one profile-wide setting for both
         -- frames, drawn on the EllesmereUI frames only. Built before the
         -- half-empty Blizz header row so its blank stays the last slot.
-        if EllesmereUI.IS_FOREVER and (selectedUnit == "target" or selectedUnit == "focus") then
+        if (selectedUnit == "target" or selectedUnit == "focus") then
             local NO_FRAMES = "This option requires an EllesmereUI Target or Focus frame."
             local function noFrames() return not (frames.target or frames.focus) end
             local function pctOff() return noFrames() or not db.profile.threatPctEnabled end
@@ -9772,7 +9768,7 @@ initFrame:SetScript("OnEvent", function(self)
             -- offsets (EUI_UnitFrames_ForeverFormBar.lua); unset, they follow
             -- the power text's.
             local _, cpClass = UnitClass("player")
-            if EllesmereUI.IS_FOREVER == true and selectedUnit == "player" and cpClass == "DRUID" then
+            if selectedUnit == "player" and cpClass == "DRUID" then
                 local function NoFormBar() return not SVal("foreverFormBar", false) end
                 local function FormOffset(key, base)
                     local v = SVal(key, nil)
@@ -10077,7 +10073,7 @@ initFrame:SetScript("OnEvent", function(self)
                 end)
             end
         end
-        if selectedUnit == "player" and EllesmereUI.IS_FOREVER == true then
+        if selectedUnit == "player" then
             -- Mana Regen Spark (EllesmereUI_ManaRegenSpark.lua), the section's
             -- last row; warriors and rogues get no spark engine, so no row. A
             -- druid's Power Type shares it: one choice for every form, stored
@@ -10151,73 +10147,6 @@ initFrame:SetScript("OnEvent", function(self)
             local classAlts = SPEC_POWER_ALTS[playerClass]
             -- Retail only: these alternatives are retail spec resources, and the
             -- WoW Forever classes have no specs to key them on.
-            if classAlts and not EllesmereUI.IS_FOREVER then
-                local GetSpec = C_SpecializationInfo.GetSpecialization
-                -- Labels follow the CURRENT spec: the page is built once and
-                -- cached, so they are refilled on every spec change (see
-                -- UpdatePowerTypeRow), never only at build time.
-                local ptValues = {}
-                local ptOrder  = { "default", "alt" }
-                local function FillPowerTypeValues(s)
-                    local data = s and classAlts[s]
-                    ptValues["default"] = data and data[1] or nil
-                    ptValues["alt"]     = data and data[2] or nil
-                end
-                local labelSpec = GetSpec()
-                FillPowerTypeValues(labelSpec)
-
-                local sharedPowerRow5
-                sharedPowerRow5, h = W:DualRow(parent, y,
-                    { type="dropdown", text="Power Type",
-                      values = ptValues, order = ptOrder,
-                      -- Stored by SPEC ID, not the GetSpecialization() index: one
-                      -- profile holds one set, so an index key collides across
-                      -- classes (slot 3 is Guardian, Shadow AND Augmentation).
-                      -- classAlts stays index-keyed, it is already per class.
-                      getValue = function()
-                          local s = GetSpec()
-                          if not s or not classAlts[s] then return "default" end
-                          local sid = C_SpecializationInfo
-                              and C_SpecializationInfo.GetSpecializationInfo(s)
-                          if not sid then return "default" end
-                          local ov = UNIT_DB_MAP["player"]().powerTypeOverride
-                          if ov and ov[sid] then return "alt" end
-                          return "default"
-                      end,
-                      setValue = function(v)
-                          local s = GetSpec()
-                          if not s then return end
-                          local sid = C_SpecializationInfo
-                              and C_SpecializationInfo.GetSpecializationInfo(s)
-                          if not sid then return end
-                          local pdb = UNIT_DB_MAP["player"]()
-                          if v == "alt" then
-                              if not pdb.powerTypeOverride then pdb.powerTypeOverride = {} end
-                              pdb.powerTypeOverride[sid] = true
-                          else
-                              if pdb.powerTypeOverride then pdb.powerTypeOverride[sid] = nil end
-                          end
-                          ReloadAndUpdate()
-                      end },
-                    { type="label", text="" }); y = y - h
-
-                local function UpdatePowerTypeRow()
-                    local s = GetSpec()
-                    if s ~= labelSpec then
-                        labelSpec = s
-                        FillPowerTypeValues(s)
-                        local dd = sharedPowerRow5._leftRegion and sharedPowerRow5._leftRegion._control
-                        if dd and dd._invalidateMenu then dd._invalidateMenu() end
-                    end
-                    if selectedUnit == "player" and s and classAlts[s] then
-                        sharedPowerRow5:Show()
-                    else
-                        sharedPowerRow5:Hide()
-                    end
-                end
-                RegisterWidgetRefresh(UpdatePowerTypeRow)
-                UpdatePowerTypeRow()
-            end
         end
 
         _, h = W:Spacer(parent, y, 20); y = y - h
@@ -12114,7 +12043,7 @@ initFrame:SetScript("OnEvent", function(self)
               -- Under the WoW Forever style the entry is the combo point arc
               -- round the target portrait instead, and stays live.
               disabledValues=function(k)
-                  if k == "blizzard" and EllesmereUI.IS_FOREVER and not EllesmereUI.BlizzStyle.Forever("unitframes") then
+                  if k == "blizzard" and not EllesmereUI.BlizzStyle.Forever("unitframes") then
                       return "This option requires the WoW Forever style."
                   end
               end,
@@ -13143,7 +13072,6 @@ initFrame:SetScript("OnEvent", function(self)
                         if ps.buffFilters and next(ps.buffFilters) then
                             -- WoW Forever: visible filters only (a hidden retail
                             -- preset shows nothing on this client).
-                            if not EllesmereUI.IS_FOREVER then return true end
                             for fid in pairs(ps.buffFilters) do
                                 if not ns.PAB_HiddenPresetFilter(fid) then return true end
                             end
@@ -16801,7 +16729,7 @@ initFrame:SetScript("OnEvent", function(self)
         -- hunter pets track happiness (PET HAPPINESS, below the power bar).
         -- Retail builds neither.
         local petOpts, petPower, happyHeader, happyRow
-        if EllesmereUI.IS_FOREVER == true then
+        do
             petPower = ns.UF_PetHasPower and not EllesmereUI.BlizzStyle.Get("unitframes")
             local P = db.profile.pet
             local function happyOff() return P.happinessEnabled == false end
