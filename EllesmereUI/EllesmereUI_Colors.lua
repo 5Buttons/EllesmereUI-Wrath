@@ -21,42 +21,20 @@ EllesmereUI.DEFAULT_POWER_COLORS = {
     FOCUS        = { r = 0xDD/255, g = 0x92/255, b = 0x37/255 },
     ENERGY       = { r = 1.000, g = 0.960, b = 0.410 },
     RUNIC_POWER  = { r = 0xC4/255, g = 0x1F/255, b = 0x3B/255 },
-    LUNAR_POWER  = { r = 0xFF/255, g = 0x7D/255, b = 0x0A/255 },
-    INSANITY     = { r = 0.400, g = 0.000, b = 0.800 },
-    MAELSTROM    = { r = 0x00/255, g = 0x70/255, b = 0xDE/255 },
-    FURY         = { r = 0xA3/255, g = 0x30/255, b = 0xC9/255 },
-    PAIN         = { r = 1.000, g = 0.612, b = 0.000 },
-    EBON_MIGHT   = { r = 0xE6/255, g = 0x8C/255, b = 0x4D/255 },
 }
 
 -- Default resource colors (class-specific resource pips)
 EllesmereUI.DEFAULT_RESOURCE_COLORS = {
     ROGUE       = { r = 1.00, g = 0.96, b = 0.41 },
     DRUID       = { r = 1.00, g = 0.49, b = 0.04 },
-    PALADIN     = { r = 0.96, g = 0.55, b = 0.73 },
-    MONK        = { r = 0.00, g = 1.00, b = 0.60 },
-    WARLOCK     = { r = 0.58, g = 0.51, b = 0.79 },
-    MAGE        = { r = 0.25, g = 0.78, b = 0.92 },
-    EVOKER      = { r = 0.20, g = 0.58, b = 0.50 },
     DEATHKNIGHT = { r = 0.77, g = 0.12, b = 0.23 },
-    DEMONHUNTER = { r = 0.34, g = 0.06, b = 0.46 },
 }
 
 -- Default class-resource colors keyed by the RESOURCE, not the class (classes with multiple resources get distinct colors); customized via customColors.classResource.
 EllesmereUI.DEFAULT_CLASS_RESOURCE_COLORS = {
     ComboPoints     = { r = 1.0,    g = 0.9608, b = 0.4118 },
     Runes           = { r = 0.0,    g = 0.8196, b = 1.0    },
-    SoulShards      = { r = 0.5059, g = 0.3412, b = 0.8431 },
-    HolyPower       = { r = 0.949,  g = 0.902,  b = 0.6    },
-    ArcaneCharges   = { r = 0.7176, g = 0.4902, b = 0.8118 },
-    Icicles         = { r = 0.7098, g = 1.0,    b = 0.9216 },
-    Chi             = { r = 0.0,    g = 1.0,    b = 0.6    },
-    Essence         = { r = 0.2,    g = 0.58,   b = 0.502  },
-    SoulFragments   = { r = 0.6,    g = 0.8,    b = 0.2    },
     MaelstromWeapon = { r = 0.0,    g = 0.4392, b = 0.8706 },
-    TipOfTheSpear   = { r = 0.6667, g = 0.8275, b = 0.4471 },
-    WhirlwindStacks = { r = 0.7765, g = 0.6078, b = 0.4275 },
-    SweepingStrikes = { r = 0.8510, g = 0.4157, b = 0.3373 },
 }
 
 -- Get a class-resource color (custom override or default), keyed by resource.
@@ -70,36 +48,27 @@ end
 EllesmereUI.CLASS_POWER_MAP = {
     WARRIOR      = "RAGE",
     PALADIN      = "MANA",
-    HUNTER       = "FOCUS",
+    HUNTER       = "MANA",
     ROGUE        = "ENERGY",
     PRIEST       = "MANA",
     DEATHKNIGHT  = "RUNIC_POWER",
     SHAMAN       = "MANA",
     MAGE         = "MANA",
     WARLOCK      = "MANA",
-    MONK         = "ENERGY",
     DRUID        = "MANA",
-    DEMONHUNTER  = "FURY",
-    EVOKER       = "MANA",
 }
 
--- Canonical 13-class token sequence (role order) for class pickers/grids, read-only; sites needing a DIFFERENT order (e.g. alphabetical) keep local lists.
+-- Canonical class token sequence (role order) for class pickers/grids, read-only; sites needing a DIFFERENT order (e.g. alphabetical) keep local lists.
 EllesmereUI.CLASS_TOKEN_ORDER = {
     "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT",
-    "SHAMAN", "MAGE", "WARLOCK", "MONK", "DRUID", "DEMONHUNTER", "EVOKER",
+    "SHAMAN", "MAGE", "WARLOCK", "DRUID",
 }
 
 -- Class -> resource type mapping (nil = no class resource)
 EllesmereUI.CLASS_RESOURCE_MAP = {
     ROGUE       = "ComboPoints",
     DRUID       = "ComboPoints",
-    PALADIN     = "HolyPower",
-    MONK        = "Chi",
-    WARLOCK     = "SoulShards",
-    MAGE        = "ArcaneCharges",
-    EVOKER      = "Essence",
     DEATHKNIGHT = "Runes",
-    DEMONHUNTER = "SoulFragments",
 }
 
 -- Darken a color by a fraction (for default gradient secondary)
@@ -491,11 +460,6 @@ EllesmereUI.POWER_KEY_TO_ENUM = {
     FOCUS        = 2,
     ENERGY       = 3,
     RUNIC_POWER  = 6,
-    LUNAR_POWER  = 8,
-    INSANITY     = 13,
-    MAELSTROM    = 11,
-    FURY         = 17,
-    PAIN         = 18,
 }
 
 -- Integer power-type -> string key (reverse of POWER_KEY_TO_ENUM). UnitPowerType's 1st return

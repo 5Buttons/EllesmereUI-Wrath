@@ -10599,10 +10599,6 @@ local function CreateCustomClassPower(playerFrame, style)
             maxPower = customMax or 5
         elseif powerType == "SOUL_FRAGMENTS_DEVOURER" then
             local maxC = customMax or 50
-            if EllesmereUI and EllesmereUI.GetSoulFragments then
-                local _, m = EllesmereUI.GetSoulFragments()
-                if m and m > 0 then maxC = m end
-            end
             maxPower = maxC
             customMax = maxPower
         elseif powerType == "BREWMASTER_STAGGER" then
@@ -10776,10 +10772,6 @@ local function CreateCustomClassPower(playerFrame, style)
                 end
             elseif powerType == "SOUL_FRAGMENTS_DEVOURER" then
                 local cur, maxC = 0, customMax or 50
-                if EllesmereUI and EllesmereUI.GetSoulFragments then
-                    cur, maxC = EllesmereUI.GetSoulFragments()
-                    if not maxC or maxC <= 0 then maxC = customMax or 50 end
-                end
                 if staggerBar._lastMax ~= maxC then
                     staggerBar._lastMax = maxC
                     staggerBar:SetMinMaxValues(0, maxC)
@@ -10806,8 +10798,6 @@ local function CreateCustomClassPower(playerFrame, style)
                 max = 6
             elseif powerType == "MAELSTROM_WEAPON" and EllesmereUI and EllesmereUI.GetMaelstromWeapon then
                 cur, max = EllesmereUI.GetMaelstromWeapon()
-            elseif powerType == "TIP_OF_THE_SPEAR" and EllesmereUI and EllesmereUI.GetTipOfTheSpear then
-                cur, max = EllesmereUI.GetTipOfTheSpear()
             elseif powerType == "WHIRLWIND_STACKS" or powerType == "SWEEPING_STRIKES" then
                 -- Engine slot owns the display (EllesmereUI_WarriorCharges):
                 -- the true count fills the overlay bar C-side; legacy pips

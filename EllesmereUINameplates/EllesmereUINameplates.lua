@@ -5622,10 +5622,6 @@ local function UpdateClassPowerOnPlate(plate)
         EnsureClassPowerBar(plate)
         local bar = plate._cpBar
         local cur, maxC = 0, 50
-        if EllesmereUI and EllesmereUI.GetSoulFragments then
-            cur, maxC = EllesmereUI.GetSoulFragments()
-            if not maxC or maxC <= 0 then maxC = 50 end
-        end
 
         local scaledW = CP_PIP_W * cpScale * 6
         local scaledH = CP_PIP_H * cpScale
@@ -5661,7 +5657,7 @@ local function UpdateClassPowerOnPlate(plate)
     elseif classPowerType == "MAELSTROM_WEAPON" then
         cur, maxP = EllesmereUI.GetMaelstromWeapon()
     elseif classPowerType == "TIP_OF_THE_SPEAR" then
-        cur, maxP = EllesmereUI.GetTipOfTheSpear()
+        cur, maxP = false
     elseif classPowerType == "WHIRLWIND_STACKS" or classPowerType == "SWEEPING_STRIKES" then
         -- Engine-slot display only (the cast-count simulator is retired):
         -- shared geometry below sizes the overlay, the pre-loop handoff

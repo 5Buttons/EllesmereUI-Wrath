@@ -3390,21 +3390,15 @@ initFrame:SetScript("OnEvent", function(self)
         WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter",
         ROGUE = "Rogue", PRIEST = "Priest", DEATHKNIGHT = "Death Knight",
         SHAMAN = "Shaman", MAGE = "Mage", WARLOCK = "Warlock",
-        MONK = "Monk", DRUID = "Druid", DEMONHUNTER = "Demon Hunter",
-        EVOKER = "Evoker",
+        DRUID = "Druid",
     }
     local POWER_LABELS = {
         MANA = "Mana", RAGE = "Rage", FOCUS = "Focus", ENERGY = "Energy",
-        RUNIC_POWER = "Runic Power", LUNAR_POWER = "Astral Power",
-        INSANITY = "Insanity", MAELSTROM = "Maelstrom", FURY = "Fury",
-        PAIN = "Pain", EBON_MIGHT = "Ebon Might",
+        RUNIC_POWER = "Runic Power",
     }
     local RESOURCE_LABELS = {
-        ComboPoints = "Combo Points", HolyPower = "Holy Power",
-        Chi = "Chi", SoulShards = "Soul Shards",
-        ArcaneCharges = "Arcane Charges", Essence = "Essence",
-        Runes = "Runes",
-        SoulFragments = "Soul Fragments",
+        ComboPoints = "Combo Points", Runes = "Runes",
+        MaelstromWeapon = "Maelstrom Weapon",
     }
     local GRADIENT_DIR_VALUES = {
         ["HORIZONTAL"] = "Left to Right",
@@ -3739,8 +3733,7 @@ initFrame:SetScript("OnEvent", function(self)
         _colorGates[2] = { top = y }
 
         local POWER_ORDER = {
-            "MANA", "RAGE", "FOCUS", "ENERGY", "RUNIC_POWER", "FURY",
-            "LUNAR_POWER", "INSANITY", "MAELSTROM", "EBON_MIGHT",
+            "MANA", "RAGE", "FOCUS", "ENERGY", "RUNIC_POWER",
         }
         local powerItems = {}
         for _, pk in ipairs(POWER_ORDER) do
@@ -3782,17 +3775,7 @@ initFrame:SetScript("OnEvent", function(self)
             local items = {
                 { key = "ComboPoints",     label = "Combo Points"     },
                 { key = "Runes",           label = "Runes"            },
-                { key = "SoulShards",      label = "Soul Shards"      },
-                { key = "HolyPower",       label = "Holy Power"       },
-                { key = "ArcaneCharges",   label = "Arcane Charges"   },
-                { key = "Icicles",         label = "Icicles"          },
-                { key = "Chi",             label = "Chi"              },
-                { key = "Essence",         label = "Essence"          },
-                { key = "SoulFragments",   label = "Soul Fragments"   },
                 { key = "MaelstromWeapon", label = "Maelstrom Weapon" },
-                { key = "TipOfTheSpear",   label = "Tip of the Spear" },
-                { key = "WhirlwindStacks", label = "Whirlwind Stacks" },
-                { key = "SweepingStrikes", label = "Sweeping Strikes" },
             }
             local resourceItems = {}
             for _, it in ipairs(items) do
