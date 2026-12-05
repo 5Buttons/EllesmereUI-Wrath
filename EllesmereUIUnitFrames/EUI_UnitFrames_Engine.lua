@@ -691,12 +691,6 @@ end
 --  (AttachSecureUnitMenu), the proven path around the 12.1 togglemenu bug.
 -------------------------------------------------------------------------------
 
--- Everything we spawn parents here: one state driver hides the whole set
--- during pet battles.
-local petBattleHider = CreateFrame("Frame", "EllesmereUIUnitFrames_Hider", UIParent, "SecureHandlerStateTemplate")
-petBattleHider:SetAllPoints(UIParent)
-RegisterStateDriver(petBattleHider, "visibility", "[petbattle] hide; show")
-
 -- The live unit a secure button is presenting: the modified unit with the
 -- pet-vs-vehicle distinction resolved (a pet button whose real unit is not
 -- the pet is standing in for the vehicle).
@@ -778,19 +772,8 @@ end
 --- Spawns one secure unit button. The caller styles it and attaches engine
 --- channels afterward; RegisterUnitWatch owns show/hide from here on.
 function Engine.SpawnUnitFrame(unit, name)
-    -- Contextual pings: TEMPLATE-PURE, and the button must NEVER carry a
-    -- `.unit` FIELD. Blizzard's ping mixin reads `self.unit or
-    -- self:GetAttribute("unit")` inside PingManager's secure gather, and an
-    -- addon-written field is a tainted read that turns a secret GUID
-    -- "inaccessible" to the securecopy at the secure boundary (hard error +
-    -- wedged listener); the attribute is the sanctioned channel and keeps
-    -- the whole chain secure, so secrets pass and enemy pings work exactly
-    -- like the default frames (field-proven 2026-08-20). Hence the live
-    -- token lives in `_euiUnit`, and GetIsPingable/GetTargetInfo are never
-    -- overridden here (raw override = securecopy error, secrecy-guarded
-    -- override = pings dead in all restricted content; both field-failed).
-    local frame = CreateFrame("Button", name, petBattleHider,
-        "SecureUnitButtonTemplate, PingableUnitFrameTemplate")
+    -- The live token lives in `_euiUnit`; the secure `unit` attribute drives the button.
+    local frame = CreateFrame("Button", name, UIParent, "SecureUnitButtonTemplate")
     frame._euiBaseUnit = unit
     frame._euiUnit = unit
     frame.IsElementEnabled = Frame_IsElementEnabled
