@@ -89,7 +89,7 @@ local CHANNEL_EVENTS = {
     -- free (Blizzard's CUF needs health-driven prediction repaints only
     -- because its bars compute widths in Lua). Max range changes still ride
     -- UNIT_MAXHEALTH; the event-less shield clear rides the belt.
-    absorb   = { "UNIT_MAXHEALTH",
+    absorb   = { "UNIT_HEALTH", "UNIT_MAXHEALTH",
                  "UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_HEAL_ABSORB_AMOUNT_CHANGED",
                  "UNIT_MAX_HEALTH_MODIFIERS_CHANGED" },
     portrait = { "UNIT_PORTRAIT_UPDATE", "UNIT_MODEL_CHANGED", "UNIT_CONNECTION" },
