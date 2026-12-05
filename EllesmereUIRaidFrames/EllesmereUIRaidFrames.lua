@@ -893,7 +893,6 @@ do
         end
         if frame.healthbar then frame.healthbar:UnregisterAllEvents() end
         if frame.manabar then frame.manabar:UnregisterAllEvents() end
-        handleFrame(PartyMemberBackground)
     end
 
     -- 3.3.5 has no compact raid frames and no Edit Mode: only the four party
@@ -907,6 +906,7 @@ do
         for i = 1, MAX_PARTY_MEMBERS do
             handleFrame(_G["PartyMemberFrame" .. i])
         end
+        handleFrame(PartyMemberBackground)
     end
     watcher:HookScript("OnEvent", function()
         if partyPending then partyPending = nil; ns._SuppressBlizzParty() end
@@ -14240,7 +14240,7 @@ ns.ReloadPartyFrames = function(skipButtons)
     if ns.RF_PartyKit() and ns.FB_ReAnchor and not InCombatLockdown() then ns.FB_ReAnchor() end
     -- Portrait events follow the portrait settings (a no-op when unchanged).
     ns.RF_KitPortraitEvents(ns._partyFramesVisible)
-    -- Pets beside the party frames are styled from the party settings.
+    -- Pets and target frames beside the party frames are styled from the party settings.
     if not skipButtons then
         ns.PF_PartyRestyle()
         ns._PT_Restyle()
