@@ -5626,26 +5626,28 @@ local function UpdateAbsorbBarReverseFill(frame, isReversed, settingsOverride)
         elseif isReversed then
             curClip:SetPoint("TOPLEFT",     hpBar, "TOPLEFT",       0, 0)
             curClip:SetPoint("BOTTOMRIGHT", hpTex, "BOTTOMRIGHT",   0, 0)
+            -- 3.3.5 (no clipping): the overshield hangs off the HP edge, or
+            -- grows from the origin edge for "From Left"; the paint caps it.
             if osFromLeft then
                 ab:SetReverseFill(true)
-                ab:SetPoint("BOTTOMLEFT",  hpTex, "BOTTOMLEFT",  0, 0)
-                ab:SetPoint("BOTTOMRIGHT", hpTex, "BOTTOMRIGHT", 0, 0)
+                ab:SetPoint("TOPLEFT",  hpBar, "TOPLEFT",  0, 0)
+                ab:SetPoint("TOPRIGHT", hpBar, "TOPRIGHT", 0, 0)
             else
                 ab:SetReverseFill(false)
-                ab:SetPoint("BOTTOMLEFT",  hpBar, "BOTTOMLEFT",  0, 0)
-                ab:SetPoint("BOTTOMRIGHT", hpBar, "BOTTOMRIGHT", 0, 0)
+                ab:SetPoint("BOTTOMLEFT",  hpTex, "BOTTOMLEFT",  0, 0)
+                ab:SetPoint("BOTTOMRIGHT", hpTex, "BOTTOMRIGHT", 0, 0)
             end
         else
             curClip:SetPoint("BOTTOMLEFT", hpBar, "BOTTOMLEFT", 0, 0)
             curClip:SetPoint("TOPRIGHT",   hpTex, "TOPRIGHT",   0, 0)
             if osFromLeft then
                 ab:SetReverseFill(false)
-                ab:SetPoint("TOPLEFT",  hpTex, "TOPLEFT",  0, 0)
-                ab:SetPoint("TOPRIGHT", hpTex, "TOPRIGHT", 0, 0)
+                ab:SetPoint("BOTTOMLEFT",  hpBar, "BOTTOMLEFT",  0, 0)
+                ab:SetPoint("BOTTOMRIGHT", hpBar, "BOTTOMRIGHT", 0, 0)
             else
                 ab:SetReverseFill(true)
-                ab:SetPoint("TOPLEFT",  hpBar, "TOPLEFT",  0, 0)
-                ab:SetPoint("TOPRIGHT", hpBar, "TOPRIGHT", 0, 0)
+                ab:SetPoint("TOPLEFT",  hpTex, "TOPLEFT",  0, 0)
+                ab:SetPoint("TOPRIGHT", hpTex, "TOPRIGHT", 0, 0)
             end
         end
 
@@ -5741,26 +5743,28 @@ local function UpdateAbsorbBarReverseFill(frame, isReversed, settingsOverride)
     elseif isReversed then
         curClip:SetPoint("TOPRIGHT",    hpBar, "TOPRIGHT", 0, 0)
         curClip:SetPoint("BOTTOMLEFT",  hpTex, "BOTTOMLEFT", 0, 0)
+        -- 3.3.5 (no clipping): the overshield hangs off the HP edge, or
+        -- grows from the origin edge for "From Left"; the paint caps it.
         if osFromLeft then
             ab:SetReverseFill(true)
-            ab:SetPoint("TOPLEFT",    hpTex, "TOPLEFT",    0, 0)
-            ab:SetPoint("BOTTOMLEFT", hpTex, "BOTTOMLEFT", 0, 0)
+            ab:SetPoint("TOPRIGHT",    hpBar, "TOPRIGHT",    0, 0)
+            ab:SetPoint("BOTTOMRIGHT", hpBar, "BOTTOMRIGHT", 0, 0)
         else
             ab:SetReverseFill(false)
-            ab:SetPoint("TOPLEFT",    hpBar, "TOPLEFT",    0, 0)
-            ab:SetPoint("BOTTOMLEFT", hpBar, "BOTTOMLEFT", 0, 0)
+            ab:SetPoint("TOPLEFT",    hpTex, "TOPLEFT",    0, 0)
+            ab:SetPoint("BOTTOMLEFT", hpTex, "BOTTOMLEFT", 0, 0)
         end
     else
         curClip:SetPoint("TOPLEFT",     hpBar, "TOPLEFT",  0, 0)
         curClip:SetPoint("BOTTOMRIGHT", hpTex, "BOTTOMRIGHT", 0, 0)
         if osFromLeft then
             ab:SetReverseFill(false)
-            ab:SetPoint("TOPRIGHT",    hpTex, "TOPRIGHT",    0, 0)
-            ab:SetPoint("BOTTOMRIGHT", hpTex, "BOTTOMRIGHT", 0, 0)
+            ab:SetPoint("TOPLEFT",    hpBar, "TOPLEFT",    0, 0)
+            ab:SetPoint("BOTTOMLEFT", hpBar, "BOTTOMLEFT", 0, 0)
         else
             ab:SetReverseFill(true)
-            ab:SetPoint("TOPRIGHT",    hpBar, "TOPRIGHT",    0, 0)
-            ab:SetPoint("BOTTOMRIGHT", hpBar, "BOTTOMRIGHT", 0, 0)
+            ab:SetPoint("TOPRIGHT",    hpTex, "TOPRIGHT",    0, 0)
+            ab:SetPoint("BOTTOMRIGHT", hpTex, "BOTTOMRIGHT", 0, 0)
         end
     end
 
@@ -6800,6 +6804,11 @@ local function CreateAbsorbBar(frame, unit, settings)
                     if missing < 0 then missing = 0 end
                     fwValue = absorbAmt < missing and absorbAmt or missing
                     abValue = (osMode == "never") and 0 or (absorbAmt - fwValue)
+                end
+                -- Overlay placements stay inside the filled health.
+                if (absorbMode == "overlay" or absorbMode == "overlayReverse")
+                   and abValue > curHealth then
+                    abValue = curHealth
                 end
 
                 ab:SetMinMaxValues(0, maxHealth)
