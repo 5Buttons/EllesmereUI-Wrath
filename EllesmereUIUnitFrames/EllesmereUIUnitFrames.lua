@@ -2655,78 +2655,9 @@ ns.ResolveBgClassColor = function(classUnit)
     return r ~= nil, r, g, b
 end
 
--- External nickname providers key us by this addon name. Suite = "EllesmereUI" (the
--- registered brand) so one provider checkbox controls every EUI module; standalone =
--- our renamed folder name, which always contains "Standalone" (rename-immune token).
--- On ns for the Lua 5.1 200-local ceiling.
-ns.NICK_ADDON = addonName:find("Standalone") and addonName or "EllesmereUI"
-
--- Resolve a unit's display name through MethodInternal's authoritative surface
--- choice for known Method players, then the normal provider order: NSAPI ->
--- TimelineReminders -> LiquidAPI, then the raw unit name. Each
--- external call is pcall-wrapped so a misbehaving API can never break names.
---
--- SECRET-SAFE: an enemy unit's UnitName is secret in protected content and any Lua op
--- on it (==, .., format) throws. Nicknames only apply to your own group, so: non-players
--- short-circuit to the raw name; name-keyed providers (NSAPI, LiquidAPI) are skipped
--- when the name is secret; TimelineReminders is UNIT-keyed (GetNickname(unit)), safe to
--- consult regardless (result still re-validated as a clean string). The final return
--- may be the raw (possibly secret) name -- display-safe since oUF feeds tag returns to
--- SetFormattedText as a %s arg without inspecting them.
+-- 3.3.5: no nickname providers; the [name] tag shows the plain unit name.
 function ns.ResolveUnitNickname(unit)
-    local name, surname = UnitName(unit)
-    if not name then return "" end
-    -- Nicknames are player-only; NPCs (bosses, etc.) keep their name.
-    if not UnitIsPlayer(unit) then return name end
-    local nameSecret = false
-    local display
-    -- MethodInternal's surface choice is authoritative for known Method players,
-    -- including Character Name (which deliberately equals the raw name). It sits
-    -- ahead of the EUI master toggle so the MethodInternal-owned setting works on
-    -- its selected surface; unknown players continue through EUI's normal chain.
-    if EasyNicknameAPI and EasyNicknameAPI.GetNicknameForUnitForSurface then
-        local ok, dn, handled = pcall(
-            EasyNicknameAPI.GetNicknameForUnitForSurface, unit, "unitFrames")
-        if ok and handled == true then
-            if type(dn) == "string" and dn ~= "" then
-                return dn
-            end
-            return EllesmereUI.WithSurname(name, surname)
-        end
-    end
-    -- Master toggle (Unit Frames > main frames > Display, default OFF): when off,
-    -- skip the remaining provider lookups and show the raw unit name (display-safe;
-    -- with the surname on WoW Forever).
-    if not (db and db.profile and db.profile.showNicknames) then return EllesmereUI.WithSurname(name, surname) end
-    if not nameSecret and NSAPI and NSAPI.GetName then
-        local ok, dn = pcall(NSAPI.GetName, NSAPI, name, "EUI")
-        if ok and type(dn) == "string" and dn ~= "" and dn ~= name then
-            display = dn
-        end
-    end
-    if not display then
-        local TR = TimelineReminders
-        if TR and TR.GetNickname and TR.HasNickname and TR.NicknamesEnabledForAddOn then
-            local okGate, enabled = pcall(TR.NicknamesEnabledForAddOn, TR, ns.NICK_ADDON)
-            if okGate and enabled then
-                local okHas, has = pcall(TR.HasNickname, TR, unit)
-                if okHas and has then
-                    local ok, dn = pcall(TR.GetNickname, TR, unit)
-                    if ok and type(dn) == "string" and dn ~= "" then
-                        display = dn
-                    end
-                end
-            end
-        end
-    end
-    if not display and not nameSecret and LiquidAPI and LiquidAPI.GetNicknameForEllesmereUI then
-        local ok, dn = pcall(LiquidAPI.GetNicknameForEllesmereUI, name)
-        if ok and type(dn) == "string" and dn ~= "" then
-            display = dn
-        end
-    end
-    if display then return display end
-    return EllesmereUI.WithSurname(name, surname)
+    return UnitName(unit) or ""
 end
 
 -- Nickname-aware replacement for the stock [name] tag (see ContentToTag). Returns
@@ -2784,58 +2715,6 @@ do
     end)
 end
 
--- Provider callbacks. MethodInternal uses the addon-loaded callback; NSAPI and
--- TimelineReminders retry on PLAYER_LOGIN/PLAYER_ENTERING_WORLD. Registrant key MUST
--- be "EllesmereUIUnitFrames", not "EllesmereUI": Raid Frames owns that key and
--- CallbackHandler keys registrations by it, so reuse would clobber one module. The
--- provider CHECKBOX key stays shared (ns.NICK_ADDON/"EUI") so one toggle drives raid AND unit frames.
-do
-    local function RefreshNames() if ns.RefreshAllUnitNames then ns.RefreshAllUnitNames() end end
-    local function RegisterMethodInternal()
-        if ns._methodInternalSurfaceNickHooked then return end
-        if EasyNicknameAPI and EasyNicknameAPI.RegisterCallback then
-            EasyNicknameAPI.RegisterCallback(
-                "SurfaceNicknamesChanged", RefreshNames, "EllesmereUIUnitFrames")
-            ns._methodInternalSurfaceNickHooked = true
-        end
-    end
-    local function RegisterNSRT()
-        if ns._nsrtNickHooked then return true end
-        if NSAPI and NSAPI.RegisterCallback then
-            NSAPI.RegisterCallback("EllesmereUIUnitFrames", "NSRT_NICKNAME_UPDATED", RefreshNames)
-            NSAPI.RegisterCallback("EllesmereUIUnitFrames", "EUI_NICKNAME_TOGGLE", RefreshNames)
-            ns._nsrtNickHooked = true
-            return true
-        end
-        return false
-    end
-    local function RegisterTR()
-        if ns._trNickHooked then return true end
-        local TR = TimelineReminders
-        if TR and TR.RegisterCallback then
-            TR.RegisterCallback("EllesmereUIUnitFrames", "TimelineReminders_NicknameToggle", function(_, _, addOnName)
-                if addOnName == ns.NICK_ADDON then RefreshNames() end
-            end)
-            TR.RegisterCallback("EllesmereUIUnitFrames", "TimelineReminders_NicknameUpdate", function()
-                RefreshNames()
-            end)
-            ns._trNickHooked = true
-            return true
-        end
-        return false
-    end
-    if not (RegisterNSRT() and RegisterTR()) then
-        local nf = CreateFrame("Frame")
-        nf:RegisterEvent("PLAYER_LOGIN")
-        nf:RegisterEvent("PLAYER_ENTERING_WORLD")
-        nf:SetScript("OnEvent", function(self, event)
-            local a = RegisterNSRT()
-            local b = RegisterTR()
-            if (a and b) or event == "PLAYER_ENTERING_WORLD" then self:UnregisterAllEvents() end
-        end)
-    end
-    EventUtil.ContinueOnAddOnLoaded("MethodInternal", RegisterMethodInternal)
-end
 
 -- "Name > Target" is built from FOUR tags so the (possibly SECRET) target name is never
 -- compared/concatenated/formatted in Lua -- oUF joins tag returns via SetFormattedText,
@@ -12356,8 +12235,7 @@ function ns.UF_BlizzLevelRefresh(frame, event)
             level = UnitEffectiveLevel(unit)
             local can = s.blizzLevelDifficultyColor ~= false and UnitCanAttack("player", unit)
             if can then
-                local diff = C_PlayerInfo.GetContentDifficultyCreatureForPlayer(unit)
-                local color = GetDifficultyColor and GetDifficultyColor(diff)
+                local color = GetQuestDifficultyColor(UnitLevel(unit))
                 if color then fs:SetTextColor(color.r, color.g, color.b); gold = false end
             end
         end
@@ -14665,16 +14543,17 @@ end
 -- also the event receiver; it is built the first time the feature is on for
 -- a hunter and drops every event while off, so it costs nothing otherwise.
 function ns.UF_RefreshPetHappiness(h)
-    local happiness = C_PetInfo.GetPetHappiness()
+    local happiness = GetPetHappiness()
     local _, isHunterPet = HasPetUI()
-    local atlas = isHunterPet and ((happiness == 1 and "UI-PetMad")
-        or (happiness == 2 and "UI-PetNeutral")
-        or (happiness == 3 and "UI-PetHappiness")) or nil
-    if atlas then
+    local left = isHunterPet and ((happiness == 1 and 0.375)
+        or (happiness == 2 and 0.1875)
+        or (happiness == 3 and 0)) or nil
+    if left then
         -- Paint only a real mood change (the texture is set nowhere else).
-        if h._atlas ~= atlas then
-            h._atlas = atlas
-            h._tex:SetAtlas(atlas)
+        if h._atlas ~= left then
+            h._atlas = left
+            h._tex:SetTexture("Interface\\PetPaperDollFrame\\UI-PetHappiness")
+            h._tex:SetTexCoord(left, left + 0.1875, 0, 0.359375)
         end
         h:Show()
     else
@@ -14688,7 +14567,7 @@ function ns.UF_PetHappinessOnEnter(self)
     -- mouseover mode rests at 0): an unseen icon shows no tooltip.
     local a = self:GetEffectiveAlpha()
     if a < 0.05 then return end
-    local happiness, dmg, loyalty = C_PetInfo.GetPetHappiness()
+    local happiness, dmg, loyalty = GetPetHappiness()
     local text = (happiness == 1 and PET_HAPPINESS1) or (happiness == 2 and PET_HAPPINESS2)
         or (happiness == 3 and PET_HAPPINESS3)
     if not text then return end
@@ -14698,8 +14577,8 @@ function ns.UF_PetHappinessOnEnter(self)
     elseif loyalty and loyalty > 0 then
         text = text .. "\n" .. GAINING_LOYALTY
     end
-    local diet = C_PetInfo.GetPetFoodTypes()
-    if diet and #diet > 0 then
+    local diet = { GetPetFoodTypes() }
+    if #diet > 0 then
         text = text .. "\n" .. PET_DIET_TEMPLATE:format(table.concat(diet, PET_FOOD_DELIMIT))
     end
     EllesmereUI.ShowWidgetTooltip(self, text)
