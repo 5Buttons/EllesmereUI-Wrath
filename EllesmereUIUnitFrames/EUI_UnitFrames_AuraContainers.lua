@@ -1260,10 +1260,10 @@ end
 local FLOWDIR = { RIGHT = nil, LEFT = nil, UP = nil, DOWN = nil } -- filled on first use
 local function FlowDir(token)
     if FLOWDIR.RIGHT == nil then
-        FLOWDIR.RIGHT = AnchorUtil.FlowDirection.Right
-        FLOWDIR.LEFT = AnchorUtil.FlowDirection.Left
-        FLOWDIR.UP = AnchorUtil.FlowDirection.Up
-        FLOWDIR.DOWN = AnchorUtil.FlowDirection.Down
+        FLOWDIR.RIGHT = EllesmereUI.AuraKit.FlowDirection.Right
+        FLOWDIR.LEFT = EllesmereUI.AuraKit.FlowDirection.Left
+        FLOWDIR.UP = EllesmereUI.AuraKit.FlowDirection.Up
+        FLOWDIR.DOWN = EllesmereUI.AuraKit.FlowDirection.Down
     end
     return FLOWDIR[token]
 end
@@ -1917,9 +1917,9 @@ local function AnchorContainer(container, frame, unit, base, s, buffContainer)
             local w, h = ElementSize(unit, base, s)
             local gap = PP.FromPixels(s.buffSpacingX or 1)
             local lineGap = PP.FromPixels(s.buffSpacingY or 1)
-            local placement = CustomAuraContainerItemEnchantmentPlacement
-            local sortMethods = AuraContainerItemEnchantmentSortMethod
-            local sortDirs = AuraContainerSortDirection
+            local placement = EllesmereUI.AuraKit.EnchantPlacement
+            local sortMethods = EllesmereUI.AuraKit.EnchantSortMethod
+            local sortDirs = EllesmereUI.AuraKit.SortDirection
             AK.AddItemEnchantmentsToContainer(container, {
                 style = StyleKey("player", "HELPFUL"),
                 -- Marks the cell as a weapon enchant for the style pass

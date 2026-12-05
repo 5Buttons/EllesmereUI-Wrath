@@ -56,7 +56,7 @@ local BAR_FRAMELVL = {
 }
 
 local function FlowDir(token)
-    local FD = AnchorUtil.FlowDirection
+    local FD = EllesmereUI.AuraKit.FlowDirection
     if token == "LEFT" then return FD.Left end
     if token == "UP" then return FD.Up end
     if token == "DOWN" then return FD.Down end

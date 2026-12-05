@@ -1268,18 +1268,18 @@ end
 -- class's negation set; toggling the SAME class on/off is always correct, since only
 -- its maxFrameCount changes.
 --
--- Sort resolution uses the native enum globals: AuraContainerSortMethod = {Default=0,
+-- Sort resolution uses the native enum globals: EllesmereUI.AuraKit.SortMethod = {Default=0,
 -- BigDefensive=1, UnitFrameDebuff=2, ImportantOnly=3, Expiration=4, ExpirationOnly=5,
--- Name=6, NameOnly=7, AuraInstanceIDOnly=8}, AuraContainerSortDirection = {Normal=0,
+-- Name=6, NameOnly=7, AuraInstanceIDOnly=8}, EllesmereUI.AuraKit.SortDirection = {Normal=0,
 -- Reverse=1}. Default=0 and Normal=0 are valid values, not "unset" -- compare against
 -- nil, never truthiness.
 local function ResolveSortMethod(cfg)
     local key = cfg.sortMethod or "Default"
-    return AuraContainerSortMethod and AuraContainerSortMethod[key]
+    return EllesmereUI.AuraKit.SortMethod[key]
 end
 local function ResolveSortDirection(cfg)
     local key = (cfg.sortDirection == "Reverse") and "Reverse" or "Normal"
-    return AuraContainerSortDirection and AuraContainerSortDirection[key]
+    return EllesmereUI.AuraKit.SortDirection[key]
 end
 
 -- "Has Duration" (Assigned Buffs filter), buffs only: native
@@ -2476,7 +2476,7 @@ local function ApplyDefaultBarShown(isBuff)
 end
 
 -- Grow direction. AK.ApplyContainerLayout only applies growth when BOTH growthH and
--- growthV are set. Values are AnchorUtil.FlowDirection members, NOT strings
+-- growthV are set. Values are EllesmereUI.AuraKit.FlowDirection members, NOT strings
 -- (Blizzard_SharedXMLBase/AnchorUtil.lua: Left=-1, Right=1, Up=1, Down=-1); our
 -- settings store uppercase direction strings, matching EUI_UnlockMode.lua's dropdown
 -- `val` convention.
@@ -2499,7 +2499,7 @@ end
 -- gV = grow), except PAB has no separate wrap dropdown. Horizontal growth keeps
 -- growthH as the primary axis and growthV hardcoded Down (rows wrap downward).
 local function ToGrowthH(dirStr, wrapStr)
-    local FlowDir = AnchorUtil and AnchorUtil.FlowDirection
+    local FlowDir = EllesmereUI.AuraKit.FlowDirection
     if not FlowDir then return nil end
     if dirStr == "CENTER_VERTICAL" then return FlowDir.Right end
     if dirStr == "UP" or dirStr == "DOWN" then
@@ -2514,7 +2514,7 @@ end
 -- CENTER_VERTICAL's columns to grow Up out of its fixed "TOP" anchor, and stacked
 -- CENTER_HORIZONTAL's rows upward, from a setting whose cog those modes never show.
 local function ToGrowthV(dirStr, wrapStr)
-    local FlowDir = AnchorUtil and AnchorUtil.FlowDirection
+    local FlowDir = EllesmereUI.AuraKit.FlowDirection
     if not FlowDir then return nil end
     if dirStr == "UP" then return FlowDir.Up end
     if dirStr == "DOWN" then return FlowDir.Down end
@@ -2802,10 +2802,10 @@ end
 -- with no opt-in of their own.
 local function BuildEnchantSpec(cfg, pad, rowGap, maxSlots)
     local layout = BuildGroupLayout(cfg, pad, rowGap)
-    local placement = CustomAuraContainerItemEnchantmentPlacement
+    local placement = EllesmereUI.AuraKit.EnchantPlacement
     if placement then layout.placement = placement.BeforeAuraGroups end
-    local sortMethods = AuraContainerItemEnchantmentSortMethod
-    local sortDirs = AuraContainerSortDirection
+    local sortMethods = EllesmereUI.AuraKit.EnchantSortMethod
+    local sortDirs = EllesmereUI.AuraKit.SortDirection
     return {
         style = STYLE_BUFFS,
         -- Marks the cell as a weapon enchant for the style pass (Blizzard

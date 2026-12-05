@@ -8,6 +8,15 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 local AK = {}
 EllesmereUI.AuraKit = AK
 
+-- 3.3.5: the container engine is EllesmereUI_AuraEngine.lua (UnitAura based).
+local ENGINE = EllesmereUI.AuraEngine
+AK.FlowDirection     = ENGINE.FlowDirection
+AK.FlowLayoutAxis    = ENGINE.FlowLayoutAxis
+AK.SortMethod        = ENGINE.SortMethod
+AK.SortDirection     = ENGINE.SortDirection
+AK.EnchantSortMethod = ENGINE.EnchantSortMethod
+AK.EnchantPlacement  = ENGINE.EnchantPlacement
+
 local InCombatLockdown = InCombatLockdown
 local CreateFrame = CreateFrame
 
@@ -58,122 +67,48 @@ function AK.Filter(...)
 end
 
 ------------------------------------------------------------------------------
--- Duration text formatters
---
--- SetDurationText accepts a NumericFormatter object evaluated engine-side against the
--- (possibly secret) remaining duration. The suite's duration text has always been bare
--- seconds under a minute ("10"), then floored "2m"/"1h"/"1d" with no space -- a
--- SecondsFormatter cannot drop the unit on seconds, so this is a banded
--- NumericRuleFormatter. Seconds round UP so the text never reads 0 while time remains;
--- larger units floor, matching the legacy text exactly at the 60s boundary ("1m" at 60,
--- "59" at 59). The one-second Up bucket AT 60 exists for the sub-second crossing INTO
--- the minute -- see the note inside the breakpoint table.
+-- Duration text formatters: functions of the remaining seconds. Bare seconds
+-- under a minute ("10", or "10s" with showSecondsUnit), rounded UP so the text
+-- never reads 0 while time remains; then floored "2m"/"1h"/"1d". With a
+-- preciseThreshold (seconds, 60..3599) readings below it show as m:ss.
 ------------------------------------------------------------------------------
 
-local durationFormatter, durationFormatterS
-local preciseDurationFormatters = {}
+local floor, ceil = math.floor, math.ceil
+local durationFormatters = {}
 
-local function BuildRuleDurationFormatter(withSecondsUnit, preciseThreshold)
-    if not (C_StringUtil and C_StringUtil.CreateNumericRuleFormatter
-        and Enum.NumericRuleFormatRounding) then
-        return nil
+local function BuildDurationFormatter(withSecondsUnit, precise)
+    return function(rem)
+        if rem < 60 then
+            local s = ceil(rem)
+            if s >= 60 then return "1m" end
+            return withSecondsUnit and (s .. "s") or tostring(s)
+        end
+        if precise and rem < precise then
+            local s = ceil(rem)
+            return string.format("%d:%02d", floor(s / 60), s % 60)
+        end
+        if rem < 3600 then return floor(rem / 60) .. "m" end
+        if rem < 86400 then return floor(rem / 3600) .. "h" end
+        return floor(rem / 86400) .. "d"
     end
-    local Up = Enum.NumericRuleFormatRounding.Up
-    local Down = Enum.NumericRuleFormatRounding.Down
-    local formatter = C_StringUtil.CreateNumericRuleFormatter()
-    -- Schema per the field-proven CDM threshold formatter: step/rounding
-    -- live at the BREAKPOINT level; components carry only the divisor.
-    -- (The original nested step/rounding inside components -- silently
-    -- rejected or default-rounded depending on validation strictness.)
-    local points = {
-        { threshold = 0,     format = withSecondsUnit and "%ds" or "%d",  step = 1, rounding = Up },
-        -- Minute-boundary catcher (field report: text flashed "0" just under a minute).
-        -- Seconds round UP, so a raw value in (59, 60) can reach 60 and land at this
-        -- threshold; the old Down bucket here floored the raw back to 0 -> "0m" for a
-        -- moment. Up in this one-second band yields exactly 1 -> "1m". The Down bucket
-        -- resumes at 61, so every later reading keeps the legacy floored text unchanged
-        -- ("1m" until 120, "59m" until the hour). Down never rounds ACROSS a threshold,
-        -- so no other unit boundary has this collision.
-        { threshold = 60,    format = "%dm", step = 1, rounding = Up,   components = { { div = 60 } } },
-        { threshold = 61,    format = "%dm", step = 1, rounding = Down, components = { { div = 60 } } },
-        { threshold = 3600,  format = "%dh", step = 1, rounding = Down, components = { { div = 3600 } } },
-        { threshold = 86400, format = "%dd", step = 1, rounding = Down, components = { { div = 86400 } } },
-    }
-    -- > 60, not > 0: with the threshold at exactly one minute the m:ss band is
-    -- empty and the table would carry duplicate 60-thresholds -- the standard
-    -- table renders identically there.
-    if preciseThreshold and preciseThreshold > 60 then
-        -- Below the selected threshold, a clock-style value such as 5:23;
-        -- under a minute plain seconds ("45", or "45s" with the unit on),
-        -- matching the standard formatter's sub-minute look. The 60-band
-        -- catcher mirrors the stock table's: seconds round UP, so a raw value
-        -- in (59, 60) reaches 60 and must land as exactly 1:00, not wrap.
-        points = {
-            { threshold = 0, format = withSecondsUnit and "%ds" or "%d", step = 1, rounding = Up },
-            { threshold = 60, format = "%d:%02d", step = 1, rounding = Up,
-                components = { { div = 60 }, { mod = 60 } } },
-            { threshold = preciseThreshold, format = "%dm", step = 1, rounding = Down,
-                components = { { div = 60 } } },
-            { threshold = 3600, format = "%dh", step = 1, rounding = Down,
-                components = { { div = 3600 } } },
-            { threshold = 86400, format = "%dd", step = 1, rounding = Down,
-                components = { { div = 86400 } } },
-        }
-    end
-    local ok = pcall(formatter.SetBreakpoints, formatter, points)
-    if not ok then return nil end
-    return formatter
 end
 
--- Fallback if the rule formatter is unavailable/rejected: compact
--- one-letter units ("10s"/"2m") -- closest a SecondsFormatter gets.
-local function BuildSecondsDurationFormatter()
-    local curve = C_CurveUtil.CreateCurve()
-    curve:AddPoint(61,        Enum.SecondsFormatterInterval.Minutes)
-    curve:AddPoint(3601,      Enum.SecondsFormatterInterval.Hours)
-    curve:AddPoint(86401,     Enum.SecondsFormatterInterval.Days)
-
-    local formatter = C_StringUtil.CreateSecondsFormatter()
-    formatter:SetDefaultAbbreviation(Enum.SecondsFormatterAbbreviation.OneLetter)
-    formatter:SetMinInterval(Enum.SecondsFormatterInterval.Seconds)
-    formatter:SetMaxIntervalCurve(curve)
-    formatter:SetDesiredUnitCount(1)
-    if formatter.SetStripIntervalWhitespace and Enum.SecondsFormatterIntervalWhitespace then
-        formatter:SetStripIntervalWhitespace(Enum.SecondsFormatterIntervalWhitespace.Strip)
-    end
-    return formatter
-end
-
--- showSecondsUnit: sub-minute readings keep their unit ("10s" instead of
--- "10"); minutes and up are identical. Two cached instances -- omitting the
--- arg (every pre-existing caller) returns the original bare-seconds
--- formatter unchanged. The SecondsFormatter fallback shows the unit in both
--- variants (it cannot drop it) -- the accepted degraded look either way.
 function AK.GetDurationFormatter(showSecondsUnit, preciseThreshold)
     preciseThreshold = tonumber(preciseThreshold)
     if preciseThreshold and preciseThreshold > 0 then
-        -- The UI tops out at 60 minutes. Keep that maximum just below one hour
-        -- internally so 59:59 stays in the precise bucket while 1h remains 1h.
-        -- Clamp saved/imported values too so malformed profiles cannot create
-        -- out-of-order formatter breakpoints.
         preciseThreshold = math.max(60, math.floor(preciseThreshold + 0.5))
         if preciseThreshold >= 3600 then preciseThreshold = 3599.0001 end
-        local key = (showSecondsUnit and "s" or "b") .. preciseThreshold
-        if preciseDurationFormatters[key] == nil then
-            preciseDurationFormatters[key] = BuildRuleDurationFormatter(showSecondsUnit, preciseThreshold) or false
-        end
-        return preciseDurationFormatters[key] or AK.GetDurationFormatter(showSecondsUnit)
+        if preciseThreshold <= 60 then preciseThreshold = nil end
+    else
+        preciseThreshold = nil
     end
-    if showSecondsUnit then
-        if not durationFormatterS then
-            durationFormatterS = BuildRuleDurationFormatter(true) or BuildSecondsDurationFormatter()
-        end
-        return durationFormatterS
+    local key = (showSecondsUnit and "s" or "b") .. tostring(preciseThreshold or 0)
+    local f = durationFormatters[key]
+    if not f then
+        f = BuildDurationFormatter(showSecondsUnit, preciseThreshold)
+        durationFormatters[key] = f
     end
-    if not durationFormatter then
-        durationFormatter = BuildRuleDurationFormatter() or BuildSecondsDurationFormatter()
-    end
-    return durationFormatter
+    return f
 end
 
 ------------------------------------------------------------------------------
@@ -244,14 +179,7 @@ local DISPEL_ICON_POINTS = {
     left = "LEFT", center = "CENTER", right = "RIGHT",
     bottomleft = "BOTTOMLEFT", bottom = "BOTTOM", bottomright = "BOTTOMRIGHT",
 }
-local DISPEL_ICON_OPTS
-do
-    local iconStyle = Enum and Enum.CustomAuraButtonDispelTypeTextureStyle
-        and Enum.CustomAuraButtonDispelTypeTextureStyle.Icon
-    if iconStyle ~= nil then
-        DISPEL_ICON_OPTS = { style = iconStyle, showWhenHarmful = true, showWhenHelpful = false }
-    end
-end
+local DISPEL_ICON_OPTS = { style = ENGINE.DispelTextureStyle.Icon, showWhenHarmful = true, showWhenHelpful = false }
 
 local function ApplyStyleToRegions(button, style)
     local d = bd[button]
@@ -532,20 +460,14 @@ local function ApplyStyleToRegions(button, style)
     -- mutually exclusive per button; whichever is inactive is kept hidden every pass so a
     -- shape toggle never leaves the other set's textures stuck visible after their
     -- registration is cleared.
-    local dispelTint = Enum and Enum.CustomAuraButtonDispelTypeTextureStyle
-        and Enum.CustomAuraButtonDispelTypeTextureStyle.PreserveAsset
-    if dispelTint == nil then
-        local legacy = (Enum and Enum.CustomAuraButtonBorderStyle) or AuraButtonBorderStyle
-        dispelTint = legacy and legacy.Color
-    end
+    local dispelTint = ENGINE.DispelTextureStyle.PreserveAsset
     -- Blizzard Style (style.blizzBorder): ONE texture registered with the
     -- engine's built-in Border style -- the engine stamps Blizzard's own
     -- per-dispel-type debuff border atlas on it (red for untyped debuffs via
     -- showWithoutDispelType), so this IS the stock aura border, art and colour
     -- both engine-owned. No static border, no palette, no strips.
     local blizzBorderStyle = style.blizzBorder and button.AddDispelTypeTexture
-        and Enum and Enum.CustomAuraButtonDispelTypeTextureStyle
-        and Enum.CustomAuraButtonDispelTypeTextureStyle.Border
+        and ENGINE.DispelTextureStyle.Border
     -- Textured ring (style.dispelBorderTexture = a border texture key or file path, set
     -- only by a module's opt-in): a fourth set beside the Blizzard border, the shape
     -- ring and the strips. Eight slices cut from the edge art, laid on the aura
@@ -1108,10 +1030,7 @@ end
 -- with an explicit nil check (never `and/or` an enum that can legitimately be zero).
 function AK.DurationTextColor(curve)
     if not curve then return nil end
-    local e = Enum and Enum.DurationTextBindingProperty
-    local prop = e and e.RemainingDuration
-    if prop == nil then prop = 0 end
-    return { curve = curve, property = prop }
+    return { curve = curve }
 end
 
 -- Builds a SetDurationText options table in the 68914 schema. When a
@@ -1119,19 +1038,8 @@ end
 -- knob are configured on a fresh binding and passed via options.binding;
 -- otherwise the plain textFormatter key suffices.
 function AK.BuildDurationTextOpts(formatter, colorCurve, updateInterval)
-    local opts
-    if updateInterval and C_DurationUtil and C_DurationUtil.CreateDurationTextBinding then
-        local binding = C_DurationUtil.CreateDurationTextBinding()
-        if formatter then binding:SetFormatter(formatter) end
-        binding:SetUpdateInterval(updateInterval)
-        opts = { binding = binding }
-    else
-        opts = { textFormatter = formatter }
-    end
-    if colorCurve then
-        opts.textColor = AK.DurationTextColor(colorCurve)
-    end
-    return opts
+    return { textFormatter = formatter, updateInterval = updateInterval,
+             textColor = AK.DurationTextColor(colorCurve) }
 end
 
 -- Registration armor: an uncaught error inside SetDurationText aborts the
@@ -1496,10 +1404,7 @@ end
 -- line size). No-op on builds without the API -- callers degrade to the
 -- old single-column vertical behavior there.
 function AK.SetContainerAxis(container, vertical)
-    local axes = AnchorUtil and AnchorUtil.FlowLayoutAxis
-    local f = container.SetFlowLayoutAxis
-    if not (axes and f) then return end
-    f(container, vertical and axes.Vertical or axes.Horizontal)
+    container:SetFlowLayoutAxis(vertical and AK.FlowLayoutAxis.Vertical or AK.FlowLayoutAxis.Horizontal)
 end
 
 function AK.ApplyContainerLayout(container, layout)
@@ -1522,19 +1427,9 @@ end
 -- across the shared build scheduler below; CreateContainer composes them
 -- for synchronous callers (settings-change swaps, small containers).
 
--- 3.3.5 TEMP (AuraKit is rebuilt on UnitAura in PLAN step 4): there is no
--- AuraContainer engine. The shell is a plain frame whose engine methods do
--- nothing, so the modules load; no auras are shown until then.
-local ENGINE_METHODS = { "AddAuraGroup", "AddAuraSlot", "AddItemEnchantment",
-    "SetUnit", "GetUnit", "UpdateAllAuras", "SetAuraProcessingPolicy",
-    "SetAuraGroupMaxFrameCount", "SetAuraGroupLayout", "SetAuraGroupCandidateFilters",
-    "SetAuraGroupSortMethod", "SetAuraGroupFilterString", "SetAuraSlotFilterString",
-    "SetAuraSlotCandidateFilters", "SetItemEnchantmentLayout", "SetItemEnchantmentSortMethod" }
-local function noop() end
 
 function AK.CreateContainerShell(parent, spec)
-    local container = CreateFrame("Frame", nil, parent)
-    for i = 1, #ENGINE_METHODS do container[ENGINE_METHODS[i]] = noop end
+    local container = ENGINE.NewContainer(parent)
 
     -- Anchor and a provisional size up front: the engine drains its parse and
     -- layout phases from an OnUpdate armed in run-when-visible mode, so the
@@ -1582,7 +1477,7 @@ end
 -- aura group, resolves the icon off the inventory slot, shows the item
 -- tooltip, and runs the protected CancelTemporaryEnchantment on a cancel
 -- click (style.cancelButtons feeds SetCancelAuraButtons, as for auras).
-AK.ITEM_ENCH_SLOTS = { "MainHand", "OffHand", "Ranged" }
+AK.ITEM_ENCH_SLOTS = { "MainHand", "OffHand" }
 
 -- Blizzard Style (style.blizzEnchant, set by the consumers' style builders):
 -- the stock purple temp-enchant ring round a weapon-enchant cell, the one
@@ -1710,8 +1605,7 @@ end
 -- idempotent and re-applies layout and sort only.
 function AK.AddItemEnchantmentsToContainer(container, e)
     if not (container and e and container.AddItemEnchantment) then return end
-    local slotEnum = AuraContainerItemEnchantmentSlot
-    if not slotEnum then return end
+    local slotEnum = ENGINE.EnchantSlot
     local cd = containerData[container]
     if cd and not cd.itemEnchFrames then cd.itemEnchFrames = {} end
     local tracked = cd and cd.itemEnchFrames
@@ -1955,15 +1849,8 @@ end
 -- scans when restriction engages within the frame window (field-hit: /euidev flips and
 -- zone edges); the success probe is a cheap C call, so not caching it costs nothing. A
 -- stale "true" merely suppresses a display for one frame -- safe.
-local restrictedStamp = -1
 function AK.AurasRestricted()
-    local now = GetTime()
-    if now == restrictedStamp then return true end
-    if pcall(C_UnitAuras.GetAuraDataByIndex, "player", 1, "HELPFUL") then
-        return false
-    end
-    restrictedStamp = now
-    return true
+    return false
 end
 
 ------------------------------------------------------------------------------
@@ -1974,63 +1861,31 @@ end
 -- Lazy: the watcher frame exists only once a consumer asks or subscribes.
 ------------------------------------------------------------------------------
 do
-    -- { spellID, category ("Magic", "Enrage", or "Both"), requiredClass or nil, requiredTalent or nil }
+    -- { spellID, category ("Magic", "Enrage" or "Both"), pet spell }
     local SPELLS = {
-        { 370,    "Magic",  nil       },  -- Purge (Shaman)
-        { 378773, "Magic",  nil       },  -- Greater Purge (Shaman)
-        { 528,    "Magic",  nil       },  -- Dispel Magic (Priest)
-        { 32375,  "Magic",  nil       },  -- Mass Dispel (Priest)
-        { 278326, "Magic",  nil       },  -- Consume Magic (Demon Hunter)
-        { 19505,  "Magic",  "WARLOCK" },  -- Devour Magic (Felhunter)
-        { 19801,  "Both",   nil       },  -- Tranquilizing Shot (Hunter)
-        { 2908,   "Enrage", nil       },  -- Soothe (Druid)
-        { 30449,  "Magic",  nil       },  -- Spellsteal (Mage)
-        { 115078, "Enrage", "MONK", 450432 },  -- Paralysis (w/ Pressure Points talent)
+        { 370,   "Magic" },          -- Purge (Shaman)
+        { 527,   "Magic" },          -- Dispel Magic (Priest)
+        { 32375, "Magic" },          -- Mass Dispel (Priest)
+        { 30449, "Magic" },          -- Spellsteal (Mage)
+        { 19801, "Both" },           -- Tranquilizing Shot (Hunter)
+        { 19505, "Magic", true },    -- Devour Magic (Felhunter)
     }
     local magic, enrage, built, watcher = false, false, false, nil
     local listeners = {}
 
-    -- IsSpellKnown answers "does the player have this", which is the question a
-    -- PASSIVE talent needs -- IsSpellInSpellBook says no for one. The globals
-    -- IsPlayerSpell / IsSpellKnown exist only in Blizzard_DeprecatedSpellBook,
-    -- behind the loadDeprecationFallbacks CVar, so they are never used here.
-    local function Knows(spellID, bank)
-        local BANK = Enum and Enum.SpellBookSpellBank
-        if not (C_SpellBook and C_SpellBook.IsSpellKnown and BANK) then return false end
-        local ok, v = pcall(C_SpellBook.IsSpellKnown, spellID, bank or BANK.Player)
-        return ok and v == true
-    end
-    local function InBook(spellID, bank)
-        local BANK = Enum and Enum.SpellBookSpellBank
-        if not (C_SpellBook and BANK) then return false end
-        if not C_SpellBook.IsSpellKnownOrInSpellBook then return Knows(spellID, bank) end
-        local ok, v = pcall(C_SpellBook.IsSpellKnownOrInSpellBook, spellID, bank or BANK.Player)
-        return ok and v == true
+    -- IsSpellKnown(id, isPet) answers for any rank of the spell.
+    local function Knows(spellID, pet)
+        return IsSpellKnown(spellID, pet) and true or false
     end
 
     local function Rebuild()
         local wasMagic, wasEnrage = magic, enrage
         magic, enrage = false, false
-        local _, playerClass = UnitClass("player")
-        local BANK = Enum and Enum.SpellBookSpellBank
         for i = 1, #SPELLS do
             local e = SPELLS[i]
-            local spellID, cat, reqClass, reqTalent = e[1], e[2], e[3], e[4]
-            if not (reqClass and playerClass ~= reqClass) then
-                local known
-                if reqTalent then
-                    known = Knows(reqTalent)
-                elseif reqClass then
-                    -- Pet bank: true only while that pet is actually out, which
-                    -- is why UNIT_PET is registered below.
-                    known = InBook(spellID, BANK and BANK.Pet)
-                else
-                    known = InBook(spellID)
-                end
-                if known then
-                    if cat == "Magic" or cat == "Both" then magic = true end
-                    if cat == "Enrage" or cat == "Both" then enrage = true end
-                end
+            if Knows(e[1], e[3]) then
+                if e[2] == "Magic" or e[2] == "Both" then magic = true end
+                if e[2] == "Enrage" or e[2] == "Both" then enrage = true end
             end
         end
         -- The first pass has nothing to compare against, so it never notifies:
@@ -2046,9 +1901,7 @@ do
         watcher = CreateFrame("Frame")
         watcher:RegisterEvent("SPELLS_CHANGED")
         watcher:RegisterEvent("UNIT_PET")
-        -- A talent swap does not reliably reach SPELLS_CHANGED first, and without
-        -- these a talent-gated entry is only correct after a /reload.
-        watcher:RegisterEvent("TRAIT_CONFIG_UPDATED")
+        watcher:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
         watcher:RegisterEvent("PLAYER_ENTERING_WORLD")
         watcher:SetScript("OnEvent", function(_, event, unit)
             if event == "UNIT_PET" and unit ~= "player" then return end
