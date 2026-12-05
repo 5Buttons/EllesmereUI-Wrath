@@ -179,8 +179,7 @@ if not EllesmereUI.NotifyElementResized then
         if key == "EQT_Tracker" then growDir = "DOWN"
         elseif key:sub(1, 4) == "CDM_" then
             local rawKey = key:sub(5)
-            local cdm = EllesmereUI.Lite and EllesmereUI.Lite.GetAddon and EllesmereUI.Lite.GetAddon("EllesmereUICooldownManager", true)
-            local cdmBars = cdm and cdm.db and cdm.db.profile and cdm.db.profile.cdmBars
+            local cdmBars = false
             if cdmBars and cdmBars.bars then
                 for _, bar in ipairs(cdmBars.bars) do
                     if bar.key == rawKey then
@@ -596,10 +595,6 @@ EllesmereUI._ELEMENT_SETTINGS_MAP = {
     ["focusCastbar"]  = { module = "EllesmereUIUnitFrames",      page = "Main Frames",   sectionName = "CAST BAR",         preSelectFn = SelectUnitFrame("focus"),                    highlightText = "Show Cast Bar" },
 
     -- Resource Bars (no dropdown -- each bar has its own section)
-    ["ERB_Health"]        = { module = "EllesmereUIResourceBars",       page = "Class, Power and Health Bars", sectionName = "HEALTH BAR",           highlightText = "Bar Height" },
-    ["ERB_Power"]         = { module = "EllesmereUIResourceBars",       page = "Class, Power and Health Bars", sectionName = "POWER BAR",            highlightText = "Bar Height" },
-    ["ERB_ClassResource"] = { module = "EllesmereUIResourceBars",       page = "Class, Power and Health Bars", sectionName = "CLASS RESOURCE BAR",   highlightText = "Bar Height" },
-    ["ERB_CastBar"]       = { module = "EllesmereUIResourceBars",       page = "Cast Bar",                     sectionName = "BAR DISPLAY",          highlightText = "Bar Height" },
 
     -- Action Bars (all share "Bar Display" page; dropdown pre-selected to correct bar)
     ["MainBar"]   = { module = "EllesmereUIActionBars",          page = "Bar Display",                  sectionName = "LAYOUT",  preSelectFn = SelectActionBar("MainBar"),   highlightText = "Icon Size" },
@@ -622,7 +617,6 @@ EllesmereUI._ELEMENT_SETTINGS_MAP = {
     ["BagBar"]   = { module = "EllesmereUIActionBars",          page = "Bar Display",                  sectionName = "GENERAL", preSelectFn = SelectActionBar("MicroBagBars") },
 
     -- Aura Buff Reminders
-    ["EABR_Reminders"] = { module = "EllesmereUIAuraBuffReminders", page = "Auras, Buffs & Consumables", sectionName = "DISPLAY" },
 
     -- Quality of Life (FPS + Secondary Stats live on the QoL page's EXTRAS section)
     ["EUI_FPS"]            = { module = "EllesmereUIQoL", page = "QoL", sectionName = "EXTRAS", highlightText = "Show FPS Counter" },
@@ -633,25 +627,16 @@ EllesmereUI._ELEMENT_SETTINGS_MAP = {
     ["EUI_Bloodlust"]      = { module = "EllesmereUIQoL",             page = "QoL",   sectionName = "BLOODLUST TRACKER", highlightText = "Enable Bloodlust Icon" },
 
     -- Mythic+ Tools
-    ["EMT_MythicTimer"]    = { module = "EllesmereUIMythicTimer",     page = "Mythic+ Timer",     sectionName = "DISPLAY",           highlightText = "Scale" },
-    ["EMT_TargetedSpellBars"] = { module = "EllesmereUIMythicTimer",  page = "Targeted Spell Bars", sectionName = "TARGETED SPELL BARS", highlightText = "Enable Targeted Spell Bars" },
-    ["EMT_TargetCastBar"]  = { module = "EllesmereUIMythicTimer",     page = "Target/Focus Bars", sectionName = "TARGET CAST BAR",   highlightText = "Enable Target Cast Bar" },
-    ["EMT_FocusCastBar"]   = { module = "EllesmereUIMythicTimer",     page = "Target/Focus Bars", sectionName = "FOCUS CAST BAR",    highlightText = "Enable Focus Cast Bar" },
 
     -- Dragon Riding HUD (Blizz UI Enhanced > Dragon Riding page)
-    ["EDR_Cluster"]        = { module = "EllesmereUIBlizzardSkin",    page = "Dragon Riding",     sectionName = "GENERAL",           highlightText = "Enable Dragon Riding Bar" },
 
     -- Fixed-position tooltip anchor (Blizz UI Enhanced > Tooltips, Menus & Popups)
-    ["EUI_TooltipAnchor"]  = { module = "EllesmereUIBlizzardSkin",    page = "Tooltips, Menus & Popups", sectionName = "BLIZZARD TOOLTIP", highlightText = "Anchor to Cursor" },
 
     -- Minimap
     ["EBS_Minimap"]        = { module = "EllesmereUIMinimap",         page = "Minimap",           sectionName = "DISPLAY",           highlightText = "Size" },
 
     -- Damage Meters: windows use dynamic "EDM_Win<i>" keys and resolve to the shared
     -- "EDM_Win" entry via the cog lookup's prefix fallback (top of the tab, like CDM_).
-    ["EDM_Win"]            = { module = "EllesmereUIDamageMeters",    page = "Damage Meters" },
-    ["EDM_CombatTimer"]    = { module = "EllesmereUIDamageMeters",    page = "Damage Meters",     sectionName = "STANDALONE COMBAT TIMER", highlightText = "Standalone Combat Timer" },
-    ["EDM_IconHistory"]    = { module = "EllesmereUIDamageMeters",    page = "Spell History",     sectionName = "ICON HISTORY",      highlightText = "Enable Icon History" },
 
     -- Raid + Party Frames (separate registered pages/tabs)
     ["RF_RaidFrames"]      = { module = "EllesmereUIRaidFrames",      page = "Raid",              sectionName = "FRAME SIZES",       highlightText = "20 Man Frame Width" },
@@ -660,8 +645,6 @@ EllesmereUI._ELEMENT_SETTINGS_MAP = {
     -- CDM dynamic bars: "CDM_<key>"/"TBB_<idx>" resolve to these shared tab entries
     -- via the cog lookup's prefix fallback; no sectionName/preSelectFn so bars land
     -- at the top of the tab (deliberately undifferentiated).
-    ["CDM_"]               = { module = "EllesmereUICooldownManager", page = "CDM Bars" },
-    ["TBB_"]               = { module = "EllesmereUICooldownManager", page = "Tracking Bars" },
 }
 if EllesmereUI._elemMapPre then
     for k, v in pairs(EllesmereUI._elemMapPre) do
@@ -723,8 +706,7 @@ local function GetBarGrowDirActual(barKey)
     end
     if barKey:sub(1, 4) == "CDM_" then
         local rawKey = barKey:sub(5)
-        local cdm = EllesmereUI.Lite.GetAddon("EllesmereUICooldownManager", true)
-        local cdmBars = cdm and cdm.db and cdm.db.profile and cdm.db.profile.cdmBars
+        local cdmBars = false
         if cdmBars and cdmBars.bars then
             for _, bar in ipairs(cdmBars.bars) do
                 if bar.key == rawKey then
@@ -764,8 +746,7 @@ local function GetBarGrowDir(barKey)
     end
     if barKey:sub(1, 4) == "CDM_" then
         local rawKey = barKey:sub(5)
-        local cdm = EllesmereUI.Lite.GetAddon("EllesmereUICooldownManager", true)
-        local cdmBars = cdm and cdm.db and cdm.db.profile and cdm.db.profile.cdmBars
+        local cdmBars = false
         if cdmBars and cdmBars.bars then
             for _, bar in ipairs(cdmBars.bars) do
                 if bar.key == rawKey then
@@ -6350,8 +6331,7 @@ EllesmereUI._unlockSetGrowDirection = function(barKey, val)
     -- Write to the bar's actual settings DB and rebuild layout
     if barKey:sub(1, 4) == "CDM_" then
         local rawKey = barKey:sub(5)
-        local cdm = EllesmereUI.Lite.GetAddon("EllesmereUICooldownManager", true)
-        local cdmBars = cdm and cdm.db and cdm.db.profile and cdm.db.profile.cdmBars
+        local cdmBars = false
         if cdmBars and cdmBars.bars then
             for _, bar in ipairs(cdmBars.bars) do
                 if bar.key == rawKey then
@@ -6365,8 +6345,7 @@ EllesmereUI._unlockSetGrowDirection = function(barKey, val)
         end
         EllesmereUI.RecenterBarAnchor(barKey)
     elseif barKey == "ERB_TotemBar" then
-        local erb = EllesmereUI.Lite.GetAddon("EllesmereUIResourceBars", true)
-        local tb = erb and erb.db and erb.db.profile and erb.db.profile.totemBar
+        local tb = false
         if tb then tb.growDirection = val end
         if EllesmereUI.LayoutTotemBar then EllesmereUI.LayoutTotemBar() end
         EllesmereUI.RecenterBarAnchor(barKey)
@@ -7680,8 +7659,7 @@ local function CreateMover(barKey)
         -- shows the correct options if orientation changed after mover creation.
         local isVert = false
         if barKey:sub(1, 4) == "CDM_" then
-            local cdm3 = EllesmereUI.Lite.GetAddon("EllesmereUICooldownManager", true)
-            local cb3 = cdm3 and cdm3.db and cdm3.db.profile and cdm3.db.profile.cdmBars
+            local cb3 = false
             if cb3 and cb3.bars then
                 for _, b3 in ipairs(cb3.bars) do
                     if b3.key == barKey:sub(5) then isVert = b3.verticalOrientation == true; break end
@@ -7723,8 +7701,7 @@ local function CreateMover(barKey)
         -- Read actual grow direction directly (GetBarGrowDir filters defaults)
         local currentVal = "CENTER"
         if barKey:sub(1, 4) == "CDM_" then
-            local cdm4 = EllesmereUI.Lite.GetAddon("EllesmereUICooldownManager", true)
-            local cb4 = cdm4 and cdm4.db and cdm4.db.profile and cdm4.db.profile.cdmBars
+            local cb4 = false
             if cb4 and cb4.bars then
                 for _, b4 in ipairs(cb4.bars) do
                     if b4.key == barKey:sub(5) then currentVal = b4.growDirection or "CENTER"; break end
@@ -8975,8 +8952,7 @@ local function CreateMover(barKey)
                             local isVert = false
                             if pmKey:sub(1, 4) == "CDM_" then
                                 local rawCdmKey = pmKey:sub(5)
-                                local cdmAddon = EllesmereUI.Lite.GetAddon("EllesmereUICooldownManager", true)
-                                local cdmBars = cdmAddon and cdmAddon.db and cdmAddon.db.profile and cdmAddon.db.profile.cdmBars
+                                local cdmBars = false
                                 if cdmBars and cdmBars.bars then
                                     for _, bar in ipairs(cdmBars.bars) do
                                         if bar.key == rawCdmKey then
@@ -9074,8 +9050,7 @@ local function CreateMover(barKey)
                                 local isVert = false
                                 if pmKey:sub(1, 4) == "CDM_" then
                                     local rawCdmKey = pmKey:sub(5)
-                                    local cdmAddon = EllesmereUI.Lite.GetAddon("EllesmereUICooldownManager", true)
-                                    local cdmBars = cdmAddon and cdmAddon.db and cdmAddon.db.profile and cdmAddon.db.profile.cdmBars
+                                    local cdmBars = false
                                     if cdmBars and cdmBars.bars then
                                         for _, bar in ipairs(cdmBars.bars) do
                                             if bar.key == rawCdmKey then
@@ -11863,8 +11838,7 @@ local function SnapshotPositions()
 
     -- Snapshot growth directions so we can revert on discard
     wipe(snapshotGrowDirs)
-    local cdm = EllesmereUI.Lite.GetAddon("EllesmereUICooldownManager", true)
-    local cdmBars = cdm and cdm.db and cdm.db.profile and cdm.db.profile.cdmBars
+    local cdmBars = false
     if cdmBars and cdmBars.bars then
         for _, bar in ipairs(cdmBars.bars) do
             -- bar.key guard: ghost bars (keyless skeletons from stale
@@ -11893,7 +11867,7 @@ local function SnapshotPositions()
     -- table: this body is inside the deferred-init closure, at the 200-local cap.
     local rawSnap = {}
     EllesmereUI._unlockSnapRawPos = rawSnap
-    local cdmPos = cdm and cdm.db and cdm.db.profile and cdm.db.profile.cdmBarPositions
+    local cdmPos = false
     if cdmPos and cdmBars and cdmBars.bars then
         for _, bar in ipairs(cdmBars.bars) do
             local e = cdmPos[bar.key]
@@ -12202,8 +12176,7 @@ local function RevertPositions()
         local val = snapGrow == false and nil or snapGrow
         if key:sub(1, 4) == "CDM_" then
             local rawKey = key:sub(5)
-            local cdmA = EllesmereUI.Lite.GetAddon("EllesmereUICooldownManager", true)
-            local cdmB = cdmA and cdmA.db and cdmA.db.profile and cdmA.db.profile.cdmBars
+            local cdmB = false
             if cdmB and cdmB.bars then
                 for _, bar in ipairs(cdmB.bars) do
                     if bar.key == rawKey then bar.growDirection = val; break end
@@ -12288,10 +12261,8 @@ local function DoClose(closeAction)
     if _G._EAB_RecalcFlyouts then pcall(_G._EAB_RecalcFlyouts) end
 
     -- Notify beacon reminders to restore (if follow-mouse is active)
-    if _G._EABR_BeaconRefresh then pcall(_G._EABR_BeaconRefresh) end
 
     -- Restore expandIfNoResource after unlock mode finishes
-    if _G._ERB_RestoreExpand then pcall(_G._ERB_RestoreExpand) end
     -- Re-apply the anchor-target shifts after unlock mode finishes. Independent of
     -- expand restore (which early-returns when expand was never suppressed); runs
     -- after _unlockActive is cleared above so the providers return non-zero and
@@ -12336,14 +12307,10 @@ local function DoClose(closeAction)
     local qtBg = _G.EllesmereUIQTBackground
     if qtBg then qtBg:SetAlpha(1) end
     -- Re-apply user visibility setting (handles "never" mode for both tracker + bg)
-    if _G.EllesmereUIQuestTracker and _G.EllesmereUIQuestTracker.UpdateVisibility then
-        _G.EllesmereUIQuestTracker.UpdateVisibility()
-    end
 
     -- Re-check Dragon Riding's real visibility (it force-shows while unlocked
     -- so it can be edited off-mount; without this it stays stuck visible
     -- after exiting Unlock Mode if the player dismounted while unlocked).
-    if _G._EDR_UpdateVisibility then pcall(_G._EDR_UpdateVisibility) end
 
     if not unlockFrame then return end
 
@@ -12412,7 +12379,6 @@ local function DoClose(closeAction)
     end
 
     -- Restore CDM bar visibility (unlock forced all bars visible)
-    if _G._ECME_ApplyVisibility then _G._ECME_ApplyVisibility() end
 
     -- Restore panel scale and show options
     local panelRealScale
@@ -13001,7 +12967,6 @@ function ns.OpenUnlockMode()
     -- Disable expandIfNoResource before _unlockActive is set so the
     -- Rebuild inside runs in normal gameplay state and the power bar
     -- is at its true stored height before movers capture positions.
-    if _G._ERB_SuppressExpand then pcall(_G._ERB_SuppressExpand) end
 
     isUnlocked = true
     EllesmereUI._unlockActive = true
@@ -13018,7 +12983,6 @@ function ns.OpenUnlockMode()
     ValidateStoredLinks()
 
     -- Notify beacon reminders to hide (if follow-mouse is active)
-    if _G._EABR_BeaconRefresh then pcall(_G._EABR_BeaconRefresh) end
 
     -- Hide unit frame buffs/debuffs so they don't clutter the movers
     local UF_FRAME_NAMES = {
@@ -13372,8 +13336,6 @@ function ns.OpenUnlockMode()
                     -- Ask addons to re-register elements they may not have
                     -- registered yet (CDM bars that were still building, etc.)
                     if EllesmereUI._unlockRegistrationDirty or retryAttempts <= 3 then
-                        if _G._ECME_RegisterUnlock then _G._ECME_RegisterUnlock() end
-                        if _G._ECME_RegisterTBBUnlock then _G._ECME_RegisterTBBUnlock() end
                         -- Late-registering frames may satisfy a fallback
                         -- ghost that could not resolve at open.
                         if EllesmereUI._RefreshFallbackGhosts then
@@ -13771,12 +13733,8 @@ local function SuspendForCombat()
         end
     end
     -- Re-apply user visibility setting (handles "never" mode for both tracker + bg)
-    if _G.EllesmereUIQuestTracker and _G.EllesmereUIQuestTracker.UpdateVisibility then
-        _G.EllesmereUIQuestTracker.UpdateVisibility()
-    end
 
     -- Notify beacon reminders to restore
-    if _G._EABR_BeaconRefresh then pcall(_G._EABR_BeaconRefresh) end
 
     -- Hide unlock UI without clearing state
     isUnlocked = false
@@ -13791,7 +13749,6 @@ local function SuspendForCombat()
     -- _unlockActive is true so it can be edited off-mount; must run AFTER
     -- _unlockActive is cleared above, or UpdateVisibility() still hits that
     -- force-show branch and this call is a no-op).
-    if _G._EDR_UpdateVisibility then pcall(_G._EDR_UpdateVisibility) end
 
     if unlockFrame then
         unlockFrame:SetScript("OnUpdate", nil)
@@ -13835,7 +13792,6 @@ local function ResumeAfterCombat()
     -- SuspendForCombat's re-check hid the HUD for a dismounted player, and without
     -- this mirror call the force-show branch never re-evaluates on resume -- the
     -- element would stay invisible (and uneditable) until a mount/dismount re-runs UpdateVisibility.
-    if _G._EDR_UpdateVisibility then pcall(_G._EDR_UpdateVisibility) end
 
     -- Re-hide objective tracker
     local objTracker = _G.ObjectiveTrackerFrame
@@ -13848,7 +13804,6 @@ local function ResumeAfterCombat()
     if qtBg then qtBg:SetAlpha(0) end
 
     -- Notify beacon reminders to hide
-    if _G._EABR_BeaconRefresh then pcall(_G._EABR_BeaconRefresh) end
 
     -- Re-show unlock UI
     if arrowKeyFrame then arrowKeyFrame:Show() end

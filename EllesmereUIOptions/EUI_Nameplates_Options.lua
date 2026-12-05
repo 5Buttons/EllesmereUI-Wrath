@@ -7136,43 +7136,11 @@ initFrame:SetScript("OnEvent", function(self)
             }
 
             local row3, swatchRegion
-            if IsAddOnLoaded("EllesmereUICooldownManager") then
-                -- Access the FocusKick bar config in CDM's profile data
-                local function GetFocusKickBar()
-                    local cdmDb = _G._ECME_AceDB
-                    local p = cdmDb and cdmDb.profile
-                    local bars = p and p.cdmBars and p.cdmBars.bars
-                    if not bars then return nil end
-                    for _, b in ipairs(bars) do
-                        if b.key == "focuskick" then return b end
-                    end
-                    return nil
-                end
-                row3, h = W:DualRow(parent, y,
-                    { type="toggle", text="Focus Text Reminders",
-                      tooltip = "Display the word \"FOCUS\" below caster/miniboss mobs in M+ if you have not set your focus. This is the same setting as in the FocusKick bar options. Disabled for specs with no kick.",
-                      getValue = function()
-                          local fk = GetFocusKickBar()
-                          return fk and fk.focusReminderEnabled == true
-                      end,
-                      setValue = function(v)
-                          local fk = GetFocusKickBar()
-                          if fk then fk.focusReminderEnabled = v end
-                          if _G._ECME_RefreshFocusReminders then
-                              _G._ECME_RefreshFocusReminders()
-                          end
-                          EllesmereUI:RefreshPage()
-                      end },
-                    flashCfg
-                );  y = y - h
-                swatchRegion = row3._rightRegion
-            else
-                row3, h = W:DualRow(parent, y,
-                    flashCfg,
-                    { type = "label", text = "" }
-                );  y = y - h
-                swatchRegion = row3._leftRegion
-            end
+            row3, h = W:DualRow(parent, y,
+                flashCfg,
+                { type = "label", text = "" }
+            );  y = y - h
+            swatchRegion = row3._leftRegion
 
             -- Inline flash colour swatch on the Show Interrupted Flash Effect toggle; greys out when disabled.
             if not EllesmereUI._prebuilding then

@@ -741,15 +741,12 @@ end
 -- and the groups -- sidebar, install picker, font and texture cards -- rather
 -- than sit in them disabled. Extend the set whenever a TOC gets that line.
 EllesmereUI.FOREVER_HIDDEN_ADDONS = {
-    EllesmereUIMythicTimer = true, EllesmereUIFriends = true,
     -- Not an addon: the Dragon Riding profile pseudo-folder (its file returns at
     -- load on Forever), listed so the profile import/export checklists drop it.
-    EllesmereUIDragonRiding = true,
 }
 -- The mirror: addons that load on WoW Forever alone (TOC
 -- "## AllowLoadGameType: camelot") leave the same lists on every other client.
 EllesmereUI.FOREVER_ONLY_ADDONS = {
-    EllesmereUIForeverEssentials = true,
 }
 -- The set the running client leaves out.
 EllesmereUI._CLIENT_HIDDEN_ADDONS = (EUI_CLIENT_FOREVER == true)
@@ -1406,13 +1403,7 @@ end
 -- initialized when a consumer feature is enabled.
 do
     local en = EllesmereUI.AddOnEnabled
-    local need = (
-        en("EllesmereUIBags")
-        or (en("EllesmereUIBlizzardSkin")
-            and (not EllesmereUIDB
-                 or EllesmereUIDB.themedCharacterSheet ~= false
-                 or EllesmereUIDB.themedInspectSheet ~= false))
-    )
+    local need = en("EllesmereUIBags")
     if need then
         local W  = { r = 1.00, g = 1.00, b = 1.00 }
         local CH = { r = 0.00, g = 0.44, b = 0.87 }
@@ -2746,8 +2737,7 @@ EllesmereUI._RunConflictCheck = function()
             { addon = "TidyPlates_ThreatPlates",  label = "TidyPlates ThreatPlates",    targets = { "EllesmereUINameplates" } },
             { addon = "Healers-Have-To-Die",      label = "Healers Have To Die",        targets = { "EllesmereUINameplates" } },
             { addon = "Aloft",                    label = "Aloft",                      targets = { "EllesmereUINameplates" } },
-            { addon = "SenseiClassResourceBar",   label = "Sensei Class Resource Bar",  targets = { "EllesmereUIResourceBars" } },
-            { addon = "EditModeExpanded",     label = "Edit Mode Expanded",         targets = { "EllesmereUIQuestTracker", "EllesmereUIChat" } },
+            { addon = "EditModeExpanded",     label = "Edit Mode Expanded",         targets = { "EllesmereUIChat" } },
             { addon = "SexyMap",                  label = "SexyMap",                    targets = { "EllesmereUIMinimap" }, },
             { addon = "MinimapButtonButton",      label = "MinimapButtonButton",        targets = { "EllesmereUIMinimap" }, },
             { addon = "Leatrix_Plus",              label = "Leatrix",                    targets = { "EllesmereUIChat", "EllesmereUIMinimap" },
@@ -2763,23 +2753,6 @@ EllesmereUI._RunConflictCheck = function()
             { addon = "BetterBags",               label = "BetterBags",                 targets = { "EllesmereUIBags" } },
             { addon = "Sorted",                   label = "Sorted",                     targets = { "EllesmereUIBags" } },
             { addon = "UltimateMouseCursor",      label = "Ultimate Mouse Cursor",      targets = { "EllesmereUIQoL" } },
-            { addon = "BetterCooldownManager",    label = "Better Cooldown Manager",    targets = { "EllesmereUICooldownManager", "EllesmereUIResourceBars" } },
-            { addon = "CooldownManagerCentered",    label = "Cooldown Manager Centered",    targets = { "EllesmereUICooldownManager" } },
-            { addon = "SkironCooldownManager",    label = "Skiron Cooldown Manager",    targets = { "EllesmereUICooldownManager" } },
-            { addon = "ArcUI",                    label = "ArcUI",                      targets = { "EllesmereUICooldownManager", } },
-            { addon = "Ayije_CDM",                label = "Ayije CDM",                  targets = { "EllesmereUICooldownManager", "EllesmereUIResourceBars" } },
-            { addon = "MythicPlusTimer",          label = "Mythic Plus Timer",          targets = { "EllesmereUIMythicTimer" } },
-            { addon = "WarpDeplete",              label = "WarpDeplete",                targets = { "EllesmereUIMythicTimer" } },
-            { addon = "MPlusTimer",               label = "MPlusTimer",                 targets = { "EllesmereUIMythicTimer" } },
-            { addon = "ChonkyCharacterSheet",     label = "Chonky Character Sheet",     targets = { "EllesmereUIBlizzardSkin" },
-              moduleCheck = function() return BlizzardSkinSubEnabled("themedCharacterSheet") end,
-              message = "Chonky Character Sheet conflicts with the EllesmereUI's Character Sheet. Disable either Chonky or the Character Sheet skin in Blizzard UI Enhanced settings." },
-            { addon = "DejaCharacterStats",       label = "Deja Character Stats",       targets = { "EllesmereUIBlizzardSkin" },
-              moduleCheck = function() return BlizzardSkinSubEnabled("themedCharacterSheet") end,
-              message = "Deja Character Stats conflicts with the EllesmereUI's Character Sheet. Disable either Deja or the Character Sheet skin in Blizzard UI Enhanced settings." },
-            { addon = "BetterCharacterPanel",     label = "Better Character Panel",     targets = { "EllesmereUIBlizzardSkin" },
-              moduleCheck = function() return BlizzardSkinSubEnabled("themedCharacterSheet") end,
-              message = "Better Character Panel conflicts with the EllesmereUI's Character Sheet. Disable either Better Character Panel or the Character Sheet skin in Blizzard UI Enhanced settings." },
             { addon = "idTip",                    label = "idTip",                      targets = "all",
               message = "idTip conflicts with EllesmereUI's tooltip systems. Disable the idTip addon to stay compatible." },
             -- Old name of EllesmereUIDataBars: a leftover copy of the addon from before the rename duplicates the entire bar.
@@ -2803,14 +2776,13 @@ EllesmereUI._RunConflictCheck = function()
             local moduleActive = not entry.moduleCheck or entry.moduleCheck()
             -- Suppress Ayije_CDM here if the CDM module's crash-prevention early-bail already fired -- its own popup supersedes this one.
             local suppressedBySpecific =
-                (entry.addon == "Ayije_CDM" and _G._EUI_ECME_HandledAyijeCDM)
+                false
             if entry.addon ~= EUI_HOST_ADDON and IsLoaded(entry.addon)
                and moduleActive and not suppressedBySpecific then
                 local affected = {}
                 if entry.targets == "all" then
                     local allTargets = {
                         "EllesmereUIActionBars", "EllesmereUIUnitFrames", "EllesmereUINameplates",
-                        "EllesmereUIResourceBars", "EllesmereUIAuraBuffReminders", "EllesmereUICooldownManager",
                         "EllesmereUIRaidFrames",
                     }
                     for _, name in ipairs(allTargets) do

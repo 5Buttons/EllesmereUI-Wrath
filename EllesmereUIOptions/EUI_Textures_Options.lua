@@ -13,13 +13,11 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --  Statusbar dropdown data: AppendSharedMediaTextures registers consumers BY
 --  TABLE IDENTITY in a permanent registry, so this file NEVER hands it fresh
 --  throwaway tables per build. Where a module publishes its own registered
---  tables (UF/RF/NP ns.healthBarTextures*, RB _G._ERB_Bar*, DM _G._EDM_Bar*,
+--  tables (UF/RF/NP ns.healthBarTextures*,
 --  AB ns.dataBarTextures*, Chat ns.chatBgTextures*, MovementAlert
 --  _MovementBarTextures) the mirror re-calls the appender with THOSE tables
 --  (identity dedup makes it a sync) and derives fresh display copies, exactly
---  like the module's own options page. Where the registered names/order live
---  in another file's locals (MythicTimer, Dragonriding) the mirror keeps its
---  own memoized triple, registered once per session.
+--  like the module's own options page.
 -------------------------------------------------------------------------------
 
 local PAGE_TEXTURES = "Textures"
@@ -33,21 +31,6 @@ local NS = EllesmereUI.ModuleNS
 -------------------------------------------------------------------------------
 --  Statusbar catalogue helpers
 -------------------------------------------------------------------------------
-
--- Own memoized catalogue for sites whose registered tables are unreachable.
--- Built + SM-registered ONCE per session per key; the LibSharedMedia callback
--- keeps the tables current afterwards.
-local _ownCat = {}
-local function OwnBarCatalogue(key, includeExtras)
-    local c = _ownCat[key]
-    if not c then
-        local tex, names, order = EllesmereUI.BuildBarTextureTables(includeExtras)
-        EllesmereUI.AppendSharedMediaTextures(names, order, nil, tex)
-        c = { lookup = tex, names = names, order = order }
-        _ownCat[key] = c
-    end
-    return c
-end
 
 -- Fresh per-build display copy of a catalogue (values/order), mirroring the
 -- module options pages: values maps key -> display name, order is copied with
@@ -505,102 +488,6 @@ local function TileRaidFrames(parent, y, W, tile)
     return y
 end
 
-local function TileCooldownManager(parent, y, W, tile)
-    local ns = NS(tile.folder)
-    if not ns then return DisabledTile(parent, y, W, tile) end
-    y = LinkRow(parent, y, "Tracking Bar Texture & Border (per bar)",
-        tile.folder, "Tracking Bars", "BAR LAYOUT", "Bar Texture")
-    y = LinkRow(parent, y, "Icon Border Styles (per bar)",
-        tile.folder, "CDM Bars", "ICON DISPLAY", "Border Style")
-    return y
-end
-
-local function TileResourceBars(parent, y, W, tile)
-    local ns = NS(tile.folder)
-    if not ns then return DisabledTile(parent, y, W, tile) end
-    local function db() return _G._ERB_AceDB and _G._ERB_AceDB.profile end
-    local function RBApply() if _G._ERB_Apply then _G._ERB_Apply() end end
-    if EllesmereUI.AppendSharedMediaTextures then
-        EllesmereUI.AppendSharedMediaTextures(_G._ERB_BarTextureNames or {}, _G._ERB_BarTextureOrder or {}, nil, _G._ERB_BarTextures)
-        EllesmereUI.AppendSharedMediaTextures(_G._ERB_CastBarTextureNames or {}, _G._ERB_CastBarTextureOrder or {}, nil, _G._ERB_CastBarTextures)
-    end
-    local barValues, barOrder = CopyBarDD(_G._ERB_BarTextureNames, _G._ERB_BarTextureOrder, _G._ERB_BarTextures, false)
-    local gcdValues, gcdOrder = CopyBarDD(_G._ERB_BarTextureNames, _G._ERB_BarTextureOrder, _G._ERB_BarTextures, false)
-    -- Cast bar tables carry the module-side "blizzard" ATLAS entry.
-    local castValues, castOrder = CopyBarDD(_G._ERB_CastBarTextureNames, _G._ERB_CastBarTextureOrder, _G._ERB_CastBarTextures, false)
-    -- "Choose texture per bar" (the module's Texture cog): Bar Texture narrows to the
-    -- class resource and Health / Power get their own rows, as on the module page. The
-    -- cog drops this page's cached build, so reading the flag at build time holds.
-    local p0 = db()
-    local split = p0 and p0.splitTex == true
-    local _, h = W:DualRow(parent, y,
-        { type = "dropdown", text = split and "Bar Texture (Class Resource)" or "Bar Texture",
-          values = barValues, order = barOrder,
-          tooltip = split and "Texture for the class resource bar."
-              or "Texture for the health, power and class resource bars.",
-          getValue = function()
-              local p = db()
-              return (p and p.general and p.general.barTexture) or "none"
-          end,
-          setValue = function(v)
-              local p = db(); if not (p and p.general) then return end
-              p.general.barTexture = v
-              RBApply()
-          end },
-        { type = "dropdown", text = "Cast Bar Texture", values = castValues, order = castOrder,
-          getValue = function()
-              local p = db()
-              return (p and p.castBar and p.castBar.texture) or "none"
-          end,
-          setValue = function(v)
-              local p = db(); if not (p and p.castBar) then return end
-              p.castBar.texture = v
-              RBApply()
-              if EllesmereUI.NotifyElementResized then EllesmereUI.NotifyElementResized("ERB_CastBar") end
-          end });  y = y - h
-    if split then
-        local hpValues, hpOrder = CopyBarDD(_G._ERB_BarTextureNames, _G._ERB_BarTextureOrder, _G._ERB_BarTextures, false)
-        local ppValues, ppOrder = CopyBarDD(_G._ERB_BarTextureNames, _G._ERB_BarTextureOrder, _G._ERB_BarTextures, false)
-        _, h = W:DualRow(parent, y,
-            { type = "dropdown", text = "Health Bar Texture", values = hpValues, order = hpOrder,
-              getValue = function()
-                  local p = db()
-                  return (p and p.health and (p.health.barTexture or (p.general and p.general.barTexture))) or "none"
-              end,
-              setValue = function(v)
-                  local p = db(); if not (p and p.health) then return end
-                  p.health.barTexture = v
-                  RBApply()
-              end },
-            { type = "dropdown", text = "Power Bar Texture", values = ppValues, order = ppOrder,
-              getValue = function()
-                  local p = db()
-                  return (p and p.primary and (p.primary.barTexture or (p.general and p.general.barTexture))) or "none"
-              end,
-              setValue = function(v)
-                  local p = db(); if not (p and p.primary) then return end
-                  p.primary.barTexture = v
-                  RBApply()
-              end });  y = y - h
-    end
-    _, h = W:DualRow(parent, y,
-        { type = "dropdown", text = "GCD Bar Texture", values = gcdValues, order = gcdOrder,
-          getValue = function()
-              local p = db()
-              return (p and p.gcdBar and p.gcdBar.texture) or "none"
-          end,
-          setValue = function(v)
-              local p = db(); if not (p and p.gcdBar) then return end
-              p.gcdBar.texture = v
-              RBApply()
-              if EllesmereUI.NotifyElementResized then EllesmereUI.NotifyElementResized("ERB_GCDBar") end
-          end },
-        BLANK());  y = y - h
-    y = LinkRow(parent, y, "Border Styles (per bar)",
-        tile.folder, "Class, Power and Health Bars", nil, "Border Style")
-    return y
-end
-
 local function TileChat(parent, y, W, tile)
     local ns = NS(tile.folder)
     if not ns then return DisabledTile(parent, y, W, tile) end
@@ -727,140 +614,11 @@ local function TileQoL(parent, y, W, tile)
     return y
 end
 
-local function TileMythicTimer(parent, y, W, tile)
-    local ns = NS(tile.folder)
-    if not ns then return DisabledTile(parent, y, W, tile) end
-    local function db() return _G._EMT_AceDB and _G._EMT_AceDB.profile end
-    local function MTApply() if _G._EMT_Apply then _G._EMT_Apply() end end
-    -- MT's registered tables live in module/options locals; own memoized
-    -- core-set catalogue (registered once), separator dropped like MT's own.
-    local cat = OwnBarCatalogue("mt", nil)
-    local values, order = CopyBarDD(cat.names, cat.order, cat.lookup, true)
-    local function texCfg(label, key)
-        return { type = "dropdown", text = label, values = values, order = order,
-            getValue = function()
-                local p = db()
-                return (p and p[key]) or "none"
-            end,
-            setValue = function(v)
-                local p = db(); if not p then return end
-                p[key] = v
-                MTApply()
-            end }
-    end
-    local function subTexCfg(label, getT, applyName)
-        return { type = "dropdown", text = label, values = values, order = order,
-            getValue = function()
-                local t = getT()
-                return (t and t.texture) or "none"
-            end,
-            setValue = function(v)
-                local t = getT(); if not t then return end
-                t.texture = v
-                local fn = ns[applyName]
-                if fn then fn() else MTApply() end
-            end }
-    end
-    local function tsb() local p = db(); return p and p.tsb end
-    local function tfbT() local p = db(); return p and p.tfb and p.tfb.target end
-    local function tfbF() local p = db(); return p and p.tfb and p.tfb.focus end
-    local _, h = W:DualRow(parent, y,
-        texCfg("Timer Bar Texture", "barTexture"),
-        texCfg("Timer Background Texture", "barBgTexture"));  y = y - h
-    _, h = W:DualRow(parent, y,
-        texCfg("Forces Bar Texture", "enemyBarTexture"),
-        texCfg("Forces Background Texture", "enemyBarBgTexture"));  y = y - h
-    _, h = W:DualRow(parent, y,
-        subTexCfg("Targeted Bars Texture", tsb, "TSB_Refresh"),
-        subTexCfg("Target Cast Bar Texture", tfbT, "TFB_Refresh"));  y = y - h
-    _, h = W:DualRow(parent, y,
-        subTexCfg("Focus Cast Bar Texture", tfbF, "TFB_Refresh"), BLANK());  y = y - h
-    return y
-end
-
-local function TileDamageMeters(parent, y, W, tile)
-    local ns = NS(tile.folder)
-    if not ns then return DisabledTile(parent, y, W, tile) end
-    local function db()
-        return _G._EDM_DB and _G._EDM_DB.profile and _G._EDM_DB.profile.dm
-    end
-    EllesmereUI.AppendSharedMediaTextures(_G._EDM_BarTextureNames or {}, _G._EDM_BarTextureOrder or {}, nil, _G._EDM_BarTextures)
-    -- DM keeps the separator in its order arrays.
-    local dmValues, dmOrder = CopyBarDD(_G._EDM_BarTextureNames, _G._EDM_BarTextureOrder, _G._EDM_BarTextures, false)
-    -- "Match" variant used by the breakdown + spell history rows.
-    local matchValues, matchOrder = CopyBarDD(_G._EDM_BarTextureNames, _G._EDM_BarTextureOrder, _G._EDM_BarTextures, false)
-    matchValues.match = "Match Damage Meters"
-    table.insert(matchOrder, 1, "---")
-    table.insert(matchOrder, 1, "match")
-    local _, h = W:DualRow(parent, y,
-        { type = "dropdown", text = "Bar Texture", values = dmValues, order = dmOrder,
-          getValue = function()
-              local p = db()
-              return (p and p.barTexture) or "none"
-          end,
-          setValue = function(v)
-              local p = db(); if not p then return end
-              p.barTexture = v
-              if ns.RefreshMeter then ns.RefreshMeter() end
-              if ns.ApplySpellHistory then ns.ApplySpellHistory() end
-          end },
-        { type = "dropdown", text = "Breakdown Bar Texture", values = matchValues, order = matchOrder,
-          getValue = function()
-              local p = db()
-              return (p and p.breakdownBarTexture) or "match"
-          end,
-          setValue = function(v)
-              local p = db(); if not p then return end
-              p.breakdownBarTexture = v
-              if ns.RefreshMeter then ns.RefreshMeter() end
-          end });  y = y - h
-    _, h = W:DualRow(parent, y,
-        { type = "dropdown", text = "Spell History Bar Texture", values = matchValues, order = matchOrder,
-          getValue = function()
-              local p = db()
-              local sh = p and p.spellHistory
-              return (sh and sh.spellHistoryBarTexture) or "match"
-          end,
-          setValue = function(v)
-              local p = db(); if not p then return end
-              if not p.spellHistory then p.spellHistory = {} end
-              p.spellHistory.spellHistoryBarTexture = v
-              if ns.ApplySpellHistory then ns.ApplySpellHistory() end
-          end },
-        BLANK());  y = y - h
-    y = LinkRow(parent, y, "Window & Bar Border Styles",
-        tile.folder, "Damage Meters", nil, "Border Style")
-    return y
-end
-
 local function TileDataBars(parent, y, W, tile)
     local ns = NS(tile.folder)
     if not ns then return DisabledTile(parent, y, W, tile) end
     y = LinkRow(parent, y, "Bar Texture (per data bar)",
         tile.folder, "DataBars", "BAR SETTINGS", "Bar Texture")
-    return y
-end
-
-local function TileBlizzardSkin(parent, y, W, tile)
-    local ns = NS(tile.folder)
-    if not ns then return DisabledTile(parent, y, W, tile) end
-    local cat = OwnBarCatalogue("edr", nil)
-    local values, order = CopyBarDD(cat.names, cat.order, cat.lookup, true)
-    local _, h = W:DualRow(parent, y,
-        { type = "dropdown", text = "Dragonriding Bar Texture", values = values, order = order,
-          getValue = function()
-              local p = ns.edrDB and ns.edrDB.profile
-              return (p and p.barTexture) or "none"
-          end,
-          setValue = function(v)
-              local p = ns.edrDB and ns.edrDB.profile
-              if not p then return end
-              p.barTexture = v
-              if ns.edrRedraw then ns.edrRedraw() end
-          end },
-        BLANK());  y = y - h
-    y = LinkRow(parent, y, "Popup & Tooltip Border Styles",
-        tile.folder, "Tooltips, Menus & Popups", nil, "Border Style")
     return y
 end
 
@@ -881,14 +639,9 @@ local TILE_BUILDERS = {
     EllesmereUINameplates      = { TileNameplates,      "Health, cast, absorb and highlight textures" },
     EllesmereUIUnitFrames      = { TileUnitFrames,      "Bar and absorb textures for the main frames" },
     EllesmereUIRaidFrames      = { TileRaidFrames,      "Health bar and absorb textures" },
-    EllesmereUICooldownManager = { TileCooldownManager, "Tracking bar textures and icon borders" },
-    EllesmereUIResourceBars    = { TileResourceBars,    "Resource, cast and GCD bar textures" },
     EllesmereUIQoL             = { TileQoL,             "Movement alert bar and cursor ring art" },
-    EllesmereUIBlizzardSkin    = { TileBlizzardSkin,    "Dragonriding speed bar texture" },
-    EllesmereUIMythicTimer     = { TileMythicTimer,     "Timer, forces and spell bar textures" },
     EllesmereUIMinimap         = { TileMinimap,         "Minimap border style" },
     EllesmereUIChat            = { TileChat,            "Chat background and tab textures" },
-    EllesmereUIDamageMeters    = { TileDamageMeters,    "Meter, breakdown and history bar textures" },
     EllesmereUIDataBars        = { TileDataBars,        "Per-bar background textures" },
 }
 

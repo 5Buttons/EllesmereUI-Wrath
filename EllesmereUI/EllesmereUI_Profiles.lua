@@ -40,10 +40,7 @@ local ADDON_DB_MAP = {
     { folder = "EllesmereUIActionBars",        display = "Action Bars",         svName = "EllesmereUIActionBarsDB",        suffix = "ActionBars"        },
     { folder = "EllesmereUINameplates",        display = "Nameplates",          svName = "EllesmereUINameplatesDB",        suffix = "Nameplates"        },
     { folder = "EllesmereUIUnitFrames",        display = "Unit Frames",         svName = "EllesmereUIUnitFramesDB",        suffix = "UnitFrames"        },
-    { folder = "EllesmereUICooldownManager",   display = "Cooldown Manager",    svName = "EllesmereUICooldownManagerDB",   suffix = "CooldownManager"   },
-    { folder = "EllesmereUIResourceBars",      display = "Resource Bars",       svName = "EllesmereUIResourceBarsDB",      suffix = "ResourceBars"      },
     { folder = "EllesmereUIRaidFrames",       display = "Raid Frames",         svName = "EllesmereUIRaidFramesDB",        suffix = "RaidFrames"        },
-    { folder = "EllesmereUIAuraBuffReminders", display = "AuraBuff Reminders",  svName = "EllesmereUIAuraBuffRemindersDB", suffix = "AuraBuffReminders" },
     -- v6.6 split-out addons (were previously bundled under the retired
     -- EllesmereUIBasics, removed from the suite v8.7.x).
     { folder = "EllesmereUIQoL",               display = "Quality of Life",     svName = "EllesmereUIQoLDB",               suffix = "QoL"               },
@@ -57,16 +54,10 @@ local ADDON_DB_MAP = {
     -- tells the loaded check (export strip + import/export checkboxes) to resolve
     -- "installed?" through the BlizzardSkin folder instead of the (nonexistent)
     -- EllesmereUIDragonRiding addon. Without this it would always be stripped.
-    { folder = "EllesmereUIDragonRiding",      display = "Dragon Riding",       svName = "EllesmereUIDragonRidingDB",      suffix = "DragonRiding",     hostAddon = "EllesmereUIBlizzardSkin" },
     { folder = "EllesmereUIBags",              display = "Bags",                svName = "EllesmereUIBagsDB",              suffix = "Bags"              },
-    { folder = "EllesmereUIFriends",           display = "Friends List",        svName = "EllesmereUIFriendsDB",           suffix = "Friends"           },
-    { folder = "EllesmereUIMythicTimer",       display = "Mythic+ Tools",       svName = "EllesmereUIMythicTimerDB",       suffix = "MythicTimer"       },
-    { folder = "EllesmereUIQuestTracker",      display = "Quest Tracker",       svName = "EllesmereUIQuestTrackerDB",      suffix = "QuestTracker"      },
     { folder = "EllesmereUIMinimap",           display = "Minimap",             svName = "EllesmereUIMinimapDB",           suffix = "Minimap"           },
-    { folder = "EllesmereUIDamageMeters",     display = "Damage Meters",       svName = "EllesmereUIDamageMetersDB",      suffix = "DamageMeters"      },
     { folder = "EllesmereUIChat",             display = "Chat",                svName = "EllesmereUIChatDB",              suffix = "Chat"              },
     { folder = "EllesmereUIDataBars",         display = "DataBars",            svName = "EllesmereUIDataBarsDB",          suffix = "DataBars"          },
-    { folder = "EllesmereUIQuickdraw",        display = "Quickdraw",           svName = "EllesmereUIQuickdrawDB",         suffix = "Quickdraw"         },
 }
 EllesmereUI._ADDON_DB_MAP = ADDON_DB_MAP
 
@@ -173,14 +164,8 @@ end
 --  the payload keyToFolder is canonicalized -- see ExportProfile.) nil = unknown.
 -------------------------------------------------------------------------------
 local KEY_PREFIX_FOLDER = {
-    ["CDM_"]   = "EllesmereUICooldownManager",
-    ["TBB_"]   = "EllesmereUICooldownManager",
-    ["ERB_"]   = "EllesmereUIResourceBars",
     ["ECHAT_"] = "EllesmereUIChat",
     ["EBS_"]   = "EllesmereUIMinimap",
-    ["EDR_"]   = "EllesmereUIBlizzardSkin",
-    ["EMT_"]   = "EllesmereUIMythicTimer",
-    ["EABR_"]  = "EllesmereUIAuraBuffReminders",
     ["RF_"]    = "EllesmereUIRaidFrames",
     ["ECL_"]   = "EllesmereUIQoL",
     ["EUI_"]   = "EllesmereUIQoL",
@@ -229,7 +214,7 @@ do
     for _, folder in pairs(KEY_PREFIX_FOLDER) do
         if not has[folder] then NO_CHECKBOX_FOLDER[folder] = true end
     end
-    -- Stamped on its elements at registration (it has no key prefix of its own).
+
     NO_CHECKBOX_FOLDER["EllesmereUIForeverEssentials"] = true
 end
 EllesmereUI._NoCheckboxFolder = NO_CHECKBOX_FOLDER
@@ -1214,22 +1199,6 @@ function EllesmereUI.ApplyProfileData(profileData)
                         mm.omniumFolioMode = (mm.showOmniumFolio == false) and "never" or "always"
                     end
                 end
-                -- Pre-enum imports carry the legacy anchorFirstRow boolean but
-                -- no rowGrowDirection. The conversion migration
-                -- (cdm_row_grow_direction_v1) is SKIPPED for imported profiles
-                -- (inherited migration flags), so forward-copy here so the
-                -- pinned-row behavior survives the import.
-                if entry.folder == "EllesmereUICooldownManager"
-                    and type(profile.cdmBars) == "table" and type(profile.cdmBars.bars) == "table" then
-                    for _, bar in ipairs(profile.cdmBars.bars) do
-                        if bar.anchorFirstRow then
-                            if bar.rowGrowDirection == nil then
-                                bar.rowGrowDirection = bar.verticalOrientation and "RIGHT" or "DOWN"
-                            end
-                            bar.anchorFirstRow = nil
-                        end
-                    end
-                end
                 if db._profileDefaults then
                     EllesmereUI.Lite.DeepMergeDefaults(profile, db._profileDefaults)
                 end
@@ -1302,20 +1271,6 @@ end
 --- frame or two after the swap reads the same settled data the synchronous
 --- path would have.
 local REFRESH_ADDON_STEPS = {
-    -- ResourceBars (full rebuild)
-    function() if _G._ERB_Apply then _G._ERB_Apply() end end,
-    -- CDM: skip during spec-profile switch. CDM's SPELLS_CHANGED handler
-    -- will detect the spec key mismatch and rebuild with the correct spec.
-    -- Running it here would race with that rebuild.
-    function()
-        if not EllesmereUI._specProfileSwitching then
-            if _G._ECME_LoadSpecProfile and _G._ECME_GetCurrentSpecKey then
-                local curKey = _G._ECME_GetCurrentSpecKey()
-                if curKey then _G._ECME_LoadSpecProfile(curKey) end
-            end
-            if _G._ECME_Apply then _G._ECME_Apply() end
-        end
-    end,
     -- Cursor (style + position), Crosshair, and the QoL extras (FPS counter +
     -- Secondary Stats -- one call for both: the FPS readout may be drawn by
     -- the Secondary Stats block, so the two owners re-evaluate together).
@@ -1331,13 +1286,6 @@ local REFRESH_ADDON_STEPS = {
             EllesmereUI._applySecondaryStats()
         end
     end,
-    -- AuraBuffReminders (style + refresh + position)
-    function()
-        if _G._EABR_UpdateGroupAuraRegistration then _G._EABR_UpdateGroupAuraRegistration() end
-        if _G._EABR_ApplyAllIconBorders then _G._EABR_ApplyAllIconBorders() end
-        if _G._EABR_RequestRefresh then _G._EABR_RequestRefresh() end
-        if _G._EABR_ApplyUnlockPos then _G._EABR_ApplyUnlockPos() end
-    end,
     -- ActionBars (style + layout + position)
     function() if _G._EAB_Apply then _G._EAB_Apply() end end,
     -- UnitFrames (style + layout + position)
@@ -1347,28 +1295,18 @@ local REFRESH_ADDON_STEPS = {
     function() if _G._ERF_RefreshAll then _G._ERF_RefreshAll() end end,
     -- Nameplates
     function() if _G._ENP_RefreshAllSettings then _G._ENP_RefreshAllSettings() end end,
-    -- Quest Tracker
-    function() if _G._EQT_RefreshAll then _G._EQT_RefreshAll() end end,
     -- Chat (sidebar icons, borders, fonts, visibility)
     function() if _G._ECHAT_RefreshAll then _G._ECHAT_RefreshAll() end end,
     -- Friends List + Mythic Timer
     function()
-        if _G._EFR_ApplyFriends then _G._EFR_ApplyFriends() end
         -- An open friends list repaints its decoration with the new profile:
         -- the legacy list's row pass, then the 12.1 cards and stock rows.
-        if _G._EFR_ProcessFriendButtons then _G._EFR_ProcessFriendButtons() end
-        if _G._EFR_RedecorateTiles then _G._EFR_RedecorateTiles() end
-        if _G._EMT_Apply then _G._EMT_Apply() end
     end,
-    -- Damage Meters
-    function() if _G._EDM_Apply then _G._EDM_Apply() end end,
     -- DataBars (bar set + blocks + layout + positions are all per-profile)
     function() if _G._EDB_Apply then _G._EDB_Apply() end end,
     -- Quickdraw (enable state + palette count drive the override bindings),
     -- Dragon Riding HUD, Minimap (flyout button state)
     function()
-        if _G._EQD_Apply then _G._EQD_Apply() end
-        if _G._EDR_Rebuild then _G._EDR_Rebuild() end
         if _G._EMIN_RefreshFlyout then _G._EMIN_RefreshFlyout() end
     end,
     -- Global class/power colors (updates oUF, nameplates, raid frames)
@@ -1379,10 +1317,6 @@ local REFRESH_ADDON_STEPS = {
     -- for elements that only exist in the incoming profile (they land
     -- at CENTER/CENTER = screen center).
     function()
-        if _G._ECME_RegisterUnlock then _G._ECME_RegisterUnlock() end
-        if _G._ECME_RegisterTBBUnlock then _G._ECME_RegisterTBBUnlock() end
-        if _G._ERB_RegisterUnlock then _G._ERB_RegisterUnlock() end
-        if _G._EABR_RegisterUnlock then _G._EABR_RegisterUnlock() end
         if _G._ECL_RegisterUnlock then _G._ECL_RegisterUnlock() end
         if _G._EUI_BattleRes_RegisterUnlock then _G._EUI_BattleRes_RegisterUnlock() end
         if _G._EDB_RegisterUnlock then _G._EDB_RegisterUnlock() end
@@ -1431,8 +1365,7 @@ local function RefreshAllAddonsTail()
     -- If CDM is loaded, it calls OnSpecSwitchComplete from ProcessSpecChange
     -- after its SPELLS_CHANGED rebuild finishes. If CDM is NOT loaded,
     -- complete immediately since there's nothing to wait for.
-    local cdmLoaded = IsAddOnLoaded
-        and IsAddOnLoaded("EllesmereUICooldownManager")
+    local cdmLoaded = false
     if not cdmLoaded then
         EllesmereUI.OnSpecSwitchComplete()
     end
@@ -1691,25 +1624,11 @@ local STYLE_FLAGS = {
     { folder = "EllesmereUIUnitFrames",      key = "useBlizzardStyle",     classic = "useClassicStyle",     sub = "playerAuraBars", active = "PAB_Style" },
     { folder = "EllesmereUINameplates",      key = "useBlizzardStyle",     classic = "useClassicStyle",     active = "NP_Style",
       forever = "useForeverStyle", foreverActive = "NP_Forever" },
-    { folder = "EllesmereUICooldownManager", key = "useBlizzardStyle",     classic = "useClassicStyle",     active = "CdmIconStyle",
-      forever = "useForeverStyle", foreverActive = "CdmIconsForever" },
-    { folder = "EllesmereUICooldownManager", key = "useBlizzardStyleBars", classic = "useClassicStyleBars", active = "CdmBarStyle",
-      forever = "useForeverStyleBars", foreverActive = "CdmBarsForever" },
-    { folder = "EllesmereUIResourceBars",    key = "useBlizzardStyle",     classic = "useClassicStyle",     sub = "castBar", active = "ERB_CastStyle",
-      forever = "useForeverStyle", foreverActive = "ERB_CastForever" },
-    { folder = "EllesmereUIResourceBars",    key = "useBlizzardStyleBars", classic = "useClassicStyleBars", active = "ERB_BarsStyle" },
     { folder = "EllesmereUIMinimap",         key = "useBlizzardStyle",     classic = "useClassicStyle",     sub = "minimap", active = "MinimapStyle",
       forever = "useForeverStyle", foreverActive = "MinimapForever" },
-    { folder = "EllesmereUIDamageMeters",    key = "useBlizzardStyle",     classic = "useClassicStyle",     sub = "dm",      active = "DMStyle",
-      forever = "useForeverStyle", foreverActive = "DMForever" },
-    { folder = "EllesmereUIQuestTracker",    key = "useBlizzardStyle",     classic = "useClassicStyle",     sub = "questTracker", active = "QT_Style" },
-    { folder = "EllesmereUIFriends",         key = "useBlizzardStyle",     classic = "useClassicStyle",     sub = "friends", active = "FR_Style" },
     { folder = "EllesmereUIChat",            key = "useBlizzardStyle",     classic = "useClassicStyle",     sub = "chat",    active = "ChatStyle",
       forever = "useForeverStyle", foreverActive = "ChatForeverFlag" },
     { folder = "EllesmereUIRaidFrames",      key = "useBlizzardStyle",     classic = "useClassicStyle",     active = "RF_Style", extra = "RF_PartyKitChanged" },
-    { folder = "EllesmereUIBlizzardSkin",    key = "charSheetUseBlizzardStyle", classic = "charSheetUseClassicStyle", root = true, active = "CharSheetStyle",
-      forever = "charSheetUseForeverStyle", foreverActive = "CharSheetForever" },
-    { folder = "EllesmereUIBlizzardSkin",    key = "useBlizzardStyle",     classic = "useClassicStyle",     data = "EllesmereUIDragonRiding", retailOnly = true, active = "EDR_Style" },
 }
 local function StyleKeyOfFlags(p, f)
     if type(p) ~= "table" then return "eui" end
@@ -1829,100 +1748,9 @@ function EllesmereUI.PayloadFromOtherClient(payload)
     return (from or "retail") ~= (EllesmereUI.IS_FOREVER and "forever" or "retail")
 end
 
---- The reload prompt text after an import, plus one line when the string
---- carried the other client's Cooldown Manager spells (not imported).
-function EllesmereUI.ImportReloadMessage(payload)
-    local msg = EllesmereUI.L("Reload to finish importing.")
-    local data = type(payload) == "table" and payload.data
-    local key = EllesmereUI.IsFullAccountPayload(payload) and "spellAssignments" or "cdmSpells"
-    if type(data) == "table" and data[key] ~= nil and EllesmereUI.PayloadFromOtherClient(payload) then
-        msg = msg .. "\n\n" .. EllesmereUI.L("Cooldown Manager spells from the other game client were not imported.")
-    end
-    return msg
-end
-
---- WoW Forever export: a class whose snapshot holds its Forever spec key
---- (read first on Forever, so the layout the exporter sees) carries it under
---- the class's first retail key, which retail reads and Forever resolves.
---- Modifies the caller's own snapshot table in place. Retail: no-op.
-function EllesmereUI.ForeverAliasCDMSpecs(snap)
-    if not EllesmereUI.IS_FOREVER or type(snap) ~= "table" then return end
-    local classes = EllesmereUI.ForeverClasses()
-    for c = 1, #classes do
-        local token = classes[c]
-        local lk = tostring(EllesmereUI.FOREVER_CLASS_SPEC[token])
-        if snap[lk] ~= nil then
-            snap[tostring(EllesmereUI.ForeverClassSpecIDs(token)[1])] = snap[lk]
-            snap[lk] = nil
-        end
-    end
-end
-
---- WoW Forever import: for every class the incoming string carries, drop each
---- INHERITED key the class would read before the string's first key (its
---- Forever spec key, then its retail specs in class order), so the class
---- resolves to the incoming layout instead of a copy of the active profile's.
---- Inherited keys after that one, and classes the string does not carry, are
---- kept. Touches only the new bucket the import is building. Retail: no-op.
-function EllesmereUI.ForeverDropShadowedLegacy(inherited, incoming)
-    if not EllesmereUI.IS_FOREVER or type(inherited) ~= "table" or type(incoming) ~= "table" then return end
-    local classes = EllesmereUI.ForeverClasses()
-    for c = 1, #classes do
-        local token = classes[c]
-        local lk = tostring(EllesmereUI.FOREVER_CLASS_SPEC[token])
-        -- A string carrying the Forever key overlays it; nothing shadows it.
-        if incoming[lk] == nil then
-            local ids = EllesmereUI.ForeverClassSpecIDs(token)
-            local first
-            for i = 1, #ids do
-                if incoming[tostring(ids[i])] ~= nil then first = i; break end
-            end
-            -- Drop every inherited key the class reads before the first carried one.
-            if first then
-                inherited[lk] = nil
-                for i = 1, first - 1 do inherited[tostring(ids[i])] = nil end
-            end
-        end
-    end
-end
-
--- Snapshot the per-profile CDM spell allocation (which spells sit on which bars +
--- per-spell settings, per spec) for export. The bar DEFINITIONS already travel in
--- the addon blob; this carries the content that sits on them. Strips the sharer's
--- ghost bar + migration flags so the importer rebuilds ghosting against THEIR own
--- tracked spells. Returns nil when there's nothing to carry, or when the CDM addon
--- itself isn't part of a subset export.
-local function SnapshotProfileCDMSpells(profileName, includedFolders, cdmSpecs)
-    if includedFolders and not includedFolders["EllesmereUICooldownManager"] then return nil end
-    -- Reconcile the ACTIVE spec's default-bar store against the live icons
-    -- before snapshotting: untouched base-bar spells render via the
-    -- frames-as-truth fallback without being recorded, and an export taken
-    -- before the login reseed ran would ship them missing (the importer's
-    -- ghost pass then hides them). No-ops when the CDM child is disabled,
-    -- when an import's ghosting is pending, or when no live icons exist.
-    if EllesmereUI.CDMReconcileActiveSpecSpells then
-        EllesmereUI.CDMReconcileActiveSpecSpells()
-    end
-    local sa = EllesmereUIDB and EllesmereUIDB.spellAssignments
-    local bucket = sa and sa.profiles and sa.profiles[profileName]
-    if not bucket or type(bucket.specProfiles) ~= "table" or not next(bucket.specProfiles) then
-        return nil
-    end
-    -- cdmSpecs (a set keyed by string specKey) limits the export to the chosen
-    -- specs; nil = every spec with data.
-    local snap = {}
-    for specKey, specProf in pairs(bucket.specProfiles) do
-        if type(specProf) == "table" and (not cdmSpecs or cdmSpecs[specKey]) then
-            local copy = DeepCopy(specProf)
-            if type(copy.barSpells) == "table" then copy.barSpells.__ghost_cd = nil end
-            copy._barFilterModelV6 = nil
-            copy._importGhostMode = nil
-            snap[specKey] = copy
-        end
-    end
-    if not next(snap) then return nil end
-    EllesmereUI.ForeverAliasCDMSpecs(snap)
-    return snap
+--- The reload prompt text after an import.
+function EllesmereUI.ImportReloadMessage()
+    return EllesmereUI.L("Reload to finish importing.")
 end
 
 -- Collect the spec IDs the account-global spec->profile map currently points at
@@ -2079,21 +1907,12 @@ function EllesmereUI.ApplyBlizzSkinGlobals(bundle)
     end
 end
 
-function EllesmereUI.ExportProfile(profileName, includedFolders, includeLayout, includeCDM, cdmSpecs, includeGlobals, includeOverrides, includeBlizzSkin)
+function EllesmereUI.ExportProfile(profileName, includedFolders, includeLayout, includeGlobals, includeOverrides, includeBlizzSkin)
     if includeLayout == nil then includeLayout = true end  -- default ON
     -- Overrides (value stores + groups + unlock-layer forks + BM forks)
     -- default ON: headless full calls (Wago, partner installers) keep
     -- carrying the complete override system exactly as classic full exports
     -- always did; the export UI passes the user's explicit Include choice.
-    -- CDM spell layouts default ON with every spec included (cdmSpecs nil =
-    -- all specs with data). Headless callers -- the Wago UI Packs creator
-    -- export and partner installers -- call this bare and must receive a
-    -- COMPLETE profile; the opt-in + spec-picker experience belongs to the
-    -- options UI, which always passes includeCDM and cdmSpecs explicitly.
-    -- (The old nil=OFF default silently shipped every Wago pack without its
-    -- CDM spell layouts: the exporter never saw it because the in-game export
-    -- flow passes explicit values.)
-    if includeCDM == nil then includeCDM = true end
     if includeGlobals == nil then includeGlobals = true end  -- default ON ("Include Global Settings")
     -- Blizz UI Enhanced account-global bundle: headless full calls (the Wago
     -- creator export, partner installers) default ON so a pack delivers the
@@ -2155,11 +1974,6 @@ function EllesmereUI.ExportProfile(profileName, includedFolders, includeLayout, 
     -- Legacy account-wide spell store never travels (the per-profile snapshot below
     -- carries CDM content instead).
     exportData.spellAssignments = nil
-    -- CDM spell allocation travels WITH the profile: which spells sit on which bars
-    -- + per-spell settings, per spec. Bar definitions already ride in the addon blob.
-    if includeCDM then
-        exportData.cdmSpells = SnapshotProfileCDMSpells(profileName, includedFolders, cdmSpecs)
-    end
     -- Spec->profile assignments (which specs auto-load this profile) ride along as
     -- a flat spec-ID list. Always embedded; the importer only applies it when the
     -- recipient enables "Auto Assign to Specs". nil when unassigned.
@@ -2194,9 +2008,6 @@ function EllesmereUI.ExportProfile(profileName, includedFolders, includeLayout, 
     -- in a string is therefore always deliberate, which is what lets the importer treat
     -- presence as the apply signal (the import dialog's checkbox strips the bundle for
     -- recipient-side opt-out).
-    if includeBlizzSkin and EllesmereUI.IsModuleAddonLoaded("EllesmereUIBlizzardSkin") then
-        exportData.blizzSkinGlobals = SnapshotBlizzSkinGlobals()
-    end
     -- Layout relationships (unlockLayout) are governed by the "Include layout"
     -- toggle and FILTERED per-module: only relationships whose both endpoints are
     -- in the selected modules survive (subset export), and no-checkbox-module
@@ -2458,195 +2269,13 @@ function EllesmereUI.ImportFullAccountData(payload)
     return true
 end
 
--------------------------------------------------------------------------------
---  CDM spec profile helpers for export/import spec picker
--------------------------------------------------------------------------------
-
---- Get info about which specs have data in the CDM specProfiles table.
---- Returns: { { key="250", name="Blood", icon=..., hasData=true }, ... }
---- Includes ALL specs for the player's class, with hasData indicating
---- whether specProfiles contains data for that spec.
-function EllesmereUI.GetCDMSpecInfo()
-    local sa = EllesmereUIDB and EllesmereUIDB.spellAssignments
-    local specProfiles = sa and sa.specProfiles or {}
-    local result = {}
-    local numSpecs = GetNumSpecializations and GetNumSpecializations() or 0
-    for i = 1, numSpecs do
-        local specID, sName, _, sIcon = C_SpecializationInfo.GetSpecializationInfo(i)
-        if specID then
-            local key = tostring(specID)
-            result[#result + 1] = {
-                key     = key,
-                name    = sName or ("Spec " .. key),
-                icon    = sIcon,
-                hasData = specProfiles[key] ~= nil,
-            }
-        end
-    end
-    return result
-end
-
--------------------------------------------------------------------------------
---  CDM Spec Picker Popup
---  Thin wrapper around ShowSpecAssignPopup for CDM export/import.
---
---  opts = {
---      title    = string,
---      subtitle = string,
---      confirmText = string (button label),
---      specs    = { { key, name, icon, hasData, checked }, ... },
---      onConfirm = function(selectedSpecs)  -- { ["250"]=true, ... }
---      onCancel  = function() (optional)
---  }
---  specs[i].hasData = false grays out the row and shows disabled tooltip.
---  specs[i].checked = initial checked state (only for hasData=true rows).
---  WoW Forever only (ignored on retail, see ForeverCDMSelection):
---      foreverAllKeys   = true: a ticked class = every key the store holds for it
---      foreverActiveKey = string: the key the player's class runs on
--------------------------------------------------------------------------------
-
---- WoW Forever: CDM spec-picker selection (numeric IDs from the class grid)
---- -> store keys, written into out. opts.foreverAllKeys: a ticked class =
---- every key the active store holds for it. Otherwise a class that stays
---- ticked keeps the keys the picker was opened with, and a newly ticked class
---- = its resolved key (the player's class: opts.foreverActiveKey). Specs of
---- classes Forever lacks pass through.
-function EllesmereUI.ForeverCDMSelection(assignments, opts, out)
-    local sa = EllesmereUIDB and EllesmereUIDB.spellAssignments
-    local b = sa and sa.profiles and sa.profiles[EllesmereUIDB.activeProfile or "Default"]
-    local sp = (b and b.specProfiles) or {}
-    local player = select(2, UnitClass("player"))
-    local opened = {}
-    local function Opened(key)
-        local t = EllesmereUI.SpecClassOf(tonumber(key))
-        if t and EllesmereUI.ForeverClassSpecIDs(t) then
-            opened[t] = opened[t] or {}
-            opened[t][#opened[t] + 1] = key
-        end
-    end
-    for _, s in ipairs(opts.specs or {}) do
-        if s.checked then Opened(s.key) end
-    end
-    for k, v in pairs(opts.lockedSpecs or {}) do
-        if v then Opened(k) end
-    end
-    local done = {}
-    for id in pairs(assignments) do
-        local token = EllesmereUI.SpecClassOf(id)
-        local ids = EllesmereUI.ForeverClassSpecIDs(token)
-        if not ids then
-            out[tostring(id)] = true
-        elseif not done[token] then
-            done[token] = true
-            local any = false
-            if opts.foreverAllKeys then
-                for i = 1, #ids do
-                    local k = tostring(ids[i])
-                    if sp[k] ~= nil then out[k] = true; any = true end
-                end
-                local lk = tostring(EllesmereUI.FOREVER_CLASS_SPEC[token])
-                if sp[lk] ~= nil then out[lk] = true; any = true end
-            elseif opened[token] then
-                for _, k in ipairs(opened[token]) do out[k] = true end
-                any = true
-            end
-            if not any then
-                local k = (token == player) and opts.foreverActiveKey
-                    or tostring(EllesmereUI.ForeverClassSpec(token, EllesmereUI.SpecHasStringEntry, sp, true))
-                out[k] = true
-            end
-        end
-    end
-end
-
-do
-    -- Dummy db/dbKey/presetKey for the assignments table
-    local dummyDB = { _cdmPick = { _cdm = {} } }
-
-    function EllesmereUI:ShowCDMSpecPickerPopup(opts)
-        local specs = opts.specs or {}
-
-        -- Reset assignments
-        dummyDB._cdmPick._cdm = {}
-
-        -- Pre-check specs that have data; all specs remain selectable
-        local preCheckedSpecs = {}
-        for _, sp in ipairs(specs) do
-            local numID = tonumber(sp.key)
-            if numID and sp.checked then
-                preCheckedSpecs[numID] = true
-            end
-        end
-
-        -- Optional: specs that are forced ON and cannot be toggled (numeric IDs).
-        -- opts.lockedSpecs is a set keyed by string specKey; value may be a
-        -- tooltip string (or true). opts.disabledSpecs likewise grays specs out.
-        local lockedOnSpecs, disabledSpecs = {}, {}
-        if opts.lockedSpecs then
-            for k, v in pairs(opts.lockedSpecs) do
-                local numID = tonumber(k)
-                if numID and v then lockedOnSpecs[numID] = v end
-            end
-        end
-        if opts.disabledSpecs then
-            for k, v in pairs(opts.disabledSpecs) do
-                local numID = tonumber(k)
-                if numID and v then disabledSpecs[numID] = v end
-            end
-        end
-        -- WoW Forever: the grid has one row per class, so a key saved under a
-        -- class's Forever spec ID ticks, locks or disables that class's row.
-        if EllesmereUI.IS_FOREVER then
-            preCheckedSpecs = EllesmereUI.ForeverExpandSpecSet(preCheckedSpecs)
-            lockedOnSpecs   = EllesmereUI.ForeverExpandSpecSet(lockedOnSpecs)
-            disabledSpecs   = EllesmereUI.ForeverExpandSpecSet(disabledSpecs)
-        end
-
-        EllesmereUI:ShowSpecAssignPopup({
-            db              = dummyDB,
-            dbKey           = "_cdmPick",
-            presetKey       = "_cdm",
-            title           = opts.title,
-            subtitle        = opts.subtitle,
-            subtitleColor   = opts.subtitleColor,
-            subtitleAtBottom = opts.subtitleAtBottom,
-            buttonText      = opts.confirmText or "Confirm",
-            disabledSpecs   = disabledSpecs,
-            lockedOnSpecs   = lockedOnSpecs,
-            preCheckedSpecs = preCheckedSpecs,
-            onConfirm       = opts.onConfirm and function(assignments)
-                -- Convert numeric specID assignments back to string keys
-                local selected = {}
-                for specID in pairs(assignments) do
-                    selected[tostring(specID)] = true
-                end
-                -- WoW Forever: class rows -> the store keys each class uses.
-                if EllesmereUI.IS_FOREVER then
-                    wipe(selected)
-                    EllesmereUI.ForeverCDMSelection(assignments, opts, selected)
-                end
-                opts.onConfirm(selected)
-            end,
-            onCancel        = opts.onCancel,
-        })
-    end
-end
-
-function EllesmereUI.ExportCurrentProfile(includeLayout, includeCDM, cdmSpecs)
+function EllesmereUI.ExportCurrentProfile(includeLayout)
     if includeLayout == nil then includeLayout = true end  -- default ON
-    -- Same nil-default as ExportProfile: bare (headless/API) calls get the
-    -- complete profile including CDM spell layouts for every spec; the
-    -- options export flow always passes the user's explicit choice.
-    if includeCDM == nil then includeCDM = true end
     local profileData = EllesmereUI.SnapshotAllAddons()
     -- Legacy account-wide spell store never travels (the per-profile snapshot below
     -- carries CDM content instead).
     profileData.spellAssignments = nil
-    -- CDM spell allocation travels WITH the profile (see SnapshotProfileCDMSpells).
     local activeName = (EllesmereUIDB and EllesmereUIDB.activeProfile) or "Default"
-    if includeCDM then
-        profileData.cdmSpells = SnapshotProfileCDMSpells(activeName, nil, cdmSpecs)
-    end
     -- Spec->profile assignments ride along; applied on import only via "Auto
     -- Assign to Specs". nil when this profile is not assigned to any spec.
     profileData.assignedSpecs = CollectAssignedSpecs(activeName)
@@ -2961,100 +2590,6 @@ local function ReconcileImportedMedia(data)
     Walk(data, 1)
 end
 
---- Reset class-dependent fill colors in Resource Bars after a profile import.
---- The exporter's class color may be baked into fillR/fillG/fillB; this
---- resets them to the importer's own class/power colors and clears
---- customColored so the bars use runtime class color lookup.
-local function FixupImportedClassColors()
-    local rbEntry
-    for _, e in ipairs(ADDON_DB_MAP) do
-        if e.folder == "EllesmereUIResourceBars" then rbEntry = e; break end
-    end
-    if not rbEntry or not IsAddonLoaded(rbEntry.folder) then return end
-    local profile = GetAddonProfile(rbEntry)
-    if not profile then return end
-
-    local _, classFile = UnitClass("player")
-    -- CLASS_COLORS and POWER_COLORS are local to ResourceBars, so we
-    -- use the same lookup the addon uses at init time.
-    local classColors = EllesmereUI.CLASS_COLOR_MAP
-    local cc = classColors and classColors[classFile]
-
-    -- Health bar: reset to importer's class color
-    if profile.health then
-        profile.health.customColored = false
-        if cc then
-            profile.health.fillR = cc.r
-            profile.health.fillG = cc.g
-            profile.health.fillB = cc.b
-        end
-    end
-end
-
--- Build an imported profile's per-profile CDM spell bucket on the same
--- merge-base-on-active contract as the addon blobs: START from a copy of the ACTIVE
--- profile's spell store, so specs the incoming string does not carry keep the current
--- profile's layouts VERBATIM (they are the user's own current data -- no import flags
--- or migrations touch them), THEN overlay the incoming specs and arm
--- import-authoritative ghosting on THOSE ONLY, so the importer's tracked-but-unplaced
--- spells get hidden (not spilled onto a default bar) once the profile is active. Runs
--- even with no incoming specs (inherit-only): an imported profile must never pair
--- inherited CDM bar definitions with an empty spell store. Existing bucket keys other
--- than specProfiles are preserved on overwrite, and the active bucket may BE the target
--- bucket (overwriting the active profile): inheritance copies into a fresh table before
--- specProfiles is replaced, so that case is a clean self-copy plus incoming overlay.
-local function BuildImportedCDMSpellBucket(profileName, activeName, incomingSpecs, importedBarsCfg)
-    if not EllesmereUIDB then return end
-    EllesmereUIDB.spellAssignments = EllesmereUIDB.spellAssignments or { profiles = {} }
-    local sa = EllesmereUIDB.spellAssignments
-    sa.profiles = sa.profiles or {}
-    local bucket = sa.profiles[profileName] or {}
-    sa.profiles[profileName] = bucket
-    local inherited = {}
-    local activeBucket = sa.profiles[activeName]
-    if activeBucket and type(activeBucket.specProfiles) == "table" then
-        for specKey, sp in pairs(activeBucket.specProfiles) do
-            if type(sp) == "table" then inherited[specKey] = DeepCopy(sp) end
-        end
-    end
-    bucket.specProfiles = inherited
-    if type(incomingSpecs) ~= "table" then return end
-    -- WoW Forever: a class the string carries resolves to the incoming layout,
-    -- not to an inherited copy under a key the class would read first.
-    EllesmereUI.ForeverDropShadowedLegacy(bucket.specProfiles, incomingSpecs)
-    -- Import-authoritative ghosting is computed against the player's LIVE Blizzard CDM
-    -- tracked set (viewer pools + category API). That set is only guaranteed settled
-    -- after a reload, and the ghost pass is a ONE-SHOT that stamps _barFilterModelV6
-    -- the first time it succeeds -- so a pass that runs against a mid-change tracked
-    -- set writes a permanently wrong ghost list. Runtime-only flag (dies with the
-    -- session) telling the pass to wait for a later session. The interactive import
-    -- flow never noticed because its caller ReloadUI()s in the same frame ImportProfile
-    -- returns, which kills the queued reanchor that would have run the pass; a caller
-    -- that defers its reload (installer wizards) gets the pass mid-session instead.
-    if EllesmereUI then EllesmereUI._cdmImportGhostDeferred = true end
-    for specKey, specProf in pairs(DeepCopy(incomingSpecs)) do
-        bucket.specProfiles[specKey] = specProf
-        if type(specProf) == "table" then
-            if type(specProf.barSpells) == "table" then specProf.barSpells.__ghost_cd = nil end
-            specProf._barFilterModelV6 = nil    -- re-run the migration on activate
-            specProf._importGhostMode  = true   -- ghost tracked-but-unplaced spells
-            specProf._dormantMerged    = true   -- imported data is already current-model
-            -- Old-format strings (pre tiered-settings) carry per-bar
-            -- spellSettings; transform NOW so the live session reads the
-            -- new shape (the registered migration also covers it on the
-            -- next reload -- both idempotent, flag lives in the bucket).
-            -- Hosted-buff settings moved family stores (CD -> BUFF);
-            -- relocate old-format imports the same way (idempotent).
-            -- Collided-buff cooldownID claims moved from the
-            -- assignedBuffCdIDs side-table to cd-claim markers inside
-            -- assignedSpells; convert old-format imports too (idempotent),
-            -- or their claims sit unread and the slots silently unclaim.
-            -- Strings exported before _buffDisplayOrderUserModified existed carry a
-            -- drag-arranged buffDisplayOrder without the flag; stamp it or the first
-            -- live reconcile resyncs the imported order to Blizzard order (idempotent).
-        end
-    end
-end
 
 --- Drop applied Visibility override MARKERS (store.visibilityOverride) from imported
 --- addon data. Every other applied override value is an ordinary setting and stays, as it
@@ -3139,11 +2674,6 @@ function EllesmereUI.ImportProfile(importStr, profileName)
         -- addon data on top. This preserves settings for addons not present
         -- in the import (e.g. importing from a standalone install).
         local imported = DeepCopy(payload.data)
-        -- Strip spell assignment data from imported profile (lives in dedicated store)
-        if imported.addons and imported.addons["EllesmereUICooldownManager"] then
-            imported.addons["EllesmereUICooldownManager"].specProfiles = nil
-            imported.addons["EllesmereUICooldownManager"].barGlows = nil
-        end
         imported.spellAssignments = nil
         -- HoverCast (click-cast) bindings live at EllesmereUIDB.clickCast (account-
         -- global), never inside a profile. Strip any stray clickCast from the
@@ -3311,43 +2841,6 @@ function EllesmereUI.ImportProfile(importStr, profileName)
         if not found then
             table.insert(db.profileOrder, 1, profileName)
         end
-        -- CDM spell allocation: inherit-then-overlay via the shared builder
-        -- (BuildImportedCDMSpellBucket above): specs missing from the string
-        -- keep the ACTIVE profile's spell layouts -- the same
-        -- merge-base-on-active contract the addon blobs use -- and incoming
-        -- specs arm ghosting + the old-format migrations. Runs for strings
-        -- with no cdmSpells too (inherit-only), so an imported profile never
-        -- pairs inherited bar definitions with an empty spell store. Note:
-        -- db.activeProfile still names the PRE-import active profile here
-        -- (activation happens further down), which is exactly the inheritance
-        -- source the contract wants.
-        do
-            local importedBarsCfg = payload.data.addons
-                and payload.data.addons["EllesmereUICooldownManager"]
-                and payload.data.addons["EllesmereUICooldownManager"].cdmBars
-                and payload.data.addons["EllesmereUICooldownManager"].cdmBars.bars
-            -- Spell layouts import only from a string made on this client:
-            -- another client's are ignored, exactly as if the string carried
-            -- none (inherit-only: no overlay, no ghosting, no re-keying).
-            local incomingSpells = payload.data.cdmSpells
-            if EllesmereUI.PayloadFromOtherClient(payload) then incomingSpells = nil end
-            BuildImportedCDMSpellBucket(profileName, db.activeProfile or "Default",
-                incomingSpells, importedBarsCfg)
-        end
-        -- Old-format strings can carry the per-bar Custom Active State Decimals
-        -- keys (bd.faDecimals*); convert them to the per-spell Threshold Text
-        -- stamps the same way the login migration does (the old keys are
-        -- consumed, so this is idempotent). Runs outside the cdmSpells guard:
-        -- even a string without a spell store must have its bar keys retired.
-        if EllesmereUI.MigrateCdmThresholdText then
-            local importedCdm = merged.addons and merged.addons["EllesmereUICooldownManager"]
-            if type(importedCdm) == "table" then
-                local sa2 = EllesmereUIDB and EllesmereUIDB.spellAssignments
-                local bucket2 = sa2 and sa2.profiles and sa2.profiles[profileName]
-                local sp2 = type(bucket2) == "table" and bucket2.specProfiles or nil
-                EllesmereUI.MigrateCdmThresholdText(importedCdm, sp2)
-            end
-        end
         -- Remove the new profile from all sync targets so the pre-logout
         -- sync doesn't overwrite it. Other profiles' sync relationships
         -- are preserved (per-profile sync system).
@@ -3453,20 +2946,6 @@ function EllesmereUI.ImportProfile(importStr, profileName)
         -- ActionBars self-anchors). Override it before applying.
         payload.data.unlockLayout = merged.unlockLayout
         EllesmereUI.ApplyProfileData(payload.data)
-        FixupImportedClassColors()
-        -- Resource Bars: migrate legacy Advanced/per-spec-enable data carried
-        -- by old export strings (ApplyProfileData refilled the live RB table
-        -- from the raw payload, so this must run after it). Idempotent.
-        -- NO default re-bank here. The imported entries carry the EXPORTER's recorded
-        -- values.default, consistent with the imported addon blobs by construction
-        -- (MergeImportedStores partitions per folder). The old
-        -- SpecOverrides_RebaselineDefaults pass overwrote those recorded defaults with
-        -- the imported LIVE blob -- which holds the exporter's CURRENT SPEC's override
-        -- values (SnapshotAllAddons restores canonical spec values, not defaults) --
-        -- permanently destroying the exporter's true defaults and bleeding one spec's
-        -- values into every unassigned spec on the recipient. Spec Overrides: apply the
-        -- imported profile's stored values for the current spec on top of the
-        -- just-applied addon data.
         -- First-install captures: an imported profile is a chosen layout. Stamp the
         -- one-shot capture flags (central-store root keys; the capture handlers
         -- re-check them at fire time) so a capture that has not fired yet -- deferred
@@ -4727,16 +4206,6 @@ function EllesmereUI.ImportProfileSilent(opts)
             for canon in pairs(stripCanon) do
                 payload.data.addons[canon] = nil
             end
-        end
-        -- CDM spell layouts live outside the addon blob.
-        if disable["EllesmereUICooldownManager"] then
-            payload.data.cdmSpells = nil
-        end
-        -- The account-global window/tooltip skin bundle belongs to the skin
-        -- module; a pack that replaces it must not apply the bundle.
-        if disable["EllesmereUIBlizzardSkin"] then
-            payload.data.blizzSkinGlobals      = nil
-            payload.data.applyBlizzSkinGlobals = nil
         end
         -- Keep only layout relationships whose endpoints both survive: the
         -- same per-element filter the import dialog applies on deselection.

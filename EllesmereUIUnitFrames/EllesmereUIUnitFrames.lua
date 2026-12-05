@@ -2561,9 +2561,7 @@ function EllesmereUI.GetPlayerPowerOverride()
     -- Guardian, Shadow AND Augmentation). classAlt/classDef stay index-keyed --
     -- they are nested per class already, so they cannot collide. Resource Bars may
     -- be disabled, hence the direct fallback.
-    local sid = (_G._ERB_ResolveSpecIDCached and _G._ERB_ResolveSpecIDCached())
-        or (C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo(spec))
-        or nil
+    local sid = (C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo(spec))
     local ov = db.profile.player and db.profile.player.powerTypeOverride
     if sid and ov and ov[sid] and classAlt then
         return classAlt[spec]
@@ -10959,14 +10957,14 @@ local function CreateCustomClassPower(playerFrame, style)
         end
         eventFrame:SetScript("OnEvent", function(_, event, ...)
             if event == "UNIT_SPELLCAST_SUCCEEDED" then
-                if not _G._ERB_AceDB and EllesmereUI then
+                if EllesmereUI then
                     local unit, castGUID, spellID = ...
                     if unit == "player" then
                         EllesmereUI.HandleTipOfTheSpear(event, unit, castGUID, spellID)
                     end
                 end
             elseif event == "PLAYER_DEAD" or event == "PLAYER_ALIVE" then
-                if not _G._ERB_AceDB and EllesmereUI then
+                if EllesmereUI then
                     EllesmereUI.HandleTipOfTheSpear(event)
                 end
             end
@@ -15898,22 +15896,12 @@ function InitializeFrames()
             DestroyCustomClassPower()
             frames._classPowerBar = nil
         elseif frames._classPowerBar then
-            -- Handed on to Resource Bars' Blizzard Class Resource Art: left shown, so
-            -- it appears there at once (Blizzard only re-shows it from its own Setup).
-            if not (style ~= "blizzard" and _G._ERB_BlizzArtWanted and _G._ERB_BlizzArtWanted()) then
-                frames._classPowerBar:Hide()
-            end
+            frames._classPowerBar:Hide()
             frames._classPowerBar:ClearAllPoints()
             frames._classPowerBar.ignoreFramePositionManager = nil
             local origParent = _blizzCPState.origParent or PlayerFrame or UIParent
             frames._classPowerBar:SetParent(origParent)
             frames._classPowerBar = nil
-        end
-        -- Handed Blizzard's class resource frame back: Resource Bars' Blizzard
-        -- Class Resource Art (if on) claims it now rather than at its next rebuild.
-        if wasBlizz and style ~= "blizzard" and _G._ERB_BlizzArtWanted and _G._ERB_BlizzArtWanted()
-           and _G._ERB_Apply then
-            _G._ERB_Apply()
         end
 
         if style == "none" then
@@ -15950,11 +15938,6 @@ function InitializeFrames()
             end
             if frames._classPowerBar and frames.player then
                 PositionClassPowerBar(frames._classPowerBar)
-            end
-            -- Took Blizzard's class resource frame: Resource Bars' Blizzard Class
-            -- Resource Art stands down now rather than at its next rebuild.
-            if not wasBlizz and _G._ERB_BlizzArtHeld and _G._ERB_BlizzArtHeld() and _G._ERB_Apply then
-                _G._ERB_Apply()
             end
         else
             -- Modern

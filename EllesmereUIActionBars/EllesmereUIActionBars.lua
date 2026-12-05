@@ -2198,8 +2198,6 @@ local function GetOrCreateButton(slot, parent, info, index, skipProtected)
                 -- Publish for the CDM press mirror: click-routed keybinds never
                 -- fire the native binding commands. Global rather than ns (the
                 -- subscriber is a separate addon, like _EAB_UpdateKeybinds).
-                local onPress = _G._EUI_OnActionButtonPress
-                if onPress then onPress(self, down, pressBindCmd) end
             end)
         end
         -- When the pickup modifier is held (shift-click to move abilities),

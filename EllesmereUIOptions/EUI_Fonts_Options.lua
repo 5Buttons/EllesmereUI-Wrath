@@ -306,137 +306,6 @@ local function TileRaidFrames(parent, y, W, tile)
     return y
 end
 
-local function TileCooldownManager(parent, y, W, tile)
-    local ns = NS(tile.folder)
-    local _, h = W:DualRow(parent, y, ModuleOutlineCfg(tile.folder, tile.display), BLANK())
-    y = y - h
-    if ns then
-        y = LinkRow(parent, y, "Icon Duration, Stack & Keybind Text (per bar)",
-            tile.folder, "CDM Bars", "ICON DISPLAY", "Duration Size")
-        y = LinkRow(parent, y, "Tracking Bar Name, Timer & Stacks Text (per bar)",
-            tile.folder, "Tracking Bars", "BAR LAYOUT")
-    else
-        y = NoteRow(parent, y, EllesmereUI.Lf("Enable %1$s to edit its text settings.", EllesmereUI.L(tile.display)))
-    end
-    return y
-end
-
-local function TileResourceBars(parent, y, W, tile)
-    local ns = NS(tile.folder)
-    local _, h
-    if not ns then
-        _, h = W:DualRow(parent, y, ModuleOutlineCfg(tile.folder, tile.display), BLANK());  y = y - h
-        return NoteRow(parent, y, EllesmereUI.Lf("Enable %1$s to edit its text settings.", EllesmereUI.L(tile.display)))
-    end
-    local function db() return _G._ERB_AceDB and _G._ERB_AceDB.profile end
-    local function RBApply() if _G._ERB_Apply then _G._ERB_Apply() end end
-    local function size(label, tableKey, key, minV, maxV, def)
-        return { type = "slider", text = label, min = minV, max = maxV, step = 1,
-            getValue = function()
-                local p = db()
-                local t = p and p[tableKey]
-                return (t and t[key]) or def
-            end,
-            setValue = function(v)
-                local p = db()
-                local t = p and p[tableKey]
-                if not t then return end
-                t[key] = v
-                RBApply()
-            end }
-    end
-    _, h = W:DualRow(parent, y, ModuleOutlineCfg(tile.folder, tile.display),
-        size("Health Text Size", "health", "textSize", 8, 24, 11));  y = y - h
-    _, h = W:DualRow(parent, y,
-        size("Power Text Size", "primary", "textSize", 8, 24, 11),
-        size("Class Resource Text Size", "secondary", "textSize", 8, 24, 11));  y = y - h
-    _, h = W:DualRow(parent, y,
-        size("Cast Bar Text Size", "castBar", "spellTextSize", 8, 24, 11),
-        size("Cast Bar Timer Size", "castBar", "timerSize", 8, 24, 11));  y = y - h
-    _, h = W:DualRow(parent, y,
-        size("Totem Timer Size", "totemBar", "timerSize", 6, 24, 11), BLANK());  y = y - h
-    return y
-end
-
-local function TileAuraBuffReminders(parent, y, W, tile)
-    local ns = NS(tile.folder)
-    local _, h
-    if not ns then
-        _, h = W:DualRow(parent, y, ModuleOutlineCfg(tile.folder, tile.display), BLANK());  y = y - h
-        return NoteRow(parent, y, EllesmereUI.Lf("Enable %1$s to edit its text settings.", EllesmereUI.L(tile.display)))
-    end
-    local function db() return _G._EABR_AceDB and _G._EABR_AceDB.profile end
-    local nameFontValues, nameFontOrder = EllesmereUI.BuildFontDropdownData()
-    _, h = W:DualRow(parent, y, ModuleOutlineCfg(tile.folder, tile.display), BLANK());  y = y - h
-    _, h = W:DualRow(parent, y,
-        { type = "dropdown", text = "Name Font",
-          values = nameFontValues, order = nameFontOrder,
-          getValue = function()
-              local p = db()
-              return (p and p.display and p.display.nameFont) or "__global"
-          end,
-          setValue = function(v)
-              local p = db(); if not (p and p.display) then return end
-              p.display.nameFont = (v ~= "__global") and v or nil
-              if _G._EABR_RequestRefresh then _G._EABR_RequestRefresh() end
-          end },
-        { type = "slider", text = "Name Text Size", min = 6, max = 30, step = 1,
-          getValue = function()
-              local p = db()
-              return (p and p.display and p.display.textSize) or 11
-          end,
-          setValue = function(v)
-              local p = db(); if not (p and p.display) then return end
-              p.display.textSize = v
-              if _G._EABR_RequestRefresh then _G._EABR_RequestRefresh() end
-          end });  y = y - h
-    _, h = W:DualRow(parent, y,
-        { type = "dropdown", text = "Item Count Font",
-          values = nameFontValues, order = nameFontOrder,
-          getValue = function()
-              local p = db()
-              return (p and p.display and p.display.countFont) or "__global"
-          end,
-          setValue = function(v)
-              local p = db(); if not (p and p.display) then return end
-              p.display.countFont = (v ~= "__global") and v or nil
-              if _G._EABR_RequestRefresh then _G._EABR_RequestRefresh() end
-          end },
-        { type = "slider", text = "Item Count Text Size", min = 6, max = 30, step = 1,
-          getValue = function()
-              local p = db()
-              return (p and p.display and p.display.countSize) or 16
-          end,
-          setValue = function(v)
-              local p = db(); if not (p and p.display) then return end
-              p.display.countSize = v
-              if _G._EABR_RequestRefresh then _G._EABR_RequestRefresh() end
-          end });  y = y - h
-    _, h = W:DualRow(parent, y,
-        { type = "dropdown", text = "Mana Warning Font",
-          values = nameFontValues, order = nameFontOrder,
-          getValue = function()
-              local p = db()
-              return (p and p.consumables and p.consumables.rcManaWarnFont) or "__global"
-          end,
-          setValue = function(v)
-              local p = db(); if not (p and p.consumables) then return end
-              p.consumables.rcManaWarnFont = (v ~= "__global") and v or nil
-              if _G._EABR_RCWarnApply then _G._EABR_RCWarnApply() end
-          end },
-        { type = "slider", text = "Mana Warning Text Size", min = 10, max = 72, step = 1,
-          getValue = function()
-              local p = db()
-              return (p and p.consumables and p.consumables.rcManaWarnSize) or 48
-          end,
-          setValue = function(v)
-              local p = db(); if not (p and p.consumables) then return end
-              p.consumables.rcManaWarnSize = v
-              if _G._EABR_RCWarnApply then _G._EABR_RCWarnApply() end
-          end });  y = y - h
-    return y
-end
-
 local function TileQoL(parent, y, W, tile)
     local ns = NS(tile.folder)
     local _, h
@@ -715,148 +584,6 @@ local function TileChat(parent, y, W, tile)
     return y
 end
 
-local function TileMythicTimer(parent, y, W, tile)
-    local ns = NS(tile.folder)
-    local _, h
-    if not ns then
-        _, h = W:DualRow(parent, y, ModuleOutlineCfg(tile.folder, tile.display), BLANK());  y = y - h
-        return NoteRow(parent, y, EllesmereUI.Lf("Enable %1$s to edit its text settings.", EllesmereUI.L(tile.display)))
-    end
-    local function db() return _G._EMT_AceDB and _G._EMT_AceDB.profile end
-    local function MTApply() if _G._EMT_Apply then _G._EMT_Apply() end end
-    local function size(label, key, minV, maxV, def, fallbackKey)
-        return { type = "slider", text = label, min = minV, max = maxV, step = 1,
-            getValue = function()
-                local p = db()
-                if not p then return def end
-                return p[key] or (fallbackKey and p[fallbackKey]) or def
-            end,
-            setValue = function(v)
-                local p = db(); if not p then return end
-                p[key] = v
-                MTApply()
-            end }
-    end
-    local function subSize(label, getT, minV, maxV, def, key, applyName)
-        return { type = "slider", text = label, min = minV, max = maxV, step = 1,
-            getValue = function()
-                local t = getT()
-                return (t and t[key]) or def
-            end,
-            setValue = function(v)
-                local t = getT(); if not t then return end
-                t[key] = v
-                local fn = ns[applyName]
-                if fn then fn() else MTApply() end
-            end }
-    end
-    local function tsb() local p = db(); return p and p.tsb end
-    local function tfbT() local p = db(); return p and p.tfb and p.tfb.target end
-    local function tfbF() local p = db(); return p and p.tfb and p.tfb.focus end
-    local fontValues, fontOrder = EllesmereUI.BuildFontDropdownData()
-    _, h = W:DualRow(parent, y, ModuleOutlineCfg(tile.folder, tile.display),
-        { type = "dropdown", text = "Timer Font",
-          tooltip = "Typeface for the M+ timer clock. Every other Mythic+ text uses the module font.",
-          values = fontValues, order = fontOrder,
-          getValue = function()
-              local p = db()
-              return (p and p.timerFont) or "__global"
-          end,
-          setValue = function(v)
-              local p = db(); if not p then return end
-              p.timerFont = v
-              MTApply()
-          end });  y = y - h
-    _, h = W:DualRow(parent, y,
-        size("Title Size", "titleSize", 8, 24, 16),
-        size("Affix Size", "affixSize", 6, 20, 12));  y = y - h
-    _, h = W:DualRow(parent, y,
-        size("Timer Size", "timerTextSize", 10, 32, 20),
-        size("Objectives Size", "objectivesSize", 8, 20, 12));  y = y - h
-    _, h = W:DualRow(parent, y,
-        size("+3 Threshold Text Size", "thresholdPlusThreeSize", 6, 20, 12, "thresholdSize"),
-        size("+2 Threshold Text Size", "thresholdPlusTwoSize", 6, 20, 12, "thresholdSize"));  y = y - h
-    _, h = W:DualRow(parent, y,
-        size("+1 Threshold Text Size", "thresholdPlusOneSize", 6, 20, 12, "thresholdSize"),
-        size("Enemy Forces Text Size", "enemyForcesTextSize", 8, 24, 12, "objectivesSize"));  y = y - h
-    _, h = W:DualRow(parent, y,
-        subSize("Targeted Bars Name Size", tsb, 6, 20, 10, "nameSize", "TSB_Refresh"),
-        subSize("Targeted Bars Timer Size", tsb, 6, 20, 10, "timerSize", "TSB_Refresh"));  y = y - h
-    _, h = W:DualRow(parent, y,
-        subSize("Targeted Bars Target Size", tsb, 6, 20, 10, "targetSize", "TSB_Refresh"),
-        subSize("Target Cast Bar Name Size", tfbT, 6, 22, 11, "nameSize", "TFB_Refresh"));  y = y - h
-    _, h = W:DualRow(parent, y,
-        subSize("Target Cast Bar Timer Size", tfbT, 6, 22, 11, "timerSize", "TFB_Refresh"),
-        subSize("Target Cast Bar Target Size", tfbT, 6, 20, 10, "targetSize", "TFB_Refresh"));  y = y - h
-    _, h = W:DualRow(parent, y,
-        subSize("Focus Cast Bar Name Size", tfbF, 6, 22, 11, "nameSize", "TFB_Refresh"),
-        subSize("Focus Cast Bar Timer Size", tfbF, 6, 22, 11, "timerSize", "TFB_Refresh"));  y = y - h
-    _, h = W:DualRow(parent, y,
-        subSize("Focus Cast Bar Target Size", tfbF, 6, 20, 10, "targetSize", "TFB_Refresh"), BLANK());  y = y - h
-    return y
-end
-
-local function TileDamageMeters(parent, y, W, tile)
-    local ns = NS(tile.folder)
-    local _, h
-    if not ns then
-        _, h = W:DualRow(parent, y, ModuleOutlineCfg(tile.folder, tile.display), BLANK());  y = y - h
-        return NoteRow(parent, y, EllesmereUI.Lf("Enable %1$s to edit its text settings.", EllesmereUI.L(tile.display)))
-    end
-    local function db()
-        return _G._EDM_DB and _G._EDM_DB.profile and _G._EDM_DB.profile.dm
-    end
-    _, h = W:DualRow(parent, y, ModuleOutlineCfg(tile.folder, tile.display),
-        { type = "slider", text = "Header Text Size", min = 8, max = 18, step = 1,
-          getValue = function()
-              local p = db()
-              return (p and p.hdrFontSize) or 11
-          end,
-          setValue = function(v)
-              local p = db(); if not p then return end
-              p.hdrFontSize = v
-              if ns.ApplyHeader then ns.ApplyHeader() end
-          end });  y = y - h
-    local function barSize(label, key)
-        return { type = "slider", text = label, min = 8, max = 18, step = 1,
-            getValue = function()
-                local p = db()
-                return (p and (p[key] or p.fontSize)) or 11
-            end,
-            setValue = function(v)
-                local p = db(); if not p then return end
-                p[key] = v
-                if ns.RefreshMeter then ns.RefreshMeter() end
-            end }
-    end
-    _, h = W:DualRow(parent, y,
-        barSize("Bar Left Text Size", "leftFontSize"),
-        barSize("Bar Right Text Size", "rightFontSize"));  y = y - h
-    _, h = W:DualRow(parent, y,
-        { type = "slider", text = "Standalone Timer Size", min = 10, max = 40, step = 1,
-          getValue = function()
-              local p = db()
-              return (p and p.standaloneTimerSize) or 26
-          end,
-          setValue = function(v)
-              local p = db(); if not p then return end
-              p.standaloneTimerSize = v
-              if ns.ApplySATimer then ns.ApplySATimer() end
-          end },
-        { type = "slider", text = "Spell History Text Size", min = 8, max = 16, step = 1,
-          getValue = function()
-              local p = db()
-              local sh = p and p.spellHistory
-              return (sh and sh.textSize) or 11
-          end,
-          setValue = function(v)
-              local p = db(); if not (p and p.spellHistory) then return end
-              p.spellHistory.textSize = v
-              if ns.ApplySpellHistory then ns.ApplySpellHistory() end
-          end });  y = y - h
-    return y
-end
-
 local function TileBags(parent, y, W, tile)
     local ns = NS(tile.folder)
     local _, h
@@ -946,115 +673,6 @@ local function TileMinimap(parent, y, W, tile)
     return y
 end
 
-local function TileQuestTracker(parent, y, W, tile)
-    local ns = NS(tile.folder)
-    local _, h
-    if not ns then
-        _, h = W:DualRow(parent, y, ModuleOutlineCfg(tile.folder, tile.display), BLANK());  y = y - h
-        return NoteRow(parent, y, EllesmereUI.Lf("Enable %1$s to edit its text settings.", EllesmereUI.L(tile.display)))
-    end
-    -- Stock styles keep Blizzard's own tracker text (sized by Edit Mode's
-    -- Text Size), so none of these settings apply there.
-    local BS = EllesmereUI.BlizzStyle
-    if BS and BS.Get("questtracker") then
-        return NoteRow(parent, y, EllesmereUI.Lf("%1$s is active: the tracker keeps Blizzard's own text.", EllesmereUI.L(BS.Label("questtracker"))))
-    end
-    local function db()
-        return _G._EQT_DB and _G._EQT_DB.profile and _G._EQT_DB.profile.questTracker
-    end
-    local function QTApply()
-        local EQT = ns.EQT
-        if not EQT then return end
-        if EQT.RestyleAll then EQT.RestyleAll() end
-        if EQT.UpdateVisibility then EQT.UpdateVisibility() end
-        if EQT.ApplyBackground then EQT.ApplyBackground() end
-        if EQT.RefreshStateDriver then EQT.RefreshStateDriver() end
-    end
-    local function size(label, key, def)
-        return { type = "slider", text = label, min = 8, max = 24, step = 1,
-            getValue = function()
-                local p = db()
-                return (p and p[key]) or def
-            end,
-            setValue = function(v)
-                local p = db(); if not p then return end
-                p[key] = v
-                QTApply()
-            end }
-    end
-    local fontValues, fontOrder = EllesmereUI.BuildFontDropdownData()
-    _, h = W:DualRow(parent, y, ModuleOutlineCfg(tile.folder, tile.display),
-        { type = "dropdown", text = "Quest Tracker Font",
-          tooltip = "Typeface for the quest tracker. This module-local pick wins over the module font override above.",
-          values = fontValues, order = fontOrder,
-          getValue = function()
-              local p = db()
-              return (p and p.font) or "__global"
-          end,
-          setValue = function(v)
-              local p = db(); if not p then return end
-              p.font = v
-              FontReload()
-          end });  y = y - h
-    _, h = W:DualRow(parent, y,
-        size("Header Font Size", "headerFontSize", 13),
-        size("Title Font Size", "titleFontSize", 12));  y = y - h
-    _, h = W:DualRow(parent, y,
-        size("Objective Font Size", "objectiveFontSize", 10), BLANK());  y = y - h
-    return y
-end
-
-local function TileBlizzardSkin(parent, y, W, tile)
-    local ns = NS(tile.folder)
-    local _, h
-    if not ns then
-        _, h = W:DualRow(parent, y, ModuleOutlineCfg(tile.folder, tile.display), BLANK());  y = y - h
-        return NoteRow(parent, y, EllesmereUI.Lf("Enable %1$s to edit its text settings.", EllesmereUI.L(tile.display)))
-    end
-    _, h = W:DualRow(parent, y, ModuleOutlineCfg(tile.folder, tile.display),
-        { type = "slider", text = "Tooltip Font Size Scale", min = 0.7, max = 1.5, step = 0.05,
-          format = "%.0f%%", displayMul = 100,
-          tooltip = "Scales the text size of Blizzard tooltips.",
-          getValue = function()
-              return (EllesmereUIDB and EllesmereUIDB.tooltipFontScale) or 1.0
-          end,
-          setValue = function(v)
-              if not EllesmereUIDB then EllesmereUIDB = {} end
-              EllesmereUIDB.tooltipFontScale = v
-          end });  y = y - h
-    local enchSizeCfg = { type = "slider", text = "Enchant Text Size", min = 6, max = 20, step = 1,
-          getValue = function()
-              return (EllesmereUIDB and EllesmereUIDB.charSheetEnchantSize) or 9
-          end,
-          setValue = function(v)
-              if not EllesmereUIDB then EllesmereUIDB = {} end
-              EllesmereUIDB.charSheetEnchantSize = v
-              if EllesmereUI._refreshCharSheetSlotLabels then EllesmereUI._refreshCharSheetSlotLabels() end
-          end }
-    -- WoW Forever: the slot text belongs to the EllesmereUI look and the WoW
-    -- Forever style there, so Blizzard Style and Classic WoW UI leave this
-    -- size nothing to drive.
-    local BS = EllesmereUI.BlizzStyle
-    if EllesmereUI.IS_FOREVER and BS and not BS.Forever("charsheet") then BS.Gate("charsheet", enchSizeCfg) end
-    -- WoW Forever has no skyriding (the Dragon Riding HUD never loads there),
-    -- so the enchant size sits alone in the last row.
-    _, h = W:DualRow(parent, y,
-        enchSizeCfg,
-        EllesmereUI.IS_FOREVER and BLANK() or
-        { type = "slider", text = "Dragonriding Speed Text Size", min = 6, max = 32, step = 1,
-          getValue = function()
-              local p = ns.edrDB and ns.edrDB.profile and ns.edrDB.profile.speedText
-              return (p and p.size) or 12
-          end,
-          setValue = function(v)
-              local p = ns.edrDB and ns.edrDB.profile and ns.edrDB.profile.speedText
-              if not p then return end
-              p.size = v
-              if ns.edrRedraw then ns.edrRedraw() end
-          end });  y = y - h
-    return y
-end
-
 local function TileDataBars(parent, y, W, tile)
     local ns = NS(tile.folder)
     local _, h = W:DualRow(parent, y, ModuleOutlineCfg(tile.folder, tile.display), BLANK())
@@ -1068,15 +686,6 @@ local function TileDataBars(parent, y, W, tile)
     return y
 end
 
-local function TileFontOnly(parent, y, W, tile)
-    local _, h = W:DualRow(parent, y, ModuleOutlineCfg(tile.folder, tile.display), BLANK())
-    return y - h
-end
-
--- Combat and world text: engine globals that only apply at login, plus the
--- floating combat text scale CVar. The font pickers stay on their original
--- pages (curated list + logout flow); this card mirrors the size and links
--- to the rest.
 local function TileCombatText(parent, y, W, tile)
     local _, h = W:DualRow(parent, y,
         { type = "slider", text = "Combat Text Size", min = 0.5, max = 2.5, step = 0.1,
@@ -1101,8 +710,6 @@ end
 -- Modules whose stock styles (Style page key) keep Blizzard's own text, so the
 -- card's module font override is blocked while one of them is active.
 local TILE_STYLE_KEYS = {
-    EllesmereUIQuestTracker = "questtracker",
-    EllesmereUIFriends      = "friends",
 }
 
 local TILE_BUILDERS = {
@@ -1110,23 +717,12 @@ local TILE_BUILDERS = {
     EllesmereUINameplates        = { TileNameplates,       "Names, cast bar and aura text on nameplates" },
     EllesmereUIUnitFrames        = { TileUnitFrames,       "Health, power, cast bar and aura text (per unit)" },
     EllesmereUIRaidFrames        = { TileRaidFrames,       "Names, health and indicator text on raid and party frames" },
-    EllesmereUICooldownManager   = { TileCooldownManager,  "Icon duration, stacks, keybinds and tracking bar text" },
-    EllesmereUIResourceBars      = { TileResourceBars,     "Health, power, class resource, cast and totem bar text" },
-    EllesmereUIAuraBuffReminders = { TileAuraBuffReminders,"Reminder names, item counts and the mana warning" },
     EllesmereUIQoL               = { TileQoL,              EllesmereUI.IS_FOREVER and "Alert and tracker text"
                                                                or "Alerts, trackers, battle res and popup text" },
-    EllesmereUIForeverEssentials = { TileFontOnly,         "Font face and outline only" },
-    EllesmereUIBlizzardSkin      = { TileBlizzardSkin,     EllesmereUI.IS_FOREVER and "Tooltip text scale and enchant text"
-                                                               or "Tooltip text scale, enchant text and dragonriding speed" },
-    EllesmereUIFriends           = { TileFontOnly,         "Font face and outline only" },
-    EllesmereUIMythicTimer       = { TileMythicTimer,      "M+ timer, objectives, thresholds and spell bar text" },
-    EllesmereUIQuestTracker      = { TileQuestTracker,     "Tracker font and per-line text sizes" },
     EllesmereUIMinimap           = { TileMinimap,          "Clock, zone, coordinates, FPS and difficulty text" },
     EllesmereUIChat              = { TileChat,             "Chat windows, tabs and the input field" },
-    EllesmereUIDamageMeters      = { TileDamageMeters,     "Window header, bar and timer text" },
     EllesmereUIBags              = { TileBags,             "Item count, item level, category and label text" },
     EllesmereUIDataBars          = { TileDataBars,         "Per-bar text scale" },
-    EllesmereUIQuickdraw         = { TileFontOnly,         "Font face and outline only" },
 }
 
 local function BuildTileList()
@@ -1369,7 +965,6 @@ function _G._EUI_BuildFontsPage(pageName, parent, yOffset)
         local oitItems = {
             { key = "actionBars", label = "Action Bars Icons" },
             { key = "unitFrames", label = "Unit Frames Icons" },
-            { key = "cdm",        label = "CDM Icons" },
             { key = "raidFrames", label = "Raid Frames Icons" },
             { key = "bags",       label = "Bags Icons" },
         }
