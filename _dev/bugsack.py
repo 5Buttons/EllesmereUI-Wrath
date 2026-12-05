@@ -1,21 +1,33 @@
 """Print BugGrabber errors from the latest sessions, deduplicated.
-Usage: python _dev/bugsack.py [sessions=1] [savedvars path]"""
-import re, sys
+Usage: python _dev/bugsack.py [sessions=1] [savedvars path]
+Parses the SavedVariables file with Lua (lupa): message/stack may be a string
+or an array of string chunks."""
+import sys
+from lupa import LuaRuntime
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 n = int(sys.argv[1]) if len(sys.argv) > 1 else 1
 path = sys.argv[2] if len(sys.argv) > 2 else r"C:\Games\Chromiefresh\WTF\Account\AYRO\SavedVariables\!BugGrabber.lua"
-s = open(path, encoding="utf-8", errors="replace").read()
-BS = chr(92)
+lua = LuaRuntime(unpack_returned_tuples=True)
+lua.execute(open(path, encoding="utf-8", errors="replace").read())
+db = lua.globals().BugGrabberDB
+
+
+def text(v):
+    if v is None:
+        return ""
+    if isinstance(v, (str, bytes)):
+        return v.decode("utf-8", "replace") if isinstance(v, bytes) else v
+    return "".join(text(v[i]) for i in range(1, len(v) + 1))
+
+
 errs = []
-for e in re.findall(r"\{(.*?)\n\t*\},?", s, re.S):
-    m = re.search(r'\["message"\] = "((?:[^"\\]|\\.)*)"', e)
-    if not m:
-        continue
-    get = lambda k, d: (re.search(r'\["%s"\] = "?([^",\n]*)' % k, e) or [None, d])[1]
-    msg = m.group(1).replace(BS + "n", "\n").replace(BS + BS, BS)
-    stack = re.search(r'\["stack"\] = "((?:[^"\\]|\\.)*)"', e)
-    stack = stack.group(1).replace(BS + "n", "\n").replace(BS + BS, BS) if stack else ""
-    errs.append((int(get("session", 0)), get("time", ""), int(get("counter", 1)), msg, stack))
+for _, e in (db.errors or {}).items():
+    msg = text(e.message)
+    msg = msg.split("\nLocals:")[0]
+    errs.append((int(e.session or 0), text(e.time), int(e.counter or 1), msg, text(e.stack)))
+if not errs:
+    print("no errors")
+    sys.exit()
 last = max(x[0] for x in errs)
 for se, t, c, msg, stack in errs:
     if se > last - n:
