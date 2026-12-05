@@ -487,7 +487,6 @@ local EngineUpdateProtectedState -- forward declaration (defined with the mirror
 --  KEYWORD (|Hchannel:party|h[...]|h), locale-independent, plain substring
 --  scanning. Secret lines pass through whole.
 -------------------------------------------------------------------------------
-local issecretvalue = _G.issecretvalue
 
 local CHANNEL_ABBR_LOOKUP = {
     PARTY                = "P",
@@ -588,10 +587,8 @@ local ROSTER_LOW = {} -- lowered short name -> class colorStr ("ffrrggbb")
 local function RosterAdd(unit, colors)
     if not UnitExists(unit) then return end
     local name = UnitName(unit)
-    if issecretvalue and issecretvalue(name) then return end
     if type(name) ~= "string" or name == "" then return end
     local class = (UnitClassBase and UnitClassBase(unit)) or select(2, UnitClass(unit))
-    if issecretvalue and issecretvalue(class) then return end
     local c = class and colors[class]
     if c and c.colorStr then
         ROSTER_LOW[name:lower()] = c.colorStr
@@ -763,13 +760,11 @@ end
 -- were captured in display form already).
 local function DisplayText(msg, event)
     if not _abbrevOn and not _ccnOn then return msg end
-    if issecretvalue and issecretvalue(msg) then return msg end
     if type(msg) ~= "string" then return msg end
     if _abbrevOn and not _protActive and msg:find("|Hchannel:", 1, true) then
         msg = AbbreviateChannelText(msg)
     end
     if _ccnOn and event ~= nil
-        and not (issecretvalue and issecretvalue(event))
         and CCN_EVENTS[event] then
         msg = ColorRosterNames(msg)
     end
@@ -815,7 +810,6 @@ local function StampDisplay(msg, when)
     -- whole and both surfaces stay raw-aligned.
     if not _stampAllOn or _protActive then return msg end
     if type(msg) ~= "string" then return msg end
-    if issecretvalue and issecretvalue(msg) then return msg end
     if HasTimestampPrefix(msg) then return msg end
     local ok, ts = pcall(date, _stampFmt, when and math.floor(when) or nil)
     if ok and type(ts) == "string" and ts ~= "" then
@@ -843,12 +837,10 @@ local function EngineTail(cf, msg, r, g, b, chatTypeID, accessID, typeID, event,
     -- skips entries another addon already rewrote, and skipping display==msg
     -- keeps this a true no-op (zero writes) when every transform is off or
     -- dormant (_protActive), preserving the zero-cost-disabled posture.
-    if not (issecretvalue and issecretvalue(msg))
-        and type(display) == "string" and display ~= msg then
+    if type(display) == "string" and display ~= msg then
         local hb = cf.historyBuffer
         local e = hb and hb.GetEntryAtIndex and hb:GetEntryAtIndex(1)
         if e and type(e.message) == "string"
-            and not (issecretvalue and issecretvalue(e.message))
             and e.message == msg then
             e.message = display
         end
@@ -1010,10 +1002,9 @@ local function RebuildWindowFromBuffer(cf)
                     display = StampDisplay(display, nowT - (nowG - ts))
                 end
             end
-            if entry and not (issecretvalue and issecretvalue(msg))
+            if entry
                 and type(display) == "string" and display ~= msg
                 and type(entry.message) == "string"
-                and not (issecretvalue and issecretvalue(entry.message))
                 and entry.message == msg then
                 entry.message = display
             end

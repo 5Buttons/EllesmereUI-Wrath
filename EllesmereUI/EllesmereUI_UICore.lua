@@ -195,26 +195,19 @@ local function ShowWidgetTooltip(label, text, opts)
     -- Auto-size: natural text width + padding, capped at MAX_W
     if not (opts and opts.width) then
         local sw = tt.text:GetStringWidth()
-        if issecretvalue and issecretvalue(sw) then
-            tt:SetWidth(MAX_W)
-        else
+        do
             local naturalW = sw + PAD * 2
             tt:SetWidth(math.min(naturalW, MAX_W))
         end
     end
     tt:SetHeight(10)
     local textH = tt.text:GetStringHeight()
-    if issecretvalue and issecretvalue(textH) then
-        tt:SetHeight(26)
-    else
-        tt:SetHeight(textH + 16)
-    end
+    tt:SetHeight(textH + 16)
     -- Clamp to screen edges; skipped when frame metrics are secret (tainted M+)
     local ttScale = tt:GetEffectiveScale()
     local _ttLeft = tt:GetLeft()
     local _ttRight = tt:GetRight()
-    local _isv = issecretvalue
-    if not (_isv and (_isv(ttScale) or _isv(_ttLeft) or _isv(_ttRight))) then
+    do
         local screenW = GetScreenWidth() * UIParent:GetEffectiveScale()
         local ttLeft = (_ttLeft or 0) * ttScale
         local ttRight = (_ttRight or 0) * ttScale
@@ -941,7 +934,6 @@ do
 
     function EllesmereUI.WithSurname(name, surname)
         if not IS_FOREVER then return name end
-        if issecretvalue(name) or issecretvalue(surname) then return name end
         if type(name) ~= "string" or type(surname) ~= "string" or surname == "" then return name end
         local PI = C_PlayerInfo
         if PI and PI.ShouldDisplaySurname and not PI.ShouldDisplaySurname() then
@@ -974,7 +966,7 @@ do
 
         function EllesmereUI.ForeverShortName(name, mode)
             local cache = short[mode]
-            if not cache or issecretvalue(name) or type(name) ~= "string" then return name end
+            if not cache or type(name) ~= "string" then return name end
             local s = cache[name]
             if s then return s end
             local words = sepPat and name:gsub(sepPat, " ") or name
@@ -1015,7 +1007,7 @@ if EllesmereUI.IS_FOREVER then
     function EllesmereUI.PaintThreatPct(fs, pct, status, isTanking, colorByThreat)
         fs:SetFormattedText("%.0f%%", pct)
         if not colorByThreat then return PaintWhite(fs) end
-        if type(status) == "number" and not issecretvalue(status) then
+        if type(status) == "number" then
             fs:SetTextColor(GetThreatStatusColor(status))
         elseif type(isTanking) == "boolean" then
             if not fold then

@@ -94,9 +94,6 @@ local function TravelGetRemainingCooldown(id, isSpell)
             startTime, duration = C_Container.GetItemCooldown(id)
         end
     end
-    if issecretvalue(startTime) or issecretvalue(duration) then
-        return 0, false
-    end
     if type(startTime) == "number" and type(duration) == "number" and duration > 0 then
         return max(0, startTime + duration - GetTime()), true
     end

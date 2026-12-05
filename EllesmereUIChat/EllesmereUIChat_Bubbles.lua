@@ -97,18 +97,6 @@ local function Enabled()
     return cfg ~= nil and cfg.enabled == true
 end
 
--------------------------------------------------------------------------------
---  Secret-safe helpers
--------------------------------------------------------------------------------
-
--- pcall'd as well as presence-tested: issecretvalue is absent on older clients, and the test
--- itself can raise.
-local function IsSecret(v)
-    if not issecretvalue then return false end
-    local ok, r = pcall(issecretvalue, v)
-    return ok and r or false
-end
-
 -- Upvalues instead of closures: these run once per incoming line and per candidate bubble,
 -- and a pcall'd closure would allocate every time.
 local _cmpA, _cmpB, _cmpEq
@@ -272,7 +260,6 @@ local function BlizzTextColor(fs)
     if type(_colorR) ~= "number" or type(_colorG) ~= "number" or type(_colorB) ~= "number" then
         return nil
     end
-    if IsSecret(_colorR) or IsSecret(_colorG) or IsSecret(_colorB) then return nil end
     return _colorR, _colorG, _colorB
 end
 
@@ -581,7 +568,7 @@ local function OnBlizzShow(outer)
     if type(text) == "string" then
         -- A secret string can be shown but never compared, so it can never be matched to its
         -- chat line. Leaving it to Blizzard beats blanking a bubble we cannot replace.
-        if not IsSecret(text) then
+        do
             local idx = MatchPending(text, seenAt[outer])
             if idx then
                 table.remove(pending, idx)
@@ -661,7 +648,7 @@ function Sweep(direct)
                     local text = BlizzText(fs)
                     -- type() first, then the secret guard, then the compare inside
                     -- MatchPending. See SafeEq for why the nil test cannot lead here.
-                    if type(text) == "string" and not IsSecret(text) then
+                    if type(text) == "string" then
                         local idx = MatchPending(text, at)
                         if idx then
                             table.remove(pending, idx)
@@ -902,7 +889,7 @@ local function OnEvent(_, event, ...)
     -- world where "suspended" is false. type() first for that reason, then the secret guard;
     -- a "== nil" belt in front of either would raise on exactly the lines it is meant to
     -- protect. See SafeEq.
-    if type(text) ~= "string" or IsSecret(text) then return end
+    if type(text) ~= "string" then return end
 
     -- The stamp is read, not advanced: only a bubble APPEARING moves the counter, so every
     -- bubble that shows up from here on compares as newer than this line.

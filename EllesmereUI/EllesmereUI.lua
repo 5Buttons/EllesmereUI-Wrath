@@ -1029,14 +1029,13 @@ local function lerp(a, b, t) return a + (b - a) * t end
 function EllesmereUI.BuildFullName(charName, realmName)
     -- type()/issecretvalue() before any comparison: `== ""` on a secret throws.
     if type(charName) ~= "string" then return nil end
-    if issecretvalue and issecretvalue(charName) then return charName end
     if charName == "" then return nil end
 
     -- Character names hold no hyphen, so the first one splits name from realm.
     local base, suffix = charName:match("^([^%-]+)%-(.+)$")
     base = base or charName
 
-    if type(realmName) == "string" and not (issecretvalue and issecretvalue(realmName)) then
+    if type(realmName) == "string" then
         local realm = (realmName:gsub("%s+", ""))
         if realm ~= "" then return base .. "-" .. realm end
     end
@@ -1062,7 +1061,7 @@ end
 -- into friend notes that was never removed: the text before it is kept, trailing
 -- space trimmed. nil for a non-string, secret or empty note.
 function EllesmereUI.StripFriendNoteTag(note)
-    if type(note) ~= "string" or issecretvalue(note) or note == "" then return nil end
+    if type(note) ~= "string" or note == "" then return nil end
     local s = note:find("||EUI:", 1, true)
     if s and note:find("||", s + 6, true) then
         note = note:sub(1, s - 1):match("^(.-)%s*$")
@@ -1537,10 +1536,8 @@ do
     local function ForeverFallbackPick(kind)
         if statPick[kind] then return statPick[kind] end
         local _, cls = UnitClass("player")
-        if not issecretvalue(cls) then
-            if FOREVER_CASTER[cls] then return "spell" end
-            if cls == "HUNTER" and (kind == "crit" or foreverRangedHaste) then return "ranged" end
-        end
+        if FOREVER_CASTER[cls] then return "spell" end
+        if cls == "HUNTER" and (kind == "crit" or foreverRangedHaste) then return "ranged" end
         return "melee"
     end
 
@@ -1553,12 +1550,8 @@ do
     function EllesmereUI.ForeverCritChance()
         local spell, ranged, melee = GetSpellCritChance(), GetRangedCritChance(), GetCritChance()
         local pick
-        if issecretvalue(spell) or issecretvalue(ranged) or issecretvalue(melee) then
-            pick = ForeverFallbackPick("crit")
-        else
-            pick = HighestPick(spell, ranged, melee)
-            statPick.crit = pick
-        end
+        pick = HighestPick(spell, ranged, melee)
+        statPick.crit = pick
         if pick == "spell" then return spell, CR_CRIT_SPELL end
         if pick == "ranged" then return ranged, CR_CRIT_RANGED end
         return melee, CR_CRIT_MELEE
@@ -1568,16 +1561,10 @@ do
         local spell, melee = UnitSpellHaste("player"), GetMeleeHaste()
         local rangedBase, quiver = GetRangedHaste()
         local ranged, pick
-        if issecretvalue(spell) or issecretvalue(melee) or issecretvalue(rangedBase) or issecretvalue(quiver) then
-            pick = ForeverFallbackPick("haste")
-            -- The quiver bonus cannot be added to a secret; ranged shows the last readable total.
-            ranged = foreverRangedHaste
-        else
-            ranged = rangedBase + (quiver or 0)
-            foreverRangedHaste = ranged
-            pick = HighestPick(spell, ranged, melee)
-            statPick.haste = pick
-        end
+        ranged = rangedBase + (quiver or 0)
+        foreverRangedHaste = ranged
+        pick = HighestPick(spell, ranged, melee)
+        statPick.haste = pick
         if pick == "spell" then return spell, CR_HASTE_SPELL end
         if pick == "ranged" then return ranged, CR_HASTE_RANGED end
         return melee, CR_HASTE_MELEE
@@ -1589,11 +1576,10 @@ do
         if EllesmereUI.IS_FOREVER then return EllesmereUI.ForeverCritChance() end
         local ranged, melee = GetRangedCritChance(), GetCritChance()
         local spell, school = GetSpellCritChance(2), 2
-        local secret = issecretvalue(ranged) or issecretvalue(melee) or issecretvalue(spell)
+        local secret = false
         if not secret then
             for i = 3, MAX_SPELL_SCHOOLS or 7 do
                 local s = GetSpellCritChance(i)
-                if issecretvalue(s) then secret = true; break end
                 if s < spell then spell, school = s, i end
             end
         end
@@ -3667,7 +3653,6 @@ initFrame:SetScript("OnEvent", function(self, event)
     -- Spell ID / Item ID + Icon ID / Max Item Stack on Tooltip (developer option)
     if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall then
         -- Register per-type callbacks instead of AllTypes to avoid firing on every unit/currency tooltip in the game (major CPU savings).
-        local _isSecret = issecretvalue  -- cache global once
 
         -- The spell/item/icon ID lines can be gated behind a held modifier (the "Use Modifier"
         -- cog: none | shift | control | alt, default none). "none" shows them whenever Show
@@ -3701,7 +3686,6 @@ initFrame:SetScript("OnEvent", function(self, event)
                 if fs then
                     local txt = fs:GetText()
                     if txt then
-                        if _isSecret and _isSecret(txt) then return true end
                         if txt:find(tag) then return true end
                     end
                 end
@@ -3768,7 +3752,6 @@ initFrame:SetScript("OnEvent", function(self, event)
             if not (EllesmereUIDB and EllesmereUIDB.showSpellID) then return end
             if not IsSpellIDModifierHeld() then return end
             if not data or not data.id then return end
-            if _isSecret and _isSecret(data.id) then return end
             -- 12.1 no-modifier configs render aura IDs engine-side via the tooltipShowAuraSpellIDs
             -- CVar (see SyncAuraSpellIDCVar); adding the Lua line too would show the ID twice on aura tooltips.
             if Enum.TooltipDataType
@@ -3794,7 +3777,6 @@ initFrame:SetScript("OnEvent", function(self, event)
             if not (EllesmereUIDB and EllesmereUIDB.showSpellID) then return end
             if not IsSpellIDModifierHeld() then return end
             if not data or not data.id then return end
-            if _isSecret and _isSecret(data.id) then return end
             if not tooltip or not tooltip.GetName then return end
             local ok, name = pcall(tooltip.GetName, tooltip)
             if not ok or not name then return end
@@ -3821,7 +3803,6 @@ initFrame:SetScript("OnEvent", function(self, event)
             if not (EllesmereUIDB and EllesmereUIDB.showItemMaxStacks) then return end
             if not IsItemStackModifierHeld() then return end
             if not data or not data.id then return end
-            if _isSecret and _isSecret(data.id) then return end
             if not tooltip or not tooltip.GetName then return end
             local ok, name = pcall(tooltip.GetName, tooltip)
             if not ok or not name then return end
@@ -3848,7 +3829,6 @@ initFrame:SetScript("OnEvent", function(self, event)
             local line = info.lines[1]
             local spellID = line and line.tooltipID
             if not spellID then return end  -- item-only macro / nothing castable
-            if _isSecret and _isSecret(spellID) then return end
             local okN, name = pcall(tooltip.GetName, tooltip)
             if not okN or not name then return end
             if hasDupLine(tooltip, name, "SpellID") then return end

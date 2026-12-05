@@ -816,8 +816,6 @@ local function CreateMainFrame()
         local l, r, t, b = clickArea:GetLeft(), clickArea:GetRight(), clickArea:GetTop(), clickArea:GetBottom()
         local ml, mb = mainFrame:GetLeft(), mainFrame:GetBottom()
         if not (l and r and t and b and ml and mb) then return end
-        local isv = issecretvalue
-        if isv and (isv(l) or isv(r) or isv(t) or isv(b) or isv(ml) or isv(mb)) then return end
         local s = UIParent:GetEffectiveScale() / mainFrame:GetEffectiveScale()
         local sw, sh = UIParent:GetWidth() * s, UIParent:GetHeight() * s
         local dx, dy = 0, 0

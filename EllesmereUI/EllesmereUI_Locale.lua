@@ -29,7 +29,6 @@ local EllesmereUI = EllesmereUI
 
 local type, tonumber, pairs, select = type, tonumber, pairs, select
 local GetLocale = GetLocale
-local issecretvalue = issecretvalue
 local CreateFrame = CreateFrame
 
 local SUPPORTED = {
@@ -61,7 +60,6 @@ local function L(s)
     local cat = activeCatalog
     if not cat then return s end
     if type(s) ~= "string" or s == "" then return s end
-    if issecretvalue and issecretvalue(s) then return s end
     if tonumber(s) ~= nil then return s end
     if not s:find("%a") then return s end
     local v = cat[s]

@@ -994,7 +994,6 @@ function ns.RF_KitPortrait(st, unit)
     local p = ns._scaledPartyProxy
     if p and p.partyPortraitMode == "class" and ns.RF_PtClassArt then
         local _, ct = UnitClass(unit)
-        if issecretvalue(ct) then ct = nil end
         ns.RF_PtClassArt(tex, ct or "WARRIOR", p.partyPortraitClassStyle or "modern")
     else
         tex:SetTexCoord(0, 1, 0, 1)

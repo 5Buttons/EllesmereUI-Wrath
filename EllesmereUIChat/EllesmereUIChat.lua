@@ -1003,9 +1003,7 @@ function ECHAT._PositionChatPanelNow(cf)
             and cf:GetNumPoints() == 0 then
             local cx, cy = GetCursorPosition()
             local es = cf:GetEffectiveScale()
-            local issec = _G.issecretvalue
-            if cx and cy and es and es > 0
-                and not (issec and (issec(cx) or issec(cy))) then
+            if cx and cy and es and es > 0 then
                 pcall(function()
                     cf:SetPoint("CENTER", UIParent, "BOTTOMLEFT", cx / es, cy / es)
                 end)
@@ -1024,31 +1022,6 @@ function ECHAT._PositionChatPanelNow(cf)
     -- the panel until the drop, follow by cursor delta from the last healthy
     -- corners -- no secret value is ever read, and the panel+text ride the
     -- drag like the Blizzard-owned art does.
-    local issecret = _G.issecretvalue
-    if issecret and (issecret(l) or issecret(t) or issecret(r) or issecret(cb)) then
-        if _G.MOVING_CHATFRAME == cf and d._bgL then
-            local mx, my = GetCursorPosition()
-            if mx and my and not (issecret(mx) or issecret(my)) then
-                local ui2 = UIParent:GetEffectiveScale()
-                if ui2 and ui2 > 0 then
-                    mx, my = mx / ui2, my / ui2
-                    local base = d._dragCursorBase
-                    if not base then
-                        base = { x = mx, y = my,
-                                 l = d._bgL, t = d._bgT, r = d._bgR, b = d._bgB }
-                        d._dragCursorBase = base
-                    end
-                    local dx, dy = mx - base.x, my - base.y
-                    d._bgL, d._bgT = base.l + dx, base.t + dy
-                    d._bgR, d._bgB = base.r + dx, base.b + dy
-                    bg:ClearAllPoints()
-                    bg:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", d._bgL, d._bgT)
-                    bg:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMLEFT", d._bgR, d._bgB)
-                end
-            end
-        end
-        return
-    end
     d._dragCursorBase = nil
     -- Rest-rect cache (frame-local space) for the tab-drag ownership lane:
     -- the broken StartMoving capture scrambles the rect before any post-hook
@@ -1209,11 +1182,10 @@ ECHAT._stockBgPts = {}
 -- (nothing to seat, or seated), false when a secret anchor held it off.
 function ECHAT._SeatStockX(r, lx, rx)
     if not (r and r.GetNumPoints) then return true end
-    local sec = _G.issecretvalue
     local pts, c, differs = ECHAT._stockBgPts, 0, false
     for i = 1, r:GetNumPoints() do
         local p, rel, rp, x, y = r:GetPoint(i)
-        if not p or (sec and (sec(x) or sec(y))) then
+        if not p then
             for j = 1, c do pts[j] = nil end
             return false
         end
@@ -1287,9 +1259,8 @@ function ECHAT.SyncChatFrameState()
         if d1 and d1.anchorGuarded then
             local w = cf1s:GetWidth()
             local h = cf1s:GetHeight()
-            local isec = _G.issecretvalue
             local drift = false
-            if w and h and not (isec and (isec(w) or isec(h)))
+            if w and h
                 and (math.abs(w - sz.w) > 1.5 or math.abs(h - sz.h) > 1.5) then
                 drift = true
             end
@@ -1310,7 +1281,7 @@ function ECHAT.SyncChatFrameState()
                         ty = math.max(-ib, math.min(ty, sh - it - sz.h))
                     end
                 end
-                if l and b and not (isec and (isec(l) or isec(b)))
+                if l and b
                     and (math.abs(l - tx) > 1.5 or math.abs(b - ty) > 1.5) then
                     drift = true
                 end
@@ -1341,10 +1312,10 @@ function ECHAT.SyncChatFrameState()
                 -- lockdown; a secret skips the compare and re-asserts.
                 local bf = cf.isDocked and _G["ChatFrame" .. i .. "ButtonFrame"]
                 local bfA = bf and bf:GetAlpha()
-                if bfA and ((issecretvalue and issecretvalue(bfA)) or bfA ~= 0) then bf:SetAlpha(0) end
+                if bfA and (bfA ~= 0) then bf:SetAlpha(0) end
                 local sb = cf.ScrollToBottomButton
                 local sbA = sb and sb:GetAlpha()
-                if sbA and ((issecretvalue and issecretvalue(sbA)) or sbA ~= 0) then sb:SetAlpha(0) end
+                if sbA and (sbA ~= 0) then sb:SetAlpha(0) end
             end
             -- Stock styles: each permanent window's art seated once (stamped).
             if stockLvl then ECHAT.SeatStockBackground(cf) end
@@ -1758,8 +1729,7 @@ local function ApplyChatPosition()
                 local cfg2 = ECHAT.DB()
                 if not cfg2 or not cfg2.chatPosition or ns._chatSizingActive then return end
                 local l, b = cf1:GetLeft(), cf1:GetBottom()
-                local issecret = _G.issecretvalue
-                if not (l and b) or (issecret and (issecret(l) or issecret(b))) then return end
+                if not (l and b) then return end
                 cfg2.chatPosition = { point = "BOTTOMLEFT", relPoint = "BOTTOMLEFT", x = l, y = b }
                 ApplyChatPosition()
             end)
@@ -2086,7 +2056,7 @@ local function SuppressEditModeChild(f)
     -- GetAlpha reads secret on chat-roleset widgets in lockdown; a secret
     -- skips the compare and re-asserts.
     local a = f:GetAlpha()
-    if (issecretvalue and issecretvalue(a)) or a ~= 0 then f:SetAlpha(0) end
+    if a ~= 0 then f:SetAlpha(0) end
     if f.SetMouseClickEnabled then
         if f:IsMouseClickEnabled() then f:SetMouseClickEnabled(false) end
         if f:IsMouseMotionEnabled() then f:SetMouseMotionEnabled(false) end
@@ -2205,12 +2175,9 @@ local function BuildMainChatResizeGrip(cf)
         -- Belt behind the combat hide: no drag may start in lockdown even
         -- if a hide edge races the click.
         if InCombatLockdown() then return end
-        local issecret = _G.issecretvalue
         local left, top = cf:GetLeft(), cf:GetTop()
         local w, h = cf:GetWidth(), cf:GetHeight()
         if not (left and top and w and h) then return end
-        if issecret and (issecret(left) or issecret(top)
-            or issecret(w) or issecret(h)) then return end
         -- Hold the position enforcement for the whole drag: our per-tick
         -- corner anchors rule until release.
         ns._chatSizingActive = true
@@ -2307,8 +2274,6 @@ local function KeepMainChatSizeCorner()
     if not cf1 or cf1:GetNumPoints() ~= 1 then return end
     local point, rel, relPoint, x, y = cf1:GetPoint(1)
     if rel ~= UIParent then return end
-    local issecret = _G.issecretvalue
-    if issecret and (issecret(x) or issecret(y)) then return end
     if type(x) ~= "number" or type(y) ~= "number" then return end
     relPoint = relPoint or point
     local w, h = size.w, size.h
@@ -3024,9 +2989,7 @@ local function GetMouseChannels(f)
     local click
     if f.IsMouseClickEnabled then click = f:IsMouseClickEnabled()
     else click = f:IsMouseEnabled() end
-    if issecretvalue and issecretvalue(click) then click = false end
     local motion = f.IsMouseMotionEnabled and f:IsMouseMotionEnabled()
-    if issecretvalue and issecretvalue(motion) then motion = false end
     return click and true or false, motion and true or false
 end
 -- Forward declaration: the write helpers below arm it when a lockdown-
@@ -3373,7 +3336,6 @@ local function _ApplyAlpha(alpha)
             local eb = af.eb
             if eb then
                 local focused = eb:HasFocus()
-                if issecretvalue and issecretvalue(focused) then focused = false end
                 if cf.isTemporary or not focused then
                     eb:SetAlpha(alpha)
                 end
@@ -3564,7 +3526,7 @@ local function ReadActiveChatText()
     local lines = {}
     for i = 1, #raw do
         local text = raw[i]
-        if text and not (issecretvalue and issecretvalue(text)) then
+        if text then
             local sok, stripped = pcall(StripUIEscapes, text)
             if sok and stripped then
                 lines[#lines + 1] = stripped
@@ -3888,8 +3850,6 @@ local TOOLTIP_LINK_TYPES = {
 local _hyperlinkEntered = nil
 
 local function OnHyperlinkEnter(self, hyperlink)
-    -- Secret link (lockdown line): match would error; no tooltip either way.
-    if _G.issecretvalue and _G.issecretvalue(hyperlink) then return end
     local cfg = ECHAT.DB()
     if cfg.hideTooltipOnHover then return end
     local linkType = hyperlink:match("^([^:]+)")
@@ -3917,7 +3877,6 @@ end
 -- deferred rebuild the CAUTIONARY_CHAT_MESSAGE mirror uses.
 hooksecurefunc("SetItemRef", function(link)
     if not link then return end
-    if _G.issecretvalue and _G.issecretvalue(link) then return end
     if link:find("^censoredmessage") then
         if ECHAT.EngineQueueRebuildAll then ECHAT.EngineQueueRebuildAll() end
         return
@@ -4047,7 +4006,6 @@ local function EnsureChatStateCallbacks()
         -- SendChatMessage, so the throw would swallow the message and read as
         -- the very bug this file is fixing. A BN-whisper reply produces one.
         if type(text) ~= "string" then return end
-        if issecretvalue and issecretvalue(text) then return end
         if text == "" then return end
         -- KNOWN, ACCEPTED NARROWING vs the old OnTextChanged shadow: ParseText
         -- runs most non-secure slash commands and ClearChat empties the box, so
@@ -4240,12 +4198,10 @@ local function SkinChatFrame(cf)
             -- TOPLEFT, matching Blizzard's own undock anchor convention (the
             -- tab drag grabs near the frame's top-left, so a later re-attach
             -- by anchor point lands without a jump; CENTER produced one).
-            local issec = _G.issecretvalue
             local mx, my = GetCursorPosition()
             local es = f:GetEffectiveScale()
             local w, h = f:GetWidth() or 430, f:GetHeight() or 120
-            if mx and my and es and es > 0
-                and not (issec and (issec(mx) or issec(my) or issec(w) or issec(h))) then
+            if mx and my and es and es > 0 then
                 f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT",
                     mx / es - w / 2, my / es + h / 2)
             else
@@ -4285,9 +4241,7 @@ local function SkinChatFrame(cf)
             end
             local mx, my = GetCursorPosition()
             local es = cf:GetEffectiveScale()
-            local issec = _G.issecretvalue
             if not (l and t and mx and my and es and es > 0) then return end
-            if issec and (issec(l) or issec(t) or issec(mx) or issec(my)) then return end
             pcall(function()
                 cf:ClearAllPoints()
                 cf:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l, t)
@@ -4305,9 +4259,7 @@ local function SkinChatFrame(cf)
                     end
                     local cx, cy = GetCursorPosition()
                     local es2 = cf:GetEffectiveScale()
-                    local isec2 = _G.issecretvalue
                     if not (cx and cy and es2 and es2 > 0) then return end
-                    if isec2 and (isec2(cx) or isec2(cy)) then return end
                     cf:ClearAllPoints()
                     cf:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT",
                         cx / es2 + dcf._tabDragOffX, cy / es2 + dcf._tabDragOffY)
@@ -4407,7 +4359,6 @@ local function SkinChatFrame(cf)
             if cfg.sidebarVisibility == "mouseover" then
                 C_Timer.After(0, function()
                     local over = sidebar:IsMouseOver()
-                    if issecretvalue and issecretvalue(over) then over = false end
                     if not over then
                         _sidebarFadeTarget = 0
                         if _sidebarFadeFrame then _sidebarFadeFrame:Show() end

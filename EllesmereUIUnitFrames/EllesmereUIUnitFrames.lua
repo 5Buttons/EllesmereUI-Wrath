@@ -7,7 +7,6 @@ EllesmereUI._ModuleNS[addonName] = ns  -- LOD options files read this module ns 
 local math_floor, math_ceil, math_max, math_min, math_abs =
     math.floor, math.ceil, math.max, math.min, math.abs
 local string_format = string.format
-local issecretvalue = issecretvalue
 -- WoW Forever: no number under 10,000 abbreviates (EllesmereUI_NumberFormat.lua).
 -- Also on ns for the options preview, whose builder is near its upvalue cap.
 local AbbreviateNumbers = (EllesmereUI.IS_FOREVER and EllesmereUI.ForeverAbbreviateNumbers) or AbbreviateNumbers
@@ -1809,7 +1808,7 @@ do
             curve = GetDynamicCurve(s)
         elseif mode == "classReactive" then
             local _, classToken = UnitClass(unit)
-            if not classToken or issecretvalue(classToken) then return false end
+            if not classToken then return false end
             curve = GetClassReactiveCurve(s, classToken)
         else
             return false
@@ -1817,7 +1816,7 @@ do
         local color = UnitHealthPercent(unit, true, curve)
         if not (color and color.GetRGB) then return false end
         local r, g, b = color:GetRGB()
-        return true, r, g, b, issecretvalue(r)
+        return true, r, g, b, false
     end
 
     -- Clean-number twins for the options previews, where the health percent is a
@@ -1914,24 +1913,7 @@ local function UF_SecretSafeHealthColor(self, event, unit)
         or (element.colorClassNPC and not (UnitIsPlayer(unit) or UnitInPartyIsAI(unit)))
         or (element.colorClassPet and UnitPlayerControlled(unit) and not UnitIsPlayer(unit)) then
         local _, class = UnitClass(unit)
-        if issecretvalue(class) then
-            -- 12.1 (68914): UnitClass is SecretWhenUnitIdentityRestricted (focus/focus-target/ToT):
-            -- token can't be read or used as a table key. C_ClassColor.GetClassColor and
-            -- SetStatusBarColor are both SecretArguments="AllowedWhenTainted", so the real
-            -- color still reaches the bar without Lua inspecting it -- but only ever in
-            -- Blizzard's shade. GetClassColorForRestrictedUnit recovers the user's custom
-            -- class color for group members with the compare done in C; its r/g/b are secret,
-            -- so they go into a scratch ColorMixin (plain field writes) and are never read.
-            local ok, r, g, b = EllesmereUI.GetClassColorForRestrictedUnit(unit, class)
-            if ok then
-                SECRET_CLASS_COLOR:SetRGB(r, g, b)
-                color = SECRET_CLASS_COLOR
-            elseif C_ClassColor and C_ClassColor.GetClassColor then
-                color = C_ClassColor.GetClassColor(class)
-            end
-        else
-            color = class and self.colors.class[class]
-        end
+        color = class and self.colors.class[class]
         if not color then
             -- Unreadable class: fall to the tiers the lib chain would have hit
             -- had the class branch not matched.
@@ -2012,7 +1994,7 @@ local function ApplyDarkTheme(health, unit)
                 health.colorTapped = false
                 health.colorDisconnected = false
                 local _, ct = UnitClass("player")
-                local cc = ct and not issecretvalue(ct) and EllesmereUI.GetClassColor(ct)
+                local cc = ct and EllesmereUI.GetClassColor(ct)
                 if cc then health:SetStatusBarColor(cc.r, cc.g, cc.b) end
             end
         end
@@ -2058,12 +2040,12 @@ local function ApplyDarkTheme(health, unit)
                 haveBase = true
             elseif classColored and uKey == "pet" then
                 local _, ct = UnitClass("player")
-                local cc = ct and not issecretvalue(ct) and EllesmereUI.GetClassColor(ct)
+                local cc = ct and EllesmereUI.GetClassColor(ct)
                 if cc then bR, bG, bB = cc.r, cc.g, cc.b; haveBase = true end
             elseif color and color.GetRGB then
                 bR, bG, bB = color:GetRGB()
                 haveBase = true
-                baseSecret = issecretvalue(bR)
+                baseSecret = false
             end
             -- Texture:SetGradient is SecretArguments="AllowedWhenUntainted", so a secret
             -- color cannot go through it from here at all. The flat color the health
@@ -2108,11 +2090,7 @@ local function ApplyDarkTheme(health, unit)
                     -- SetColorTexture takes secrets; the multiply does not, and there is no
                     -- C-side blend to darken one with. So a restricted unit's background
                     -- degrades to the default dark rather than throwing on the tint.
-                    if issecretvalue(r) then
-                        self.bg:SetColorTexture(DARK_HEALTH_R, DARK_HEALTH_G, DARK_HEALTH_B, 1)
-                    else
-                        self.bg:SetColorTexture(r * 0.2, g * 0.2, b * 0.2, 1)
-                    end
+                    self.bg:SetColorTexture(r * 0.2, g * 0.2, b * 0.2, 1)
                 else
                     -- No color source (e.g. no target): default bg.
                     self.bg:SetColorTexture(DARK_HEALTH_R, DARK_HEALTH_G, DARK_HEALTH_B, 1)
@@ -2293,15 +2271,11 @@ do
         -- The resolved type for the value pass below, and its token in the
         -- power events' payload form for the engine's event filter. A secret
         -- type stashes nothing (no filter; the value pass paints in full).
-        if issecretvalue(pnum) then
-            element._euiPNum, element._euiPTok = nil, nil
-        else
-            element._euiPNum = pnum
-            element._euiPTok = (not issecretvalue(ptoken) and ptoken)
-                or EllesmereUI.POWER_ENUM_TO_KEY[pnum]
-        end
+        element._euiPNum = pnum
+        element._euiPTok = ptoken
+            or EllesmereUI.POWER_ENUM_TO_KEY[pnum]
         if element._manaRegenSpark then
-            EllesmereUI.ManaRegenSpark.SetMana("uf", not issecretvalue(pnum) and pnum == Enum.PowerType.Mana)
+            EllesmereUI.ManaRegenSpark.SetMana("uf", pnum == Enum.PowerType.Mana)
         end
         local max = UnitPowerMax(unit, pnum)
         element:SetMinMaxValues(0, max)
@@ -2621,7 +2595,6 @@ TagFns.level = function(u)
     if UnitIsWildBattlePet(u) or UnitIsBattlePetCompanion(u) then
         l = UnitBattlePetLevel(u)
     end
-    if l and issecretvalue and issecretvalue(l) then return l end
     if not l or l <= 0 then return "??" end
     return l
 end
@@ -2636,7 +2609,7 @@ ns.ResolveUnitNameColor = function(unit)
     if not unit then return nil end
     if UnitIsPlayer(unit) or (UnitInPartyIsAI and UnitInPartyIsAI(unit)) then
         local _, class = UnitClass(unit)
-        if not issecretvalue(class) and class then
+        if class then
             local c = (CUSTOM_CLASS_COLORS or RAID_CLASS_COLORS)[class]
             if c then return c.r, c.g, c.b end
         end
@@ -2647,7 +2620,7 @@ ns.ResolveUnitNameColor = function(unit)
             return 0.6, 0.6, 0.6
         end
         local reaction = UnitReaction(unit, "player")
-        if reaction and not issecretvalue(reaction) then
+        if reaction then
             local c = (ns.Colors and ns.Colors.reaction and ns.Colors.reaction[reaction])
                 or FACTION_BAR_COLORS[reaction]
             if c then return c.r, c.g, c.b end
@@ -2685,9 +2658,6 @@ ns.ResolveBgClassColor = function(classUnit)
     if not classUnit then return false end
     if UnitIsPlayer(classUnit) or (UnitInPartyIsAI and UnitInPartyIsAI(classUnit)) then
         local _, ct = UnitClass(classUnit)
-        if issecretvalue(ct) then
-            return ResolveRestrictedClassColor(classUnit, ct)
-        end
         local cc = ct and EllesmereUI.GetClassColor(ct)
         if cc then return true, cc.r, cc.g, cc.b end
         return false
@@ -2719,7 +2689,7 @@ function ns.ResolveUnitNickname(unit)
     if not name then return "" end
     -- Nicknames are player-only; NPCs (bosses, etc.) keep their name.
     if not UnitIsPlayer(unit) then return name end
-    local nameSecret = issecretvalue and issecretvalue(name)
+    local nameSecret = false
     local display
     -- MethodInternal's surface choice is authoritative for known Method players,
     -- including Character Name (which deliberately equals the raw name). It sits
@@ -2729,8 +2699,7 @@ function ns.ResolveUnitNickname(unit)
         local ok, dn, handled = pcall(
             EasyNicknameAPI.GetNicknameForUnitForSurface, unit, "unitFrames")
         if ok and handled == true then
-            if type(dn) == "string"
-               and not (issecretvalue and issecretvalue(dn)) and dn ~= "" then
+            if type(dn) == "string" and dn ~= "" then
                 return dn
             end
             return EllesmereUI.WithSurname(name, surname)
@@ -2742,8 +2711,7 @@ function ns.ResolveUnitNickname(unit)
     if not (db and db.profile and db.profile.showNicknames) then return EllesmereUI.WithSurname(name, surname) end
     if not nameSecret and NSAPI and NSAPI.GetName then
         local ok, dn = pcall(NSAPI.GetName, NSAPI, name, "EUI")
-        if ok and type(dn) == "string"
-           and not (issecretvalue and issecretvalue(dn)) and dn ~= "" and dn ~= name then
+        if ok and type(dn) == "string" and dn ~= "" and dn ~= name then
             display = dn
         end
     end
@@ -2755,8 +2723,7 @@ function ns.ResolveUnitNickname(unit)
                 local okHas, has = pcall(TR.HasNickname, TR, unit)
                 if okHas and has then
                     local ok, dn = pcall(TR.GetNickname, TR, unit)
-                    if ok and type(dn) == "string"
-                       and not (issecretvalue and issecretvalue(dn)) and dn ~= "" then
+                    if ok and type(dn) == "string" and dn ~= "" then
                         display = dn
                     end
                 end
@@ -2765,8 +2732,7 @@ function ns.ResolveUnitNickname(unit)
     end
     if not display and not nameSecret and LiquidAPI and LiquidAPI.GetNicknameForEllesmereUI then
         local ok, dn = pcall(LiquidAPI.GetNicknameForEllesmereUI, name)
-        if ok and type(dn) == "string"
-           and not (issecretvalue and issecretvalue(dn)) and dn ~= "" then
+        if ok and type(dn) == "string" and dn ~= "" then
             display = dn
         end
     end
@@ -2921,19 +2887,10 @@ TagFns.tgtcol = function(unit)
         -- renders correctly through SetFormattedText's arg lane -- don't reject it.
         if UnitIsPlayer(tunit) and C_ClassColor and C_ClassColor.GetClassColor then
             local _, class = UnitClass(tunit)
-            if issecretvalue(class) then
-                local cc = C_ClassColor.GetClassColor(class)
-                if cc and cc.GenerateHexColor then
-                    local ok, hex = pcall(cc.GenerateHexColor, cc)
-                    if ok and type(hex) == "string" then
-                        return "|c" .. hex
-                    end
-                end
-            end
         end
         -- Still nothing usable: the plain reaction colour instead of "".
         local reaction = UnitReaction(tunit, "player")
-        if reaction and not issecretvalue(reaction) then
+        if reaction then
             local c = (ns.Colors and ns.Colors.reaction and ns.Colors.reaction[reaction])
                 or FACTION_BAR_COLORS[reaction]
             if c then r, g, b = c.r, c.g, c.b end
@@ -2976,14 +2933,14 @@ do
     -- level passes through raw and uncolored, same rule as P.level.
     P.levelcol    = function(u)
         local l = TagFns.level(u)
-        if issecretvalue(l) or l == "" then return l end
+        if l == "" then return l end
         local r, g, b = EllesmereUI.GetLevelColor(u, (l == "??") and -1 or l)
         return EllesmereUI.ColorText(l, r, g, b)
     end
     -- Same, with friendly units in their difficulty color too (Include Friendly).
     P.levelcolall = function(u)
         local l = TagFns.level(u)
-        if issecretvalue(l) or l == "" then return l end
+        if l == "" then return l end
         local r, g, b = EllesmereUI.GetLevelColor(u, (l == "??") and -1 or l, true)
         return EllesmereUI.ColorText(l, r, g, b)
     end
@@ -3489,7 +3446,6 @@ local function LayoutCastbarIcon(castbar, inWidth, iconH, onRight, offX, offY, i
     -- Callers pass the configured height: a holder on the Blizzard Style
     -- aura block reads back a secret rect, size included.
     local side = iconH or bg:GetHeight()
-    if issecretvalue(side) then return end
     local iconFrame = castbar._iconFrame
     offX, offY = offX or 0, offY or 0
     -- The style's own icon pass (ns.UF_BlizzCastIcon) re-lays the icon from
@@ -3987,10 +3943,6 @@ local function ApplyClassColor(fs, unit, useClassColor, customR, customG, custom
         -- the user's custom color when the unit matches a group member, else Blizzard's.
         if UnitIsPlayer(unit) or (UnitInPartyIsAI and UnitInPartyIsAI(unit)) then
             local _, class = UnitClass(unit)
-            if issecretvalue(class) then
-                local ok, sr, sg, sb = ResolveRestrictedClassColor(unit, class)
-                if ok then fs:SetTextColor(sr, sg, sb); return end
-            end
         end
     end
     fs:SetTextColor(customR or 1, customG or 1, customB or 1)
@@ -4061,15 +4013,6 @@ end
 -- is the flipped one, and the sprite cell's left/right coords swap.
 function ns.UF_PaintClassIcon(tex, unit, style, mirror)
     local _, ct = UnitClass(unit)
-    if issecretvalue(ct) then
-        if mirror then
-            tex:SetTexCoord(1, 0, 0, 1)
-        else
-            tex:SetTexCoord(0, 1, 0, 1)
-        end
-        tex:SetAtlas("classicon-" .. ct)
-        return true
-    end
     if not ct then return false end
     return ApplyClassIconTexture(tex, ct, style, mirror)
 end
@@ -4140,11 +4083,7 @@ function PortraitOverride(self, event, evtUnit, fallback)
     local isAvailable = UnitIsConnected(u) and UnitIsVisible(u)
     local guid = UnitGUID(u)
     local changed
-    if issecretvalue(guid) or issecretvalue(element.guid) then
-        changed = true
-    else
-        changed = element.guid ~= guid
-    end
+    changed = element.guid ~= guid
     local isModel = element:IsObjectType("PlayerModel")
     local hasStateChanged = changed
         or element.state ~= isAvailable
@@ -4588,7 +4527,7 @@ function ns.UF_PaintPortraitDragon(holder)
     if holder._inst or not IsInInstance() then
         -- Secrecy check before any use of the classification.
         local c = UnitClassification(holder._unitKey)
-        atlas = not issecretvalue(c) and ns.UF_WINGLESS_ATLAS[c]
+        atlas = ns.UF_WINGLESS_ATLAS[c]
     end
     if atlas and ns.UF_WinglessArt(tex, atlas, holder._mirrored) then
         tex:Show()
@@ -4859,7 +4798,7 @@ local function ApplyDetachedPortraitShape(backdrop, uSettings, unitToken)
             -- Non-dark: the unit's health bar color (class for players, reaction
             -- for NPCs, tapped grey).
             local _, classToken = UnitClass(unitToken)
-            if UnitIsPlayer(unitToken) and not issecretvalue(classToken) and classToken then
+            if UnitIsPlayer(unitToken) and classToken then
                 local c = (CUSTOM_CLASS_COLORS or RAID_CLASS_COLORS)[classToken]
                 if c then bR, bG, bB = c.r, c.g, c.b end
             elseif UnitIsTapDenied and UnitIsTapDenied(unitToken) then
@@ -5206,7 +5145,7 @@ local function CreateBottomTextBar(frame, unit, settings, anchorFrame, xOffset, 
         local style = s.btbClassIcon or "none"
         if style == "none" then classIconTex:Hide(); return end
         local _, classToken = UnitClass(unit)
-        if issecretvalue(classToken) or not classToken then classIconTex:Hide(); return end
+        if not classToken then classIconTex:Hide(); return end
         if not ApplyClassIconTexture(classIconTex, classToken, style) then classIconTex:Hide(); return end
         local sz = s.btbClassIconSize or 14
         PP.Size(classIconTex, sz, sz)
@@ -5479,7 +5418,7 @@ local function UpdateBordersForScale(frame, unit)
             local cbW = castbarBg:GetWidth()
             local hasCustomW = (settings.castbarWidth or 0) > 0
             -- (A holder on the Blizzard Style aura block reads back secret: no trim.)
-            if not hasCustomW and not issecretvalue(cbW) and cbW > snappedFrameW + 0.01 then
+            if not hasCustomW and cbW > snappedFrameW + 0.01 then
                 PP.Width(castbarBg, snappedFrameW)
             end
             -- Re-snap border textures.
@@ -6986,9 +6925,7 @@ local function CreateAbsorbBar(frame, unit, settings)
             -- keep it armed (fail-open to today's always-paint in combat).
             self._absPaintAt = GetTime()
             local haAmtD = healAmt or (UnitGetTotalHealAbsorbs and UnitGetTotalHealAbsorbs(updUnit)) or 0
-            local isSecD = issecretvalue
-            if (isSecD and (isSecD(absorbAmt) or isSecD(haAmtD)))
-               or (absorbAmt or 0) > 0 or (haAmtD or 0) > 0 then
+            if (absorbAmt or 0) > 0 or (haAmtD or 0) > 0 then
                 if not self._absActive then ns.UF_AbArm(self) end
             else
                 ns.UF_AbDisarm(self)
@@ -7004,9 +6941,7 @@ local function CreateAbsorbBar(frame, unit, settings)
             -- that edge reads a CHANGED amount (memo miss) -- the arm/disarm
             -- derivation and the paint stamp above already ran, so a belt
             -- pass over unchanged plain values has nothing left to move.
-            if isSecD and (isSecD(absorbAmt) or isSecD(maxHealth) or isSecD(haAmtD)) then
-                ab._mAbs = nil
-            elseif event ~= "ForceUpdate" and event ~= "Resettle"
+            if event ~= "ForceUpdate" and event ~= "Resettle"
                and ab._mAbs == absorbAmt and ab._mHeal == haAmtD
                and ab._mMax == maxHealth and ab._mW == hpW and ab._mH == hpH then
                 return
@@ -7476,11 +7411,10 @@ function ns.UF_PowerShouldGray(u)
     local isElite = (cls == "elite" or cls == "rareelite")
     local lvl = UnitLevel(u)
     local pLvl = UnitLevel("player")
-    local lvlOk = lvl and not (issecretvalue and issecretvalue(lvl))
-    local pLvlOk = pLvl and not (issecretvalue and issecretvalue(pLvl))
+    local lvlOk = lvl
+    local pLvlOk = pLvl
     if isElite and lvlOk and (lvl == -1 or (pLvlOk and lvl >= pLvl + 1)) then return false end
     local uCls = UnitClassBase and UnitClassBase(u)
-    if issecretvalue(uCls) then uCls = nil end
     if uCls == "PALADIN" then return false end
     return true
 end
@@ -8080,7 +8014,6 @@ local function ApplyUnitFrameCastColor(castbar)
     local r, g, b
     if settings and settings.castbarClassColored and ownerUnit == "player" then
         local _, classToken = UnitClass(ownerUnit)
-        if issecretvalue(classToken) then classToken = nil end
         if classToken and EllesmereUI.GetClassColor then
             local cc = EllesmereUI.GetClassColor(classToken)
             if cc then r, g, b = cc.r, cc.g, cc.b end
@@ -8176,11 +8109,6 @@ local function UpdateUnitFrameKickTick(castbar)
     end
     local barW = castbar:GetWidth()
     local barH = castbar:GetHeight()
-    -- Blizzard Style: a bar hanging off its frame's aura block resolves its
-    -- rect through the engine aura container, a secret value under aura
-    -- restriction. The tick keeps the size it took out of combat (the bar
-    -- never resizes in combat), so nothing here may compare a secret.
-    if issecretvalue(barW) or issecretvalue(barH) then return end
     if not barW or barW <= 0 then
         -- Transient zero-width during resize: skip, do not hide.
         return
@@ -8472,9 +8400,6 @@ local function CreateCastBar(frame, unit, settings)
     -- dropdown "None" clears those flags).
     local function LayoutCastTextZones(cb)
         local barW = cb:GetWidth()
-        -- Secret under aura restriction when the bar rides the aura block
-        -- (Blizzard Style): keep the out-of-combat layout, the width is fixed.
-        if issecretvalue(barW) then return end
         if not barW or barW <= 0 then return end
         -- +5px so the timer text has a little extra room before it truncates.
         local timerW = (cb._durationSize or 10) * 2.2 + 5
@@ -8680,9 +8605,6 @@ local function CreateCastBar(frame, unit, settings)
             if self.delay and self.delay ~= 0 then
                 self._timeBucket = nil
                 self.Time:SetFormattedText('%.1f|cffff0000%s%.2f|r', duration, self.channeling and '-' or '+', self.delay)
-            elseif issecretvalue and issecretvalue(duration) then
-                self._timeBucket = nil
-                self.Time:SetFormattedText('%.1f', duration)
             else
                 local bucket = math.floor(duration * 10)
                 if bucket ~= self._timeBucket then
@@ -8755,7 +8677,7 @@ do
         -- Probe first: a readable "not important" never starts a glow. A secret
         -- answer (combat restriction) still takes the alpha path below.
         local ok, isImportant = pcall(C_Spell.IsSpellImportant, castbar.spellID or 0)
-        if not ok or (not issecretvalue(isImportant) and not isImportant) then
+        if not ok or (not isImportant) then
             ns.ClearUnitFrameImportantGlow(castbar)
             return
         end
@@ -8782,16 +8704,7 @@ do
         local pW, pH = castbar:GetWidth(), castbar:GetHeight()
         -- Secret while the bar rides the stock-style aura block: use the last plain read
         -- (the bar never resizes in combat), else the configured holder size.
-        if issecretvalue(pW) or issecretvalue(pH) then
-            pW, pH = castbar._impPlainW, castbar._impPlainH
-            if not pW then
-                local cbw = s.castbarWidth or 0
-                pW = cbw > 0 and cbw or 181
-                pH = s.castbarHeight or 14
-            end
-        else
-            castbar._impPlainW, castbar._impPlainH = pW, pH
-        end
+        castbar._impPlainW, castbar._impPlainH = pW, pH
         if pW < 5 then pW = 100 end
         if pH < 5 then pH = 14 end
         -- Restarts only when the look or the bar size changed, so back-to-back
@@ -9258,7 +9171,7 @@ if EllesmereUI.IS_FOREVER then
         local p = db.profile
         if p.threatPctEnabled then
             local isTanking, status, pct = UnitDetailedThreatSituation("player", unit)
-            if type(pct) == "number" and (issecretvalue(pct) or pct ~= 0) then
+            if type(pct) == "number" and (pct ~= 0) then
                 if not fs then
                     fs = frame._textOverlay:CreateFontString(nil, "OVERLAY")
                     fs:SetWordWrap(false)
@@ -10736,7 +10649,6 @@ local function CreateCustomClassPower(playerFrame, style)
         elseif powerType == "BREWMASTER_STAGGER" then
             -- Bar mode: "max" is player max HP; StatusBar fills with UnitStagger.
             local mh = UnitHealthMax("player") or 0
-            if issecretvalue and issecretvalue(mh) then mh = 0 end
             maxPower = (mh > 0) and mh or 1
             customMax = maxPower
         else
@@ -10883,8 +10795,7 @@ local function CreateCustomClassPower(playerFrame, style)
             if powerType == "BREWMASTER_STAGGER" then
                 local stagger = UnitStagger and UnitStagger("player") or 0
                 local maxHP   = UnitHealthMax("player") or 0
-                local tainted = issecretvalue
-                             and (issecretvalue(stagger) or issecretvalue(maxHP))
+                local tainted = false
                 if tainted then
                     staggerBar:Hide()
                     return
@@ -11015,7 +10926,7 @@ local function CreateCustomClassPower(playerFrame, style)
         -- classifies depends on the client, and combo points come back secret on
         -- Forever. Classifying the value itself keeps the compare below legal
         -- whatever the resource, at the cost of one test per update.
-        if isSecretResource or issecretvalue(cur) then
+        if isSecretResource then
             -- Secret-value path: use StatusBar overlays per pip
             for i = 1, #pips do
                 if pips[i] then
@@ -12202,16 +12113,14 @@ function ns.UF_RefreshBlizzTargetArt(frame)
     local c
     if extras then
         local r, g, b = UnitSelectionColor(unit)
-        if r and not issecretvalue(r) and not issecretvalue(g) and not issecretvalue(b) then
+        if r then
             af._rep:SetVertexColor(r, g, b)
         else
             af._rep:SetVertexColor(0.5, 0.5, 0.5)
         end
         c = UnitClassification(unit)
-        if issecretvalue(c) then c = nil end
     end
     local boss = extras and UnitIsBossMob and UnitIsBossMob(unit)
-    if issecretvalue(boss) then boss = false end
     -- The one art paint for this family (see UF_ApplyBlizzFrameArt): the
     -- classification variant -- the stock kit's rare frame, or the classic
     -- kit's whole-frame elite / rare / rare-elite / boss arts (boss frames
@@ -12496,14 +12405,12 @@ function ns.UF_BlizzLevelRefresh(frame, event)
     if unit == "player" then
         level = UnitEffectiveLevel(unit)
         local base = UnitLevel(unit)
-        if not issecretvalue(level) and not issecretvalue(base) and level ~= base then
+        if level ~= base then
             fs:SetTextColor(0.1, 1, 0.1); gold = false
         end
     else
         local corpse = UnitIsCorpse(unit)
-        if issecretvalue(corpse) then corpse = false end
         local pet = UnitIsWildBattlePet(unit) or UnitIsBattlePetCompanion(unit)
-        if issecretvalue(pet) then pet = false end
         if corpse then
             level = 0
         elseif pet and badge then
@@ -12515,9 +12422,9 @@ function ns.UF_BlizzLevelRefresh(frame, event)
         else
             level = UnitEffectiveLevel(unit)
             local can = s.blizzLevelDifficultyColor ~= false and UnitCanAttack("player", unit)
-            if not issecretvalue(can) and can then
+            if can then
                 local diff = C_PlayerInfo.GetContentDifficultyCreatureForPlayer(unit)
-                local color = not issecretvalue(diff) and GetDifficultyColor and GetDifficultyColor(diff)
+                local color = GetDifficultyColor and GetDifficultyColor(diff)
                 if color then fs:SetTextColor(color.r, color.g, color.b); gold = false end
             end
         end
@@ -12532,7 +12439,7 @@ function ns.UF_BlizzLevelRefresh(frame, event)
     end
     if badge then badge:Show() end
     -- A level the client will not tell (corpse, or 0 and below): the stock skull.
-    if issecretvalue(level) or (level and level > 0) then
+    if (level and level > 0) then
         fs:SetText(level)
         fs:Show(); skull:Hide()
     else
@@ -12579,9 +12486,6 @@ function ns.UF_BlizzCastText(cb)
     -- The box spans the bar (not the holder: an in-width icon takes part of
     -- the holder), so the name's width follows the bar.
     local w = cb:GetWidth()
-    -- Secret under aura restriction when the holder rides the aura block:
-    -- keep the out-of-combat layout (the width is fixed in combat).
-    if issecretvalue(w) then return end
     w = w or 0
     cb.Text:ClearAllPoints()
     local side = cb._nameSide or "left"
@@ -12613,7 +12517,7 @@ function ns.UF_BlizzCastIcon(cb)
     -- The configured height LayoutCastbarIcon stamped (the holder's own rect
     -- reads back secret while it rides the aura block).
     local hostH = cb._icoSide or host:GetHeight()
-    if issecretvalue(hostH) or not hostH or hostH <= 0 then return end
+    if not hostH or hostH <= 0 then return end
     local box = cb._blizzTextBox
     local side = hostH + ((box and box:IsShown()) and 13 or 0)
     local inWidth, onRight = cb._icoInWidth, cb._icoOnRight
@@ -13373,10 +13277,10 @@ ReloadFramesBody = function()
                                 local isElite = (cls == "elite" or cls == "rareelite")
                                 local lvl = UnitLevel(unit)
                                 local pLvl = UnitLevel("player")
-                                local lvlOk = lvl and not (issecretvalue and issecretvalue(lvl))
-                                local pLvlOk = pLvl and not (issecretvalue and issecretvalue(pLvl))
+                                local lvlOk = lvl
+                                local pLvlOk = pLvl
                                 local isMB = isElite and lvlOk and (lvl == -1 or (pLvlOk and lvl >= pLvl + 1))
-                                local isCst = UnitClassBase and UnitClassBase(unit); if issecretvalue(isCst) then isCst = nil end; isCst = (isCst == "PALADIN")
+                                local isCst = UnitClassBase and UnitClassBase(unit);  isCst = (isCst == "PALADIN")
                                 if not isBoss and not isMB and not isCst then shouldGray = true end
                             end
                             if shouldGray then
@@ -13694,10 +13598,10 @@ ReloadFramesBody = function()
                                 local isElite = (cls == "elite" or cls == "rareelite")
                                 local lvl = UnitLevel(unit)
                                 local pLvl = UnitLevel("player")
-                                local lvlOk = lvl and not (issecretvalue and issecretvalue(lvl))
-                                local pLvlOk = pLvl and not (issecretvalue and issecretvalue(pLvl))
+                                local lvlOk = lvl
+                                local pLvlOk = pLvl
                                 local isMB = isElite and lvlOk and (lvl == -1 or (pLvlOk and lvl >= pLvl + 1))
-                                local isCst = UnitClassBase and UnitClassBase(unit); if issecretvalue(isCst) then isCst = nil end; isCst = (isCst == "PALADIN")
+                                local isCst = UnitClassBase and UnitClassBase(unit);  isCst = (isCst == "PALADIN")
                                 if not isBoss and not isMB and not isCst then shouldGray = true end
                             end
                             if shouldGray then
@@ -14305,7 +14209,7 @@ ReloadFramesBody = function()
                             local lvl = UnitLevel(unit)
                             local pLvl = UnitLevel("player")
                             local isMB = isElite and (lvl == -1 or (pLvl and lvl >= pLvl + 1))
-                            local isCst = UnitClassBase and UnitClassBase(unit); if issecretvalue(isCst) then isCst = nil end; isCst = (isCst == "PALADIN")
+                            local isCst = UnitClassBase and UnitClassBase(unit);  isCst = (isCst == "PALADIN")
                             if not isBoss and not isMB and not isCst then shouldGray = true end
                         end
                         if shouldGray then
@@ -14560,7 +14464,7 @@ ReloadFramesBody = function()
                 if unit == "player" and EllesmereUI.ManaRegenSpark then
                     if settings.manaRegenSpark and ns.UF_PowerBarDraws(settings) then
                         local pt = EllesmereUI.GetPlayerPowerOverride() or UnitPowerType("player")
-                        EllesmereUI.ManaRegenSpark.SetMana("uf", not issecretvalue(pt) and pt == Enum.PowerType.Mana)
+                        EllesmereUI.ManaRegenSpark.SetMana("uf", pt == Enum.PowerType.Mana)
                         EllesmereUI.ManaRegenSpark.Attach("uf", frame.Power,
                             settings.manaRegenSparkMode == "ticks")
                         frame.Power._manaRegenSpark = true
@@ -14604,7 +14508,7 @@ ReloadFramesBody = function()
             -- so this repaints the same normal color unless the user enabled one).
             if unit:match("^boss%d$") then
                 local isT = UnitIsUnit(unit, "target")
-                frame._isTarget = (not issecretvalue(isT) and isT) and true or false
+                frame._isTarget = isT
                 ns.ApplyBossBorderState(frame)
             end
 
@@ -14858,7 +14762,7 @@ function ns.UF_PetHappinessOnEnter(self)
     -- Faded out with its frame (the pet mirrors the player frame's alpha and
     -- mouseover mode rests at 0): an unseen icon shows no tooltip.
     local a = self:GetEffectiveAlpha()
-    if not issecretvalue(a) and a < 0.05 then return end
+    if a < 0.05 then return end
     local happiness, dmg, loyalty = C_PetInfo.GetPetHappiness()
     local text = (happiness == 1 and PET_HAPPINESS1) or (happiness == 2 and PET_HAPPINESS2)
         or (happiness == 3 and PET_HAPPINESS3)
@@ -15039,10 +14943,6 @@ end
 -- colourblind change. A secret cap keeps the last layout.
 function ns.UF_ComboArcLayout(arc)
     local mx = UnitPowerMax("player", Enum.PowerType.ComboPoints)
-    if issecretvalue(mx) then
-        if arc._max then return end
-        mx = 5
-    end
     if not mx or mx <= 0 then mx = 5 end
     local cb = C_CVar.GetCVarBool("colorblindMode") and true or false
     if arc._max == mx and arc._cb == cb then return end
@@ -15082,22 +14982,6 @@ function ns.UF_ComboArcRefresh(arc, event, _, powerType)
     arc._gate:SetValue(n)
     local gates, pips = arc._gates, arc._pips
     for k = 1, 9 do gates[k]:SetValue(n) end
-    if issecretvalue(n) then
-        -- No compare: the gates alone show the filled points, at full
-        -- highlight, with no flash.
-        if not arc._secret then
-            arc._secret = true
-            arc._fade:Stop()
-            arc:SetAlpha(1)
-            for k = 1, 9 do
-                local pip = pips[k]
-                pip._anim:Stop()
-                pip._hl:SetAlpha(1)
-                pip._shine:SetAlpha(0)
-            end
-        end
-        return
-    end
     -- Back from a secret stretch: settle on the count without replaying it.
     local last = arc._secret and n or (arc._last or 0)
     arc._secret = nil
@@ -15918,8 +15802,6 @@ function InitializeFrames()
                     local castVisible = castbarBg and castbarBg:IsShown() and db.profile.player.showPlayerCastbar
                     if castVisible then
                         local ch = castbarBg:GetHeight()
-                        -- Secret while the holder rides the Blizzard Style aura block.
-                        if issecretvalue(ch) then ch = db.profile.player.playerCastbarHeight or 14 end
                         baseY = -1 - ch
                     end
                 end
@@ -16352,7 +16234,6 @@ function InitializeFrames()
             -- Class theming resolves the FRAME's unit (player class on the
             -- player frame, current target's class on the target frame).
             local _, classToken = UnitClass(ciUnit)
-            if issecretvalue(classToken) then classToken = nil end
             -- All custom combat icons (Arcade/Dungeoneer/Classic/Cross/Circle/Square =
             -- combat0..5) are shown exactly as authored: no class theming, no tint, no
             -- desaturation. Standard/Class Theme below are tinted by the colour mode.
@@ -16439,17 +16320,17 @@ function InitializeFrames()
             -- unit outright. Hide and stand down: the leader/roster/target
             -- events below re-run this refresh once the unit exists.
             local unit = uf._euiUnit
-            if not unit or (issecretvalue and issecretvalue(unit)) then tex:Hide(); return end
+            if not unit then tex:Hide(); return end
             local isLeader = UnitIsGroupLeader(unit)
             local isAssist = UnitIsGroupAssistant(unit)
             -- Icon Style: Blizzard's crown/assistant art or the Pixels pair.
             local art = ns.UF_LEADER_ART[s.leaderIndicatorStyle] or ns.UF_LEADER_ART.blizzard
             -- Secrecy check MUST run before any truthiness test: boolean-testing
             -- a secret errors, so "value and not issecretvalue(value)" crashes.
-            if not issecretvalue(isLeader) and isLeader then
+            if isLeader then
                 tex:SetTexture(art.leader)
                 tex:Show()
-            elseif not issecretvalue(isAssist) and isAssist then
+            elseif isAssist then
                 tex:SetTexture(art.assist)
                 tex:Show()
             else
@@ -16549,10 +16430,10 @@ function InitializeFrames()
                 -- Classification art, or the Player art on a player target;
                 -- both probes are secrecy-checked before any use.
                 tex:Hide()
-                local file = (not issecretvalue(c)) and ns.UF_ELITE_DRAGON_ART[c] or nil
+                local file = ns.UF_ELITE_DRAGON_ART[c]
                 if not file then
                     local isPlayer = UnitIsPlayer(uf._euiUnit)
-                    if not issecretvalue(isPlayer) and isPlayer then file = ns.UF_ELITE_DRAGON_ART.player end
+                    if isPlayer then file = ns.UF_ELITE_DRAGON_ART.player end
                 end
                 if file then
                     dragon:SetTexture(file)
@@ -16565,7 +16446,7 @@ function InitializeFrames()
             if dragon then dragon:Hide() end
             -- Secrecy check MUST run before any comparison, same rule as the
             -- leader checks above.
-            local atlas = (not issecretvalue(c)) and _eliteAtlas(c) or nil
+            local atlas = _eliteAtlas(c)
             if atlas then
                 tex:SetAtlas(atlas)
                 tex:Show()
@@ -16691,17 +16572,17 @@ function InitializeFrames()
             -- "vehicle" on a ride, but this badge (like Blizzard's PvP icon) and
             -- the UNIT_FACTION registration below are about the player.
             local unit = uf._euiBaseUnit
-            if mode == "off" or not unit or issecretvalue(unit) or not UnitExists(unit) then
+            if mode == "off" or not unit or not UnitExists(unit) then
                 tex:Hide(); return
             end
             if s.factionIndicatorPlayersOnly then
                 local isPlayer = UnitIsPlayer(unit)
-                if issecretvalue(isPlayer) or not isPlayer then tex:Hide(); return end
+                if not isPlayer then tex:Hide(); return end
             end
             -- Secrecy check MUST run before the lookup and comparisons, same rule
             -- as the leader checks above.
             local fac = UnitFactionGroup(unit)
-            local atlas = (not issecretvalue(fac)) and (fac == "Horde" or fac == "Alliance")
+            local atlas = (fac == "Horde" or fac == "Alliance")
             -- Mercenary mode: the player fights for the other faction, so the
             -- player's own badge shows that side (as Blizzard's player frame
             -- does) and "opposite" compares against it.
@@ -16710,14 +16591,10 @@ function InitializeFrames()
             end
             if atlas and mode == "opposite" and unit ~= "player" then
                 local mine = UnitFactionGroup("player")
-                if issecretvalue(mine) then
-                    atlas = nil
-                else
-                    if UnitIsMercenary("player") then
-                        if mine == "Horde" then mine = "Alliance" elseif mine == "Alliance" then mine = "Horde" end
-                    end
-                    if mine == fac then atlas = nil end
+                if UnitIsMercenary("player") then
+                    if mine == "Horde" then mine = "Alliance" elseif mine == "Alliance" then mine = "Horde" end
                 end
+                if mine == fac then atlas = nil end
             end
             local dim = false
             if atlas then
@@ -16725,7 +16602,7 @@ function InitializeFrames()
                 if pvpMode ~= "ignore" then
                     -- Unreadable counts as flagged: never hide or grey on a guess.
                     local pvp = UnitIsPVP(unit)
-                    local unflagged = not issecretvalue(pvp) and not pvp
+                    local unflagged = not pvp
                     if unflagged and pvpMode == "only" then atlas = nil end
                     dim = unflagged and pvpMode == "dim"
                 end
@@ -17572,7 +17449,7 @@ function InitializeFrames()
             if f then
                 if f.unifiedBorder then
                     local isT = UnitIsUnit(bUnit, "target")
-                    f._isTarget = (not issecretvalue(isT) and isT) and true or false
+                    f._isTarget = isT
                     ns.ApplyBossBorderState(f)
                 end
                 if s then
@@ -18995,7 +18872,7 @@ do
             -- evaluable), which it rejects. issecretvalue runs first so the
             -- nil check never touches a secret.
             local inRange = C_Spell.IsSpellInRange(spell, unit)
-            if issecretvalue(inRange) or inRange ~= nil then
+            if inRange ~= nil then
                 f:SetAlphaFromBoolean(inRange, 1, oor)
             else
                 f:SetAlpha(1)

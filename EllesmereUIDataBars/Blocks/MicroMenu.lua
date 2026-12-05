@@ -281,7 +281,6 @@ local function MMAddCharStats()
     -- read: format() carries the secret into the row text, which detonates in
     -- Tip_Show's width measuring. Check every value and drop that row alone (Tip_AddDouble also refuses secret rows as a net).
     local function clean(v)
-        if issecretvalue(v) then return nil end
         return v or 0
     end
     local function pctRating(label, pct, rating)
@@ -410,13 +409,11 @@ local function MMBuildSocialTip()
             -- so a secret in either is dropped the same way: no area shown, and a
             -- friend whose faction cannot be read is treated as not ours to invite.
             local displayCharName, displayArea = charName, ga.areaName
-            if issecretvalue(displayCharName) then displayCharName = nil end
-            if issecretvalue(displayArea) then displayArea = nil end
-            local secretFaction = issecretvalue(faction)
+            local secretFaction = false
             -- Character name in its class colour when the class reads plain, else gold.
             local nameText
             local classID = ga.classID
-            local ci = displayCharName and classID and not issecretvalue(classID)
+            local ci = displayCharName and classID
                 and C_CreatureInfo.GetClassInfo(classID)
             if ci and ci.classFile then
                 local cc = EllesmereUI.GetClassColor(ci.classFile)

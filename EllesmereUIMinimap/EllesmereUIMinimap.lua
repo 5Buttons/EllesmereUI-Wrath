@@ -2844,9 +2844,7 @@ local function SyncIndicatorVisibility()
         local hasMail = false
         if HasNewMail then
             local raw = HasNewMail()
-            if not issecretvalue(raw) then
-                hasMail = raw or false
-            end
+            hasMail = raw or false
         end
         local mp = EBS.db and EBS.db.profile.minimap
         if mp and mp.hideMail then
@@ -5453,7 +5451,7 @@ end
 function EBS._WriteMapAlpha(mm, p)
     local a = EBS._MapAlpha(p)
     local cur = mm:GetAlpha()
-    if issecretvalue(cur) or math.abs(cur - a) > 0.001 then
+    if math.abs(cur - a) > 0.001 then
         mm:SetAlpha(a)
     end
 end

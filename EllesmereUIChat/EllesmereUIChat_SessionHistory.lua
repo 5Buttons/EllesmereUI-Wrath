@@ -142,7 +142,6 @@ end
 
 local function IsValidMessage(msg)
     if msg == nil then return false end
-    if issecretvalue and issecretvalue(msg) then return false end
     local ok, valid = pcall(function()
         return type(msg) == "string" and msg ~= ""
     end)
@@ -344,9 +343,9 @@ local function ResolveBNetTokens(text)
             local acc = C_BattleNet.GetFriendAccountInfo(i)
             local tokenName = acc and acc.accountName
             local tag = acc and acc.battleTag
-            if tokenName ~= nil and not (issecretvalue and issecretvalue(tokenName))
+            if tokenName ~= nil
                and type(tokenName) == "string" and tokenName:find("|K", 1, true)
-               and tag ~= nil and not (issecretvalue and issecretvalue(tag))
+               and tag ~= nil
                and type(tag) == "string" and tag ~= "" then
                 map = map or {}
                 map[tokenName] = tag

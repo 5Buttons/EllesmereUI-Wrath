@@ -73,7 +73,7 @@ end
 local function GoldLedgerUpdate()
     local money = GetMoney()
     -- Never let a secret into the ledger or the persisted store: every consumer (session math, roster threshold, sort, total) does arithmetic on it.
-    if (issecretvalue and issecretvalue(money)) or type(money) ~= "number" then
+    if type(money) ~= "number" then
         return
     end
     if goldLedger.lastMoney then
@@ -89,7 +89,6 @@ local function GoldOnEvent(_, event)
     if event == "TOKEN_MARKET_PRICE_UPDATED" then
         if C_WowTokenPublic and C_WowTokenPublic.GetCurrentMarketPrice then
             local price = C_WowTokenPublic.GetCurrentMarketPrice()
-            if issecretvalue and issecretvalue(price) then price = nil end
             goldLedger.tokenPrice = price
         end
         return
@@ -357,7 +356,6 @@ ns.BlockFactories.gold = function(blockCfg, slot, content, barCtx)
             for key, cdata in pairs(store) do
                 -- issecretvalue-first: a stored value may be secret, and even a truthiness test on one is an error.
                 local cm = cdata and cdata.currentMoney
-                if issecretvalue and issecretvalue(cm) then cm = nil end
                 if cm then
                     if cm > minCopper or key == selfKey then
                         tinsert(charList, key)
@@ -408,7 +406,6 @@ ns.BlockFactories.gold = function(blockCfg, slot, content, barCtx)
             if Enum and Enum.BankType and Enum.BankType.Account then bankType = Enum.BankType.Account end
             if C_Bank and C_Bank.FetchDepositedMoney then
                 local wbank = C_Bank.FetchDepositedMoney(bankType)
-                if issecretvalue and issecretvalue(wbank) then wbank = nil end
                 if wbank and wbank > 0 then
                     ns.Tip_AddColumns(L["WARBANK"], ns.MoneyTokens(wbank, sm, ci, true), 1, 0.82, 0)
                     total = total + wbank

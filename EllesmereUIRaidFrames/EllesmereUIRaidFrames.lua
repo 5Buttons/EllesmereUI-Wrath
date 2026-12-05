@@ -162,7 +162,6 @@ local IsInGroup             = IsInGroup
 local InCombatLockdown      = InCombatLockdown
 local GetNumGroupMembers    = GetNumGroupMembers
 local C_Timer               = C_Timer
-local issecretvalue         = issecretvalue
 -- WoW Forever: no number under 10,000 abbreviates (EllesmereUI_NumberFormat.lua).
 local AbbreviateNumbers     = (EllesmereUI.IS_FOREVER and EllesmereUI.ForeverAbbreviateNumbers) or AbbreviateNumbers
 local CreateFrame           = CreateFrame
@@ -1172,9 +1171,6 @@ function ns.RF_PaintThreat(d, s, unit)
     local status
     if bs > 0 or rc then
         status = UnitThreatSituation(unit)
-        -- One group unit token reads plain (documented); a secret status still
-        -- reads as no aggro rather than being indexed or compared.
-        if issecretvalue(status) then status = nil end
     end
     local on = status and THREAT_ACTIVE[status] and PP and true or false
     if d.stockHl then
@@ -1796,7 +1792,7 @@ local function GetHealthColor(unit, s)
         -- unit takes damage (fully reactive by 40%); engine-evaluated per-class
         -- curve, so secret health never touches Lua.
         local _, classToken = UnitClass(unit)
-        if classToken and not issecretvalue(classToken) then
+        if classToken then
             local color = UnitHealthPercent(unit, true, ns.GetClassReactiveCurve(s, classToken))
             if color and color.GetRGB then
                 return color:GetRGB()
@@ -1809,7 +1805,7 @@ local function GetHealthColor(unit, s)
     else -- "class"
         local _, classToken = UnitClass(unit)
         -- Secret-safe: a secret classToken would throw on GetClassColor's table index.
-        if classToken and not issecretvalue(classToken) then
+        if classToken then
             local cc = EllesmereUI.GetClassColor(classToken)
             if cc then return cc.r, cc.g, cc.b end
         end
@@ -1824,7 +1820,6 @@ end
 -- Takes the caller's settings table `s` so a party override applies correctly.
 function ns.CapName(display, s)
     if type(display) ~= "string" then return display end
-    if issecretvalue and issecretvalue(display) then return display end
     if display == "" then return display end
     s = s or (db and db.profile)
     local maxLen = s and s.nameMaxLength or 15
@@ -1874,8 +1869,7 @@ local function ResolveDisplayName(unit, applyCap, s)
     local display
     if NSAPI and NSAPI.GetName then
         local ok, dn = pcall(NSAPI.GetName, NSAPI, name, "EUI")
-        if ok and type(dn) == "string"
-           and not (issecretvalue and issecretvalue(dn)) and dn ~= "" and dn ~= name then
+        if ok and type(dn) == "string" and dn ~= "" and dn ~= name then
             display = dn
         end
     end
@@ -1884,8 +1878,7 @@ local function ResolveDisplayName(unit, applyCap, s)
         local ok, dn, handled = pcall(
             EasyNicknameAPI.GetNicknameForUnitForSurface, unit, "raidFrames")
         if ok and handled == true then
-            if type(dn) == "string"
-               and not (issecretvalue and issecretvalue(dn)) and dn ~= "" then
+            if type(dn) == "string" and dn ~= "" then
                 display = dn
             else
                 display = EllesmereUI.WithSurname(name, surname)
@@ -1903,8 +1896,7 @@ local function ResolveDisplayName(unit, applyCap, s)
                 local okHas, has = pcall(TR.HasNickname, TR, unit)
                 if okHas and has then
                     local ok, dn = pcall(TR.GetNickname, TR, unit)
-                    if ok and type(dn) == "string"
-                       and not (issecretvalue and issecretvalue(dn)) and dn ~= "" then
+                    if ok and type(dn) == "string" and dn ~= "" then
                         display = dn
                     end
                 end
@@ -1916,8 +1908,7 @@ local function ResolveDisplayName(unit, applyCap, s)
     -- (dot call, single arg, not a method); result re-checked as a clean non-empty string.
     if not display and LiquidAPI and LiquidAPI.GetNicknameForEllesmereUI then
         local ok, dn = pcall(LiquidAPI.GetNicknameForEllesmereUI, name)
-        if ok and type(dn) == "string"
-           and not (issecretvalue and issecretvalue(dn)) and dn ~= "" then
+        if ok and type(dn) == "string" and dn ~= "" then
             display = dn
         end
     end
@@ -1927,8 +1918,7 @@ local function ResolveDisplayName(unit, applyCap, s)
     -- RGA's settings shape. dn ~= name keeps the Ambiguate path for unaliased units.
     if not display and ns._rgaNick then
         local ok, dn = pcall(RG_UnitName, unit)
-        if ok and type(dn) == "string"
-           and not (issecretvalue and issecretvalue(dn)) and dn ~= "" and dn ~= name then
+        if ok and type(dn) == "string" and dn ~= "" and dn ~= name then
             display = dn
         end
     end
@@ -1951,7 +1941,7 @@ function ns.GetBgColor(unit, s)
         local _, classToken = UnitClass(unit)
         -- classToken can be secret (out-of-range/uninspectable units) and indexing GetClassColor's
         -- tables with one throws "table index is secret"; fall back to custom bg when secret/nil.
-        if classToken and not issecretvalue(classToken) then
+        if classToken then
             local cc = EllesmereUI.GetClassColor(classToken)
             if cc then return cc.r, cc.g, cc.b, a end
         end
@@ -1974,7 +1964,7 @@ local function GetNameColor(unit, s)
         return c.r, c.g, c.b
     else -- "class"
         local _, classToken = UnitClass(unit)
-        if classToken and not issecretvalue(classToken) then
+        if classToken then
             local cc = EllesmereUI.GetClassColor(classToken)
             if cc then return cc.r, cc.g, cc.b end
         end
@@ -1990,7 +1980,7 @@ local function GetTopNameBarColor(unit, s)
         return c.r, c.g, c.b
     end
     local _, classToken = UnitClass(unit)
-    if classToken and not issecretvalue(classToken) then
+    if classToken then
         local cc = EllesmereUI.GetClassColor(classToken)
         if cc then return cc.r, cc.g, cc.b end
     end
@@ -2124,7 +2114,7 @@ local function GetHealthTextColor(unit, s)
         return 1, 1, 1
     elseif mode == "class" then
         local _, classToken = UnitClass(unit)
-        if classToken and not issecretvalue(classToken) then
+        if classToken then
             local cc = EllesmereUI.GetClassColor(classToken)
             if cc then return cc.r, cc.g, cc.b end
         end
@@ -2146,7 +2136,7 @@ function ns.GetHealAbsorbTextColor(unit, s)
         return 1, 0.3, 0.3
     elseif mode == "class" then
         local _, classToken = UnitClass(unit)
-        if classToken and not issecretvalue(classToken) then
+        if classToken then
             local cc = EllesmereUI.GetClassColor(classToken)
             if cc then return cc.r, cc.g, cc.b end
         end
@@ -2412,7 +2402,7 @@ ns._RFPowerTextColor = function(d, unit, s, pr, pg, pb)
         r, g, b = pr, pg, pb
     elseif mode == "class" then
         local _, classToken = UnitClass(unit)
-        if not issecretvalue(classToken) and classToken then
+        if classToken then
             local cc = ns.EllesmereUI.GetClassColor(classToken)
             if cc then r, g, b = cc.r, cc.g, cc.b end
         end
@@ -2509,9 +2499,7 @@ end
 -- "??" for a unit too far above to read, blank while it is not known yet.
 ns._RFLevelInto = function(fs, unit)
     local lvl = UnitEffectiveLevel(unit)
-    if issecretvalue(lvl) then
-        fs:SetFormattedText("%d", lvl)
-    elseif not lvl or lvl == 0 then
+    if not lvl or lvl == 0 then
         fs:SetText("")
     elseif lvl < 0 then
         fs:SetText("??")
@@ -2523,7 +2511,7 @@ end
 -- The level the previews show on every sample member: the player's own.
 ns._RFPreviewLevel = function()
     local lvl = UnitEffectiveLevel("player")
-    if issecretvalue(lvl) or not lvl or lvl <= 0 then return 60 end
+    if not lvl or lvl <= 0 then return 60 end
     return lvl
 end
 
@@ -2533,11 +2521,9 @@ end
 -- name alone.
 ns._RFNameWithLevel = function(fs, name, unit, fmt)
     local lvl = UnitEffectiveLevel(unit)
-    local nameKnown = issecretvalue(name) or (name ~= nil and name ~= "")
+    local nameKnown = (name ~= nil and name ~= "")
     if not nameKnown then
         fs:SetText(name)
-    elseif issecretvalue(lvl) then
-        fs:SetFormattedText(fmt[1], lvl, name)
     elseif not lvl or lvl == 0 then
         fs:SetText(name)
     elseif lvl < 0 then
@@ -3364,7 +3350,7 @@ local function UpdateAbsorb(button, unit, now)
     end
     -- Bars get the FULL absorb so the overflow/backfill renders correctly.
     absorbAmt = (UnitGetTotalAbsorbs and UnitGetTotalAbsorbs(unit)) or 0
-    local maxPlain = not issecretvalue(maxHealth)
+    local maxPlain = true
     -- One heal-absorb fetch serves both the strip bar AND the overlay below.
     local healAbsorbAmt = (UnitGetTotalHealAbsorbs and UnitGetTotalHealAbsorbs(unit)) or 0
 
@@ -3390,9 +3376,7 @@ local function UpdateAbsorb(button, unit, now)
     -- own OnSizeChanged); the read is the fallback until the first layout.
     local hpW, hpH = ab._hpW, ab._hpH
     if not hpW or hpW == 0 then hpW, hpH = hp:GetWidth(), hp:GetHeight() end
-    local isSec = issecretvalue
-    local anySec = isSec and (isSec(absorbAmt) or isSec(maxHealth)
-       or isSec(healAbsorbAmt) or isSec(isClamped) or isSec(incomingHeals))
+    local anySec = false
     -- Absorb-active lean flag: the health ride repaints absorbs ONLY while
     -- this is set (clamp state can flip with health while shielded; with no
     -- absorb, a health change alters nothing this function paints). Event
@@ -4754,20 +4738,20 @@ local function StyleButton(button)
             -- secure-frame origin that makes GameTooltip:GetUnit() return a secret, so external
             -- tooltip addons can resolve the unit. Falls back to the attribute if no clean token.
             local tip, g = u, UnitGUID(u)
-            if g and not (issecretvalue and issecretvalue(g)) then
+            if g then
                 if UnitGUID("player") == g then
                     tip = "player"
                 elseif IsInRaid() then
                     for i = 1, GetNumGroupMembers() do
                         local tk = "raid" .. i
                         local tg = UnitGUID(tk)
-                        if tg and not (issecretvalue and issecretvalue(tg)) and tg == g then tip = tk; break end
+                        if tg and tg == g then tip = tk; break end
                     end
                 else
                     for i = 1, GetNumSubgroupMembers() do
                         local tk = "party" .. i
                         local tg = UnitGUID(tk)
-                        if tg and not (issecretvalue and issecretvalue(tg)) and tg == g then tip = tk; break end
+                        if tg and tg == g then tip = tk; break end
                     end
                 end
             end
@@ -4815,7 +4799,6 @@ local function StyleButton(button)
             -- (leader/role/power layout) for unchanged occupants. A secret guid
             -- (never memoized) or a cleared/unstyled button takes the full path.
             local guid = UnitGUID(u)
-            if issecretvalue(guid) then guid = nil end
             if guid and d._lastGuid == guid and d._lastUnit == u then
                 if ns.RFC_OnUnitAssigned then ns.RFC_OnUnitAssigned(self, d, u) end
                 return
@@ -5038,7 +5021,7 @@ ns._RFPingLight = function(button, kit)
 end
 
 ns._OnCufShowPing = function(icon, kit)
-    if issecretvalue(kit) or type(kit) ~= "string" then return end
+    if type(kit) ~= "string" then return end
     local owner = icon:GetParent()
     local unit = owner and owner.unit
     if type(unit) ~= "string" then return end
@@ -5098,7 +5081,7 @@ ns._UpdateRoleIcon = function(d, s, unit)
     if style == "none" then roleIcon:Hide(); return end
     if s.roleIconHideInCombat and inCombat then roleIcon:Hide(); return end
     local role = EllesmereUI.UnitEffectiveRole(unit)
-    if role and not issecretvalue(role) then
+    if role then
         local showForRole = (role == "TANK" and s.showRoleForTank)
             or (role == "HEALER" and s.showRoleForHealer)
             or (role == "DAMAGER" and s.showRoleForDPS)
@@ -5124,11 +5107,11 @@ ns._UpdateLeaderIcon = function(d, s, unit)
     if s.showLeaderIconInCombat == false and inCombat then leaderIcon:Hide(); return end
     local isLeader = UnitIsGroupLeader(unit)
     local isAssist = UnitIsGroupAssistant(unit)
-    if not issecretvalue(isLeader) and isLeader then
+    if isLeader then
         leaderIcon:SetTexture("Interface\\GroupFrame\\UI-Group-LeaderIcon")
         leaderIcon:SetTexCoord(0, 1, 0, 1)
         leaderIcon:Show()
-    elseif not issecretvalue(isAssist) and isAssist then
+    elseif isAssist then
         leaderIcon:SetTexture("Interface\\GroupFrame\\UI-Group-AssistantIcon")
         leaderIcon:SetTexCoord(0, 1, 0, 1)
         leaderIcon:Show()
@@ -5147,7 +5130,7 @@ ns._UpdateCombatIcon = function(d, s, unit)
     if not icon then return end
     if not s.showCombatIndicator then icon:Hide(); return end
     local c = UnitAffectingCombat(unit)
-    if issecretvalue(c) or not c then icon:Hide(); return end
+    if not c then icon:Hide(); return end
 
     local EllesmereUI = ns.EllesmereUI
     local style = s.combatIndicatorStyle or "standard"
@@ -5160,7 +5143,6 @@ ns._UpdateCombatIcon = function(d, s, unit)
     else
         local classToken = d.classToken
         if not classToken then local _, ct = UnitClass(unit); classToken = ct end
-        if classToken and issecretvalue(classToken) then classToken = nil end
         if style == "class" then
             icon:SetTexture(MEDIA .. "combat-indicator-class-custom.tga")
             local coords = classToken and ns._COMBAT_CLASS_COORDS[classToken]
@@ -5287,7 +5269,7 @@ ns._PaintPower = function(button, d, s, unit)
         local pType = UnitPowerType(unit) or 0
         -- maxPower can be a secret number in group context; NEVER compare it in Lua. Treat the unit as powerless only on a CLEAN zero max.
         local pmx = UnitPowerMax(unit, pType)
-        local cleanNoPower = (not issecretvalue(pmx)) and (not pmx or pmx == 0)
+        local cleanNoPower = (not pmx or pmx == 0)
         local hidePower = not showForRole or cleanNoPower
 
         -- The Top Name Bar always reserves height from the top (anchor set by LayoutTopNameBar);
@@ -5401,7 +5383,7 @@ ns._RosterPassPaint = function(button, unit)
     local armAt = ns._rosterArmAt
     if armAt and d._fpAt and d._fpAt >= armAt and d._fpUnit == unit then return end
     local guid = d._lastGuid and UnitGUID(unit)
-    if guid and not issecretvalue(guid) and d._lastGuid == guid and d._lastUnit == unit then
+    if guid and d._lastGuid == guid and d._lastUnit == unit then
         local s = d._isParty and ns._scaledPartyProxy or (d._isExtra and ns._scaledExtraProxy) or ns._scaledProfile
         ns._RefreshRosterState(button, d, s, unit)
     else
@@ -5548,14 +5530,7 @@ ns._PaintButtonTail = function(button, d, s, unit)
         if s.showRaidMarker then
             local idx = GetRaidTargetIndex(unit)
             if idx then
-                if issecretvalue(idx) then
-                    -- Secret-safe path: use SetSpriteSheetCell for secret marker index
-                    d.raidMarker:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcons")
-                    if d.raidMarker.SetSpriteSheetCell then
-                        pcall(d.raidMarker.SetSpriteSheetCell, d.raidMarker, idx, 4, 4, 64, 64)
-                    end
-                    d.raidMarker:Show()
-                elseif RAID_MARKER_TEXCOORDS[idx] then
+                if RAID_MARKER_TEXCOORDS[idx] then
                     local tc = RAID_MARKER_TEXCOORDS[idx]
                     d.raidMarker:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
                     d.raidMarker:Show()
@@ -5575,7 +5550,7 @@ ns._PaintButtonTail = function(button, d, s, unit)
     -- Both operands are clean booleans, so the compare never touches a secret value.
     do
         local isTarget = UnitIsUnit(unit, "target")
-        local newTarget = (not issecretvalue(isTarget) and isTarget) and true or false
+        local newTarget = isTarget
         if newTarget ~= d._isTarget then
             d._isTarget = newTarget
             if d.ApplyBorderColor then d.ApplyBorderColor() end
@@ -5874,13 +5849,7 @@ ns._UpdateRaidMarkers = function()
         if d.raidMarker then
             local idx = GetRaidTargetIndex(unit)
             if idx then
-                if issecretvalue(idx) then
-                    d.raidMarker:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcons")
-                    if d.raidMarker.SetSpriteSheetCell then
-                        pcall(d.raidMarker.SetSpriteSheetCell, d.raidMarker, idx, 4, 4, 64, 64)
-                    end
-                    d.raidMarker:Show()
-                elseif RAID_MARKER_TEXCOORDS[idx] then
+                if RAID_MARKER_TEXCOORDS[idx] then
                     local tc = RAID_MARKER_TEXCOORDS[idx]
                     d.raidMarker:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
                     d.raidMarker:Show()
@@ -5902,7 +5871,7 @@ ns._UpdateTargetBorders = function()
     local function updateTarget(unit, btn)
         local d = GetFFD(btn)
         local isTarget = UnitIsUnit(unit, "target")
-        d._isTarget = (not issecretvalue(isTarget) and isTarget) and true or false
+        d._isTarget = isTarget
         if d.ApplyBorderColor then d.ApplyBorderColor() end
     end
     for unit, btn in pairs(unitToButton) do updateTarget(unit, btn) end
@@ -6021,7 +5990,6 @@ ns._PaintStatusText = function(d, s, unit, connected, deadOrGhost)
         local afk
         if s.statusShowAFK and UnitIsAFK then
             afk = UnitIsAFK(unit)
-            if issecretvalue(afk) then afk = nil end
         end
         st = afk and 3 or 0
     end
@@ -6090,7 +6058,7 @@ ns._UpdateButtonHealth = function(button, unit)
                 local tok = d._clsTok
                 if not tok then
                     local _, ct = UnitClass(unit)
-                    if ct and not issecretvalue(ct) then
+                    if ct then
                         tok = ct
                         d._clsTok = ct
                     end
@@ -6264,7 +6232,6 @@ end
 FB.tgt = setmetatable({}, { __mode = "k" })
 FB.ReadTarget = function(b, unit)
     local t = unit and UnitIsUnit(unit, "target")
-    if issecretvalue(t) then t = false end
     t = t and true or nil
     if FB.tgt[b] == t then return false end
     FB.tgt[b] = t
@@ -6313,7 +6280,7 @@ FB.ApplyRange = function(b)
     if not FB.rangeSpell then return end
     local s = ns._scaledProfile or db.profile
     local inRange = C_Spell.IsSpellInRange(FB.rangeSpell, FB.UnitOf(b))
-    if issecretvalue(inRange) or inRange ~= nil then
+    if inRange ~= nil then
         b:SetAlphaFromBoolean(inRange, 1, s.oorAlpha or 0.4)
     else
         b:SetAlpha(1)
@@ -6849,9 +6816,7 @@ end
 FB.Pin = function(c, point, rel, relPoint, x, y)
     if c:GetNumPoints() == 1 then
         local p, r, rp, px, py = c:GetPoint(1)
-        if not (issecretvalue(p) or issecretvalue(r) or issecretvalue(rp)
-                or issecretvalue(px) or issecretvalue(py))
-           and p == point and r == rel and rp == relPoint and px == x and py == y then
+        if p == point and r == rel and rp == relPoint and px == x and py == y then
             return
         end
     end
@@ -7988,7 +7953,6 @@ end
 -- are the owner's), so the party container's own dims (the options previews) apply here instead.
 PF.ContainerAlpha = function()
     local a = ns._partyContainerFrame:GetAlpha()
-    if issecretvalue(a) then return 1 end
     return a
 end
 
@@ -7999,7 +7963,6 @@ PF.ApplyRange = function(b)
     if not unit then return end
     local ca = PF.ownerOf[b] and PF.ContainerAlpha() or 1
     local own = UnitIsUnit(unit, "pet")
-    if issecretvalue(own) then own = false end
     if not UnitExists(unit) or own then
         b:SetAlpha(ca)
         return
@@ -8114,7 +8077,6 @@ PF.Refresh = function(b)
     PF.ApplyRange(b)
     local u = FB.UnitOf(b)
     local g = u and UnitGUID(u)
-    if issecretvalue(g) then g = nil end
     local d = GetFFD(b)
     d.pfPaintUnit, d.pfGuid = u, g
 end
@@ -8127,7 +8089,6 @@ PF.Revalidate = function(b)
     local d = GetFFD(b)
     if u and u == d.pfPaintUnit then
         local g = UnitGUID(u)
-        if issecretvalue(g) then g = nil end
         if g and g == d.pfGuid then return end
     end
     PF.Refresh(b)
@@ -8260,7 +8221,6 @@ PF.StyleButton = function(b, map)
         end
         if value == d.pfPaintUnit then
             local g = UnitGUID(value)
-            if issecretvalue(g) then g = nil end
             if g and g == d.pfGuid then return end
         end
         PF.Refresh(self)
@@ -9920,8 +9880,7 @@ function ns._BuildFrameSortPartyNameList(rank, includePlayer)
         local unit = (i == 0) and "player" or ("party" .. i)
         if UnitExists(unit) then
             local name, server = UnitName(unit)
-            if (issecretvalue and (issecretvalue(name) or issecretvalue(server)))
-                or type(name) ~= "string" then
+            if type(name) ~= "string" then
                 return nil
             end
             if name ~= UNKNOWNOBJECT then
@@ -13431,7 +13390,7 @@ end
 local function PT_Me()
     if not IsInRaid() then return nil end
     local idx = UnitInRaid("player")
-    if issecretvalue(idx) or not idx then return nil end
+    if not idx then return nil end
     return "raid" .. idx
 end
 
@@ -13466,20 +13425,12 @@ end
 local function PT_ClassRGB(u, frame)
     if UnitIsPlayer(u) or (UnitInPartyIsAI and UnitInPartyIsAI(u)) then
         local _, ct = UnitClass(u)
-        if issecretvalue(ct) then
-            local ok, r, g, b = EUI.GetClassColorForRestrictedUnit(u, ct)
-            if ok then return true, r, g, b end
-            local c = C_ClassColor.GetClassColor(ct)
-            if c then return true, c.r, c.g, c.b end
-            return false
-        end
         local cc = ct and EUI.GetClassColor(ct)
         if cc then return true, cc.r, cc.g, cc.b end
         return false
     end
     local tap = UnitIsTapDenied(u)
     local re = UnitReaction(u, "player")
-    if issecretvalue(re) then re = nil end
     if frame then frame._ptNpc, frame._ptTap, frame._ptRe = true, tap, re end
     if tap then return true, 0.6, 0.6, 0.6 end
     local c = re and FACTION_BAR_COLORS[re]
@@ -13627,7 +13578,6 @@ local function PT_Tick(_, elapsed)
             PT_PaintValue(f, u)
             if f._ptNpc then
                 local re = UnitReaction(u, "player")
-                if issecretvalue(re) then re = nil end
                 if UnitIsTapDenied(u) ~= f._ptTap or re ~= f._ptRe then PT_Paint(f) end
             end
         end
@@ -15191,7 +15141,6 @@ do
                     local token = fakeClass
                     if not token and unit then
                         token = select(2, UnitClass(unit))
-                        if issecretvalue and issecretvalue(token) then token = nil end
                     end
                     local col = token and ((EllesmereUI.GetClassColor(token))
                         or (RAID_CLASS_COLORS and RAID_CLASS_COLORS[token]))
@@ -15208,7 +15157,7 @@ do
                 end
                 nameFS:Show()
                 local w = nameFS:GetStringWidth()
-                if w and not (issecretvalue and issecretvalue(w)) then
+                if w then
                     nameW = w
                 else
                     nameW = size * 5  -- secret name: estimated width
@@ -20292,7 +20241,7 @@ function EllesmereUI.GetUnitFrame(unit)
                 -- type() reports a secret's underlying type, so a secret
                 -- attribute would pass as a string and the compare would throw:
                 -- probe for secrecy first, never compare a secret.
-                if type(u) == "string" and not (issecretvalue and issecretvalue(u)) then
+                if type(u) == "string" then
                     if u == unit then return btn end
                     -- The header gives the player's own button a raidN token, so
                     -- a literal compare never finds "player". UnitIsUnit answers
@@ -20301,7 +20250,7 @@ function EllesmereUI.GetUnitFrame(unit)
                     -- is never looked at.
                     if unit == "player" then
                         local ok, same = pcall(UnitIsUnit, u, "player")
-                        if ok and not (issecretvalue and issecretvalue(same)) and same == true then
+                        if ok and same == true then
                             return btn
                         end
                     end

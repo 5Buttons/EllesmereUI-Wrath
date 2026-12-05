@@ -43,7 +43,6 @@ if not ECHAT then return end
 local CFD = EUI._chatCFD
 if not CFD then return end
 
-local issecretvalue = _G.issecretvalue
 
 local function DB()
     return ECHAT.DB()
@@ -309,7 +308,7 @@ local function SuppressTabRegions(tab)
         -- GetAlpha reads secret on chat-roleset widgets in lockdown; a
         -- secret skips the compare and re-asserts.
         local a = region and region.SetAlpha and region:GetAlpha()
-        if a and ((issecretvalue and issecretvalue(a)) or a ~= 0) then
+        if a and (a ~= 0) then
             region:SetAlpha(0)
         end
     end
@@ -329,7 +328,7 @@ local function StockHideTabRegions(tab)
         local region = regions[i]
         local a = region and region.SetAlpha and region:GetAlpha()
         if a and not stockTabRegionsOff[region]
-            and ((issecretvalue and issecretvalue(a)) or a ~= 0) then
+            and (a ~= 0) then
             stockTabRegionsOff[region] = true
             CFD(tab).stockRegionsOff = true
             region:SetAlpha(0)
@@ -569,9 +568,7 @@ local function RefreshFloatGhost(cf, height, fontPath, fontSize, padX, labelY, s
         -- Same secret discipline as the docked path.
         local label = cf.chatTarget
         st.bn = cf.chatType == "BN_WHISPER"
-        if issecretvalue and issecretvalue(label) then
-            fs:SetText(label)
-        elseif label ~= nil then
+        if label ~= nil then
             fs:SetText(label)
         else
             fs:SetText("...")
@@ -739,9 +736,7 @@ local function RefreshNow()
                     -- secrets go straight to SetText, the display-only sink.
                     local label = cf.chatTarget
                     g.state.bn = cf.chatType == "BN_WHISPER"
-                    if issecretvalue and issecretvalue(label) then
-                        fs:SetText(label)
-                    elseif label ~= nil then
+                    if label ~= nil then
                         fs:SetText(label)
                     else
                         fs:SetText("...")
@@ -868,9 +863,7 @@ function ECHAT.TabsSweepBlizzard()
         -- secret result can't be safely compared for the ~= 0 skip-optimization,
         -- so just re-assert 0 unconditionally in that case.
         local gdmAlpha = gdm:GetAlpha()
-        if issecretvalue and issecretvalue(gdmAlpha) then
-            gdm:SetAlpha(0)
-        elseif gdmAlpha ~= 0 then
+        if gdmAlpha ~= 0 then
             gdm:SetAlpha(0)
         end
         local ob = gdm.overflowButton

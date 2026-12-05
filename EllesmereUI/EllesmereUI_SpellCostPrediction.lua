@@ -72,7 +72,7 @@ local function CastCost()
         if costs then
             for i = 1, #costs do
                 local c = costs[i]
-                if not issecretvalue(c.type) and c.type == MANA then
+                if c.type == MANA then
                     castCost = c.cost
                     break
                 end
@@ -90,7 +90,7 @@ local function Show(h)
     h.drawn = nil
     local pfill = power:GetStatusBarTexture()
     local ptype = cb.PowerType(power)
-    local cost = pfill and not issecretvalue(ptype) and ptype == MANA and CastCost()
+    local cost = pfill and ptype == MANA and CastCost()
     if not cost then
         if seg then seg:Hide() end
         return
@@ -198,7 +198,7 @@ local function OnEvent(_, event, _, guid, spellID)
     local cur = castGUID
     if cur == nil then return end
     -- Player cast GUIDs are never secret; if one is, end on any stop.
-    if not (issecretvalue(guid) or issecretvalue(cur)) and guid ~= cur then
+    if guid ~= cur then
         return
     end
     castGUID, castSpell, castCost = nil, nil, nil

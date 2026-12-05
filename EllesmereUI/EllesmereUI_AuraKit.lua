@@ -10,7 +10,6 @@ EllesmereUI.AuraKit = AK
 
 local InCombatLockdown = InCombatLockdown
 local CreateFrame = CreateFrame
-local issecretvalue = issecretvalue or function() return false end
 
 ------------------------------------------------------------------------------
 -- Filter normalization
@@ -1935,7 +1934,6 @@ burstFrame:SetScript("OnEvent", function()
     -- window opens only out of combat (the regen wake above snaps the backlog in
     -- at turbo once the pull ends).
     local fighting = UnitAffectingCombat("player")
-    if issecretvalue and issecretvalue(fighting) then fighting = false end
     if not fighting then loginStamp = GetTime() end
     buildWorker:Show() -- in case jobs were queued behind the screen
 end)
@@ -2003,10 +2001,6 @@ end
 local restrictedStamp = -1
 function AK.AurasRestricted()
     local now = GetTime()
-    if C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret() then
-        restrictedStamp = now
-        return true
-    end
     if now == restrictedStamp then return true end
     if pcall(C_UnitAuras.GetAuraDataByIndex, "player", 1, "HELPFUL") then
         return false

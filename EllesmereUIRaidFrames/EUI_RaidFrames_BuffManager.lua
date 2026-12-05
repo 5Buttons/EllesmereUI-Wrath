@@ -20,7 +20,6 @@ local tostring = tostring
 local tonumber = tonumber
 local type     = type
 local CreateFrame   = CreateFrame
-local issecretvalue = issecretvalue
 -- WoW Forever: the preview's numbers follow the live frames (EllesmereUI_NumberFormat.lua).
 local AbbreviateNumbers = (EllesmereUI.IS_FOREVER and EllesmereUI.ForeverAbbreviateNumbers) or AbbreviateNumbers
 local C_UnitAuras   = C_UnitAuras

@@ -33,7 +33,6 @@ local ADDON_NAME, ns = ...
 local EllesmereUI = _G.EllesmereUI
 if not EllesmereUI then return end
 
-local issecretvalue = _G.issecretvalue
 local UnitExists, UnitGUID, GetTime = UnitExists, UnitGUID, GetTime
 local CreateFrame = CreateFrame
 
@@ -550,7 +549,7 @@ local function TrackerOnEvent(self, event, unitToken, ...)
             local power = frame.Power
             local want = power and power._euiPTok
             local pt = ...
-            if want == nil or issecretvalue(pt) or pt == want then
+            if want == nil or pt == want then
                 valPending[frame] = true
                 valFlush:Show()
             end
@@ -691,10 +690,6 @@ local function GuidChanged(frame)
     local unit = frame._euiUnit
     local guid = UnitExists(unit) and UnitGUID(unit) or nil
     local old = frame._euiLastGuid
-    if issecretvalue and (issecretvalue(guid) or issecretvalue(old)) then
-        frame._euiLastGuid = guid
-        return true
-    end
     if guid ~= old then
         frame._euiLastGuid = guid
         return true

@@ -476,7 +476,7 @@ end
 -- (out of combat / unrestricted content).
 local function _syncSatedGuess(aura)
     local exp = aura and aura.expirationTime
-    if exp and not issecretvalue(exp) and exp > 0 then
+    if exp and exp > 0 then
         _satedExpiryGuess = exp
     end
 end
@@ -502,7 +502,7 @@ local function _applyActiveAura(aura, sid)
             if _satedExpiryGuess > GetTime() then
                 cooldownFrame:SetCooldown(_satedExpiryGuess - 600, 600)
             end
-        elseif iid and not issecretvalue(iid) and C_UnitAuras.GetAuraDuration then
+        elseif iid and C_UnitAuras.GetAuraDuration then
             local durObj = C_UnitAuras.GetAuraDuration("player", iid)
             if durObj then
                 cooldownFrame:SetCooldownFromDurationObject(durObj)
@@ -510,7 +510,7 @@ local function _applyActiveAura(aura, sid)
         else
             local dur = aura.duration
             local exp = aura.expirationTime
-            if dur and exp and not issecretvalue(dur) and not issecretvalue(exp) and dur > 0 then
+            if dur and exp and dur > 0 then
                 cooldownFrame:SetCooldown(exp - dur, dur)
             end
         end
@@ -762,7 +762,7 @@ local function PollSated()
         _applyActiveAura(aura, auraSid)
     end
     local exp = aura.expirationTime
-    if exp and not issecretvalue(exp) then
+    if exp then
         _syncSatedGuess(aura)
         local rem = exp - GetTime()
         _setDur(rem > 0 and FormatTime(rem) or "")
@@ -845,9 +845,9 @@ local function _onEvent(_, event, _, updateInfo)
         -- a secret payload is treated as incremental (full refreshes come from
         -- zone/login, which the zone guard covers; boolean use of a secret errors).
         local isFull = false
-        if not issecretvalue(updateInfo) and updateInfo then
+        if updateInfo then
             local v = updateInfo.isFullUpdate
-            if not issecretvalue(v) and v then isFull = true end
+            if v then isFull = true end
         end
         if present and not was and not isFull and GetTime() >= _buffZoneGuard then
             -- Fresh application: the lockout is a known 10 minutes, so
