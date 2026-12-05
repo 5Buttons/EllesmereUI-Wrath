@@ -2147,7 +2147,6 @@ end
 -- Registers the Blizzard default unit frames + party pool + dynamic raid frames.
 -- Self-gated on enabled+allFrames (via RegisterExternalFrame); the CompactUnitFrame
 -- hook installs at most once.
-local blizzHookInstalled = false
 -- Assigns to the forward-declared upvalue above (so CC_SetAllFrames can call it).
 function RegisterBlizzardFrames()
     local cc = GetClickCastDB()
@@ -2156,52 +2155,17 @@ function RegisterBlizzardFrames()
         "PlayerFrame", "TargetFrame", "TargetFrameToT",
         "FocusFrame", "FocusFrameToT", "PetFrame",
     }
-    for i = 1, 5 do blizzNames[#blizzNames + 1] = "Boss" .. i .. "TargetFrame" end
+    for i = 1, MAX_BOSS_FRAMES do blizzNames[#blizzNames + 1] = "Boss" .. i .. "TargetFrame" end
+    for i = 1, MAX_PARTY_MEMBERS do
+        blizzNames[#blizzNames + 1] = "PartyMemberFrame" .. i
+        blizzNames[#blizzNames + 1] = "PartyMemberFrame" .. i .. "PetFrame"
+    end
     for _, name in ipairs(blizzNames) do
         local f = _G[name]
         if f then
             externalFrames[f] = true
             RegisterExternalFrame(f)
         end
-    end
-    if PartyFrame and PartyFrame.PartyMemberFramePool then
-        for mf in PartyFrame.PartyMemberFramePool:EnumerateActive() do
-            externalFrames[mf] = true
-            RegisterExternalFrame(mf)
-            if mf.PetFrame then
-                externalFrames[mf.PetFrame] = true
-                RegisterExternalFrame(mf.PetFrame)
-            end
-        end
-    end
-    -- CompactUnitFrames (Blizzard raid frames) are created dynamically; the hook
-    -- installs once and self-gates via RegisterExternalFrame (enabled+allFrames).
-    if not blizzHookInstalled and CompactUnitFrame_SetUpFrame then
-        blizzHookInstalled = true
-        hooksecurefunc("CompactUnitFrame_SetUpFrame", function(frame)
-            if not frame then return end
-            if frame.IsForbidden and frame:IsForbidden() then return end
-            -- Frames the raid module parked under its hidden parent (the whole
-            -- CompactRaidFrameContainer, the raid-style party members) can never
-            -- be clicked, yet Blizzard re-runs SetUpFrame on every one of them
-            -- for every roster change -- a full binding pass per hidden frame
-            -- per roster event, all wasted. Skip them; a frame that later leaves
-            -- the hidden parent registers on its next SetUpFrame.
-            local hiddenParent = ns._blizzHiddenParent
-            if hiddenParent then
-                local p, depth = frame:GetParent(), 0
-                while p and depth < 6 do
-                    if p == hiddenParent then return end
-                    p = p:GetParent()
-                    depth = depth + 1
-                end
-            end
-            local ok, name = pcall(frame.GetName, frame)
-            if ok and name and not name:match("^NamePlate") then
-                externalFrames[frame] = true
-                RegisterExternalFrame(frame)
-            end
-        end)
     end
 end
 
