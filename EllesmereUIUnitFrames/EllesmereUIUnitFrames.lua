@@ -11834,7 +11834,7 @@ function ns.UF_BlizzLevelPass(frame)
         local fs = host:CreateFontString(nil, "OVERLAY")
         -- The stock number font as the baseline: the name's font is copied
         -- below once the name text carries one (not yet at first spawn).
-        fs:SetFontObject(GameNormalNumberFont)
+        fs:SetFontObject(GameFontNormalSmall)
         frame._blizzLevel = fs
         local skull = host:CreateTexture(nil, "OVERLAY", nil, 1)
         skull:Hide()

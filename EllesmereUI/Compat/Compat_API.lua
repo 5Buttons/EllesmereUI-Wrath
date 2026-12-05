@@ -279,6 +279,74 @@ do
     if LGT then LGT.RegisterCallback(f, "LibGroupTalents_RoleChange", RolesChanged) end
 end
 
+--------------------------------------------------------------------------------
+--  Incoming resurrection: a group member casting a rez spell, with the target
+--  taken from <caster>target at cast start (the player: UNIT_SPELLCAST_SENT).
+--  Fires INCOMING_RESURRECT_CHANGED(unit) for every group token on that GUID.
+--------------------------------------------------------------------------------
+do
+    local REZ = {}
+    for _, id in ipairs({ 2006, 2008, 7328, 50769, 20484, 61999 }) do
+        local name = GetSpellInfo(id)
+        if name then REZ[name] = true end
+    end
+    local casting, incoming, sentTarget = {}, {}, nil   -- casterGUID -> targetGUID; targetGUID -> count
+
+    local EV = "INCOMING_RESURRECT_CHANGED"
+    C.EVENT_DROP[EV] = nil
+    C.EVENT_SYNTH[EV] = true
+    local UNITS = { "player" }
+    for i = 1, 4 do UNITS[#UNITS + 1] = "party" .. i end
+    for i = 1, 40 do UNITS[#UNITS + 1] = "raid" .. i end
+    local function Fire(guid)
+        if not C.HasSyntheticSubs(EV) then return end
+        for i = 1, #UNITS do
+            if UnitGUID(UNITS[i]) == guid then C.FireSynthetic(EV, UNITS[i]) end
+        end
+    end
+    local function Stop(caster)
+        local t = casting[caster]
+        if not t then return end
+        casting[caster] = nil
+        local n = (incoming[t] or 1) - 1
+        incoming[t] = n > 0 and n or nil
+        Fire(t)
+    end
+
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("UNIT_SPELLCAST_SENT")
+    f:RegisterEvent("UNIT_SPELLCAST_START")
+    f:RegisterEvent("UNIT_SPELLCAST_STOP")
+    f:RegisterEvent("UNIT_SPELLCAST_FAILED")
+    f:RegisterEvent("UNIT_SPELLCAST_INTERRUPTED")
+    f:SetScript("OnEvent", function(_, event, unit, spell, _, target)
+        if not (unit and REZ[spell]) then return end
+        if event == "UNIT_SPELLCAST_SENT" then sentTarget = target; return end
+        if not (unit == "player" or unit:match("^party%d") or unit:match("^raid%d")) then return end
+        local caster = UnitGUID(unit)
+        if not caster then return end
+        if event ~= "UNIT_SPELLCAST_START" then Stop(caster); return end
+        local t
+        if unit == "player" then
+            for i = 1, #UNITS do
+                if sentTarget and UnitName(UNITS[i]) == sentTarget then t = UnitGUID(UNITS[i]); break end
+            end
+        else
+            t = UnitGUID(unit .. "target")
+        end
+        Stop(caster)
+        if not t then return end
+        casting[caster] = t
+        incoming[t] = (incoming[t] or 0) + 1
+        Fire(t)
+    end)
+
+    DefMissing("UnitHasIncomingResurrection", function(unit)
+        local g = unit and UnitGUID(unit)
+        return g and incoming[g] ~= nil or false
+    end)
+end
+
 DefMissing("UnitIsTapDenied", function(unit)
     return UnitIsTapped(unit) and not UnitIsTappedByPlayer(unit) and not UnitIsTappedByAllThreatList(unit)
 end)
