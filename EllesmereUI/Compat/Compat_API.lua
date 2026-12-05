@@ -535,29 +535,8 @@ CCont.GetSortBagsRightToLeft = retFalse
 CCont.ToggleAllBags = function() if ToggleAllBags then ToggleAllBags() else OpenAllBags() end end
 
 --------------------------------------------------------------------------------
---  C_AddOns / C_CVar
+--  C_CVar (SetCVarBitfield/GetCVarInfo callers go in the module steps)
 --------------------------------------------------------------------------------
-local CAdd = NS("C_AddOns")
-CAdd.IsAddOnLoaded = function(a) return IsAddOnLoaded(a) and true or false, IsAddOnLoaded(a) and true or false end
-CAdd.LoadAddOn = function(a) return LoadAddOn(a) end
-CAdd.EnableAddOn = function(a, ch) return EnableAddOn(a) end
-CAdd.DisableAddOn = function(a, ch) return DisableAddOn(a) end
-CAdd.GetNumAddOns = function() return GetNumAddOns() end
-CAdd.GetAddOnInfo = function(a) return GetAddOnInfo(a) end
-CAdd.GetAddOnMetadata = function(a, f) return GetAddOnMetadata(a, f) end
-CAdd.IsAddOnLoadOnDemand = function(a) return IsAddOnLoadOnDemand(a) end
-CAdd.DoesAddOnExist = function(a)
-    local name, _, _, _, _, reason = GetAddOnInfo(a)
-    return name ~= nil and reason ~= "MISSING"
-end
-CAdd.GetAddOnEnableState = function(a, character)
-    -- Retail: (name, character) ; 3.3.5 knows only enabled for this char.
-    if type(a) ~= "string" and type(character) == "string" then a = character end
-    local _, _, _, enabled = GetAddOnInfo(a)
-    return enabled and 2 or 0
-end
-CAdd.IsAddonVersionCheckEnabled = retFalse
-
 local CCVar = NS("C_CVar")
 CCVar.GetCVar = function(n) return GetCVar(n) end
 CCVar.SetCVar = function(n, v)
