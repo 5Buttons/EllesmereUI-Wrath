@@ -521,3 +521,20 @@ C.Def("CreateFrame", function(frameType, name, parent, template, id)
     if C.InstallEventShim then C.InstallEventShim(f) end
     return f
 end)
+
+--------------------------------------------------------------------------------
+--  Group headers: retail headers list their unit buttons as header[1..n];
+--  3.3.5 keeps them only in the "childN" attributes. Mirror them after every
+--  update (the secure code never reads these keys, so nothing taints).
+--------------------------------------------------------------------------------
+local function MirrorChildren(header)
+    local i = 1
+    local child = header:GetAttribute("child1")
+    while child do
+        header[i] = child
+        i = i + 1
+        child = header:GetAttribute("child" .. i)
+    end
+end
+hooksecurefunc("SecureGroupHeader_Update", MirrorChildren)
+hooksecurefunc("SecureGroupPetHeader_Update", MirrorChildren)
