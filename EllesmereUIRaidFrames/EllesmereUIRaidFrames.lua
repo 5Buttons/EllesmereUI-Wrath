@@ -1392,61 +1392,33 @@ ns._currentSizeTier = 20
 -------------------------------------------------------------------------------
 --  Color helpers
 -------------------------------------------------------------------------------
--- Safe health percent: returns 0-100, no secret value arithmetic. inv: the
--- missing-health percent instead (100-0, the reversed curve), for a bar under
--- Inverted Fill.
+-- Health fraction 0-1 (0 when max health is unknown).
+local function HealthFrac(unit)
+    local mx = UnitHealthMax(unit) or 0
+    if mx <= 0 then return 0 end
+    local f = (UnitHealth(unit) or 0) / mx
+    return f > 1 and 1 or f
+end
+
+-- Health percent 0-100. inv: the missing-health percent instead, for a bar under Inverted Fill.
 local function GetSafeHealthPercent(unit, inv)
-    if inv then return UnitHealthPercent(unit, true, CurveConstants.ReverseTo100) end
-    return UnitHealthPercent(unit, true, CurveConstants.ScaleTo100)
+    local p = HealthFrac(unit) * 100
+    return inv and 100 - p or p
 end
 
--- Classic health color curve: red (dead) -> yellow (mid) -> green (full). Built
--- once via C_CurveUtil and passed to UnitHealthPercent, which handles secret
--- values internally and returns a clean ColorMixin.
-local classicHealthCurve
-local function GetClassicHealthCurve()
-    if classicHealthCurve then return classicHealthCurve end
-    local curve = C_CurveUtil.CreateColorCurve()
-    curve:SetType(Enum.LuaCurveType.Linear)
-    curve:AddPoint(0, CreateColor(1, 0, 0, 1))     -- red at 0%
-    curve:AddPoint(0.5, CreateColor(1, 1, 0, 1))   -- yellow at 50%
-    curve:AddPoint(1, CreateColor(0, 1, 0, 1))     -- green at 100%
-    classicHealthCurve = curve
-    return curve
+-- Classic health gradient: red (0%) -> yellow (50%) -> green (100%).
+local function ClassicHealthColor(f)
+    if f >= 0.5 then return 2 - f * 2, 1, 0 end
+    return 1, f * 2, 0
 end
 
--- Custom Dynamic Colors: the Classic path with user-chosen stops. Live frames feed a C_CurveUtil
--- curve to UnitHealthPercent (secret-value safe); cached, rebuilt only when one of the three
--- colors changes. do-block keeps the cache state off the main-chunk local budget.
+-- Custom Dynamic Colors: the Classic gradient with user-chosen 0/50/100% stops.
 do
     local DEF100 = { r = 0, g = 1, b = 0 }
     local DEF50  = { r = 0xEC/255, g = 0xEC/255, b = 0x32/255 }
     local DEF0   = { r = 0xE3/255, g = 0x30/255, b = 0x30/255 }
-    local dynCurve
-    local r0, g0, b0, r50, g50, b50, r100, g100, b100
-    function ns.GetCustomDynamicCurve(s)
-        s = s or db.profile
-        local c0   = s.dynamicColor0   or DEF0
-        local c50  = s.dynamicColor50  or DEF50
-        local c100 = s.dynamicColor100 or DEF100
-        if not (dynCurve
-            and r0   == c0.r   and g0   == c0.g   and b0   == c0.b
-            and r50  == c50.r  and g50  == c50.g  and b50  == c50.b
-            and r100 == c100.r and g100 == c100.g and b100 == c100.b) then
-            dynCurve = C_CurveUtil.CreateColorCurve()
-            dynCurve:SetType(Enum.LuaCurveType.Linear)
-            dynCurve:AddPoint(0,   CreateColor(c0.r,   c0.g,   c0.b,   1))
-            dynCurve:AddPoint(0.5, CreateColor(c50.r,  c50.g,  c50.b,  1))
-            dynCurve:AddPoint(1,   CreateColor(c100.r, c100.g, c100.b, 1))
-            r0, g0, b0       = c0.r, c0.g, c0.b
-            r50, g50, b50    = c50.r, c50.g, c50.b
-            r100, g100, b100 = c100.r, c100.g, c100.b
-        end
-        return dynCurve
-    end
 
-    -- Clean-number interpolation matching the curve, for previews where the
-    -- percent is a known fake (0-1): linear 0/50 below half, 50/100 above.
+    -- Linear 0/50 below half, 50/100 above (pct01: health fraction 0-1).
     function ns.ResolveDynamicColor(s, pct01)
         s = s or db.profile
         local c0   = s.dynamicColor0   or DEF0
@@ -1467,51 +1439,14 @@ end
 
 -- Class Color Reactive: the Custom Dynamic gradient whose 100% stop is the
 -- unit's CLASS color -- full health reads as class identity, wounds bleed
--- into the reactive palette, fully reactive by 40%. One engine curve cached
--- per class token; the fingerprint names every input (0%/50% stops + the
--- class color, so Custom Class Colors edits rebuild too). Secret-safe: the
--- curve is evaluated inside UnitHealthPercent exactly like Classic/Dynamic.
+-- into the reactive palette, fully reactive by 40%.
 do
     local DEF50 = { r = 0xEC/255, g = 0xEC/255, b = 0x32/255 }
     local DEF0  = { r = 0xE3/255, g = 0x30/255, b = 0x30/255 }
     local GRAY  = { r = 0.5, g = 0.5, b = 0.5 }
-    local curves = {}   -- classToken -> { curve, r, g, b (class color used) }
-    local r0, g0, b0, r50, g50, b50
-    function ns.GetClassReactiveCurve(s, classToken)
-        local EllesmereUI = ns.EllesmereUI  -- upvalue read, not a global read (see taint note at top)
-        s = s or db.profile
-        local c0  = s.dynamicColor0  or DEF0
-        local c50 = s.dynamicColor50 or DEF50
-        if not (r0 == c0.r and g0 == c0.g and b0 == c0.b
-            and r50 == c50.r and g50 == c50.g and b50 == c50.b) then
-            wipe(curves)
-            r0, g0, b0    = c0.r, c0.g, c0.b
-            r50, g50, b50 = c50.r, c50.g, c50.b
-        end
-        local cc = EllesmereUI.GetClassColor(classToken) or GRAY
-        local e = curves[classToken]
-        if not (e and e.r == cc.r and e.g == cc.g and e.b == cc.b) then
-            local curve = C_CurveUtil.CreateColorCurve()
-            curve:SetType(Enum.LuaCurveType.Linear)
-            -- Front-loaded class return: full reactive at 40% health, and the
-            -- 0.75 stop carries 75% class weight, so identity snaps back
-            -- quickly (40->75% climbs 0->75% class, 75->100% eases the rest).
-            curve:AddPoint(0,    CreateColor(c0.r,  c0.g,  c0.b,  1))
-            curve:AddPoint(0.4,  CreateColor(c50.r, c50.g, c50.b, 1))
-            curve:AddPoint(0.75, CreateColor(
-                c50.r + (cc.r - c50.r) * 0.75,
-                c50.g + (cc.g - c50.g) * 0.75,
-                c50.b + (cc.b - c50.b) * 0.75, 1))
-            curve:AddPoint(1,    CreateColor(cc.r,  cc.g,  cc.b,  1))
-            e = { curve = curve, r = cc.r, g = cc.g, b = cc.b }
-            curves[classToken] = e
-        end
-        return e.curve
-    end
 
-    -- Clean-number twin for previews (fake 0-1 percents), mirroring the curve
-    -- above: reactive 0-stop -> mid-stop below 40% health, front-loaded class
-    -- weight above (75% class by 75% health, easing in the rest to 100%).
+    -- Reactive 0-stop -> mid-stop below 40% health, front-loaded class weight
+    -- above (75% class by 75% health, easing in the rest to 100%).
     function ns.ResolveClassReactiveColor(s, classToken, pct01)
         local EllesmereUI = ns.EllesmereUI  -- upvalue read, not a global read (see taint note at top)
         s = s or db.profile
@@ -1650,29 +1585,13 @@ local function GetHealthColor(unit, s)
         local dfr, dfg, dfb = EllesmereUI.GetDarkModeFill()
         return dfr, dfg, dfb
     elseif mode == "classic" then
-        -- Native WoW health gradient via Blizzard's curve system (secret-value safe)
-        local color = UnitHealthPercent(unit, true, GetClassicHealthCurve())
-        if color and color.GetRGB then
-            return color:GetRGB()
-        end
-        return 0, 1, 0
+        return ClassicHealthColor(HealthFrac(unit))
     elseif mode == "customDynamic" then
-        -- User-customizable gradient via the same secret-safe curve path as Classic
-        local color = UnitHealthPercent(unit, true, ns.GetCustomDynamicCurve(s))
-        if color and color.GetRGB then
-            return color:GetRGB()
-        end
-        return 0, 1, 0
+        return ns.ResolveDynamicColor(s, HealthFrac(unit))
     elseif mode == "classReactive" then
-        -- Class color at full health bleeding into the reactive palette as the
-        -- unit takes damage (fully reactive by 40%); engine-evaluated per-class
-        -- curve, so secret health never touches Lua.
         local _, classToken = UnitClass(unit)
         if classToken then
-            local color = UnitHealthPercent(unit, true, ns.GetClassReactiveCurve(s, classToken))
-            if color and color.GetRGB then
-                return color:GetRGB()
-            end
+            return ns.ResolveClassReactiveColor(s, classToken, HealthFrac(unit))
         end
         return 0.5, 0.5, 0.5
     elseif mode == "custom" then
@@ -2170,13 +2089,19 @@ end
 --  (200-local cap).
 -------------------------------------------------------------------------------
 
--- Power text in one of its modes (Health Text's minus Missing). pct: the bar's percent
--- (UnitPowerPercent, which can be secret in combat: it only ever reaches a format setter).
+-- Power text in one of its modes (Health Text's minus Missing). pct: the bar's percent 0-100.
 -- unit + pType: the live unit, blank while dead or offline like Health Text (both checks return
 -- clean booleans for group units); its amount is read only in the modes that show it and goes
 -- straight through AbbreviateNumbers into the setter, never compared. A preview (unit nil)
 -- shows made-up amounts, perPct per percent. Returns false when it blanks the text (dead,
 -- offline, None or an unknown mode).
+-- Power percent 0-100 (0 when max power is unknown).
+function ns._PowerPct(unit, pType)
+    local mx = UnitPowerMax(unit, pType) or 0
+    if mx <= 0 then return 0 end
+    return (UnitPower(unit, pType) or 0) / mx * 100
+end
+
 function ns.RF_PowerTextInto(fs, mode, pct, unit, pType, perPct)
     if unit and (UnitIsDeadOrGhost(unit) or not UnitIsConnected(unit)) then
         fs:SetText("")
@@ -2268,7 +2193,7 @@ ns._RFPowerTextLife = function(d, unit, gone)
     if gone then d.powerText:SetText(""); return end
     local pType = d._pwType or UnitPowerType(unit) or 0
     ns.RF_PowerTextInto(d.powerText, d._pwtMode,
-        UnitPowerPercent(unit, pType, true, CurveConstants.ScaleTo100), unit, pType)
+        ns._PowerPct(unit, pType), unit, pType)
 end
 
 -------------------------------------------------------------------------------
@@ -4974,14 +4899,12 @@ ns._PaintPower = function(button, d, s, unit)
             local smoothPower = wasShown and s.smoothPowerBars and Enum
                 and Enum.StatusBarInterpolation
                 and Enum.StatusBarInterpolation.ExponentialEaseOut
-            -- Percent-based, secret-safe (mirrors health). UnitPower/UnitPowerMax can be secret in
-            -- group context and cannot feed SetMinMaxValues; UnitPowerPercent evaluates the secret
-            -- C-side against ScaleTo100 and returns a clean 0-100.
+            -- Percent-based 0-100 (mirrors health).
             -- Type + color + bounds (+ power-colored bg) through the shared edge,
             -- which stamps d._pwType for the per-tick value path; forced so a
             -- settings-driven full paint always re-tints.
             ns._RFPowerTypeEdge(d, unit, true)
-            local ppct = UnitPowerPercent(unit, pType, true, CurveConstants.ScaleTo100)
+            local ppct = ns._PowerPct(unit, pType)
             if smoothPower then
                 power:SetValue(ppct, smoothPower)
             else
@@ -5222,7 +5145,7 @@ ns._RFRepaintLevel = function(button)
 end
 
 -------------------------------------------------------------------------------
---  Dispel detection (secret-value safe). Handles border, overlay
+--  Dispel detection. Handles border, overlay
 --  (fill/full/gradient), and type icon.
 -------------------------------------------------------------------------------
 
@@ -5232,48 +5155,6 @@ end
 -- negating IsAuraFilteredOutByInstanceID on it is nondeterministic for secret
 -- boss debuffs (intermittent highlight).
 
--- Scratch color reused for dispel overlays (avoids a per-call table alloc).
-ns._dispelScratch = ns._dispelScratch or {}
-ns._dispelScratchDark = ns._dispelScratchDark or {}
-
--- Build the dispel-type -> color curves from the user's custom colors.
--- GetAuraDispelTypeColor evaluates the curve against an aura's (secret) dispel type internally, so
--- we never read the secret dispelName/dispelType. Indices are the engine dispel-type enum: 1 Magic,
--- 2 Curse, 3 Disease, 4 Poison, 9 Enrage, 11 Bleed (0 = none). Rebuilt every ReloadFrames.
-function ns._RebuildDispelCurves()
-    if not (C_CurveUtil and C_CurveUtil.CreateColorCurve) then return end
-    local function build(profile, mult, alphaMult)
-        local c = C_CurveUtil.CreateColorCurve()
-        c:SetType(Enum.LuaCurveType.Step)
-        local function add(idx, key, dr, dg, db)
-            local col = profile and profile[key]
-            -- Per-type alpha rides the curve too (0 = type opted out of the dispel border/overlay). Never darkened by mult.
-            c:AddPoint(idx, CreateColor((col and col.r or dr) * mult, (col and col.g or dg) * mult,
-                (col and col.b or db) * mult, ((col and col.a) or 1) * (alphaMult or 1)))
-        end
-        add(0,  "dispelColorMagic",   0.349, 0.475, 1.0)   -- none: harmless default
-        add(1,  "dispelColorMagic",   0.349, 0.475, 1.0)
-        add(2,  "dispelColorCurse",   0.636, 0.0,   0.64)
-        add(3,  "dispelColorDisease", 0.671, 0.384, 0.098)
-        add(4,  "dispelColorPoison",  0.0,   0.706, 0.286)
-        add(9,  "dispelColorBleed",   0.75,  0.15,  0.15)
-        add(11, "dispelColorBleed",   0.75,  0.15,  0.15)
-        return c
-    end
-    -- Bright (full) curves + parallel 50%-darkened curves for the clock border's already-elapsed
-    -- arc. Darkening applies to the user's CLEAN colors at build time, never a secret per-frame one.
-    ns._dispelCurve          = build(ns._scaledProfile,    1)
-    ns._dispelCurveParty     = build(ns._scaledPartyProxy, 1)
-    ns._dispelCurveDark      = build(ns._scaledProfile,    0.5)
-    ns._dispelCurveDarkParty = build(ns._scaledPartyProxy, 0.5)
-    -- Overlay curves: per-type alpha premultiplied by the overlay opacity HERE, on plain saved
-    -- numbers. The evaluated per-frame alpha is SECRET and arithmetic on it is a hard error --
-    -- it may only ever flow straight into setters.
-    local rOp = ((ns._scaledProfile    and ns._scaledProfile.dispelOverlayOpacity)    or 100) / 100
-    local pOp = ((ns._scaledPartyProxy and ns._scaledPartyProxy.dispelOverlayOpacity) or 100) / 100
-    ns._dispelCurveOL      = build(ns._scaledProfile,    1, rOp)
-    ns._dispelCurveOLParty = build(ns._scaledPartyProxy, 1, pOp)
-end
 
 -------------------------------------------------------------------------------
 --  Ready check handling
@@ -7216,7 +7097,7 @@ XF.EnsureBuilt = function(count)
                         ns._RFPowerTypeEdge(d, unit)
                         pType = d._pwType
                     end
-                    local ppct = UnitPowerPercent(unit, pType, true, CurveConstants.ScaleTo100)
+                    local ppct = ns._PowerPct(unit, pType)
                     d.power:SetValue(ppct)
                     -- Power Text rides the same value (nil = off: this one field test).
                     local pwtMode = d._pwtMode
@@ -7226,7 +7107,7 @@ XF.EnsureBuilt = function(count)
                 local d = GetFFD(b)
                 if d.power and d.power:IsShown() then
                     ns._RFPowerTypeEdge(d, unit)
-                    local ppct = UnitPowerPercent(unit, d._pwType, true, CurveConstants.ScaleTo100)
+                    local ppct = ns._PowerPct(unit, d._pwType)
                     d.power:SetValue(ppct)
                     local pwtMode = d._pwtMode
                     if pwtMode then ns.RF_PowerTextInto(d.powerText, pwtMode, ppct, unit, d._pwType) end
@@ -10061,8 +9942,6 @@ local function ReloadFrames(skipButtons)
     -- Hide Groups 5-8 in Mythic Raid hears difficulty switches only while on.
     if db.profile.mythicRaidHideGroups then eventFrame:RegisterEvent("PLAYER_DIFFICULTY_CHANGED")
     else eventFrame:UnregisterEvent("PLAYER_DIFFICULTY_CHANGED") end
-    -- Rebuild dispel-color curves so custom-color edits take effect immediately.
-    if ns._RebuildDispelCurves then ns._RebuildDispelCurves() end
     -- Recalculate active tier from current group size + overrides
     local numMembers = ns._GetEffectiveRaidSize()
     local prevW, prevH = ns._activeSizeW, ns._activeSizeH
@@ -11581,7 +11460,7 @@ local function OnEvent(self, event, arg1, ...)
                 pType = d._pwType
             end
             -- Percent-based, secret-safe (see UpdateButton power block).
-            local ppct = UnitPowerPercent(arg1, pType, true, CurveConstants.ScaleTo100)
+            local ppct = ns._PowerPct(arg1, pType)
             d.power:SetValue(ppct)
             -- Power Text rides the same value (nil = off: this one field test).
             local pwtMode = d._pwtMode
@@ -11594,7 +11473,7 @@ local function OnEvent(self, event, arg1, ...)
         if btn and GetFFD(btn).power then
             local d = GetFFD(btn)
             ns._RFPowerTypeEdge(d, arg1)
-            local ppct = UnitPowerPercent(arg1, d._pwType, true, CurveConstants.ScaleTo100)
+            local ppct = ns._PowerPct(arg1, d._pwType)
             d.power:SetValue(ppct)
             local pwtMode = d._pwtMode
             if pwtMode then ns.RF_PowerTextInto(d.powerText, pwtMode, ppct, arg1, d._pwType) end
@@ -12729,10 +12608,9 @@ local function PT_ClassRGB(u, frame)
     return false
 end
 
--- The Classic gradient at the unit's current health (the engine evaluates the curve, secret-safe).
+-- The Classic gradient at the unit's current health.
 local function PT_PaintClassic(health, u)
-    local c = UnitHealthPercent(u, true, GetClassicHealthCurve())
-    if c and c.GetRGB then health:SetStatusBarColor(c:GetRGB()) end
+    health:SetStatusBarColor(ClassicHealthColor(HealthFrac(u)))
 end
 
 -- Identity paint: name, fill and background colours, and the value, which jumps (a new unit). Runs
@@ -14365,7 +14243,7 @@ do
     function ns._HMUpdateValue(unit)
         local r = ns._hmUnitRows and ns._hmUnitRows[unit]
         if not r then return end
-        r.valFS:SetFormattedText("%d", UnitPowerPercent(unit, 0, true, CurveConstants.ScaleTo100))
+        r.valFS:SetFormattedText("%d", ns._PowerPct(unit, 0))
     end
 
     -- Full rebuild: healer set, names, colors, layout. Runs on the roster/
