@@ -176,11 +176,11 @@ local function PabApplyBarEntry(entry)
     end
 end
 
--- Native AuraContainerSortMethod/AuraContainerSortDirection enum names
--- (in-game dump: AuraContainerSortMethod = {Default=0,
+-- Native EllesmereUI.AuraKit.SortMethod/EllesmereUI.AuraKit.SortDirection enum names
+-- (in-game dump: EllesmereUI.AuraKit.SortMethod = {Default=0,
 -- BigDefensive=1, UnitFrameDebuff=2, ImportantOnly=3, Expiration=4,
 -- ExpirationOnly=5, Name=6, NameOnly=7, AuraInstanceIDOnly=8},
--- AuraContainerSortDirection = {Normal=0, Reverse=1}). Curated down
+-- EllesmereUI.AuraKit.SortDirection = {Normal=0, Reverse=1}). Curated down
 -- to the 4 values whose names are unambiguous for an aura bar --
 -- BigDefensive/UnitFrameDebuff/ExpirationOnly/NameOnly/ AuraInstanceIDOnly read as
 -- narrower, other-UI-specific variants and are deliberately left out of this dropdown

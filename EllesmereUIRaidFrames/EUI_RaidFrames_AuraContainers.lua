@@ -398,7 +398,7 @@ local CORNERS = {
 }
 
 local function FlowDir(token)
-    local FD = AnchorUtil.FlowDirection
+    local FD = EllesmereUI.AuraKit.FlowDirection
     if token == "LEFT" then return FD.Left end
     if token == "UP" then return FD.Up end
     if token == "DOWN" then return FD.Down end
@@ -2230,7 +2230,7 @@ local function BmAcquireChain(button, d, health, ch, iscale, counters)
                 AK.AddGroupToContainer(cc, {
                     key = (g == 1) and "chain" or ("chain" .. g),
                     filter = filter, maxFrameCount = 0,
-                    sortMethod = AuraContainerSortMethod and AuraContainerSortMethod.Default or nil,
+                    sortMethod = EllesmereUI.AuraKit.SortMethod.Default or nil,
                     style = styleKeys[j], extraInit = ChainExtraInit(),
                     layout = { layoutIndex = g },
                 })
