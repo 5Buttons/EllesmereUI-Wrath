@@ -745,11 +745,7 @@ initFrame:SetScript("OnEvent", function(self)
 
         local function UpdateSortLabel()
             local mode = opts.readMode()
-            if mode == "FRAMESORT" then
-                sLabel:SetText("FrameSort")
-            else
-                sLabel:SetText(mode == "ROLE" and EllesmereUI.L("Role") or EllesmereUI.L("Group"))
-            end
+            sLabel:SetText(mode == "ROLE" and EllesmereUI.L("Role") or EllesmereUI.L("Group"))
         end
         UpdateSortLabel()
 
@@ -803,13 +799,6 @@ initFrame:SetScript("OnEvent", function(self)
             { key = "INDEX", label = "Group" },
             { key = "ROLE",  label = "Role" },
         }
-        -- Offered only while FrameSort's API is present (its sorted unit list
-        -- orders the frames; the same test the frames use). A saved choice
-        -- with the addon gone falls back to Group order in the frames and
-        -- keeps its label here.
-        if ns._FrameSortApi and ns._FrameSortApi() then
-            radioItems[#radioItems + 1] = { key = "FRAMESORT", label = "FrameSort", noLoc = true }
-        end
         local SEL_A = EllesmereUI.DD_ITEM_SEL_A
         local HL_A  = EllesmereUI.DD_ITEM_HL_A
         local itemDimA = EllesmereUI.TEXT_DIM_A or 0.53
@@ -3783,59 +3772,6 @@ initFrame:SetScript("OnEvent", function(self)
             end
         end
 
-        -- Ping Marker | Ping Marker Size (+ offset cog). The mark a group member's ping
-        -- puts on the pinged unit's frame, Blizzard's own art. Also needs Blizzard's
-        -- "Show Pings on Raid Frames" setting on (same gate as the default frames).
-        local pingPositionValues = {
-            none        = "None",
-            topleft     = "Top Left",
-            top         = "Top",
-            topright    = "Top Right",
-            left        = "Left",
-            center      = "Center",
-            right       = "Right",
-            bottomleft  = "Bottom Left",
-            bottom      = "Bottom",
-            bottomright = "Bottom Right",
-        }
-        local pingPositionOrder = { "none", "topleft", "top", "topright", "left", "center", "right", "bottomleft", "bottom", "bottomright" }
-        local pingRow
-        pingRow, h = W:DualRow(parent, y,
-            { type="dropdown", text="Ping Marker", values=pingPositionValues, order=pingPositionOrder,
-              tooltip="Shows the ping mark on a member's frame when someone pings them (needs Blizzard's Show Pings on Raid Frames setting on).",
-              getValue=function()
-                  if not SVal("showPingMarker", true) then return "none" end
-                  return SVal("pingMarkerPosition", "center")
-              end,
-              setValue=function(v)
-                  if v == "none" then
-                      SSet("showPingMarker", false)
-                  else
-                      SWrite("showPingMarker", true)
-                      SSet("pingMarkerPosition", v)
-                  end
-                  EllesmereUI:RefreshPage()
-              end },
-            { type="slider", text="Ping Marker Size", min=10, max=60, step=1,
-              disabled=function() return not SVal("showPingMarker", true) end,
-              disabledTooltip="Ping Marker",
-              getValue=function() return SVal("pingMarkerSize", 30) end,
-              setValue=function(v) SSet("pingMarkerSize", v) end });  y = y - h
-        if not EllesmereUI._prebuilding then
-            local rgn = pingRow._leftRegion
-            EllesmereUI.BuildInlineCog(rgn, {
-                icon = EllesmereUI.DIRECTIONS_ICON,
-                title = "Ping Marker Offset",
-                rows = {
-                    { type="slider", label="Offset X", min=-50, max=50, step=1,
-                      get=function() return SVal("pingMarkerOffsetX", 0) end,
-                      set=function(v) SSet("pingMarkerOffsetX", v) end },
-                    { type="slider", label="Offset Y", min=-50, max=50, step=1,
-                      get=function() return SVal("pingMarkerOffsetY", 0) end,
-                      set=function(v) SSet("pingMarkerOffsetY", v) end },
-                },
-            })
-        end
         end   -- close the less-common-indicators collapse wrapper
         -- While expanded the shared link re-renders here in its "Hide ..." form; no-op while collapsed or in party ctx.
         if not _partyCtx then
@@ -5639,10 +5575,6 @@ initFrame:SetScript("OnEvent", function(self)
                 for _, t in ipairs(order) do out[#out + 1] = { key = t, label = names[t] or t } end
                 return out
             end
-            -- FrameSort's list owns the order while it is the loaded Sort By choice.
-            local function FsOwns()
-                return db.profile.sortMode == "FRAMESORT" and ns._FrameSortApi and ns._FrameSortApi() ~= nil or false
-            end
             EllesmereUI.BuildInlineCog(rgn, {
                 title = "Class Sorting",
                 rows = {
@@ -5650,12 +5582,11 @@ initFrame:SetScript("OnEvent", function(self)
                       tooltip = "This will not override sorting by role",
                       get = function() return db.profile.prioritizeClass end,
                       set = function(v) db.profile.prioritizeClass = v; ReloadAndUpdate() end,
-                      disabled = FsOwns,
-                      disabledTooltip = "FrameSort sets the order while Sort By is FrameSort.", rawTooltip = true },
+                    },
                     { type = "reorder", label = "Class Order", hint = "Drag to Reorder Classes",
                       items = GetClassItems,
                       set = function(keys) db.profile.classOrder = keys; ReloadAndUpdate() end,
-                      disabled = function() return not db.profile.prioritizeClass or FsOwns() end },
+                      disabled = function() return not db.profile.prioritizeClass end },
                 },
             })
         end
@@ -6124,11 +6055,6 @@ initFrame:SetScript("OnEvent", function(self)
                 for _, t in ipairs(order) do out[#out + 1] = { key = t, label = names[t] or t } end
                 return out
             end
-            -- FrameSort's list owns the order while it is the loaded Sort By choice.
-            local function FsOwns()
-                return (db.profile.partySortMode or db.profile.sortMode) == "FRAMESORT"
-                    and ns._FrameSortApi and ns._FrameSortApi() ~= nil or false
-            end
             EllesmereUI.BuildInlineCog(rgn, {
                 title = "Class Sorting",
                 rows = {
@@ -6136,12 +6062,11 @@ initFrame:SetScript("OnEvent", function(self)
                       tooltip = "This will not override sorting by role",
                       get = function() return db.profile.partyPrioritizeClass end,
                       set = function(v) db.profile.partyPrioritizeClass = v; PartyReloadAndUpdate() end,
-                      disabled = FsOwns,
-                      disabledTooltip = "FrameSort sets the order while Sort By is FrameSort.", rawTooltip = true },
+                    },
                     { type = "reorder", label = "Class Order", hint = "Drag to Reorder Classes",
                       items = GetClassItems,
                       set = function(keys) db.profile.partyClassOrder = keys; PartyReloadAndUpdate() end,
-                      disabled = function() return not db.profile.partyPrioritizeClass or FsOwns() end },
+                      disabled = function() return not db.profile.partyPrioritizeClass end },
                 },
             })
         end
