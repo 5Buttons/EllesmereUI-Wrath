@@ -2616,13 +2616,13 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
         end)
 
         kbBtn:SetScript("OnEnter", function(self)
-            kbBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
+            kbBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
             if kbBtn._border and kbBtn._border.SetColor then kbBtn._border:SetColor(1, 1, 1, 0.3) end
             EllesmereUI.ShowWidgetTooltip(self, EllesmereUI.L("Left-click to set keybind.\nRight-click to clear."))
         end)
         kbBtn:SetScript("OnLeave", function()
             if listening then return end
-            kbBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+            kbBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
             if kbBtn._border and kbBtn._border.SetColor then kbBtn._border:SetColor(1, 1, 1, EllesmereUI.DD_BRD_A) end
             EllesmereUI.HideWidgetTooltip()
         end)
@@ -2644,13 +2644,13 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
 
         local tileBg = tile:CreateTexture(nil, "BACKGROUND")
         tileBg:SetAllPoints()
-        tileBg:SetColorTexture(1, 1, 1, isSelected and 0.06 or 0)
+        tileBg:SetTexture(1, 1, 1, isSelected and 0.06 or 0)
 
         if isSelected then
             local accent = tile:CreateTexture(nil, "ARTWORK", nil, 2)
             accent:SetSize(2, TILE_H)
             accent:SetPoint("TOPLEFT", tile, "TOPLEFT", 0, 0)
-            accent:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 1)
+            accent:SetTexture(accentColor.r, accentColor.g, accentColor.b, 1)
         end
 
         local iconFrame = CreateFrame("Frame", nil, tile)
@@ -2746,17 +2746,17 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
         sep:SetHeight(1)
         sep:SetPoint("BOTTOMLEFT", tile, "BOTTOMLEFT", 0, 0)
         sep:SetPoint("BOTTOMRIGHT", tile, "BOTTOMRIGHT", 0, 0)
-        sep:SetColorTexture(1, 1, 1, 0.04)
+        sep:SetTexture(1, 1, 1, 0.04)
 
         tile:SetScript("OnClick", function() onSelect(side, idx) end)
         tile:SetScript("OnEnter", function(self)
-            if not isSelected then tileBg:SetColorTexture(1, 1, 1, 0.04) end
+            if not isSelected then tileBg:SetTexture(1, 1, 1, 0.04) end
             if untalented then
                 EllesmereUI.ShowWidgetTooltip(self, EllesmereUI.L("Not currently talented"), { width = 250 })
             end
         end)
         tile:SetScript("OnLeave", function()
-            if not isSelected then tileBg:SetColorTexture(1, 1, 1, 0) end
+            if not isSelected then tileBg:SetTexture(1, 1, 1, 0) end
             if untalented then EllesmereUI.HideWidgetTooltip() end
         end)
 
@@ -2826,7 +2826,7 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
 
         local popBg = popup:CreateTexture(nil, "BACKGROUND")
         popBg:SetAllPoints()
-        popBg:SetColorTexture(0.067, 0.067, 0.067, 0.95)
+        popBg:SetTexture(0.067, 0.067, 0.067, 0.95)
         popup:EnableMouse(true)
         EllesmereUI.MakeBorder(popup, 1, 1, 1, 0.2, PP)
         ns._ccGridPopup = popup
@@ -2861,8 +2861,8 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
                 div:SetHeight(pxSnap(1))
                 div:SetPoint("TOPLEFT", child, "TOPLEFT", 0, divY)
                 div:SetPoint("TOPRIGHT", child, "TOPRIGHT", 0, divY)
-                div:SetColorTexture(1, 1, 1, 0.06)
-                if PP then PP.DisablePixelSnap(div) end
+                div:SetTexture(1, 1, 1, 0.06)
+                if PP then end
             end
 
             local cell = CreateFrame("Button", nil, child)
@@ -2949,7 +2949,7 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
     leftOuter:SetPoint("TOPLEFT", root, "TOPLEFT", 0, 0)
     leftOuter:SetFrameLevel(root:GetFrameLevel() + 1)
     local leftBg = leftOuter:CreateTexture(nil, "BACKGROUND")
-    leftBg:SetAllPoints(); leftBg:SetColorTexture(0, 0, 0, 0.25)
+    leftBg:SetAllPoints(); leftBg:SetTexture(0, 0, 0, 0.25)
 
     local leftHeader = MakeFont(leftOuter, 13, 1, 1, 1, 0.75)
     leftHeader:SetPoint("TOP", leftOuter, "TOP", 0, -18)
@@ -2989,11 +2989,11 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
     addGlobalBtn:SetPoint("TOP", leftChild, "TOPLEFT", sidebarW / 2, leftY - ADD_BTN_PAD)
     addGlobalBtn:SetFrameLevel(leftChild:GetFrameLevel() + 1)
     local agBg = addGlobalBtn:CreateTexture(nil, "BACKGROUND")
-    agBg:SetAllPoints(); agBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.8)
+    agBg:SetAllPoints(); agBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.8)
     local agLbl = MakeFont(addGlobalBtn, 12, 1, 1, 1, 1)
     agLbl:SetPoint("CENTER"); agLbl:SetText(EllesmereUI.L("Add Global Binding"))
-    addGlobalBtn:SetScript("OnEnter", function() agBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 1) end)
-    addGlobalBtn:SetScript("OnLeave", function() agBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.8) end)
+    addGlobalBtn:SetScript("OnEnter", function() agBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 1) end)
+    addGlobalBtn:SetScript("OnLeave", function() agBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.8) end)
 
     addGlobalBtn:SetScript("OnClick", function()
         if ns._ccGridPopup and ns._ccGridPopup:IsShown() then ns._ccGridPopup:Hide(); return end
@@ -3019,7 +3019,7 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
         popup:SetPoint("LEFT", leftOuter, "RIGHT", 0, offsetYG)
 
         local pBg = popup:CreateTexture(nil, "BACKGROUND")
-        pBg:SetAllPoints(); pBg:SetColorTexture(0.067, 0.067, 0.067, 0.95)
+        pBg:SetAllPoints(); pBg:SetTexture(0.067, 0.067, 0.067, 0.95)
         popup:EnableMouse(true)
         EllesmereUI.MakeBorder(popup, 1, 1, 1, 0.2, PP)
         ns._ccGridPopup = popup
@@ -3029,14 +3029,14 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
         macroToggleG:SetSize((popupWG - INSETG * 2) / 2 - 2, 26)
         macroToggleG:SetPoint("TOPLEFT", popup, "TOPLEFT", INSETG, -INSETG)
         local mtBgG = macroToggleG:CreateTexture(nil, "BACKGROUND"); mtBgG:SetAllPoints()
-        local mtHlG = macroToggleG:CreateTexture(nil, "HIGHLIGHT"); mtHlG:SetAllPoints(); mtHlG:SetColorTexture(1, 1, 1, 0.1)
+        local mtHlG = macroToggleG:CreateTexture(nil, "HIGHLIGHT"); mtHlG:SetAllPoints(); mtHlG:SetTexture(1, 1, 1, 0.1)
         local mtLblG = MakeFont(macroToggleG, 12, 1, 1, 1, 0.9); mtLblG:SetPoint("CENTER"); mtLblG:SetText(EllesmereUI.L("Macros"))
 
         local itemToggleG = CreateFrame("Button", nil, popup)
         itemToggleG:SetSize((popupWG - INSETG * 2) / 2 - 2, 26)
         itemToggleG:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -INSETG, -INSETG)
         local itBgG = itemToggleG:CreateTexture(nil, "BACKGROUND"); itBgG:SetAllPoints()
-        local itHlG = itemToggleG:CreateTexture(nil, "HIGHLIGHT"); itHlG:SetAllPoints(); itHlG:SetColorTexture(1, 1, 1, 0.1)
+        local itHlG = itemToggleG:CreateTexture(nil, "HIGHLIGHT"); itHlG:SetAllPoints(); itHlG:SetTexture(1, 1, 1, 0.1)
         local itLblG = MakeFont(itemToggleG, 12, 1, 1, 1, 0.9); itLblG:SetPoint("CENTER"); itLblG:SetText(EllesmereUI.L("Items"))
 
         local gridScrollG = CreateFrame("ScrollFrame", nil, popup)
@@ -3086,8 +3086,8 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
                     local div = gridChildG:CreateTexture(nil, "ARTWORK")
                     div:SetHeight(pxSnapG(1)); div:SetPoint("TOPLEFT", gridChildG, "TOPLEFT", 0, cy + RGAPG / 2)
                     div:SetPoint("TOPRIGHT", gridChildG, "TOPRIGHT", 0, cy + RGAPG / 2)
-                    div:SetColorTexture(1, 1, 1, 0.06)
-                    if PP then PP.DisablePixelSnap(div) end
+                    div:SetTexture(1, 1, 1, 0.06)
+                    if PP then end
                 end
                 local cell = CreateFrame("Button", nil, gridChildG)
                 cell:SetSize(CWG, rHG[r]); cell:SetPoint("TOPLEFT", gridChildG, "TOPLEFT", cx, cy)
@@ -3116,8 +3116,8 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
 
         local function UpdateToggleG()
             if toggleModeG == "macro" then
-                mtBgG:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.25)
-                itBgG:SetColorTexture(1, 1, 1, 0.05)
+                mtBgG:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.25)
+                itBgG:SetTexture(1, 1, 1, 0.05)
                 local macros = ns.CC_GetGlobalMacros()
                 local mItems = {}
                 for _, m in ipairs(macros) do mItems[#mItems + 1] = { name = m.name, icon = m.icon, macroName = m.name } end
@@ -3131,8 +3131,8 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
                     ns._ccSelSide = "global"; ns._ccSelIndex = #(GetGlobalBindings()); RebuildPage()
                 end)
             else
-                mtBgG:SetColorTexture(1, 1, 1, 0.05)
-                itBgG:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.25)
+                mtBgG:SetTexture(1, 1, 1, 0.05)
+                itBgG:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.25)
                 local eqItems = ns.CC_GetEquippedItems()
                 PopulateGridG(eqItems, function(itm)
                     ns.CC_AddGlobalBinding({ type = "item", itemSlot = itm.itemSlot, itemName = itm.name, icon = itm.icon,
@@ -3166,7 +3166,7 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
     stickyLeftBg:SetPoint("BOTTOMRIGHT", leftOuter, "BOTTOMRIGHT", 0, 0)
     stickyLeftBg:SetFrameLevel(leftOuter:GetFrameLevel() + 4)
     local slbTex = stickyLeftBg:CreateTexture(nil, "BACKGROUND")
-    slbTex:SetAllPoints(); slbTex:SetColorTexture(15/255, 17/255, 22/255, 1)
+    slbTex:SetAllPoints(); slbTex:SetTexture(15/255, 17/255, 22/255, 1)
     stickyLeftBg:Hide()
 
     local stickyGlobalBtn = CreateFrame("Button", nil, leftOuter)
@@ -3174,11 +3174,11 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
     stickyGlobalBtn:SetPoint("BOTTOM", leftOuter, "BOTTOM", 0, 10)
     stickyGlobalBtn:SetFrameLevel(leftOuter:GetFrameLevel() + 5)
     local sgBg = stickyGlobalBtn:CreateTexture(nil, "BACKGROUND")
-    sgBg:SetAllPoints(); sgBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.8)
+    sgBg:SetAllPoints(); sgBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.8)
     local sgLbl = MakeFont(stickyGlobalBtn, 12, 1, 1, 1, 1)
     sgLbl:SetPoint("CENTER"); sgLbl:SetText(EllesmereUI.L("Add Global Binding"))
-    stickyGlobalBtn:SetScript("OnEnter", function() sgBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 1) end)
-    stickyGlobalBtn:SetScript("OnLeave", function() sgBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.8) end)
+    stickyGlobalBtn:SetScript("OnEnter", function() sgBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 1) end)
+    stickyGlobalBtn:SetScript("OnLeave", function() sgBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.8) end)
     stickyGlobalBtn:SetScript("OnClick", function()
         if ns._ccGridPopup and ns._ccGridPopup:IsShown() then ns._ccGridPopup:Hide(); return end
         addGlobalBtn:Click()
@@ -3213,7 +3213,7 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
     rightOuter:SetPoint("TOPRIGHT", root, "TOPRIGHT", 0, 0)
     rightOuter:SetFrameLevel(root:GetFrameLevel() + 1)
     local rightBg = rightOuter:CreateTexture(nil, "BACKGROUND")
-    rightBg:SetAllPoints(); rightBg:SetColorTexture(0, 0, 0, 0.25)
+    rightBg:SetAllPoints(); rightBg:SetTexture(0, 0, 0, 0.25)
 
     local rightHeader = MakeFont(rightOuter, 13, 1, 1, 1, 0.75)
     rightHeader:SetPoint("TOP", rightOuter, "TOP", 0, -18)
@@ -3253,22 +3253,22 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
     addSpecBtn:SetPoint("TOPLEFT", rightChild, "TOPLEFT", floor((sidebarW - btnW * 2 - 8) / 2), rightY - ADD_BTN_PAD)
     addSpecBtn:SetFrameLevel(rightChild:GetFrameLevel() + 1)
     local asBg = addSpecBtn:CreateTexture(nil, "BACKGROUND")
-    asBg:SetAllPoints(); asBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.8)
+    asBg:SetAllPoints(); asBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.8)
     local asLbl = MakeFont(addSpecBtn, 11, 1, 1, 1, 1)
     asLbl:SetPoint("CENTER"); asLbl:SetText(EllesmereUI.L("Add New"))
-    addSpecBtn:SetScript("OnEnter", function() asBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 1) end)
-    addSpecBtn:SetScript("OnLeave", function() asBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.8) end)
+    addSpecBtn:SetScript("OnEnter", function() asBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 1) end)
+    addSpecBtn:SetScript("OnLeave", function() asBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.8) end)
 
     local qbBtn = CreateFrame("Button", nil, rightChild)
     qbBtn:SetSize(btnW, ADD_BTN_H)
     qbBtn:SetPoint("LEFT", addSpecBtn, "RIGHT", 8, 0)
     qbBtn:SetFrameLevel(rightChild:GetFrameLevel() + 1)
     local qbBg = qbBtn:CreateTexture(nil, "BACKGROUND")
-    qbBg:SetAllPoints(); qbBg:SetColorTexture(0.25, 0.25, 0.25, 0.6)
+    qbBg:SetAllPoints(); qbBg:SetTexture(0.25, 0.25, 0.25, 0.6)
     local qbLbl = MakeFont(qbBtn, 11, 1, 1, 1, 0.5)
     qbLbl:SetPoint("CENTER"); qbLbl:SetText(EllesmereUI.L("Quickbind"))
-    qbBtn:SetScript("OnEnter", function() qbBg:SetColorTexture(0.35, 0.35, 0.35, 0.8); qbLbl:SetAlpha(0.9) end)
-    qbBtn:SetScript("OnLeave", function() qbBg:SetColorTexture(0.25, 0.25, 0.25, 0.6); qbLbl:SetAlpha(0.5) end)
+    qbBtn:SetScript("OnEnter", function() qbBg:SetTexture(0.35, 0.35, 0.35, 0.8); qbLbl:SetAlpha(0.9) end)
+    qbBtn:SetScript("OnLeave", function() qbBg:SetTexture(0.25, 0.25, 0.25, 0.6); qbLbl:SetAlpha(0.5) end)
 
     qbBtn:SetScript("OnClick", function()
         if ns._ccQBPopup and ns._ccQBPopup:IsShown() then ns._ccQBPopup:Hide(); return end
@@ -3278,7 +3278,7 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
         dimmer:SetAllPoints()
         dimmer:EnableMouse(true)
         local dimBg = dimmer:CreateTexture(nil, "BACKGROUND")
-        dimBg:SetAllPoints(); dimBg:SetColorTexture(0, 0, 0, 0.6)
+        dimBg:SetAllPoints(); dimBg:SetTexture(0, 0, 0, 0.6)
 
         local QB_INSET = 15
         local QB_COLS = 5
@@ -3301,7 +3301,7 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
         popup:EnableMouse(true)
 
         local pBg = popup:CreateTexture(nil, "BACKGROUND")
-        pBg:SetAllPoints(); pBg:SetColorTexture(0.067, 0.067, 0.067, 0.95)
+        pBg:SetAllPoints(); pBg:SetTexture(0.067, 0.067, 0.067, 0.95)
         EllesmereUI.MakeBorder(popup, 1, 1, 1, 0.2, PP)
         ns._ccQBPopup = dimmer
 
@@ -3318,21 +3318,21 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
         spellTglQB:SetSize(toggleBtnWQB, 26)
         spellTglQB:SetPoint("TOPLEFT", popup, "TOPLEFT", QB_INSET, toggleTopQB)
         local stBgQB = spellTglQB:CreateTexture(nil, "BACKGROUND"); stBgQB:SetAllPoints()
-        local stHlQB = spellTglQB:CreateTexture(nil, "HIGHLIGHT"); stHlQB:SetAllPoints(); stHlQB:SetColorTexture(1, 1, 1, 0.1)
+        local stHlQB = spellTglQB:CreateTexture(nil, "HIGHLIGHT"); stHlQB:SetAllPoints(); stHlQB:SetTexture(1, 1, 1, 0.1)
         local stLblQB = MakeFont(spellTglQB, 12, 1, 1, 1, 0.9); stLblQB:SetPoint("CENTER"); stLblQB:SetText(EllesmereUI.L("Spells"))
 
         local macroTglQB = CreateFrame("Button", nil, popup)
         macroTglQB:SetSize(toggleBtnWQB, 26)
         macroTglQB:SetPoint("LEFT", spellTglQB, "RIGHT", 3, 0)
         local mtBgQB = macroTglQB:CreateTexture(nil, "BACKGROUND"); mtBgQB:SetAllPoints()
-        local mtHlQB = macroTglQB:CreateTexture(nil, "HIGHLIGHT"); mtHlQB:SetAllPoints(); mtHlQB:SetColorTexture(1, 1, 1, 0.1)
+        local mtHlQB = macroTglQB:CreateTexture(nil, "HIGHLIGHT"); mtHlQB:SetAllPoints(); mtHlQB:SetTexture(1, 1, 1, 0.1)
         local mtLblQB = MakeFont(macroTglQB, 12, 1, 1, 1, 0.9); mtLblQB:SetPoint("CENTER"); mtLblQB:SetText(EllesmereUI.L("Macros"))
 
         local itemTglQB = CreateFrame("Button", nil, popup)
         itemTglQB:SetSize(toggleBtnWQB, 26)
         itemTglQB:SetPoint("LEFT", macroTglQB, "RIGHT", 3, 0)
         local itBgQB = itemTglQB:CreateTexture(nil, "BACKGROUND"); itBgQB:SetAllPoints()
-        local itHlQB = itemTglQB:CreateTexture(nil, "HIGHLIGHT"); itHlQB:SetAllPoints(); itHlQB:SetColorTexture(1, 1, 1, 0.1)
+        local itHlQB = itemTglQB:CreateTexture(nil, "HIGHLIGHT"); itHlQB:SetAllPoints(); itHlQB:SetTexture(1, 1, 1, 0.1)
         local itLblQB = MakeFont(itemTglQB, 12, 1, 1, 1, 0.9); itLblQB:SetPoint("CENTER"); itLblQB:SetText(EllesmereUI.L("Items"))
 
         local gridScrollQB = CreateFrame("ScrollFrame", nil, popup)
@@ -3384,8 +3384,8 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
                     div:SetHeight(pxSnap3(1))
                     div:SetPoint("TOPLEFT", gridChildQB, "TOPLEFT", 0, cy + QB_RGAP / 2)
                     div:SetPoint("TOPRIGHT", gridChildQB, "TOPRIGHT", 0, cy + QB_RGAP / 2)
-                    div:SetColorTexture(1, 1, 1, 0.06)
-                    if PP then PP.DisablePixelSnap(div) end
+                    div:SetTexture(1, 1, 1, 0.06)
+                    if PP then end
                 end
                 local cell = CreateFrame("Button", nil, gridChildQB)
                 cell:SetSize(QB_CELL, rH3[r])
@@ -3495,9 +3495,9 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
         function UpdateToggleQB()
             local selA = { accentColor.r, accentColor.g, accentColor.b, 0.25 }
             local offA = { 1, 1, 1, 0.05 }
-            stBgQB:SetColorTexture(toggleModeQB == "spell" and selA[1] or offA[1], toggleModeQB == "spell" and selA[2] or offA[2], toggleModeQB == "spell" and selA[3] or offA[3], toggleModeQB == "spell" and selA[4] or offA[4])
-            mtBgQB:SetColorTexture(toggleModeQB == "macro" and selA[1] or offA[1], toggleModeQB == "macro" and selA[2] or offA[2], toggleModeQB == "macro" and selA[3] or offA[3], toggleModeQB == "macro" and selA[4] or offA[4])
-            itBgQB:SetColorTexture(toggleModeQB == "item" and selA[1] or offA[1], toggleModeQB == "item" and selA[2] or offA[2], toggleModeQB == "item" and selA[3] or offA[3], toggleModeQB == "item" and selA[4] or offA[4])
+            stBgQB:SetTexture(toggleModeQB == "spell" and selA[1] or offA[1], toggleModeQB == "spell" and selA[2] or offA[2], toggleModeQB == "spell" and selA[3] or offA[3], toggleModeQB == "spell" and selA[4] or offA[4])
+            mtBgQB:SetTexture(toggleModeQB == "macro" and selA[1] or offA[1], toggleModeQB == "macro" and selA[2] or offA[2], toggleModeQB == "macro" and selA[3] or offA[3], toggleModeQB == "macro" and selA[4] or offA[4])
+            itBgQB:SetTexture(toggleModeQB == "item" and selA[1] or offA[1], toggleModeQB == "item" and selA[2] or offA[2], toggleModeQB == "item" and selA[3] or offA[3], toggleModeQB == "item" and selA[4] or offA[4])
             if toggleModeQB == "spell" then
                 PopulateGridQB(ns.CC_GetClassSpells())
             elseif toggleModeQB == "macro" then
@@ -3523,11 +3523,11 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
         doneBtn:SetPoint("BOTTOM", popup, "BOTTOM", 0, QB_INSET)
         doneBtn:SetFrameLevel(popup:GetFrameLevel() + 3)
         local doneBg = doneBtn:CreateTexture(nil, "BACKGROUND")
-        doneBg:SetAllPoints(); doneBg:SetColorTexture(0.25, 0.25, 0.25, 0.6)
+        doneBg:SetAllPoints(); doneBg:SetTexture(0.25, 0.25, 0.25, 0.6)
         local doneLbl = MakeFont(doneBtn, 11, 1, 1, 1, 0.5)
         doneLbl:SetPoint("CENTER"); doneLbl:SetText(EllesmereUI.L("Done"))
-        doneBtn:SetScript("OnEnter", function() doneBg:SetColorTexture(0.35, 0.35, 0.35, 0.8); doneLbl:SetAlpha(0.9) end)
-        doneBtn:SetScript("OnLeave", function() doneBg:SetColorTexture(0.25, 0.25, 0.25, 0.6); doneLbl:SetAlpha(0.5) end)
+        doneBtn:SetScript("OnEnter", function() doneBg:SetTexture(0.35, 0.35, 0.35, 0.8); doneLbl:SetAlpha(0.9) end)
+        doneBtn:SetScript("OnLeave", function() doneBg:SetTexture(0.25, 0.25, 0.25, 0.6); doneLbl:SetAlpha(0.5) end)
         doneBtn:SetScript("OnClick", function() dimmer:Hide() end)
 
         dimmer:SetScript("OnMouseDown", function(self, button)
@@ -3565,7 +3565,7 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
         popup:SetPoint("RIGHT", rightOuter, "LEFT", 0, offsetY)
 
         local pBg = popup:CreateTexture(nil, "BACKGROUND")
-        pBg:SetAllPoints(); pBg:SetColorTexture(0.067, 0.067, 0.067, 0.95)
+        pBg:SetAllPoints(); pBg:SetTexture(0.067, 0.067, 0.067, 0.95)
         popup:EnableMouse(true)
         EllesmereUI.MakeBorder(popup, 1, 1, 1, 0.2, PP)
 
@@ -3580,21 +3580,21 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
         spellToggle:SetSize(toggleBtnW, 26)
         spellToggle:SetPoint("TOPLEFT", popup, "TOPLEFT", INSET2, -INSET2)
         local stBg = spellToggle:CreateTexture(nil, "BACKGROUND"); stBg:SetAllPoints()
-        local stHl = spellToggle:CreateTexture(nil, "HIGHLIGHT"); stHl:SetAllPoints(); stHl:SetColorTexture(1, 1, 1, 0.1)
+        local stHl = spellToggle:CreateTexture(nil, "HIGHLIGHT"); stHl:SetAllPoints(); stHl:SetTexture(1, 1, 1, 0.1)
         local stLbl = MakeFont(spellToggle, 12, 1, 1, 1, 0.9); stLbl:SetPoint("CENTER"); stLbl:SetText(EllesmereUI.L("Spells"))
 
         local macroToggle = CreateFrame("Button", nil, popup)
         macroToggle:SetSize(toggleBtnW, 26)
         macroToggle:SetPoint("LEFT", spellToggle, "RIGHT", 3, 0)
         local mtBg = macroToggle:CreateTexture(nil, "BACKGROUND"); mtBg:SetAllPoints()
-        local mtHl = macroToggle:CreateTexture(nil, "HIGHLIGHT"); mtHl:SetAllPoints(); mtHl:SetColorTexture(1, 1, 1, 0.1)
+        local mtHl = macroToggle:CreateTexture(nil, "HIGHLIGHT"); mtHl:SetAllPoints(); mtHl:SetTexture(1, 1, 1, 0.1)
         local mtLbl = MakeFont(macroToggle, 12, 1, 1, 1, 0.9); mtLbl:SetPoint("CENTER"); mtLbl:SetText(EllesmereUI.L("Macros"))
 
         local itemToggle = CreateFrame("Button", nil, popup)
         itemToggle:SetSize(toggleBtnW, 26)
         itemToggle:SetPoint("LEFT", macroToggle, "RIGHT", 3, 0)
         local itBg = itemToggle:CreateTexture(nil, "BACKGROUND"); itBg:SetAllPoints()
-        local itHl = itemToggle:CreateTexture(nil, "HIGHLIGHT"); itHl:SetAllPoints(); itHl:SetColorTexture(1, 1, 1, 0.1)
+        local itHl = itemToggle:CreateTexture(nil, "HIGHLIGHT"); itHl:SetAllPoints(); itHl:SetTexture(1, 1, 1, 0.1)
         local itLbl = MakeFont(itemToggle, 12, 1, 1, 1, 0.9); itLbl:SetPoint("CENTER"); itLbl:SetText(EllesmereUI.L("Items"))
 
         -- Grid scroll area (inset on all sides, below toggle row)
@@ -3660,8 +3660,8 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
                     div:SetHeight(pxSnap2(1))
                     div:SetPoint("TOPLEFT", gridChild, "TOPLEFT", 0, divY)
                     div:SetPoint("TOPRIGHT", gridChild, "TOPRIGHT", 0, divY)
-                    div:SetColorTexture(1, 1, 1, 0.06)
-                    if PP then PP.DisablePixelSnap(div) end
+                    div:SetTexture(1, 1, 1, 0.06)
+                    if PP then end
                 end
 
                 local cell = CreateFrame("Button", nil, gridChild)
@@ -3715,9 +3715,9 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
         local function UpdateToggle()
             local selA = accentColor.r and { accentColor.r, accentColor.g, accentColor.b, 0.25 } or { 0.05, 0.82, 0.62, 0.25 }
             local offA = { 1, 1, 1, 0.05 }
-            stBg:SetColorTexture(toggleMode == "spell" and selA[1] or offA[1], toggleMode == "spell" and selA[2] or offA[2], toggleMode == "spell" and selA[3] or offA[3], toggleMode == "spell" and selA[4] or offA[4])
-            mtBg:SetColorTexture(toggleMode == "macro" and selA[1] or offA[1], toggleMode == "macro" and selA[2] or offA[2], toggleMode == "macro" and selA[3] or offA[3], toggleMode == "macro" and selA[4] or offA[4])
-            itBg:SetColorTexture(toggleMode == "item" and selA[1] or offA[1], toggleMode == "item" and selA[2] or offA[2], toggleMode == "item" and selA[3] or offA[3], toggleMode == "item" and selA[4] or offA[4])
+            stBg:SetTexture(toggleMode == "spell" and selA[1] or offA[1], toggleMode == "spell" and selA[2] or offA[2], toggleMode == "spell" and selA[3] or offA[3], toggleMode == "spell" and selA[4] or offA[4])
+            mtBg:SetTexture(toggleMode == "macro" and selA[1] or offA[1], toggleMode == "macro" and selA[2] or offA[2], toggleMode == "macro" and selA[3] or offA[3], toggleMode == "macro" and selA[4] or offA[4])
+            itBg:SetTexture(toggleMode == "item" and selA[1] or offA[1], toggleMode == "item" and selA[2] or offA[2], toggleMode == "item" and selA[3] or offA[3], toggleMode == "item" and selA[4] or offA[4])
 
             if toggleMode == "spell" then
                 local spells = ns.CC_GetClassSpells()
@@ -3791,7 +3791,7 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
     stickyRightBg:SetPoint("BOTTOMRIGHT", rightOuter, "BOTTOMRIGHT", 0, 0)
     stickyRightBg:SetFrameLevel(rightOuter:GetFrameLevel() + 4)
     local srbTex = stickyRightBg:CreateTexture(nil, "BACKGROUND")
-    srbTex:SetAllPoints(); srbTex:SetColorTexture(15/255, 17/255, 22/255, 1)
+    srbTex:SetAllPoints(); srbTex:SetTexture(15/255, 17/255, 22/255, 1)
     stickyRightBg:Hide()
 
     local stickySpecBtn = CreateFrame("Button", nil, rightOuter)
@@ -3799,11 +3799,11 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
     stickySpecBtn:SetPoint("BOTTOMLEFT", rightOuter, "BOTTOMLEFT", floor((sidebarW - btnW * 2 - 8) / 2), 10)
     stickySpecBtn:SetFrameLevel(rightOuter:GetFrameLevel() + 5)
     local ssBg = stickySpecBtn:CreateTexture(nil, "BACKGROUND")
-    ssBg:SetAllPoints(); ssBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.8)
+    ssBg:SetAllPoints(); ssBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.8)
     local ssLbl = MakeFont(stickySpecBtn, 11, 1, 1, 1, 1)
     ssLbl:SetPoint("CENTER"); ssLbl:SetText(EllesmereUI.L("Add New"))
-    stickySpecBtn:SetScript("OnEnter", function() ssBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 1) end)
-    stickySpecBtn:SetScript("OnLeave", function() ssBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.8) end)
+    stickySpecBtn:SetScript("OnEnter", function() ssBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 1) end)
+    stickySpecBtn:SetScript("OnLeave", function() ssBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.8) end)
     stickySpecBtn:SetScript("OnClick", function()
         if ns._ccSpecPopup and ns._ccSpecPopup:IsShown() then ns._ccSpecPopup:Hide(); return end
         addSpecBtn:Click()
@@ -3814,11 +3814,11 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
     stickyQBBtn:SetPoint("LEFT", stickySpecBtn, "RIGHT", 8, 0)
     stickyQBBtn:SetFrameLevel(rightOuter:GetFrameLevel() + 5)
     local sqBg = stickyQBBtn:CreateTexture(nil, "BACKGROUND")
-    sqBg:SetAllPoints(); sqBg:SetColorTexture(0.25, 0.25, 0.25, 0.6)
+    sqBg:SetAllPoints(); sqBg:SetTexture(0.25, 0.25, 0.25, 0.6)
     local sqLbl = MakeFont(stickyQBBtn, 11, 1, 1, 1, 0.5)
     sqLbl:SetPoint("CENTER"); sqLbl:SetText(EllesmereUI.L("Quickbind"))
-    stickyQBBtn:SetScript("OnEnter", function() sqBg:SetColorTexture(0.35, 0.35, 0.35, 0.8); sqLbl:SetAlpha(0.9) end)
-    stickyQBBtn:SetScript("OnLeave", function() sqBg:SetColorTexture(0.25, 0.25, 0.25, 0.6); sqLbl:SetAlpha(0.5) end)
+    stickyQBBtn:SetScript("OnEnter", function() sqBg:SetTexture(0.35, 0.35, 0.35, 0.8); sqLbl:SetAlpha(0.9) end)
+    stickyQBBtn:SetScript("OnLeave", function() sqBg:SetTexture(0.25, 0.25, 0.25, 0.6); sqLbl:SetAlpha(0.5) end)
     stickyQBBtn:SetScript("OnClick", function() qbBtn:Click() end)
 
     stickySpecBtn:Hide()
@@ -3889,12 +3889,12 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
         knob:SetSize(toggleH - 4, toggleH - 4)
         local function Refresh()
             if getValue() then
-                pillBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 1)
-                knob:SetColorTexture(1, 1, 1, 1)
+                pillBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 1)
+                knob:SetTexture(1, 1, 1, 1)
                 knob:ClearAllPoints(); knob:SetPoint("RIGHT", pill, "RIGHT", -2, 0)
             else
-                pillBg:SetColorTexture(0.25, 0.25, 0.25, 1)
-                knob:SetColorTexture(0.5, 0.5, 0.5, 1)
+                pillBg:SetTexture(0.25, 0.25, 0.25, 1)
+                knob:SetTexture(0.5, 0.5, 0.5, 1)
                 knob:ClearAllPoints(); knob:SetPoint("LEFT", pill, "LEFT", 2, 0)
             end
         end
@@ -3920,7 +3920,7 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
         secLine:SetHeight(1)
         secLine:SetPoint("LEFT", secLabel, "RIGHT", 8, 0)
         secLine:SetPoint("RIGHT", centerFrame, "RIGHT", -C_PAD, 0)
-        secLine:SetColorTexture(1, 1, 1, 0.08)
+        secLine:SetTexture(1, 1, 1, 0.08)
         centerY = centerY - secH
     end
 
@@ -3991,7 +3991,7 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
         secLine:SetHeight(1)
         secLine:SetPoint("LEFT", secLabel, "RIGHT", 8, 0)
         secLine:SetPoint("RIGHT", bodyHost, "RIGHT", -C_PAD, 0)
-        secLine:SetColorTexture(1, 1, 1, 0.08)
+        secLine:SetTexture(1, 1, 1, 0.08)
         centerY = centerY - secH
     end
 
@@ -4255,14 +4255,14 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
         stripOuter:SetPoint("TOPLEFT", scrollFrame, "TOPRIGHT", 0, 0)
         stripOuter:SetFrameLevel((euiPanel or root):GetFrameLevel() + 10)
         local stripBg = stripOuter:CreateTexture(nil, "BACKGROUND")
-        stripBg:SetAllPoints(); stripBg:SetColorTexture(0, 0, 0, 0.6)
+        stripBg:SetAllPoints(); stripBg:SetTexture(0, 0, 0, 0.6)
         stripOuter:SetAlpha(0.35)
         local stripOverlay = CreateFrame("Frame", nil, stripOuter)
         stripOverlay:SetAllPoints()
         stripOverlay:SetFrameLevel(stripOuter:GetFrameLevel() + 20)
         stripOverlay:EnableMouse(false)
         local overlayTex = stripOverlay:CreateTexture(nil, "OVERLAY")
-        overlayTex:SetAllPoints(); overlayTex:SetColorTexture(0, 0, 0, 0.5)
+        overlayTex:SetAllPoints(); overlayTex:SetTexture(0, 0, 0, 0.5)
         local stripWantHover = false
         local stripPending = false
         local function StripUpdate()
@@ -4362,7 +4362,7 @@ function ns.CC_BuildPage(pageName, parent, yOffset)
             ov:SetScript("OnMouseWheel", function() end)
             local ovTex = ov:CreateTexture(nil, "OVERLAY")
             ovTex:SetAllPoints()
-            ovTex:SetColorTexture(.08, .08, .08, 0.4)
+            ovTex:SetTexture(.08, .08, .08, 0.4)
         end
 
         centerBody:SetAlpha(0.4)

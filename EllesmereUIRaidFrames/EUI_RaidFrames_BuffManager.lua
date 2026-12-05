@@ -70,7 +70,7 @@ local function BuildPTROverlay(parentFrame, label, fontSize)
     ov:EnableMouse(true)
     local bg = ov:CreateTexture(nil, "OVERLAY")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.10, 0.10, 0.12, 0.95)
+    bg:SetTexture(0.10, 0.10, 0.12, 0.95)
     local fs = ov:CreateFontString(nil, "OVERLAY")
     local fp = (EllesmereUI.GetFontPath("raidFrames")) or "Fonts\\FRIZQT__.TTF"
     fs:SetFont(fp, fontSize or 12, "")
@@ -919,7 +919,7 @@ function ns.BM_CreatePreviewIndicators(f, health, PP)
         fr:Hide()
 
         local tex = fr:CreateTexture(nil, "ARTWORK")
-        if PP then PP.DisablePixelSnap(tex) end
+        if PP then end
         tex:SetAllPoints()
         tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         fr._tex = tex
@@ -927,8 +927,6 @@ function ns.BM_CreatePreviewIndicators(f, health, PP)
         local cooldown = CreateFrame("Cooldown", nil, fr, "CooldownFrameTemplate")
         cooldown:SetAllPoints()
         cooldown:SetDrawEdge(false)
-        cooldown:SetDrawSwipe(true)
-        cooldown:SetSwipeColor(0, 0, 0, 0.6)
         cooldown:SetReverse(true)
         cooldown:SetHideCountdownNumbers(true)
         cooldown:EnableMouse(false)
@@ -980,7 +978,7 @@ function ns.BM_CreatePreviewIndicators(f, health, PP)
 
         local bg = bar:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0, 0, 0, 0.5)
+        bg:SetTexture(0, 0, 0, 0.5)
         bar._bg = bg
 
         AttachPvIndHover(bar, PP)
@@ -1247,7 +1245,7 @@ function ns.BM_ApplyPreviewIndicators(f, index, s)
                                 f._bmHCOverlay:Show()
                             elseif indType == "bgcolor" and f._bmBGOverlay then
                                 local c = ind.color or { r=0, g=1, b=0 }
-                                f._bmBGOverlay:SetColorTexture(c.r, c.g, c.b, (ind.opacity or 100) / 100)
+                                f._bmBGOverlay:SetTexture(c.r, c.g, c.b, (ind.opacity or 100) / 100)
                                 f._bmBGOverlay:Show()
                             elseif indType == "border" and f._bmEffectBorder and PP then
                                 local c = ind.color or { r=0, g=1, b=0 }
@@ -1270,7 +1268,7 @@ function ns.BM_ApplyPreviewIndicators(f, index, s)
                                 bar:SetStatusBarColor(c.r, c.g, c.b, (ind.barColorOpacity or 100) / 100)
                                 if bar._bg then
                                     local bgc = ind.barBgColor or { r=0, g=0, b=0 }
-                                    bar._bg:SetColorTexture(bgc.r, bgc.g, bgc.b, (ind.barBgOpacity or 50) / 100)
+                                    bar._bg:SetTexture(bgc.r, bgc.g, bgc.b, (ind.barBgOpacity or 50) / 100)
                                 end
                                 local barSid = ind.spells and ind.spells[1]
                                 if barSid and not PREVIEW_NO_DURATION[barSid] then
@@ -1412,7 +1410,7 @@ function ns.BM_ApplyPreviewIndicators(f, index, s)
                                             or ind.color or { r=0, g=1, b=0 }
                                         -- Reset vertex first (as live): a reused icon frame can carry a faded tint that blanks it.
                                         fr._tex:SetVertexColor(1, 1, 1, 1)
-                                        fr._tex:SetColorTexture(c.r, c.g, c.b, 1)
+                                        fr._tex:SetTexture(c.r, c.g, c.b, 1)
                                         fr._tex:SetTexCoord(0, 1, 0, 1)
                                     end
                                     -- Fixed preview stacks: Blistering Scales 8, Lifebloom 2
@@ -1445,7 +1443,6 @@ function ns.BM_ApplyPreviewIndicators(f, index, s)
                                             local dur = 3600
                                             local elapsed = dur * (1 - seed)
                                             fr._cooldown:SetCooldown(now - elapsed, dur)
-                                            fr._cooldown:SetDrawSwipe((not pvHideIcon) and (ind.showDuration ~= false))
                                             fr._cooldown:SetHideCountdownNumbers(true)
                                             -- Manual duration text (static, not a countdown); survives Hide Icons.
                                             if ind.showDurationText and fr._durText then
@@ -1624,7 +1621,7 @@ function ns.BM_BuildSimplePreview(parent, s, fontPath, PP, centerX, topY, opts)
         bg:ClearAllPoints()
         bg:SetPoint("TOPLEFT", fillTex, "TOPRIGHT", 0, 0)
         bg:SetPoint("BOTTOMRIGHT", health, "BOTTOMRIGHT", 0, 0)
-        bg:SetColorTexture(EllesmereUI.GetDarkModeBg())
+        bg:SetTexture(EllesmereUI.GetDarkModeBg())
     elseif mode == "classic" then
         local pct = 0.85
         local r = pct < 0.5 and 1 or (1 - (pct - 0.5) * 2)
@@ -1632,20 +1629,20 @@ function ns.BM_BuildSimplePreview(parent, s, fontPath, PP, centerX, topY, opts)
         health:SetStatusBarColor(r, g, 0, (s.healthBarOpacity or 100) / 100)
         if fillTex then fillTex:SetAlpha(1) end
         bg:SetAllPoints()
-        bg:SetColorTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
+        bg:SetTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
     elseif mode == "custom" then
         local cfc = s.customFillColor or { r = 37/255, g = 193/255, b = 29/255 }
         health:SetStatusBarColor(cfc.r, cfc.g, cfc.b, (s.healthBarOpacity or 100) / 100)
         if fillTex then fillTex:SetAlpha(1) end
         bg:SetAllPoints()
-        bg:SetColorTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
+        bg:SetTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
     else
         if cc then
             health:SetStatusBarColor(cc.r, cc.g, cc.b, (s.healthBarOpacity or 100) / 100)
         end
         if fillTex then fillTex:SetAlpha(1) end
         bg:SetAllPoints()
-        bg:SetColorTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
+        bg:SetTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
     end
 
     if rawPowerH > 0 then
@@ -1665,7 +1662,7 @@ function ns.BM_BuildSimplePreview(parent, s, fontPath, PP, centerX, topY, opts)
         pwBg:SetAllPoints()
         local pbc = (s.powerBgPowerColored and pInfo) or s.powerBgColor or { r=0, g=0, b=0 }
         local pbF = (s.powerBgPowerColored and pInfo) and EllesmereUI.GetPowerBgDarkenFactor() or 1
-        pwBg:SetColorTexture(pbc.r * pbF, pbc.g * pbF, pbc.b * pbF, (s.powerBgDarkness or 70) / 100)
+        pwBg:SetTexture(pbc.r * pbF, pbc.g * pbF, pbc.b * pbF, (s.powerBgDarkness or 70) / 100)
         -- Classic WoW UI: the stock edge and divider stand in (as live).
         if PP and ns.RF_Classic and ns.RF_Classic() then
             ns.RF_StockBuild(pvFrame, pvFrame, power)
@@ -1772,7 +1769,7 @@ function ns.BM_BuildSimplePreview(parent, s, fontPath, PP, centerX, topY, opts)
         local tnbBg = tnb:CreateTexture(nil, "BACKGROUND")
         tnbBg:SetAllPoints()
         local tbgc = s.topNameBarBgColor or { r=17/255, g=17/255, b=17/255 }
-        tnbBg:SetColorTexture(tbgc.r, tbgc.g, tbgc.b, (s.topNameBarBgOpacity or 80) / 100)
+        tnbBg:SetTexture(tbgc.r, tbgc.g, tbgc.b, (s.topNameBarBgOpacity or 80) / 100)
         local tnbText = tnb:CreateFontString(nil, "OVERLAY")
         tnbText:SetFont(fontPath, s.topNameBarTextSize or 11, outline)
         tnbText:SetWordWrap(false)
@@ -2066,7 +2063,7 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
                     popup:SetClampedToScreen(true)
                     local pbg = popup:CreateTexture(nil, "BACKGROUND")
                     pbg:SetAllPoints()
-                    pbg:SetColorTexture(0.067, 0.067, 0.067, 0.95)
+                    pbg:SetTexture(0.067, 0.067, 0.067, 0.95)
                     EllesmereUI.MakeBorder(popup, 1, 1, 1, 0.2, PP)
                     -- Click-away close (not while the dropdown's own menu is open).
                     popup:SetScript("OnShow", function(p2)
@@ -2105,15 +2102,15 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
                     cBtn:SetFrameLevel(popup:GetFrameLevel() + 1)
                     local cBg = cBtn:CreateTexture(nil, "BACKGROUND")
                     cBg:SetAllPoints()
-                    cBg:SetColorTexture(ac.r, ac.g, ac.b, 0.8)
+                    cBg:SetTexture(ac.r, ac.g, ac.b, 0.8)
                     local cLbl = cBtn:CreateFontString(nil, "OVERLAY")
                     EllesmereUI.PrimeFontShadow(cLbl, true)
                     cLbl:SetFont(fontPath, 12, "")
                     cLbl:SetPoint("CENTER")
                     cLbl:SetText(EllesmereUI.L("Create Custom Buff Manager"))
                     cLbl:SetTextColor(1, 1, 1)
-                    cBtn:SetScript("OnEnter", function() cBg:SetColorTexture(ac.r, ac.g, ac.b, 1) end)
-                    cBtn:SetScript("OnLeave", function() cBg:SetColorTexture(ac.r, ac.g, ac.b, 0.8) end)
+                    cBtn:SetScript("OnEnter", function() cBg:SetTexture(ac.r, ac.g, ac.b, 1) end)
+                    cBtn:SetScript("OnLeave", function() cBg:SetTexture(ac.r, ac.g, ac.b, 0.8) end)
                     cBtn:SetScript("OnClick", function()
                         popup:Hide()
                         EllesmereUI.SpecOverrides_ActivateBm(st.kind, st.gid, chosen)
@@ -2156,7 +2153,7 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
     -- Background on the outer container (renders behind the scroll frame and its child)
     local sbBg = sidebarOuter:CreateTexture(nil, "BACKGROUND")
     sbBg:SetAllPoints()
-    sbBg:SetColorTexture(0, 0, 0, 0.25)
+    sbBg:SetTexture(0, 0, 0, 0.25)
 
     -- Sidebar scroll frame
     local sidebarScroll = CreateFrame("ScrollFrame", nil, sidebarOuter)
@@ -2399,7 +2396,7 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
         local accentColor = EllesmereUI.ELLESMERE_GREEN
         local addBg = addBtn:CreateTexture(nil, "BACKGROUND")
         addBg:SetAllPoints()
-        addBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.8)
+        addBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.8)
 
         local addLabel = addBtn:CreateFontString(nil, "OVERLAY")
         -- Drop shadow via the shadow FontObject, primed BEFORE SetFont (SetShadowOffset alone does not render).
@@ -2410,10 +2407,10 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
         addLabel:SetTextColor(1, 1, 1)
 
         addBtn:SetScript("OnEnter", function()
-            addBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 1)
+            addBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 1)
         end)
         addBtn:SetScript("OnLeave", function()
-            addBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.8)
+            addBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.8)
         end)
 
         addBtn:SetScript("OnClick", function(self)
@@ -2449,7 +2446,7 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
 
                 local bg = popup:CreateTexture(nil, "BACKGROUND")
                 bg:SetAllPoints()
-                bg:SetColorTexture(0.067, 0.067, 0.067, 0.95)
+                bg:SetTexture(0.067, 0.067, 0.067, 0.95)
                 EllesmereUI.MakeBorder(popup, 1, 1, 1, 0.2, PP)
 
                 -- Auto-close when clicking outside (but not on child dropdown menus)
@@ -2658,14 +2655,14 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
                 cBtn:SetFrameLevel(popup:GetFrameLevel() + 1)
                 local cBg = cBtn:CreateTexture(nil, "BACKGROUND")
                 cBg:SetAllPoints()
-                cBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.8)
+                cBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.8)
                 local cTx = cBtn:CreateFontString(nil, "OVERLAY")
                 cTx:SetPoint("CENTER")
                 cTx:SetFont(fontPath, 12, "")
                 cTx:SetText(EllesmereUI.L("Create"))
                 cTx:SetTextColor(1, 1, 1)
-                cBtn:SetScript("OnEnter", function() cBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 1) end)
-                cBtn:SetScript("OnLeave", function() cBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.8) end)
+                cBtn:SetScript("OnEnter", function() cBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 1) end)
+                cBtn:SetScript("OnLeave", function() cBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.8) end)
                 cBtn:SetScript("OnClick", function()
                     if not selectedSpecKey then return end
                     if CountSpecIndicators(db, selectedSpecKey) >= MAX_PER_SPEC then return end
@@ -2770,7 +2767,7 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
         splitDiv:SetWidth(1)
         splitDiv:SetPoint("TOP", leftFixed, "TOPLEFT", pvSplitW, ly - 10)
         splitDiv:SetPoint("BOTTOM", leftFixed, "TOPLEFT", pvSplitW, ly - sectionH + 10)
-        splitDiv:SetColorTexture(1, 1, 1, 0.08)
+        splitDiv:SetTexture(1, 1, 1, 0.08)
 
         ---------------------------------------------------------------
         --  RIGHT 35%: Background class icon + centered label + dropdown
@@ -2785,7 +2782,7 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
         classIconBg:SetPoint("CENTER", leftFixed, "TOPLEFT", specCenterX, ly - sectionH / 2)
         classIconBg:SetAlpha(0.10)
         classIconBg:SetDesaturated(true)
-        classIconBg:SetDesaturation(0.5)
+        classIconBg:SetDesaturated(true)
         local selClass = selectedSpecKey and SPEC_CLASS_MAP[selectedSpecKey]
         -- Per-spec buckets resolve their class through the roster map.
         if not selClass and specDDClass then
@@ -2924,7 +2921,7 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
     div1:SetHeight(1)
     div1:SetPoint("TOPLEFT", leftFixed, "TOPLEFT", PAD, ly)
     div1:SetPoint("TOPRIGHT", leftFixed, "TOPRIGHT", -PAD, ly)
-    div1:SetColorTexture(1, 1, 1, 0.08)
+    div1:SetTexture(1, 1, 1, 0.08)
 
     -------------------------------------------------------------------
     --  LEFT COLUMN: Accent title + settings
@@ -2967,7 +2964,6 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
     settingsScroll:SetPoint("TOPLEFT", leftFixed, "BOTTOMLEFT", -padDiff, 5)
     settingsScroll:SetSize(settingsW, viewportH)
     settingsScroll:SetFrameLevel(root:GetFrameLevel() + 1)
-    settingsScroll:SetClipsChildren(true)
 
     local settingsChild = CreateFrame("Frame", nil, settingsScroll)
     settingsChild:SetSize(settingsW, viewportH)

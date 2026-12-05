@@ -2505,12 +2505,12 @@ local function ApplyDispelSlotStyle(button, d, style)
         else
             tex:SetAllPoints(health)
         end
-        tex:SetColorTexture(c.r, c.g, c.b, alpha)
+        tex:SetTexture(c.r, c.g, c.b, alpha)
         tex:SetVertexColor(1, 1, 1, 1)
     else -- "full"
         tex:Show()
         tex:SetAllPoints(health)
-        tex:SetColorTexture(c.r, c.g, c.b, alpha)
+        tex:SetTexture(c.r, c.g, c.b, alpha)
         tex:SetVertexColor(1, 1, 1, 1)
     end
 

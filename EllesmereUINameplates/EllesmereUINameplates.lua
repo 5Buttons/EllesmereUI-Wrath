@@ -1079,8 +1079,6 @@ function ns.NP_ClassicBorderPieces(host, sheet)
     for i = 1, 3 do
         local t = host:CreateTexture(nil, "OVERLAY", nil, 0)
         t:SetTexture(sheet.file)
-        t:SetSnapToPixelGrid(false)
-        t:SetTexelSnappingBias(0)
         p[i] = t
     end
     p[1]:SetTexCoord(sheet.l, sheet.c1, sheet.t, sheet.b)
@@ -1315,7 +1313,6 @@ function ns.NP_BlizzBarShadow(bar, h, mask)
         for i = 1, 4 do
             local tex = bar:CreateTexture(nil, "OVERLAY", nil, -3)
             tex:SetTexture("Interface\\Buttons\\WHITE8X8")
-            if tex.SetSnapToPixelGrid then tex:SetSnapToPixelGrid(false); tex:SetTexelSnappingBias(0) end
             sh[i] = tex
         end
         -- VERTICAL runs bottom -> top, HORIZONTAL left -> right.
@@ -1339,8 +1336,7 @@ function ns.NP_BlizzBarShadow(bar, h, mask)
     -- Bar-shape mask, seated once per mask object.
     if mask and sh._mask ~= mask then
         for i = 1, 4 do
-            if sh._mask then pcall(sh[i].RemoveMaskTexture, sh[i], sh._mask) end
-            sh[i]:AddMaskTexture(mask)
+            if sh._mask then end
         end
         sh._mask = mask
     end
@@ -1377,16 +1373,12 @@ function ns.NP_ApplyBlizzBarArt(plate)
     if mask then
         local fill = health:GetStatusBarTexture()
         if fill and plate._blizzMaskedFill ~= fill then
-            pcall(fill.RemoveMaskTexture, fill, mask)
-            fill:AddMaskTexture(mask)
             plate._blizzMaskedFill = fill
         end
         if plate.highlight and not plate._blizzMaskedHover then
-            plate.highlight:AddMaskTexture(mask)
             plate._blizzMaskedHover = true
         end
         if plate.targetHighlight and not plate._blizzMaskedTarget then
-            plate.targetHighlight:AddMaskTexture(mask)
             plate._blizzMaskedTarget = true
         end
     end
@@ -1407,12 +1399,9 @@ function ns.NP_ApplyBlizzIconArt(frame, icon, w, h)
         local mask = frame:CreateMaskTexture()
         mask:SetAtlas(B.auraMask)
         mask:SetAllPoints(frame)
-        icon:AddMaskTexture(mask)
         frame._blizzIconMask = mask
         ring = frame:CreateTexture(nil, "OVERLAY", nil, 5)
         ns.NP_StockAtlas(ring, B.auraRing)
-        ring:SetSnapToPixelGrid(false)
-        ring:SetTexelSnappingBias(0)
         frame._blizzIconRing = ring
     end
     w = w or frame:GetWidth()
@@ -1445,8 +1434,6 @@ function ns.NP_ApplyClassicIconArt(frame, w, h)
         host:EnableMouse(false)
         border = host:CreateTexture(nil, "OVERLAY", nil, 5)
         border:SetAtlas(atlas)
-        border:SetSnapToPixelGrid(false)
-        border:SetTexelSnappingBias(0)
         frame._classicIconHost = host
         frame._classicIconBorder = border
     end
@@ -1866,7 +1853,7 @@ function ns.ApplyAbsorbStyle(plate)
             local fill = bar:GetStatusBarTexture()
             if fill then
                 fill:SetDrawLayer("ARTWORK", 1)
-                if mask then fill:AddMaskTexture(mask) end
+                if mask then end
             end
         end
     end
@@ -3547,12 +3534,11 @@ local function EnsureTargetHighlight(plate)
     local t = plate.health:CreateTexture(nil, "OVERLAY", nil, ns.NP_Style() == "blizzard" and 0 or 5)
     t:SetAllPoints(plate.health)
     local c = ns.GetTargetHighlightColor()
-    t:SetColorTexture(c.r, c.g, c.b, ns.GetTargetHighlightAlpha())
+    t:SetTexture(c.r, c.g, c.b, ns.GetTargetHighlightAlpha())
     t:Hide()
     plate.targetHighlight = t
     -- Blizzard Style: inside the stock bar shape like the fill.
     if plate._blizzBarMask then
-        t:AddMaskTexture(plate._blizzBarMask)
         plate._blizzMaskedTarget = true
     end
 end
@@ -3693,7 +3679,6 @@ local function EnsureFocusOverlay(plate)
     local STRIPE_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\striped-v2.tga"
     local fillTex = plate.health:GetStatusBarTexture()
     plate.focusClipFill = CreateFrame("Frame", nil, plate.health)
-    plate.focusClipFill:SetClipsChildren(true)
     -- Vertical bounds come from the health bar itself so the overlay never pixel-snaps 1px short; only the RIGHT edge tracks the fill.
     plate.focusClipFill:SetPoint("TOPLEFT", plate.health, "TOPLEFT", 0, 0)
     plate.focusClipFill:SetPoint("BOTTOMLEFT", plate.health, "BOTTOMLEFT", 0, 0)
@@ -3709,7 +3694,6 @@ local function EnsureFocusOverlay(plate)
     plate.focusOverlayFill:SetVertexColor(overlayColor.r, overlayColor.g, overlayColor.b)
     plate.focusClipFill:Hide()
     plate.focusClipBg = CreateFrame("Frame", nil, plate.health)
-    plate.focusClipBg:SetClipsChildren(true)
     plate.focusClipBg:SetPoint("TOPRIGHT", plate.health, "TOPRIGHT", 0, 0)
     plate.focusClipBg:SetPoint("BOTTOMRIGHT", plate.health, "BOTTOMRIGHT", 0, 0)
     plate.focusClipBg:SetPoint("LEFT", fillTex, "RIGHT", 0, 0)
@@ -3872,7 +3856,6 @@ ns.EnsureHoverOverlay = function(plate)
     local STRIPE_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\striped-v2.tga"
     local fillTex = plate.health:GetStatusBarTexture()
     plate.hoverClipFill = CreateFrame("Frame", nil, plate.health)
-    plate.hoverClipFill:SetClipsChildren(true)
     plate.hoverClipFill:SetPoint("TOPLEFT", plate.health, "TOPLEFT", 0, 0)
     plate.hoverClipFill:SetPoint("BOTTOMLEFT", plate.health, "BOTTOMLEFT", 0, 0)
     plate.hoverClipFill:SetPoint("RIGHT", fillTex, "RIGHT", 0, 0)
@@ -3886,7 +3869,6 @@ ns.EnsureHoverOverlay = function(plate)
     plate.hoverOverlayFill:SetVertexColor(overlayColor.r, overlayColor.g, overlayColor.b)
     plate.hoverClipFill:Hide()
     plate.hoverClipBg = CreateFrame("Frame", nil, plate.health)
-    plate.hoverClipBg:SetClipsChildren(true)
     plate.hoverClipBg:SetPoint("TOPRIGHT", plate.health, "TOPRIGHT", 0, 0)
     plate.hoverClipBg:SetPoint("BOTTOMRIGHT", plate.health, "BOTTOMRIGHT", 0, 0)
     plate.hoverClipBg:SetPoint("LEFT", fillTex, "RIGHT", 0, 0)
@@ -3910,7 +3892,6 @@ ns.EnsureTargetOverlay = function(plate)
     local STRIPE_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\striped-v2.tga"
     local fillTex = plate.health:GetStatusBarTexture()
     plate.targetClipFill = CreateFrame("Frame", nil, plate.health)
-    plate.targetClipFill:SetClipsChildren(true)
     -- Vertical bounds come from the health bar itself so the overlay never pixel-snaps 1px short; only the RIGHT edge tracks the fill.
     plate.targetClipFill:SetPoint("TOPLEFT", plate.health, "TOPLEFT", 0, 0)
     plate.targetClipFill:SetPoint("BOTTOMLEFT", plate.health, "BOTTOMLEFT", 0, 0)
@@ -3926,7 +3907,6 @@ ns.EnsureTargetOverlay = function(plate)
     plate.targetOverlayFill:SetVertexColor(overlayColor.r, overlayColor.g, overlayColor.b)
     plate.targetClipFill:Hide()
     plate.targetClipBg = CreateFrame("Frame", nil, plate.health)
-    plate.targetClipBg:SetClipsChildren(true)
     plate.targetClipBg:SetPoint("TOPRIGHT", plate.health, "TOPRIGHT", 0, 0)
     plate.targetClipBg:SetPoint("BOTTOMRIGHT", plate.health, "BOTTOMRIGHT", 0, 0)
     plate.targetClipBg:SetPoint("LEFT", fillTex, "RIGHT", 0, 0)
@@ -3944,21 +3924,19 @@ ns.EnsureTargetOverlay = function(plate)
 end
 
 local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(plate)
-    plate:SetFlattensRenderLayers(true)
     plate.health = CreateFrame("StatusBar", nil, plate)
     plate.health:SetFrameLevel(10)
     plate.health:SetPoint("CENTER", plate, "CENTER", 0, GetNameplateYOffset())
     plate.health:SetSize(GetHealthBarWidth(), GetHealthBarHeight())
     plate.health:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
-    plate.health:SetClipsChildren(false)
     plate.healthBG = plate.health:CreateTexture(nil, "BACKGROUND")
     plate.healthBG:SetAllPoints()
     local _bg = (p and p.bgColor) or defaults.bgColor
     local _bga = (p and p.bgAlpha) or defaults.bgAlpha
-    plate.healthBG:SetColorTexture(_bg.r, _bg.g, _bg.b, _bga)
+    plate.healthBG:SetTexture(_bg.r, _bg.g, _bg.b, _bga)
     -- Hash line: thin vertical marker at a configurable health percentage
     plate.hashLine = plate.health:CreateTexture(nil, "OVERLAY", nil, 3)
-    plate.hashLine:SetColorTexture(1, 1, 1, 0.8)
+    plate.hashLine:SetTexture(1, 1, 1, 0.8)
     plate.hashLine:SetWidth(2)
     plate.hashLine:SetPoint("TOP", plate.health, "TOP", 0, 0)
     plate.hashLine:SetPoint("BOTTOM", plate.health, "BOTTOM", 0, 0)
@@ -3972,7 +3950,7 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
 
     plate.absorb = CreateFrame("StatusBar", nil, plate.health)
     plate.absorb:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-    plate.absorb:GetStatusBarTexture():AddMaskTexture(absorbMask)
+    plate.absorb:GetStatusBarTexture()
     plate.absorb:SetReverseFill(true)
     plate.absorb:SetPoint("TOPRIGHT", plate.health:GetStatusBarTexture(), "TOPRIGHT", 0, 0)
     plate.absorb:SetPoint("BOTTOMRIGHT", plate.health:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
@@ -3981,7 +3959,7 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
     plate.absorb:SetFrameLevel(plate.health:GetFrameLevel())
     plate.absorbForward = CreateFrame("StatusBar", nil, plate.health)
     plate.absorbForward:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-    plate.absorbForward:GetStatusBarTexture():AddMaskTexture(absorbMask)
+    plate.absorbForward:GetStatusBarTexture()
     plate.absorbForward:SetReverseFill(false)
     plate.absorbForward:SetPoint("TOPLEFT", plate.health:GetStatusBarTexture(), "TOPRIGHT", 0, 0)
     plate.absorbForward:SetPoint("BOTTOMLEFT", plate.health:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
@@ -3998,7 +3976,7 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
     plate.absorbOverflow:SetFrameLevel(plate.health:GetFrameLevel())
     plate.absorbOverflow:Hide()
     plate.absorbOverflowDivider = plate.health:CreateTexture(nil, "OVERLAY", nil, 7)
-    plate.absorbOverflowDivider:SetColorTexture(0, 0, 0, 1)
+    plate.absorbOverflowDivider:SetTexture(0, 0, 0, 1)
     plate.absorbOverflowDivider:SetPoint("TOPRIGHT", plate.health, "TOPRIGHT", 0, 0)
     plate.absorbOverflowDivider:SetPoint("BOTTOMRIGHT", plate.health, "BOTTOMRIGHT", 0, 0)
     plate.absorbOverflowDivider:SetWidth(1)
@@ -4127,7 +4105,7 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
     plate.highlight:SetAllPoints(plate.health)
     local _hc = (p and p.hoverColor) or defaults.hoverColor
     local _ha = (p and p.hoverAlpha) or defaults.hoverAlpha
-    plate.highlight:SetColorTexture(_hc.r, _hc.g, _hc.b, _ha)
+    plate.highlight:SetTexture(_hc.r, _hc.g, _hc.b, _ha)
     plate.highlight:Hide()
     -- Top text overlay: renders above health bar + borders so top-slot text is never hidden
     plate.topTextFrame = CreateFrame("Frame", nil, plate)
@@ -4188,7 +4166,7 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
     plate.castBG:SetAllPoints()
     local _cbg = (p and p.castBgColor) or defaults.castBgColor
     local _cba = (p and p.castBgAlpha) or defaults.castBgAlpha
-    plate.castBG:SetColorTexture(_cbg.r, _cbg.g, _cbg.b, _cba)
+    plate.castBG:SetTexture(_cbg.r, _cbg.g, _cbg.b, _cba)
     -- Cast bar border: pixel-perfect PP.CreateBorder, lazy-created (size 0 default, costs
     -- nothing unless enabled). Mirrors the health border; a child of plate.cast.
     function plate:ApplyCastBorder()
@@ -4356,7 +4334,7 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
     end
     plate:ApplyCastBorder()
     plate.castLeftBorder = plate.cast:CreateTexture(nil, "OVERLAY", nil, 7)
-    plate.castLeftBorder:SetColorTexture(0, 0, 0, 1)
+    plate.castLeftBorder:SetTexture(0, 0, 0, 1)
     plate.castLeftBorder:SetWidth(1)
     plate.castLeftBorder:SetPoint("TOPLEFT", plate.cast, "TOPLEFT", 0, 0)
     plate.castLeftBorder:SetPoint("BOTTOMLEFT", plate.cast, "BOTTOMLEFT", 0, 0)
@@ -4374,7 +4352,6 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
     -- icon to the unsnapped border strips so they translate together under plate motion.
     plate.castIcon:SetPoint("TOPLEFT", plate.castIconFrame, "TOPLEFT", 0, 0)
     plate.castIcon:SetPoint("BOTTOMRIGHT", plate.castIconFrame, "BOTTOMRIGHT", 0, 0)
-    if PP and PP.DisablePixelSnap then PP.DisablePixelSnap(plate.castIcon) end
     -- Stock styles draw the whole icon (zoom 0); the EUI look trims the art's rim.
     if ns.NP_Blizz() then
         plate.castIcon:SetTexCoord(0, 1, 0, 1)
@@ -4406,7 +4383,6 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
     -- remaining cast time. ONLY kick elements go here; icon/text/shield/spark stay unclipped.
     plate.kickClip = CreateFrame("Frame", nil, plate.cast)
     plate.kickClip:SetAllPoints(plate.cast)
-    plate.kickClip:SetClipsChildren(true)
     plate.kickPositioner = CreateFrame("StatusBar", nil, plate.kickClip)
     plate.kickPositioner:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
     plate.kickPositioner:GetStatusBarTexture():SetAlpha(0)
@@ -4416,26 +4392,18 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
     -- jitter. Belt-and-suspenders: the load-bearing unsnap is after each SetFillStyle in
     -- UpdateKickTick (SetFillStyle re-mints the fill to snap-ON; the global SetStatusBarTexture
     -- hook won't re-fire on an already-cached bar).
-    if plate.kickPositioner:GetStatusBarTexture().SetSnapToPixelGrid then
-        plate.kickPositioner:GetStatusBarTexture():SetSnapToPixelGrid(false)
-        plate.kickPositioner:GetStatusBarTexture():SetTexelSnappingBias(0)
-    end
     plate.kickPositioner:SetPoint("CENTER", plate.cast)
     plate.kickPositioner:SetFrameLevel(plate.cast:GetFrameLevel() + 1)
     plate.kickPositioner:Hide()
     plate.kickMarker = CreateFrame("StatusBar", nil, plate.kickClip)
     plate.kickMarker:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
     plate.kickMarker:GetStatusBarTexture():SetAlpha(0)
-    if plate.kickMarker:GetStatusBarTexture().SetSnapToPixelGrid then
-        plate.kickMarker:GetStatusBarTexture():SetSnapToPixelGrid(false)
-        plate.kickMarker:GetStatusBarTexture():SetTexelSnappingBias(0)
-    end
     plate.kickMarker:SetPoint("LEFT", plate.kickPositioner:GetStatusBarTexture(), "RIGHT")
     plate.kickMarker:SetSize(1, 1) -- sized later in UpdateKickTick
     plate.kickMarker:SetFrameLevel(plate.cast:GetFrameLevel() + 2)
     plate.kickMarker:Hide()
     plate.kickTick = plate.kickMarker:CreateTexture(nil, "OVERLAY", nil, 3)
-    plate.kickTick:SetColorTexture(1, 1, 1, 1)
+    plate.kickTick:SetTexture(1, 1, 1, 1)
     plate.kickTick:SetWidth(2)
     plate.kickTick:SetPoint("TOP", plate.kickMarker, "TOP", 0, 0)
     plate.kickTick:SetPoint("BOTTOM", plate.kickMarker, "BOTTOM", 0, 0)
@@ -4449,7 +4417,7 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
     -- bar fill, below the OVERLAY cast text and uninterruptible grey overlay (sublevel 2).
     -- Anchors (re)applied per cast in UpdateKickTick.
     plate.kickReadyFill = plate.cast:CreateTexture(nil, "ARTWORK", nil, 1)
-    plate.kickReadyFill:SetColorTexture(1, 1, 1, 1)
+    plate.kickReadyFill:SetTexture(1, 1, 1, 1)
     plate.kickReadyFill:SetAlpha(0)
     plate.kickReadyFill:Hide()
     -- Cast bar text: three independent fixed zones [castName LEFT 50%] [castTarget
@@ -4551,14 +4519,11 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
         PP.Point(d.icon, "BOTTOMRIGHT", d, "BOTTOMRIGHT", -1, 1)
         d.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         -- Snap-disable ONCE at creation: aura arm/clear hot paths use PP.RawSetTexture (pre-hook original), which never re-triggers the pixel-snap hook.
-        PP.DisablePixelSnap(d.icon)
         d.cd = CreateFrame("Cooldown", nil, d, "CooldownFrameTemplate")
         PP.Point(d.cd, "TOPLEFT", d, "TOPLEFT", 1, -1)
         PP.Point(d.cd, "BOTTOMRIGHT", d, "BOTTOMRIGHT", -1, 1)
         d.cd:SetFrameLevel(d:GetFrameLevel() + 2)
-        if d.cd.SetDrawSwipe then d.cd:SetDrawSwipe(true) end
         if d.cd.SetDrawEdge then d.cd:SetDrawEdge(false) end
-        if d.cd.SetDrawBling then d.cd:SetDrawBling(false) end
         if d.cd.SetReverse then d.cd:SetReverse(true) end
         if d.cd.SetHideCountdownNumbers then d.cd:SetHideCountdownNumbers(false) end
         -- Stack count + countdown text on a carrier ABOVE the cooldown so the zero-duration
@@ -4600,14 +4565,11 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
         PP.Point(b.icon, "TOPLEFT", b, "TOPLEFT", 1, -1)
         PP.Point(b.icon, "BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
         b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        PP.DisablePixelSnap(b.icon)
         b.cd = CreateFrame("Cooldown", nil, b, "CooldownFrameTemplate")
         PP.Point(b.cd, "TOPLEFT", b, "TOPLEFT", 1, -1)
         PP.Point(b.cd, "BOTTOMRIGHT", b, "BOTTOMRIGHT", -1, 1)
         b.cd:SetFrameLevel(b:GetFrameLevel() + 2)
-        if b.cd.SetDrawSwipe then b.cd:SetDrawSwipe(true) end
         if b.cd.SetDrawEdge then b.cd:SetDrawEdge(false) end
-        if b.cd.SetDrawBling then b.cd:SetDrawBling(false) end
         if b.cd.SetReverse then b.cd:SetReverse(true) end
         if b.cd.SetHideCountdownNumbers then b.cd:SetHideCountdownNumbers(false) end
         -- Stack count + countdown text on a carrier ABOVE the cooldown (see debuff slot) so
@@ -4645,14 +4607,11 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
         PP.Point(c.icon, "TOPLEFT", c, "TOPLEFT", 1, -1)
         PP.Point(c.icon, "BOTTOMRIGHT", c, "BOTTOMRIGHT", -1, 1)
         c.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        PP.DisablePixelSnap(c.icon)
         c.cd = CreateFrame("Cooldown", nil, c, "CooldownFrameTemplate")
         PP.Point(c.cd, "TOPLEFT", c, "TOPLEFT", 1, -1)
         PP.Point(c.cd, "BOTTOMRIGHT", c, "BOTTOMRIGHT", -1, 1)
         c.cd:SetFrameLevel(c:GetFrameLevel() + 2)
-        if c.cd.SetDrawSwipe then c.cd:SetDrawSwipe(true) end
         if c.cd.SetDrawEdge then c.cd:SetDrawEdge(false) end
-        if c.cd.SetDrawBling then c.cd:SetDrawBling(false) end
         if c.cd.SetReverse then c.cd:SetReverse(true) end
         if c.cd.SetHideCountdownNumbers then c.cd:SetHideCountdownNumbers(false) end
         local cdRegions = { c.cd:GetRegions() }
@@ -4860,10 +4819,10 @@ function ns._ApplyHitboxOverlay(plate)
             ov = CreateFrame("Frame", nil, np)
             local fill = ov:CreateTexture(nil, "BACKGROUND")
             fill:SetAllPoints()
-            fill:SetColorTexture(0.047, 0.824, 0.624, 0.18)
+            fill:SetTexture(0.047, 0.824, 0.624, 0.18)
             local function Edge()
                 local t = ov:CreateTexture(nil, "BORDER")
-                t:SetColorTexture(0.047, 0.824, 0.624, 0.85)
+                t:SetTexture(0.047, 0.824, 0.624, 0.85)
                 return t
             end
             local top, bottom, left, right = Edge(), Edge(), Edge(), Edge()
@@ -5040,7 +4999,7 @@ function ns.ShowHoverEffect(plate)
     if plate.hoverClipBg then plate.hoverClipBg:Hide() end
     plate._ovHoverShown = nil
     if plate.highlight then
-        plate.highlight:SetColorTexture(hc.r, hc.g, hc.b, ha)
+        plate.highlight:SetTexture(hc.r, hc.g, hc.b, ha)
         plate.highlight:Show()
     end
 end
@@ -5051,7 +5010,7 @@ function ns.RefreshHoverEffect()
     local a = (p and p.hoverAlpha) or defaults.hoverAlpha
     for _, plate in pairs(ns.plates) do
         if plate.highlight then
-            plate.highlight:SetColorTexture(c.r, c.g, c.b, a)
+            plate.highlight:SetTexture(c.r, c.g, c.b, a)
         end
         if plate == ns._currentMouseoverPlate then
             ns.ShowHoverEffect(plate)
@@ -5063,7 +5022,7 @@ function ns.RefreshHoverEffect()
     end
     for _, plate in pairs(ns.friendlyPlates or {}) do
         if plate.highlight then
-            plate.highlight:SetColorTexture(c.r, c.g, c.b, a)
+            plate.highlight:SetTexture(c.r, c.g, c.b, a)
         end
         if plate == ns._currentMouseoverPlate then
             ns.ShowHoverEffect(plate)
@@ -5400,8 +5359,7 @@ function ns.ApplyPipShape(plate, pip, shape, borderOn, bc, bSize)
     -- Icon shapes draw real atlas art (set in the render): drop mask, borders, and the dark bg.
     if ns.CP_ICON_SHAPE[shape] then
         if pip._shapeMask then
-            pcall(pip.RemoveMaskTexture, pip, pip._shapeMask)
-            if bg then pcall(bg.RemoveMaskTexture, bg, pip._shapeMask) end
+            if bg then end
             pip._shapeMask:Hide()
         end
         if pip._border then pip._border:Hide() end
@@ -5417,11 +5375,9 @@ function ns.ApplyPipShape(plate, pip, shape, borderOn, bc, bSize)
         m:ClearAllPoints()
         m:SetAllPoints(pip)
         m:Show()
-        pcall(pip.RemoveMaskTexture, pip, m); pip:AddMaskTexture(m)
-        if bg then pcall(bg.RemoveMaskTexture, bg, m); bg:AddMaskTexture(m) end
+        if bg then  end
     elseif pip._shapeMask then
-        pcall(pip.RemoveMaskTexture, pip, pip._shapeMask)
-        if bg then pcall(bg.RemoveMaskTexture, bg, pip._shapeMask) end
+        if bg then end
         pip._shapeMask:Hide()
     end
 
@@ -5492,7 +5448,7 @@ local function EnsureClassPowerBar(plate)
     -- Background texture behind the bar
     local bg = bar:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.082, 0.082, 0.082, 1)
+    bg:SetTexture(0.082, 0.082, 0.082, 1)
     bar._bg = bg
     plate._cpBar = bar
 end
@@ -5583,7 +5539,7 @@ local function UpdateClassPowerOnPlate(plate)
             end
         end
 
-        bar._bg:SetColorTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
+        bar._bg:SetTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
         bar:Show()
         return
     end
@@ -5617,7 +5573,7 @@ local function UpdateClassPowerOnPlate(plate)
         end
         bar:SetStatusBarColor(cpColor[1], cpColor[2], cpColor[3], 1)
 
-        bar._bg:SetColorTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
+        bar._bg:SetTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
         bar:Show()
         return
     end
@@ -5651,7 +5607,7 @@ local function UpdateClassPowerOnPlate(plate)
         end
         bar:SetStatusBarColor(cpColor[1], cpColor[2], cpColor[3], 1)
 
-        bar._bg:SetColorTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
+        bar._bg:SetTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
         bar:Show()
         return
     end
@@ -5687,7 +5643,7 @@ local function UpdateClassPowerOnPlate(plate)
         end
         bar:SetStatusBarColor(cpColor[1], cpColor[2], cpColor[3], 1)
 
-        bar._bg:SetColorTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
+        bar._bg:SetTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
         bar:Show()
         return
     end
@@ -8116,7 +8072,7 @@ function NameplateFrame:SetUnit(unit, nameplate)
                     -- (union of its regions), NOT its SetSize. Without a full-size region the
                     -- bounds rect is empty and plates stop stacking. Alpha 0 so it never shows.
                     local tex = self._stackBounds:CreateTexture(nil, "BACKGROUND")
-                    tex:SetColorTexture(1, 0, 0, 0)
+                    tex:SetTexture(1, 0, 0, 0)
                     tex:SetAllPoints(self._stackBounds)
                 end
                 self._stackBounds:SetParent(np)
@@ -8227,7 +8183,6 @@ function NameplateFrame:ClearUnit()
     for i = 1, 2 do
         local slot = self.cc[i]
         if slot.cd then
-            if slot.cd.SetDrawSwipe then slot.cd:SetDrawSwipe(false) end
             if slot.cd.Clear then slot.cd:Clear() else slot.cd:SetCooldown(0, 0) end
             slot.cd:Hide()
         end
@@ -8238,7 +8193,6 @@ function NameplateFrame:ClearUnit()
     for i = 1, #self.debuffs do
         local dSlot = self.debuffs[i]
         if dSlot.cd then
-            if dSlot.cd.SetDrawSwipe then dSlot.cd:SetDrawSwipe(false) end
             if dSlot.cd.Clear then dSlot.cd:Clear() else dSlot.cd:SetCooldown(0, 0) end
             dSlot.cd:Hide()
         end
@@ -8250,7 +8204,6 @@ function NameplateFrame:ClearUnit()
     for i = 1, 4 do
         local bSlot = self.buffs[i]
         if bSlot.cd then
-            if bSlot.cd.SetDrawSwipe then bSlot.cd:SetDrawSwipe(false) end
             if bSlot.cd.Clear then bSlot.cd:Clear() else bSlot.cd:SetCooldown(0, 0) end
             bSlot.cd:Hide()
         end
@@ -8570,7 +8523,7 @@ function NameplateFrame:UpdateHealthValues()
             self.hashLine:ClearAllPoints()
             self.hashLine:SetPoint("TOP", self.health, "TOPLEFT", xPos, 0)
             self.hashLine:SetPoint("BOTTOM", self.health, "BOTTOMLEFT", xPos, 0)
-            self.hashLine:SetColorTexture(hlc.r, hlc.g, hlc.b, 0.8)
+            self.hashLine:SetTexture(hlc.r, hlc.g, hlc.b, 0.8)
         end
         self.hashLine:Show()
         self._hashHidden = nil
@@ -9558,7 +9511,7 @@ function NameplateFrame:ApplyTarget()
     if isTarget and ns.GetTargetGlowHighlight() then
         EnsureTargetHighlight(self)
         local c = ns.GetTargetHighlightColor()
-        self.targetHighlight:SetColorTexture(c.r, c.g, c.b, ns.GetTargetHighlightAlpha())
+        self.targetHighlight:SetTexture(c.r, c.g, c.b, ns.GetTargetHighlightAlpha())
         self.targetHighlight:Show()
     elseif self.targetHighlight then
         self.targetHighlight:Hide()
@@ -10120,7 +10073,7 @@ function NameplateFrame:UpdateKickTick(kickProtected, isChannel, isEmpowered)
         self.kickMarker:SetValue(interruptCD:GetRemainingDuration())
         -- Apply color
         local kr, kg, kb = GetKickTickColor()
-        self.kickTick:SetColorTexture(kr, kg, kb, 1)
+        self.kickTick:SetTexture(kr, kg, kb, 1)
         -- Handle channel vs cast fill direction. Empowered channels fill
         -- forward (like a normal cast), so treat them as non-channel here.
         if isChannel and not isEmpowered then
@@ -10131,9 +10084,7 @@ function NameplateFrame:UpdateKickTick(kickProtected, isChannel, isEmpowered)
             -- Re-disable snap so positioner(elapsed) + marker(CD remaining) stays an exact
             -- float and the tick holds still.
             local pt = self.kickPositioner:GetStatusBarTexture()
-            if pt and pt.SetSnapToPixelGrid then pt:SetSnapToPixelGrid(false); pt:SetTexelSnappingBias(0) end
             local mt = self.kickMarker:GetStatusBarTexture()
-            if mt and mt.SetSnapToPixelGrid then mt:SetSnapToPixelGrid(false); mt:SetTexelSnappingBias(0) end
             self.kickMarker:ClearAllPoints()
             self.kickTick:ClearAllPoints()
             self.kickMarker:SetPoint("RIGHT", self.kickPositioner:GetStatusBarTexture(), "LEFT")
@@ -10155,9 +10106,7 @@ function NameplateFrame:UpdateKickTick(kickProtected, isChannel, isEmpowered)
             -- LOAD-BEARING: re-disable snap on the re-minted fill textures (see the reverse
             -- branch) so the summed elapsed+remaining edge is exact and the tick stays still.
             local pt = self.kickPositioner:GetStatusBarTexture()
-            if pt and pt.SetSnapToPixelGrid then pt:SetSnapToPixelGrid(false); pt:SetTexelSnappingBias(0) end
             local mt = self.kickMarker:GetStatusBarTexture()
-            if mt and mt.SetSnapToPixelGrid then mt:SetSnapToPixelGrid(false); mt:SetTexelSnappingBias(0) end
             self.kickMarker:ClearAllPoints()
             self.kickTick:ClearAllPoints()
             self.kickMarker:SetPoint("LEFT", self.kickPositioner:GetStatusBarTexture(), "RIGHT")

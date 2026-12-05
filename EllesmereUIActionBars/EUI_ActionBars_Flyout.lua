@@ -56,8 +56,6 @@ local function SkinBlizzardFlyoutButton(btn, shape, zoom, brdOn, cr, cg, cb, ca,
             mask:SetAllPoints(btn)
         end
         mask:Show()
-        pcall(icon.RemoveMaskTexture, icon, mask)
-        icon:AddMaskTexture(mask)
 
         -- Expand icon for shape inset
         local shapeOffset = SHAPE_ICON_EXPAND_OFFSETS and SHAPE_ICON_EXPAND_OFFSETS[shape] or 0
@@ -80,14 +78,6 @@ local function SkinBlizzardFlyoutButton(btn, shape, zoom, brdOn, cr, cg, cb, ca,
 
         -- Mask cooldown
         if btn.cooldown and not btn.cooldown:IsForbidden() then
-            pcall(btn.cooldown.RemoveMaskTexture, btn.cooldown, mask)
-            pcall(btn.cooldown.AddMaskTexture, btn.cooldown, mask)
-            if btn.cooldown.SetSwipeTexture then
-                pcall(btn.cooldown.SetSwipeTexture, btn.cooldown, maskTex)
-            end
-            if btn.cooldown.SetUseCircularEdge then
-                pcall(btn.cooldown.SetUseCircularEdge, btn.cooldown, true)
-            end
         end
 
         -- Shape border
@@ -95,7 +85,6 @@ local function SkinBlizzardFlyoutButton(btn, shape, zoom, brdOn, cr, cg, cb, ca,
             fd.shapeBorder = btn:CreateTexture(nil, "OVERLAY", nil, 6)
         end
         local borderTex = fd.shapeBorder
-        pcall(borderTex.RemoveMaskTexture, borderTex, mask)
         borderTex:ClearAllPoints()
         borderTex:SetAllPoints(btn)
         if brdOn and SHAPE_BORDERS and SHAPE_BORDERS[shape] then
@@ -112,10 +101,7 @@ local function SkinBlizzardFlyoutButton(btn, shape, zoom, brdOn, cr, cg, cb, ca,
     else
         -- Square / cropped / none
         if fd.shapeMask then
-            pcall(icon.RemoveMaskTexture, icon, fd.shapeMask)
             if btn.cooldown and not btn.cooldown:IsForbidden() then
-                pcall(btn.cooldown.RemoveMaskTexture, btn.cooldown, fd.shapeMask)
-                pcall(btn.cooldown.SetSwipeTexture, btn.cooldown, "")
             end
             fd.shapeMask:Hide()
         end

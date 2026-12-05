@@ -646,7 +646,6 @@ local function CreateMainFrame()
         mini:SetFrameLevel(mainFrame:GetFrameLevel() + 2)
         -- Composed as one image before the panel opacity applies, so at reduced
         -- opacity the stacked pieces (bar, ring, badge) never show through each other.
-        mini:SetFlattensRenderLayers(true)
         mini:EnableMouse(true)
         mini:RegisterForDrag("LeftButton")
         mini:SetScript("OnDragStart", function() mainFrame:StartMoving() end)
@@ -710,7 +709,6 @@ local function CreateMainFrame()
         ringMask:SetTexture(MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
         ringMask:SetSize((H + 4) * 128 / 104, (H + 4) * 128 / 104)   -- mask circle = 104/128
         ringMask:SetPoint("CENTER", ring, "CENTER")
-        ring:AddMaskTexture(ringMask)
         local badge = mini:CreateTexture(nil, "ARTWORK", nil, 1)
         badge:SetSize(H, H)
         badge:SetPoint("TOPLEFT", mini, "TOPLEFT", 0, 0)
@@ -719,8 +717,6 @@ local function CreateMainFrame()
         badgeMask:SetTexture(MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
         badgeMask:SetSize(H * 128 / 104, H * 128 / 104)
         badgeMask:SetPoint("CENTER", badge, "CENTER")
-        badge:AddMaskTexture(badgeMask)
-        badgeOv:AddMaskTexture(badgeMask)
 
         -- A theme's accent overlay (EllesmereUI.THEME_ACCENT_OVERLAYS) cut to the
         -- canvas rect x0,y0 - x1,y1 with canvas point (ax, ay) on the mini's
@@ -758,7 +754,7 @@ local function CreateMainFrame()
             badge:SetTexCoord(ex / BG_WIDTH, (ex + H) / BG_WIDTH, ey / BG_HEIGHT, (ey + H) / BG_HEIGHT)
             ApplyBgTintToLayer(badge, theme, tr, tg, tb)
             local rr, rg, rb = tbox.Tinted(theme, tr, tg, tb, spec.rr, spec.rg, spec.rb)
-            ring:SetColorTexture(rr, rg, rb, 1)
+            ring:SetTexture(rr, rg, rb, 1)
             local ov = EllesmereUI.THEME_ACCENT_OVERLAYS[theme]
             CutOverlay(barOv, ov, 1244, 101, 1403, 158, MX, MY)
             CutOverlay(badgeOv, ov, ex, ey, ex + H, ey + H, ex, ey)
@@ -852,7 +848,7 @@ local function CreateMainFrame()
         g:SetHeight(1)
         PanelPP.Point(g, edge .. "LEFT", btn, edge .. "LEFT", 0, 0)
         PanelPP.Point(g, edge .. "RIGHT", btn, edge .. "RIGHT", 0, 0)
-        g:SetColorTexture(0.7, 0.7, 0.7, 1)
+        g:SetTexture(0.7, 0.7, 0.7, 1)
         g:SetGradient("HORIZONTAL", CreateColor(0.7, 0.7, 0.7, 0.5), CreateColor(0.7, 0.7, 0.7, 0))
         g:Hide()
         return g
@@ -864,7 +860,7 @@ local function CreateMainFrame()
         local tex = btn:CreateTexture(nil, "BACKGROUND")
         tex:SetPoint("TOPLEFT", btn, "TOPLEFT", 0, 0)
         tex:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 0, 0)
-        tex:SetColorTexture(r, g, b, 1)
+        tex:SetTexture(r, g, b, 1)
         tex:SetGradient("HORIZONTAL", CreateColor(r, g, b, startA), CreateColor(r, g, b, 0))
         tex:Hide()
         return tex
@@ -1154,13 +1150,12 @@ local function CreateMainFrame()
                 dot:SetPoint("RIGHT", btn, "RIGHT", -14, 0)
                 local t = dot:CreateTexture(nil, "OVERLAY")
                 t:SetAllPoints()
-                t:SetColorTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
+                t:SetTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
                 -- Round: run the solid color through the portrait circle mask.
                 local mask = dot:CreateMaskTexture()
                 mask:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\portraits\\circle_mask.tga",
                     "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
                 mask:SetAllPoints(t)
-                t:AddMaskTexture(mask)
                 local ag = dot:CreateAnimationGroup()
                 ag:SetLooping("REPEAT")
                 local a1 = ag:CreateAnimation("Alpha")
@@ -1357,7 +1352,6 @@ local function CreateMainFrame()
     addonScrollFrame:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 0, ADDON_NAV_TOP)
     addonScrollFrame:SetFrameLevel(sidebar:GetFrameLevel() + 1)
     addonScrollFrame:EnableMouseWheel(true)
-    addonScrollFrame:SetClipsChildren(true)
 
     local addonScrollChild = CreateFrame("Frame", nil, addonScrollFrame)
     addonScrollChild:SetWidth(SIDEBAR_W)
@@ -1965,7 +1959,7 @@ local function CreateMainFrame()
 
         -- Track background (thin line)
         local track = opacityFrame:CreateTexture(nil, "BACKGROUND")
-        track:SetColorTexture(1, 1, 1, 0.10)
+        track:SetTexture(1, 1, 1, 0.10)
 
         -- Thumb (sits on top of track, hides the line behind it)
         local thumb = CreateFrame("Frame", nil, opacityFrame)
@@ -1974,13 +1968,13 @@ local function CreateMainFrame()
         -- Thumb texture (ARTWORK layer, above track's BACKGROUND)
         local thumbTex = thumb:CreateTexture(nil, "ARTWORK")
         thumbTex:SetAllPoints()
-        thumbTex:SetColorTexture(1, 1, 1, 0.25)
+        thumbTex:SetTexture(1, 1, 1, 0.25)
 
         -- Solid blocker behind thumb to hide the track line
         local thumbBlocker = thumb:CreateTexture(nil, "BORDER")
         thumbBlocker:SetPoint("TOPLEFT", thumbTex, "TOPLEFT", 0, 0)
         thumbBlocker:SetPoint("BOTTOMRIGHT", thumbTex, "BOTTOMRIGHT", 0, 0)
-        thumbBlocker:SetColorTexture(DARK_BG.r, DARK_BG.g, DARK_BG.b, 1)
+        thumbBlocker:SetTexture(DARK_BG.r, DARK_BG.g, DARK_BG.b, 1)
 
         -- Click on track to jump AND begin dragging immediately
         local trackFrame = CreateFrame("Button", nil, opacityFrame)
@@ -2141,7 +2135,7 @@ local function CreateMainFrame()
     resPerfLabel:SetText("All EUI Addons")
 
     local resDivider = sidebar:CreateTexture(nil, "ARTWORK")
-    resDivider:SetColorTexture(1, 1, 1, 0.15)
+    resDivider:SetTexture(1, 1, 1, 0.15)
     resDivider:SetHeight(1)
     resDivider:SetPoint("BOTTOMRIGHT", resPerfLabel, "BOTTOMRIGHT", 0, -5)
     resDivider:SetPoint("BOTTOMLEFT", resPerfLabel, "BOTTOMLEFT", 0, -5)
@@ -2225,21 +2219,18 @@ local function CreateMainFrame()
     contentHeaderFrame:SetScript("OnMouseWheel", function(_, delta)
         if scrollFrame then scrollFrame:GetScript("OnMouseWheel")(scrollFrame, delta) end
     end)
-    contentHeaderFrame:SetClipsChildren(true)
     contentHeaderFrame:Hide()
     EllesmereUI._contentHeader = contentHeaderFrame
     local contentHeaderH = 0   -- current header height
 
     -- Subtle background tint (only visible when header is active)
     local contentHeaderBg = contentHeaderFrame:CreateTexture(nil, "BACKGROUND")
-    contentHeaderBg:SetColorTexture(0, 0, 0, 0.1)
-    PanelPP.DisablePixelSnap(contentHeaderBg)
+    contentHeaderBg:SetTexture(0, 0, 0, 0.1)
     contentHeaderBg:SetAllPoints()
 
     -- 1px divider at the bottom edge of the content header
     local contentHeaderDiv = contentHeaderFrame:CreateTexture(nil, "OVERLAY")
-    contentHeaderDiv:SetColorTexture(1, 1, 1, 0.06)
-    PanelPP.DisablePixelSnap(contentHeaderDiv)
+    contentHeaderDiv:SetTexture(1, 1, 1, 0.06)
     PanelPP.Point(contentHeaderDiv, "BOTTOMLEFT", contentHeaderFrame, "BOTTOMLEFT", 0, 0)
     PanelPP.Point(contentHeaderDiv, "BOTTOMRIGHT", contentHeaderFrame, "BOTTOMRIGHT", 0, 0)
     contentHeaderDiv:SetHeight(1)
@@ -2275,7 +2266,6 @@ local function CreateMainFrame()
     scrollFrame:EnableMouseWheel(true)
     -- Clip children to the viewport so off-screen widgets are skipped; without it every
     -- widget on the page renders each frame regardless of scroll position.
-    scrollFrame:SetClipsChildren(true)
 
     scrollChild = CreateFrame("Frame", nil, scrollFrame)
     PanelPP.Size(scrollChild, rightW, 1)
@@ -2799,7 +2789,7 @@ local function CreateMainFrame()
                 linkBackdrop:SetAllPoints(UIParent)
                 local bdTex = linkBackdrop:CreateTexture(nil, "BACKGROUND")
                 bdTex:SetAllPoints()
-                bdTex:SetColorTexture(0, 0, 0, 0.20)
+                bdTex:SetTexture(0, 0, 0, 0.20)
                 local fadeIn = linkBackdrop:CreateAnimationGroup()
                 fadeIn:SetToFinalAlpha(true)
                 local a = fadeIn:CreateAnimation("Alpha")
@@ -2884,7 +2874,6 @@ local function CreateMainFrame()
             tex:SetAllPoints()
             tex:SetTexture(def.icon)
             tex:SetAlpha(SOCIAL_ALPHA)
-            PanelPP.DisablePixelSnap(tex)
 
             local progress, target = 0, 0
             local function Apply(t)
@@ -3172,7 +3161,7 @@ local function GetSearchHighlight()
         local c = ELLESMERE_GREEN
         local function MkEdge()
             local t = hl:CreateTexture(nil, "OVERLAY", nil, 7)
-            t:SetColorTexture(c.r, c.g, c.b, 1)
+            t:SetTexture(c.r, c.g, c.b, 1)
             return t
         end
         hl._top = MkEdge()
@@ -3813,7 +3802,7 @@ function EllesmereUI:CreateSplitColumns(parent, yOffset)
     leftCol:SetSize(colW, 1)
 
     local divider = splitFrame:CreateTexture(nil, "ARTWORK")
-    divider:SetColorTexture(1, 1, 1, 0.08)
+    divider:SetTexture(1, 1, 1, 0.08)
     divider:SetWidth(DIV_W)
     divider:SetPoint("TOP", splitFrame, "TOP", 0, 0)
     divider:SetPoint("BOTTOM", splitFrame, "BOTTOM", 0, 0)
@@ -4618,7 +4607,6 @@ local function ShowSidebarUnlockTip()
         local arrowClip = CreateFrame("Frame", nil, tip)
         arrowClip:SetFrameStrata("FULLSCREEN_DIALOG")
         arrowClip:SetFrameLevel(tip:GetFrameLevel() + 10)
-        arrowClip:SetClipsChildren(true)
         local clipH = ARROW_SZ
         arrowClip:SetSize(ARROW_SZ * 2, clipH)
         arrowClip:SetPoint("BOTTOM", tip, "TOP", 0, -1)
@@ -4631,16 +4619,14 @@ local function ShowSidebarUnlockTip()
         local arrowBorder = arrowFrame:CreateTexture(nil, "ARTWORK", nil, 7)
         arrowBorder:SetSize(ARROW_SZ + 2, ARROW_SZ + 2)
         arrowBorder:SetPoint("CENTER")
-        arrowBorder:SetColorTexture(ar, ag, ab, 0.18)
+        arrowBorder:SetTexture(ar, ag, ab, 0.18)
         arrowBorder:SetRotation(math.rad(45))
-        if arrowBorder.SetSnapToPixelGrid then arrowBorder:SetSnapToPixelGrid(false); arrowBorder:SetTexelSnappingBias(0) end
 
         local arrowFill = arrowFrame:CreateTexture(nil, "OVERLAY", nil, 6)
         arrowFill:SetSize(ARROW_SZ, ARROW_SZ)
         arrowFill:SetPoint("CENTER")
-        arrowFill:SetColorTexture(0.06, 0.08, 0.10, 1)
+        arrowFill:SetTexture(0.06, 0.08, 0.10, 1)
         arrowFill:SetRotation(math.rad(45))
-        if arrowFill.SetSnapToPixelGrid then arrowFill:SetSnapToPixelGrid(false); arrowFill:SetTexelSnappingBias(0) end
 
         -- Message
         local msg = MakeFont(tip, 12, nil, 1, 1, 1, 0.85)

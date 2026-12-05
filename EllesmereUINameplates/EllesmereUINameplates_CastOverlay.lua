@@ -41,7 +41,6 @@ local function GetLift(plate)
     if not lift then
         lift = CreateFrame("Frame", nil, UIParent)
         lift:SetFrameStrata(LIFT_STRATA)
-        lift:SetIgnoreParentScale(true)
         lift:SetSize(1, 1)
         lift:EnableMouse(false)
         if lift.EnableMouseMotion then lift:EnableMouseMotion(false) end

@@ -251,8 +251,7 @@ initFrame:SetScript("OnEvent", function(self)
         local function AddBorder(f)
             local function mkB()
                 local x = f:CreateTexture(nil, "OVERLAY", nil, 7)
-                x:SetColorTexture(0, 0, 0, 1)
-                if x.SetSnapToPixelGrid then x:SetSnapToPixelGrid(false); x:SetTexelSnappingBias(0) end
+                x:SetTexture(0, 0, 0, 1)
                 return x
             end
             local px = Snap(1)
@@ -270,12 +269,10 @@ initFrame:SetScript("OnEvent", function(self)
         end
 
         -- Disable WoW's automatic pixel snapping on a texture (prevents sub-pixel jitter vs borders)
-        local UnsnapTex = EllesmereUI.PP.DisablePixelSnap
 
         -- Health bar the central anchor for everything
         local health = CreateFrame("StatusBar", nil, pf)
         health:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
-        UnsnapTex(health:GetStatusBarTexture())
         -- Preview constants packed to reduce upvalue count
         local PV_CONST = {
             FAKE_MAX_HP = 10000,
@@ -305,13 +302,11 @@ initFrame:SetScript("OnEvent", function(self)
         healthBG:SetAllPoints()
         local _hbg = (DB() and DB().bgColor) or defaults.bgColor
         local _hba = (DBVal("bgAlpha") or defaults.bgAlpha)
-        healthBG:SetColorTexture(_hbg.r, _hbg.g, _hbg.b, _hba)
-        UnsnapTex(healthBG)
+        healthBG:SetTexture(_hbg.r, _hbg.g, _hbg.b, _hba)
 
         -- Hash line on preview health bar
         local previewHashLine = health:CreateTexture(nil, "OVERLAY", nil, 3)
-        previewHashLine:SetColorTexture(1, 1, 1, 0.8)
-        UnsnapTex(previewHashLine)
+        previewHashLine:SetTexture(1, 1, 1, 0.8)
         previewHashLine:SetWidth(Snap(2))
         previewHashLine:SetPoint("TOP", health, "TOP", 0, 0)
         previewHashLine:SetPoint("BOTTOM", health, "BOTTOM", 0, 0)
@@ -348,7 +343,7 @@ initFrame:SetScript("OnEvent", function(self)
             previewAbsorb:SetStatusBarTexture(tex)
             previewAbsorb:SetStatusBarColor(r, g, b, alpha)
             local fill = previewAbsorb:GetStatusBarTexture()
-            if fill then fill:SetDrawLayer("ARTWORK", 1); fill:AddMaskTexture(absorbMask) end
+            if fill then fill:SetDrawLayer("ARTWORK", 1); end
         end
         local function ToggleAbsorbPreview()
             if showAbsorbPreview then
@@ -385,17 +380,12 @@ initFrame:SetScript("OnEvent", function(self)
                 local t = f:CreateTexture(nil, "OVERLAY", nil, 7)
                 t:SetTexture(tex)
                 t:SetVertexColor(bc.r, bc.g, bc.b)
-                if t.SetSnapToPixelGrid then
-                    t:SetSnapToPixelGrid(false)
-                    t:SetTexelSnappingBias(0)
-                end
                 f._texs[#f._texs + 1] = t
                 return t
             end
             -- Corners inset UV by half a texel (T) from edges (0/1) so the GPU fully samples the outermost solid pixel line.
             local T = 0.042
             local function UnsnapAfter(t)
-                if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
             end
             local tl = Mk(); PP.Size(tl, BORDER_CORNER, BORDER_CORNER); PP.Point(tl, "TOPLEFT", f, "TOPLEFT", 0, 0); tl:SetTexCoord(T, 0.5, T, 0.5); UnsnapAfter(tl)
             local tr = Mk(); PP.Size(tr, BORDER_CORNER, BORDER_CORNER); PP.Point(tr, "TOPRIGHT", f, "TOPRIGHT", 0, 0); tr:SetTexCoord(0.5, 1-T, T, 0.5); UnsnapAfter(tr)
@@ -428,8 +418,7 @@ initFrame:SetScript("OnEvent", function(self)
         -- Solid 1px edge lines on all 4 sides of healthWrapper: the image border's outermost pixel can vanish at non-native scales (texture filtering), so these sit below it as a pixel-perfect fallback.
         local function MkSolidEdge()
             local t = healthWrapper:CreateTexture(nil, "OVERLAY", nil, 7)
-            t:SetColorTexture(0, 0, 0, 1)  -- placeholder; color updated in Update()
-            if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
+            t:SetTexture(0, 0, 0, 1)  -- placeholder; color updated in Update()
             return t
         end
         local solidT = MkSolidEdge(); solidT:SetHeight(1); PP.Point(solidT, "TOPLEFT", healthWrapper, "TOPLEFT", 0, 0); PP.Point(solidT, "TOPRIGHT", healthWrapper, "TOPRIGHT", 0, 0)
@@ -475,7 +464,7 @@ initFrame:SetScript("OnEvent", function(self)
         -- Target "Highlight" preview: translucent wash over the health bar (color/opacity via the Target Highlight cog); getter refs stashed on previewGlow (already an Update() upvalue) to avoid new upvalues in the near-cap closure.
         previewGlow.highlight = health:CreateTexture(nil, "OVERLAY", nil, 5)
         previewGlow.highlight:SetAllPoints(health)
-        do local hc = ns.GetTargetHighlightColor(); previewGlow.highlight:SetColorTexture(hc.r, hc.g, hc.b, ns.GetTargetHighlightAlpha()) end
+        do local hc = ns.GetTargetHighlightColor(); previewGlow.highlight:SetTexture(hc.r, hc.g, hc.b, ns.GetTargetHighlightAlpha()) end
         previewGlow.highlight:Hide()
         previewGlow.getEUI            = ns.GetTargetGlowEllesmereUI
         previewGlow.getBorderOn       = ns.GetTargetGlowBorderColor
@@ -599,7 +588,6 @@ initFrame:SetScript("OnEvent", function(self)
         -- Cast bar (icon + bar fill health bar width)
         local cast = CreateFrame("StatusBar", nil, pf)
         cast:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
-        UnsnapTex(cast:GetStatusBarTexture())
         cast:SetMinMaxValues(0, 1)
         cast:SetValue(_previewCastFill)
         cast:SetFrameLevel(pf:GetFrameLevel() + 10)
@@ -608,8 +596,7 @@ initFrame:SetScript("OnEvent", function(self)
         castBG:SetAllPoints()
         local _pcbg = (DB() and DB().castBgColor) or defaults.castBgColor
         local _pcba = (DBVal("castBgAlpha") or defaults.castBgAlpha)
-        castBG:SetColorTexture(_pcbg.r, _pcbg.g, _pcbg.b, _pcba)
-        UnsnapTex(castBG)
+        castBG:SetTexture(_pcbg.r, _pcbg.g, _pcbg.b, _pcba)
 
         -- Cast bar parts packed into a table to reduce upvalue count
         local castParts = {}
@@ -622,14 +609,12 @@ initFrame:SetScript("OnEvent", function(self)
         castParts.iconFrame:SetPoint("TOPRIGHT", cast, "TOPLEFT", 0, 0)
         AddBorder(castParts.iconFrame)
         castParts.icon = castParts.iconFrame:CreateTexture(nil, "ARTWORK")
-        UnsnapTex(castParts.icon)
         castParts.icon:SetAllPoints()
         castParts.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         castParts.icon:SetTexture(displayCastIcons[_previewCastIconIdx])
 
         castParts.spark = cast:CreateTexture(nil, "OVERLAY", nil, 1)
         castParts.spark:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\cast_spark.tga")
-        UnsnapTex(castParts.spark)
         castParts.spark:SetSize(8, CAST_H)
         castParts.spark:SetPoint("CENTER", cast:GetStatusBarTexture(), "RIGHT", 0, 0)
         castParts.spark:SetBlendMode("ADD")
@@ -698,12 +683,9 @@ initFrame:SetScript("OnEvent", function(self)
             if mask then
                 local fill = health:GetStatusBarTexture()
                 if fill and previewGlow.blizzMaskedFill ~= fill then
-                    pcall(fill.RemoveMaskTexture, fill, mask)
-                    fill:AddMaskTexture(mask)
                     previewGlow.blizzMaskedFill = fill
                 end
                 if not previewGlow.blizzMaskedHL then
-                    previewGlow.highlight:AddMaskTexture(mask)
                     previewGlow.blizzMaskedHL = true
                 end
             end
@@ -904,7 +886,7 @@ initFrame:SetScript("OnEvent", function(self)
         CP.bar:Hide()
         CP.bar._bg = CP.bar:CreateTexture(nil, "BACKGROUND")
         CP.bar._bg:SetAllPoints()
-        CP.bar._bg:SetColorTexture(0.082, 0.082, 0.082, 1)
+        CP.bar._bg:SetTexture(0.082, 0.082, 0.082, 1)
 
         -- Debuffs: 2 icons centered above name
         local debuffs = {}
@@ -920,7 +902,6 @@ initFrame:SetScript("OnEvent", function(self)
             AddBorder(d)
 
             d.icon = d:CreateTexture(nil, "ARTWORK")
-            UnsnapTex(d.icon)
             d.icon:SetPoint("TOPLEFT", d, "TOPLEFT", px, -px)
             d.icon:SetPoint("BOTTOMRIGHT", d, "BOTTOMRIGHT", -px, px)
             d.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -965,7 +946,6 @@ initFrame:SetScript("OnEvent", function(self)
             bf:SetFrameLevel(health:GetFrameLevel() + 8)
             AddBorder(bf)
             bf.icon = bf:CreateTexture(nil, "ARTWORK")
-            UnsnapTex(bf.icon)
             bf.icon:SetPoint("TOPLEFT", bf, "TOPLEFT", px, -px)
             bf.icon:SetPoint("BOTTOMRIGHT", bf, "BOTTOMRIGHT", -px, px)
             bf.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -993,7 +973,6 @@ initFrame:SetScript("OnEvent", function(self)
             cf:SetFrameLevel(health:GetFrameLevel() + 8)
             AddBorder(cf)
             cf.icon = cf:CreateTexture(nil, "ARTWORK")
-            UnsnapTex(cf.icon)
             cf.icon:SetPoint("TOPLEFT", cf, "TOPLEFT", px, -px)
             cf.icon:SetPoint("BOTTOMRIGHT", cf, "BOTTOMRIGHT", -px, px)
             cf.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -1159,10 +1138,10 @@ initFrame:SetScript("OnEvent", function(self)
             do
                 local hbgC = (DB() and DB().bgColor) or defaults.bgColor
                 local hbgA = DBVal("bgAlpha") or defaults.bgAlpha
-                healthBG:SetColorTexture(hbgC.r, hbgC.g, hbgC.b, hbgA)
+                healthBG:SetTexture(hbgC.r, hbgC.g, hbgC.b, hbgA)
                 local cbgC = (DB() and DB().castBgColor) or defaults.castBgColor
                 local cbgA = DBVal("castBgAlpha") or defaults.castBgAlpha
-                castParts.bg:SetColorTexture(cbgC.r, cbgC.g, cbgC.b, cbgA)
+                castParts.bg:SetTexture(cbgC.r, cbgC.g, cbgC.b, cbgA)
             end
 
             -- Cast bar border (pixel-perfect, mirrors the real nameplates)
@@ -1269,7 +1248,7 @@ initFrame:SetScript("OnEvent", function(self)
             if previewGlow.classic then bc = previewGlow.black end
             for _, tex in ipairs(borderFrame._texs) do tex:SetVertexColor(bc.r, bc.g, bc.b) end
             for _, tex in ipairs(simpleBorderFrame._texs) do tex:SetVertexColor(bc.r, bc.g, bc.b) end
-            for _, e in ipairs(_solidEdges) do e:SetColorTexture(bc.r, bc.g, bc.b, 1); if e.SetSnapToPixelGrid then e:SetSnapToPixelGrid(false); e:SetTexelSnappingBias(0) end end
+            for _, e in ipairs(_solidEdges) do e:SetTexture(bc.r, bc.g, bc.b, 1); end
 
             -- "Wrap Around Castbar" preview: skipped while never enabled (borders keep their original anchoring). When on, extends the border down to the cast bar and restores anchors on toggle-off; no re-leveling needed.
             local wrapOn = DBVal("wrapBorderCastbar")
@@ -1511,7 +1490,6 @@ initFrame:SetScript("OnEvent", function(self)
                 local cTexKey = DBVal("castBarTexture") or "none"
                 local cTexPath = EllesmereUI.ResolveTexturePath(ns.healthBarTextures, cTexKey, "Interface\\Buttons\\WHITE8x8")
                 cast:SetStatusBarTexture(cTexPath)
-                UnsnapTex(cast:GetStatusBarTexture())
             end
             cast:SetStatusBarColor(cbColor.r, cbColor.g, cbColor.b, 1)
             -- Cast icon: size/anchor per side or full-size; SetSize (not SetScale) keeps AddBorder pixel-perfect. Full-size pins to the cast bottom so the square reaches the health top (zero-gap bar stack).
@@ -2279,7 +2257,7 @@ initFrame:SetScript("OnEvent", function(self)
                 previewHashLine:SetPoint("TOP", health, "TOPLEFT", hlX, 0)
                 previewHashLine:SetPoint("BOTTOM", health, "BOTTOMLEFT", hlX, 0)
                 local hlc = (DB() and DB().hashLineColor) or defaults.hashLineColor
-                previewHashLine:SetColorTexture(hlc.r, hlc.g, hlc.b, 0.8)
+                previewHashLine:SetTexture(hlc.r, hlc.g, hlc.b, 0.8)
                 previewHashLine:Show()
             else
                 previewHashLine:Hide()
@@ -2290,7 +2268,6 @@ initFrame:SetScript("OnEvent", function(self)
                 local texKey = DBVal("healthBarTexture") or "none"
                 local texPath = EllesmereUI.ResolveTexturePath(ns.healthBarTextures, texKey, "Interface\\Buttons\\WHITE8x8")
                 health:SetStatusBarTexture(texPath)
-                UnsnapTex(health:GetStatusBarTexture())
             end
 
             -- Class power pips (preview): the renderer is a nested function, defined and called once right here so its ~38 locals live in their own scope -- pf.Update was over Lua 5.1's 200-local-per-function cap.
@@ -2389,7 +2366,7 @@ initFrame:SetScript("OnEvent", function(self)
                     bar:SetMinMaxValues(0, 100)
                     bar:SetValue(45)  -- preview at 45% (moderate stagger)
                     bar:SetStatusBarColor(1.0, 0.85, 0.2, 1)  -- yellow for preview
-                    bar._bg:SetColorTexture(cpBgCol.r, cpBgCol.g, cpBgCol.b, cpBgCol.a)
+                    bar._bg:SetTexture(cpBgCol.r, cpBgCol.g, cpBgCol.b, cpBgCol.a)
                     bar:Show()
 
                     if cpPos ~= "top" then
@@ -2485,7 +2462,6 @@ initFrame:SetScript("OnEvent", function(self)
                                     pip:SetAtlas("nameplates-holypower" .. idx .. "-on")
                                     if flip then pip:SetTexCoord(1, 0, 0, 1) end
                                     pip:SetVertexColor(1, 1, 1, 1)
-                                    UnsnapTex(pip)
                                     pip:Show()
                                 else
                                     pip:Hide()
@@ -2497,7 +2473,6 @@ initFrame:SetScript("OnEvent", function(self)
                                 else
                                     pip:SetVertexColor(1, 1, 1, 1)
                                 end
-                                UnsnapTex(pip)
                                 pip:Show()
                             else
                                 pip:SetTexture(CP.WHITE)
@@ -2507,7 +2482,6 @@ initFrame:SetScript("OnEvent", function(self)
                                 else
                                     pip:SetVertexColor(cpEmptyCol.r, cpEmptyCol.g, cpEmptyCol.b, cpEmptyCol.a)
                                 end
-                                UnsnapTex(pip)
                                 pip:Show()
                             end
                         else
@@ -2571,14 +2545,14 @@ initFrame:SetScript("OnEvent", function(self)
                 local bc = previewGlow.getBorderCol()
                 for _, tex in ipairs(borderFrame._texs) do tex:SetVertexColor(bc.r, bc.g, bc.b) end
                 for _, tex in ipairs(simpleBorderFrame._texs) do tex:SetVertexColor(bc.r, bc.g, bc.b) end
-                for _, e in ipairs(_solidEdges) do e:SetColorTexture(bc.r, bc.g, bc.b, 1); UnsnapTex(e) end
+                for _, e in ipairs(_solidEdges) do e:SetTexture(bc.r, bc.g, bc.b, 1); end
             end
             -- Highlight: translucent wash across the preview health bar (color/opacity via the Target Highlight cog).
             if previewGlow.highlight then
                 local showHL = showTargetGlowPreview and glowHighlight
                 if showHL then
                     local hc = previewGlow.getHighlightCol()
-                    previewGlow.highlight:SetColorTexture(hc.r, hc.g, hc.b, previewGlow.getHighlightAlpha())
+                    previewGlow.highlight:SetTexture(hc.r, hc.g, hc.b, previewGlow.getHighlightAlpha())
                 end
                 previewGlow.highlight:SetShown(showHL)
             end
@@ -4712,7 +4686,7 @@ initFrame:SetScript("OnEvent", function(self)
                 DB().bgAlpha = v / 100
                 local c = (DB() and DB().bgColor) or defaults.bgColor
                 for _, plate in pairs(plates) do
-                    plate.healthBG:SetColorTexture(c.r, c.g, c.b, v / 100)
+                    plate.healthBG:SetTexture(c.r, c.g, c.b, v / 100)
                 end
                 UpdatePreview()
               end }),
@@ -4739,7 +4713,7 @@ initFrame:SetScript("OnEvent", function(self)
                 DB().bgColor = { r = r, g = g, b = b }
                 local a = DBVal("bgAlpha") or defaults.bgAlpha
                 for _, plate in pairs(plates) do
-                    plate.healthBG:SetColorTexture(r, g, b, a)
+                    plate.healthBG:SetTexture(r, g, b, a)
                 end
                 UpdatePreview()
             end
@@ -6817,7 +6791,7 @@ initFrame:SetScript("OnEvent", function(self)
                 DB().castBgAlpha = v / 100
                 local c = (DB() and DB().castBgColor) or defaults.castBgColor
                 for _, plate in pairs(plates) do
-                    plate.castBG:SetColorTexture(c.r, c.g, c.b, v / 100)
+                    plate.castBG:SetTexture(c.r, c.g, c.b, v / 100)
                 end
                 UpdatePreview()
               end }),
@@ -6839,7 +6813,7 @@ initFrame:SetScript("OnEvent", function(self)
                 DB().castBgColor = { r = r, g = g, b = b }
                 local a = DBVal("castBgAlpha") or defaults.castBgAlpha
                 for _, plate in pairs(plates) do
-                    plate.castBG:SetColorTexture(r, g, b, a)
+                    plate.castBG:SetTexture(r, g, b, a)
                 end
                 UpdatePreview()
             end
@@ -9011,8 +8985,7 @@ initFrame:SetScript("OnEvent", function(self)
                     local cc = EllesmereUI.ELLESMERE_GREEN
                     local function MkCPHL()
                         local t = cpBtn:CreateTexture(nil, "OVERLAY", nil, 7)
-                        t:SetColorTexture(cc.r, cc.g, cc.b, 1)
-                        if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
+                        t:SetTexture(cc.r, cc.g, cc.b, 1)
                         return t
                     end
                     local cpPx = SnapPreview(2)
@@ -9053,8 +9026,7 @@ initFrame:SetScript("OnEvent", function(self)
                 local cc = EllesmereUI.ELLESMERE_GREEN
                 local function MkAHL()
                     local t = arrowBtn:CreateTexture(nil, "OVERLAY", nil, 7)
-                    t:SetColorTexture(cc.r, cc.g, cc.b, 1)
-                    if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
+                    t:SetTexture(cc.r, cc.g, cc.b, 1)
                     return t
                 end
                 -- Highlight on left arrow
@@ -9146,7 +9118,7 @@ initFrame:SetScript("OnEvent", function(self)
             local edges = {}
             local function mkE()
                 local t = parent:CreateTexture(nil, "OVERLAY", nil, 7)
-                t:SetColorTexture(bc.r, bc.g, bc.b, 1)
+                t:SetTexture(bc.r, bc.g, bc.b, 1)
                 edges[#edges + 1] = t
                 return t
             end
@@ -9171,7 +9143,7 @@ initFrame:SetScript("OnEvent", function(self)
 
             local bg = health:CreateTexture(nil, "BACKGROUND")
             bg:SetAllPoints()
-            bg:SetColorTexture(0.20, 0.20, 0.20, 1.0)
+            bg:SetTexture(0.20, 0.20, 0.20, 1.0)
 
             -- 1px solid border on a dedicated frame ABOVE the health StatusBar (child frames cover parent textures); parented to container, not health, so it stays full opacity when the bar dims via SetDisabled.
             local brdFrame = CreateFrame("Frame", nil, container)
@@ -9265,7 +9237,6 @@ initFrame:SetScript("OnEvent", function(self)
             -- Helper: create a clipped overlay frame+texture pair for the focus bar
             local function MakeOverlayClip(tlAnchor, tlRelPoint, brAnchor, brRelPoint, sublayer)
                 local clip = CreateFrame("Frame", nil, health)
-                clip:SetClipsChildren(true)
                 -- Full bar height (top/bottom from the bar) with horizontal edges from the passed fill/health anchors, matching the live nameplate overlay (same full-height stripes).
                 clip:SetPoint("TOP", health, "TOP", 0, 0)
                 clip:SetPoint("BOTTOM", health, "BOTTOM", 0, 0)
@@ -9378,7 +9349,7 @@ initFrame:SetScript("OnEvent", function(self)
             container.RefreshBorderColor = function()
                 local bc = (DB() and DB().borderColor) or defaults.borderColor
                 for _, tex in ipairs(container._brdEdges) do
-                    tex:SetColorTexture(bc.r, bc.g, bc.b, 1)
+                    tex:SetTexture(bc.r, bc.g, bc.b, 1)
                 end
             end
 
@@ -9393,7 +9364,7 @@ initFrame:SetScript("OnEvent", function(self)
 
             local castBG = cast:CreateTexture(nil, "BACKGROUND")
             castBG:SetAllPoints()
-            castBG:SetColorTexture(0.20, 0.20, 0.20, 0.9)
+            castBG:SetTexture(0.20, 0.20, 0.20, 0.9)
 
 
             local spark = cast:CreateTexture(nil, "OVERLAY", nil, 1)

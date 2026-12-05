@@ -98,7 +98,6 @@ local function Show(h)
     if not seg then
         local clip = CreateFrame("Frame", nil, power)
         clip:SetAllPoints(power)
-        clip:SetClipsChildren(true)
         seg = CreateFrame("StatusBar", nil, clip)
         h.seg = seg
     end
@@ -111,15 +110,15 @@ local function Show(h)
         h.texPath = path
         seg:SetStatusBarTexture(path)
         local fill = seg:GetStatusBarTexture()
-        if fill then EllesmereUI.PP.DisablePixelSnap(fill) end
+        if fill then end
     end
     local fill = seg:GetStatusBarTexture()
     local mask = cb.Mask and cb.Mask(power) or nil
     if fill then
         -- AddMaskTexture is additive: the mask the last draw seated comes
         -- off first (a no-op on a new fill object), then the current one.
-        if h.mask then pcall(fill.RemoveMaskTexture, fill, h.mask) end
-        if mask then pcall(fill.AddMaskTexture, fill, mask) end
+        if h.mask then end
+        if mask then end
     end
     h.mask = mask
     -- Two points on the fill's leading edge span the bar's thickness; the

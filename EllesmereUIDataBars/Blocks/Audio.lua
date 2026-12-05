@@ -82,7 +82,7 @@ ns.BlockFactories.audio = function(blockCfg, slot, content, barCtx)
 
     -- Volume bar: flat fill + dark track, same visual recipe as the profession skill bars.
     local volTrack = audioButton:CreateTexture(nil, "BACKGROUND")
-    volTrack:SetColorTexture(0.15, 0.15, 0.15, 0.6)
+    volTrack:SetTexture(0.15, 0.15, 0.15, 0.6)
     local volBar = CreateFrame("StatusBar", nil, audioButton)
     volBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     volBar:SetMinMaxValues(0, 1)

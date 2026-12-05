@@ -162,15 +162,14 @@ function EllesmereUI._BuildWhatsNewPage(pageName, parent, yOffset)
 
         local bg = card:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.06, 0.08, 0.10, 0.50)
+        bg:SetTexture(0.06, 0.08, 0.10, 0.50)
         local brd = MakeBorder(card, 1, 1, 1, 0.12, PP)
 
         local accent = card:CreateTexture(nil, "ARTWORK", nil, 7)
-        accent:SetColorTexture(EG.r, EG.g, EG.b, 0.6)
+        accent:SetTexture(EG.r, EG.g, EG.b, 0.6)
         PP.Point(accent, "TOPLEFT", card, "TOPLEFT", 1, -1)
         PP.Point(accent, "TOPRIGHT", card, "TOPRIGHT", -1, -1)
         accent:SetHeight(2)
-        if PP.DisablePixelSnap then PP.DisablePixelSnap(accent) end
 
         local titleFs = MakeFont(card, 14, nil, EG.r, EG.g, EG.b, 0.9)
         PP.Point(titleFs, "TOPLEFT", card, "TOPLEFT", 16, -14)
@@ -187,11 +186,11 @@ function EllesmereUI._BuildWhatsNewPage(pageName, parent, yOffset)
         -- Clickable only with a nav target. No nav renders a static card: no hover lift, no click, mouse disabled so nothing invites a dead click.
         if entry.onClick or (entry.nav and entry.nav.module) then
             card:SetScript("OnEnter", function()
-                bg:SetColorTexture(0.11, 0.13, 0.15, 0.50); brd:SetColor(1, 1, 1, 0.22)
+                bg:SetTexture(0.11, 0.13, 0.15, 0.50); brd:SetColor(1, 1, 1, 0.22)
                 titleFs:SetAlpha(1)
             end)
             card:SetScript("OnLeave", function()
-                bg:SetColorTexture(0.06, 0.08, 0.10, 0.50); brd:SetColor(1, 1, 1, 0.12)
+                bg:SetTexture(0.06, 0.08, 0.10, 0.50); brd:SetColor(1, 1, 1, 0.12)
                 titleFs:SetAlpha(0.9)
             end)
             card:SetScript("OnClick", function()
@@ -216,17 +215,16 @@ function EllesmereUI._BuildWhatsNewPage(pageName, parent, yOffset)
 
         local bg = card:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.06, 0.08, 0.10, 0.92)
+        bg:SetTexture(0.06, 0.08, 0.10, 0.92)
         local brd = MakeBorder(card, 1, 1, 1, 0.15, PP)
 
         -- Per-entry accent (entry.accent = {r,g,b}); the theme accent otherwise.
         local ac = entry.accent or EG
         local accent = card:CreateTexture(nil, "ARTWORK", nil, 7)
-        accent:SetColorTexture(ac.r, ac.g, ac.b, 0.9)
+        accent:SetTexture(ac.r, ac.g, ac.b, 0.9)
         PP.Point(accent, "TOPLEFT", card, "TOPLEFT", 1, -1)
         PP.Point(accent, "TOPRIGHT", card, "TOPRIGHT", -1, -1)
         accent:SetHeight(2)
-        if PP.DisablePixelSnap then PP.DisablePixelSnap(accent) end
 
         -- Flanking decorative bar-charts: dim white steps, accent "now" bar, faint baseline.
         -- They are the performance banner's art; a banner that carries its own
@@ -235,25 +233,23 @@ function EllesmereUI._BuildWhatsNewPage(pageName, parent, yOffset)
         local function MakeChart(anchorSide, inset, heights, alphas)
             local groupW = #heights * BAR_W + (#heights - 1) * BAR_GAP2
             local base = card:CreateTexture(nil, "ARTWORK")
-            base:SetColorTexture(1, 1, 1, 0.12)
+            base:SetTexture(1, 1, 1, 0.12)
             PP.Size(base, groupW, 1)
             if anchorSide == "LEFT" then
                 PP.Point(base, "LEFT", card, "LEFT", inset, -12)
             else
                 PP.Point(base, "RIGHT", card, "RIGHT", -inset, -12)
             end
-            if PP.DisablePixelSnap then PP.DisablePixelSnap(base) end
             for i = 1, #heights do
                 local bar = card:CreateTexture(nil, "ARTWORK")
                 local a = alphas[i]
                 if a == "green" then
-                    bar:SetColorTexture(ac.r, ac.g, ac.b, 0.9)
+                    bar:SetTexture(ac.r, ac.g, ac.b, 0.9)
                 else
-                    bar:SetColorTexture(1, 1, 1, a)
+                    bar:SetTexture(1, 1, 1, a)
                 end
                 PP.Size(bar, BAR_W, heights[i])
                 PP.Point(bar, "BOTTOMLEFT", base, "TOPLEFT", (i - 1) * (BAR_W + BAR_GAP2), 1)
-                if PP.DisablePixelSnap then PP.DisablePixelSnap(bar) end
             end
         end
         if not entry.logo then
@@ -332,24 +328,21 @@ function EllesmereUI._BuildWhatsNewPage(pageName, parent, yOffset)
 
         local bg = card:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.06, 0.08, 0.10, 0.95)
+        bg:SetTexture(0.06, 0.08, 0.10, 0.95)
         MakeBorder(card, 1, 1, 1, 0.18, PP)
 
         local accent = card:CreateTexture(nil, "ARTWORK", nil, 7)
-        accent:SetColorTexture(EG.r, EG.g, EG.b, 0.9)
+        accent:SetTexture(EG.r, EG.g, EG.b, 0.9)
         PP.Point(accent, "TOPLEFT", card, "TOPLEFT", 1, -1)
         PP.Point(accent, "TOPRIGHT", card, "TOPRIGHT", -1, -1)
         accent:SetHeight(3)
-        if PP.DisablePixelSnap then PP.DisablePixelSnap(accent) end
 
         -- Right-pointing play triangle: collapse the right edge of a color
         -- texture to its vertical midpoint (vertex 3 = UpperRight, 4 = LowerRight).
         local function Tri(host, pw, ph, r, g, b, a)
             local t = host:CreateTexture(nil, "ARTWORK")
-            t:SetColorTexture(r, g, b, a or 1)
+            t:SetTexture(r, g, b, a or 1)
             PP.Size(t, pw, ph)
-            t:SetVertexOffset(3, 0, -ph / 2)
-            t:SetVertexOffset(4, 0, ph / 2)
             return t
         end
 
@@ -395,7 +388,7 @@ function EllesmereUI._BuildWhatsNewPage(pageName, parent, yOffset)
         PP.Point(urlWell, "TOP", descFs, "BOTTOM", 0, -16)
         local wbg = urlWell:CreateTexture(nil, "BACKGROUND")
         wbg:SetAllPoints()
-        wbg:SetColorTexture(0.03, 0.045, 0.06, 1)
+        wbg:SetTexture(0.03, 0.045, 0.06, 1)
         -- Neutral border: the link-blue text carries the "this is the link" read.
         MakeBorder(urlWell, 1, 1, 1, 0.22, PP)
 
@@ -406,7 +399,7 @@ function EllesmereUI._BuildWhatsNewPage(pageName, parent, yOffset)
         PP.Point(badge, "RIGHT", urlWell, "LEFT", -16, 0)
         local chip = badge:CreateTexture(nil, "BACKGROUND")
         chip:SetAllPoints()
-        chip:SetColorTexture(0.05, 0.06, 0.08, 0.95)
+        chip:SetTexture(0.05, 0.06, 0.08, 0.95)
         MakeBorder(badge, EG.r, EG.g, EG.b, 0.85, PP)
         local btri = Tri(badge, 16, 18, 1, 1, 1, 0.95)
         PP.Point(btri, "CENTER", badge, "CENTER", 2, 0)
@@ -463,7 +456,7 @@ function EllesmereUI._BuildWhatsNewPage(pageName, parent, yOffset)
 
         local hov = row:CreateTexture(nil, "BACKGROUND")
         hov:SetAllPoints()
-        hov:SetColorTexture(1, 1, 1, 0.07)
+        hov:SetTexture(1, 1, 1, 0.07)
         hov:SetAlpha(0)
 
         local titleFs = MakeFont(row, 13, nil, 1, 1, 1, 0.9)
@@ -533,12 +526,12 @@ function EllesmereUI._BuildWhatsNewPage(pageName, parent, yOffset)
         PP.Point(box, "LEFT", row, "LEFT", 0, 0)
         local boxBg = box:CreateTexture(nil, "BACKGROUND")
         boxBg:SetAllPoints()
-        boxBg:SetColorTexture(0.075, 0.113, 0.141, 1)
+        boxBg:SetTexture(0.075, 0.113, 0.141, 1)
         local boxBrd = MakeBorder(box, 1, 1, 1, 0.25, PP)
         local check = box:CreateTexture(nil, "ARTWORK")
         PP.Point(check, "TOPLEFT", box, "TOPLEFT", 3, -3)
         PP.Point(check, "BOTTOMRIGHT", box, "BOTTOMRIGHT", -3, 3)
-        check:SetColorTexture(EG.r, EG.g, EG.b, 1)
+        check:SetTexture(EG.r, EG.g, EG.b, 1)
         local lbl = MakeFont(row, 12, nil, 1, 1, 1, 0.5)
         PP.Point(lbl, "LEFT", box, "RIGHT", 7, 0)
         lbl:SetText(EllesmereUI.L("New Patch Reminder Dot"))
@@ -588,20 +581,18 @@ function EllesmereUI._BuildWhatsNewPage(pageName, parent, yOffset)
             PP.Point(tag, "LEFT", ver, "RIGHT", 10, -1)
             tag:SetText("MINI PATCH")
             local uline = parent:CreateTexture(nil, "ARTWORK")
-            uline:SetColorTexture(1, 1, 1, 0.10)
+            uline:SetTexture(1, 1, 1, 0.10)
             PP.Size(uline, totalW, 1)
             PP.Point(uline, "TOPLEFT", parent, "TOPLEFT", PAD, y - 24)
-            if PP.DisablePixelSnap then PP.DisablePixelSnap(uline) end
             y = y - 34
         else
             local ver = MakeFont(parent, 20, nil, 1, 1, 1, 0.95)
             PP.Point(ver, "TOPLEFT", parent, "TOPLEFT", PAD, y)
             ver:SetText("EllesmereUI " .. (patch.version or ""))
             local uline = parent:CreateTexture(nil, "ARTWORK")
-            uline:SetColorTexture(1, 1, 1, 0.12)
+            uline:SetTexture(1, 1, 1, 0.12)
             PP.Size(uline, totalW, 1)
             PP.Point(uline, "TOPLEFT", parent, "TOPLEFT", PAD, y - 32)
-            if PP.DisablePixelSnap then PP.DisablePixelSnap(uline) end
             y = y - 48
         end
 
@@ -816,15 +807,15 @@ function EllesmereUI._BuildLegendsPage(pageName, parent, yOffset)
     -- lines warm to the season's lead colour near the dot and fade outward.
     local fy = y - 76
     local dot = parent:CreateTexture(nil, "ARTWORK")
-    dot:SetColorTexture(EG.r, EG.g, EG.b, 0.9)
+    dot:SetTexture(EG.r, EG.g, EG.b, 0.9)
     PP.Size(dot, 5, 5)
     PP.Point(dot, "TOP", parent, "TOP", 0, fy)
     for side = -1, 1, 2 do
         local line = parent:CreateTexture(nil, "ARTWORK")
-        line:SetColorTexture(1, 1, 1, 0.12)
+        line:SetTexture(1, 1, 1, 0.12)
         if lead then
             -- White base: the gradient's vertex colours multiply the texture.
-            line:SetColorTexture(1, 1, 1, 1)
+            line:SetTexture(1, 1, 1, 1)
             local near = CreateColor(lead[1], lead[2], lead[3], 0.38)
             local far  = CreateColor(lead[1], lead[2], lead[3], 0.04)
             if side < 0 then
@@ -835,7 +826,6 @@ function EllesmereUI._BuildLegendsPage(pageName, parent, yOffset)
         end
         PP.Size(line, 150, 1)
         PP.Point(line, side < 0 and "RIGHT" or "LEFT", dot, side < 0 and "LEFT" or "RIGHT", side * 10, 0)
-        if PP.DisablePixelSnap then PP.DisablePixelSnap(line) end
     end
     local bandTop = y + 8
     y = fy - 28
@@ -875,20 +865,19 @@ function EllesmereUI._BuildLegendsPage(pageName, parent, yOffset)
 
         local bg = card:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.06, 0.08, 0.10, 0.55)
+        bg:SetTexture(0.06, 0.08, 0.10, 0.55)
         -- Soft metal wash: barely-there tint that makes each podium card
         -- read gold/silver/bronze without leaving the dark aesthetic.
         local wash = card:CreateTexture(nil, "BACKGROUND", nil, 1)
         wash:SetAllPoints()
-        wash:SetColorTexture(m.r, m.g, m.b, isFirst and 0.07 or 0.04)
+        wash:SetTexture(m.r, m.g, m.b, isFirst and 0.07 or 0.04)
         MakeBorder(card, 1, 1, 1, isFirst and 0.16 or 0.10, PP)
 
         local accent = card:CreateTexture(nil, "ARTWORK", nil, 7)
-        accent:SetColorTexture(m.r, m.g, m.b, isFirst and 0.95 or 0.7)
+        accent:SetTexture(m.r, m.g, m.b, isFirst and 0.95 or 0.7)
         PP.Point(accent, "TOPLEFT", card, "TOPLEFT", 1, -1)
         PP.Point(accent, "TOPRIGHT", card, "TOPRIGHT", -1, -1)
         accent:SetHeight(2)
-        if PP.DisablePixelSnap then PP.DisablePixelSnap(accent) end
 
         local rankFs = MakeFont(card, isFirst and 14 or 12, nil, m.r, m.g, m.b, 0.95)
         PP.Point(rankFs, "TOP", card, "TOP", 0, isFirst and -16 or -13)
@@ -948,7 +937,7 @@ function EllesmereUI._BuildLegendsPage(pageName, parent, yOffset)
                 local c = season.colors[(idx - 1) % nColors + 1]
 
                 local leaf = fx:CreateTexture(nil, "ARTWORK")
-                leaf:SetColorTexture(c[1], c[2], c[3], 1)
+                leaf:SetTexture(c[1], c[2], c[3], 1)
                 PP.Size(leaf, size, size)
                 if season.dir < 0 then
                     PP.Point(leaf, "TOP", parent, "TOPLEFT", x0, bandTop - sl.y)
@@ -1018,14 +1007,13 @@ function EllesmereUI._BuildLegendsPage(pageName, parent, yOffset)
         PP.Point(card, "TOPLEFT", parent, "TOPLEFT", x, y)
         local bg = card:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.06, 0.08, 0.10, 0.50)
+        bg:SetTexture(0.06, 0.08, 0.10, 0.50)
         MakeBorder(card, 1, 1, 1, 0.12, PP)
         local accent = card:CreateTexture(nil, "ARTWORK", nil, 7)
-        accent:SetColorTexture(EG.r, EG.g, EG.b, 0.6)
+        accent:SetTexture(EG.r, EG.g, EG.b, 0.6)
         PP.Point(accent, "TOPLEFT", card, "TOPLEFT", 1, -1)
         PP.Point(accent, "TOPRIGHT", card, "TOPRIGHT", -1, -1)
         accent:SetHeight(2)
-        if PP.DisablePixelSnap then PP.DisablePixelSnap(accent) end
 
         local header = MakeFont(card, 13, nil, EG.r, EG.g, EG.b, 0.9)
         PP.Point(header, "TOPLEFT", card, "TOPLEFT", 16, -16)
@@ -1038,17 +1026,15 @@ function EllesmereUI._BuildLegendsPage(pageName, parent, yOffset)
         end
 
         local div = card:CreateTexture(nil, "ARTWORK")
-        div:SetColorTexture(1, 1, 1, 0.08)
+        div:SetTexture(1, 1, 1, 0.08)
         PP.Point(div, "TOPLEFT", card, "TOPLEFT", 16, -38)
         PP.Point(div, "TOPRIGHT", card, "TOPRIGHT", -16, -38)
         div:SetHeight(1)
-        if PP.DisablePixelSnap then PP.DisablePixelSnap(div) end
 
         -- Clipped list viewport under the header.
         local sf = CreateFrame("ScrollFrame", nil, card)
         PP.Point(sf, "TOPLEFT", card, "TOPLEFT", 0, -46)
         PP.Point(sf, "BOTTOMRIGHT", card, "BOTTOMRIGHT", 0, 8)
-        sf:SetClipsChildren(true)
         sf:EnableMouseWheel(true)
         sf:SetFrameLevel(card:GetFrameLevel() + 1)
         local child = CreateFrame("Frame", nil, sf)
@@ -1064,9 +1050,9 @@ function EllesmereUI._BuildLegendsPage(pageName, parent, yOffset)
         track:SetFrameLevel(sf:GetFrameLevel() + 3)
         local tbg = track:CreateTexture(nil, "BACKGROUND")
         tbg:SetAllPoints()
-        tbg:SetColorTexture(1, 1, 1, 0.03)
+        tbg:SetTexture(1, 1, 1, 0.03)
         local thumb = track:CreateTexture(nil, "ARTWORK")
-        thumb:SetColorTexture(1, 1, 1, 0.25)
+        thumb:SetTexture(1, 1, 1, 0.25)
         thumb:SetPoint("TOP", track, "TOP", 0, 0)
         thumb:SetWidth(3)
         thumb:SetHeight(40)
@@ -1148,7 +1134,7 @@ function EllesmereUI._BuildLegendsPage(pageName, parent, yOffset)
         rowF:SetPoint("TOPLEFT", donorList, "TOPLEFT", 0, -(i - 1) * DONOR_ROW_H)
         local rbg = rowF:CreateTexture(nil, "BACKGROUND")
         rbg:SetAllPoints()
-        rbg:SetColorTexture(0, 0, 0, (i % 2 == 0) and 0.12 or 0.06)
+        rbg:SetTexture(0, 0, 0, (i % 2 == 0) and 0.12 or 0.06)
         local m = METALS[i]
         local nameFs = MakeFont(rowF, 14, nil, m and m.r or 1, m and m.g or 1, m and m.b or 1, m and 0.95 or 0.85)
         PP.Point(nameFs, "LEFT", rowF, "LEFT", 40, 0)
@@ -1182,13 +1168,13 @@ function EllesmereUI._BuildLegendsPage(pageName, parent, yOffset)
             rowF:SetPoint("TOPLEFT", staffList, "TOPLEFT", 0, sy)
             local rbg = rowF:CreateTexture(nil, "BACKGROUND")
             rbg:SetAllPoints()
-            rbg:SetColorTexture(0, 0, 0, (i % 2 == 0) and 0.12 or 0.06)
+            rbg:SetTexture(0, 0, 0, (i % 2 == 0) and 0.12 or 0.06)
             local nameFs = MakeFont(rowF, 14, nil, 1, 1, 1, 0.9)
             PP.Point(nameFs, "LEFT", rowF, "LEFT", 34, 0)
             nameFs:SetJustifyH("LEFT")
             nameFs:SetText(members[i])
             local bdot = rowF:CreateTexture(nil, "OVERLAY")
-            bdot:SetColorTexture(EG.r, EG.g, EG.b, 0.9)
+            bdot:SetTexture(EG.r, EG.g, EG.b, 0.9)
             PP.Size(bdot, 4, 4)
             PP.Point(bdot, "RIGHT", nameFs, "LEFT", -10, 0)
             sy = sy - STAFF_ROW_H
@@ -3475,8 +3461,7 @@ initFrame:SetScript("OnEvent", function(self)
                 -- Column dividers
                 for d = 1, GRID_COLS - 1 do
                     local div = rowFrame:CreateTexture(nil, "ARTWORK")
-                    div:SetColorTexture(1, 1, 1, 0.06)
-                    if div.SetSnapToPixelGrid then div:SetSnapToPixelGrid(false); div:SetTexelSnappingBias(0) end
+                    div:SetTexture(1, 1, 1, 0.06)
                     div:SetWidth(1)
                     local xPos = d * colW
                     PP.Point(div, "TOP", rowFrame, "TOPLEFT", xPos, 0)
@@ -3856,7 +3841,7 @@ initFrame:SetScript("OnEvent", function(self)
                 ov:Hide()
                 local tex = ov:CreateTexture(nil, "OVERLAY")
                 tex:SetAllPoints()
-                tex:SetColorTexture(13/255, 17/255, 25/255, 0.98)
+                tex:SetTexture(13/255, 17/255, 25/255, 0.98)
                 local msg = EllesmereUI.MakeFont(ov, 13, nil, 1, 1, 1)
                 msg:SetTextColor(1, 1, 1, 0.56)
                 msg:SetWidth(parent:GetWidth() - 100)
@@ -3963,7 +3948,7 @@ initFrame:SetScript("OnEvent", function(self)
         local rowAlpha = (i % 2 == 0) and 0.12 or 0.06
         local rowBg = rowFrame:CreateTexture(nil, "BACKGROUND")
         rowBg:SetAllPoints()
-        rowBg:SetColorTexture(0, 0, 0, rowAlpha)
+        rowBg:SetTexture(0, 0, 0, rowAlpha)
 
         local nameFs = EllesmereUI.MakeFont(rowFrame, 13, nil, 1, 1, 1, 0.9)
         nameFs:SetPoint("TOPLEFT", rowFrame, "TOPLEFT", SIDE_PAD, -10)
@@ -3990,16 +3975,14 @@ initFrame:SetScript("OnEvent", function(self)
 
         local chkBg = chkFrame:CreateTexture(nil, "BACKGROUND")
         chkBg:SetAllPoints()
-        chkBg:SetColorTexture(0.12, 0.12, 0.14, 1)
-        if chkBg.SetSnapToPixelGrid then chkBg:SetSnapToPixelGrid(false); chkBg:SetTexelSnappingBias(0) end
+        chkBg:SetTexture(0.12, 0.12, 0.14, 1)
 
         local chkBrd = EllesmereUI.MakeBorder(chkFrame, 0.25, 0.25, 0.28, 0.6, PP)
 
         local chkMark = chkFrame:CreateTexture(nil, "ARTWORK")
         chkMark:SetPoint("TOPLEFT", chkFrame, "TOPLEFT", 3, -3)
         chkMark:SetPoint("BOTTOMRIGHT", chkFrame, "BOTTOMRIGHT", -3, 3)
-        chkMark:SetColorTexture(EG.r, EG.g, EG.b, 1)
-        if chkMark.SetSnapToPixelGrid then chkMark:SetSnapToPixelGrid(false); chkMark:SetTexelSnappingBias(0) end
+        chkMark:SetTexture(EG.r, EG.g, EG.b, 1)
 
         local function ApplyRowVisual()
             local on = item.getVal()
@@ -4034,7 +4017,7 @@ initFrame:SetScript("OnEvent", function(self)
 
         local hoverTex = rowFrame:CreateTexture(nil, "ARTWORK")
         hoverTex:SetAllPoints()
-        hoverTex:SetColorTexture(1, 1, 1, 0.05)
+        hoverTex:SetTexture(1, 1, 1, 0.05)
         hoverTex:Hide()
 
         if o.active then
@@ -4223,7 +4206,7 @@ initFrame:SetScript("OnEvent", function(self)
             btn:SetFrameLevel(parentFrame:GetFrameLevel() + 2)
             local bg = btn:CreateTexture(nil, "BACKGROUND")
             bg:SetAllPoints()
-            bg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+            bg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
             local brd = EllesmereUI.MakeBorder(btn, 1, 1, 1, EllesmereUI.DD_BRD_A, PP)
             local lbl = EllesmereUI.MakeFont(btn, 13, nil, 1, 1, 1)
             lbl:SetAlpha(EllesmereUI.DD_TXT_A)
@@ -4238,12 +4221,12 @@ initFrame:SetScript("OnEvent", function(self)
             btn:SetScript("OnEnter", function()
                 lbl:SetTextColor(s[21], s[22], s[23], s[24])
                 brd:SetColor(s[13], s[14], s[15], s[16])
-                bg:SetColorTexture(s[5], s[6], s[7], s[8])
+                bg:SetTexture(s[5], s[6], s[7], s[8])
             end)
             btn:SetScript("OnLeave", function()
                 lbl:SetTextColor(s[17], s[18], s[19], s[20])
                 brd:SetColor(s[9], s[10], s[11], s[12])
-                bg:SetColorTexture(s[1], s[2], s[3], s[4])
+                bg:SetTexture(s[1], s[2], s[3], s[4])
             end)
             btn._getLabel = getLabel
             return btn, lbl, bg, brd
@@ -4259,7 +4242,7 @@ initFrame:SetScript("OnEvent", function(self)
             menuFrame:Hide()
             local bg = menuFrame:CreateTexture(nil, "BACKGROUND")
             bg:SetAllPoints()
-            bg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, 0.98)
+            bg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, 0.98)
             EllesmereUI.MakeBorder(menuFrame, 1, 1, 1, EllesmereUI.DD_BRD_A, PP)
             menuFrame:SetScript("OnShow", function(self)
                 local s = anchor:GetEffectiveScale() / UIParent:GetEffectiveScale()
@@ -4299,7 +4282,7 @@ initFrame:SetScript("OnEvent", function(self)
 
             local dimTex = dimmer:CreateTexture(nil, "BACKGROUND")
             dimTex:SetAllPoints()
-            dimTex:SetColorTexture(0, 0, 0, 0.25)
+            dimTex:SetTexture(0, 0, 0, 0.25)
 
             local popup = CreateFrame("Frame", nil, dimmer)
             popup:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -4319,7 +4302,7 @@ initFrame:SetScript("OnEvent", function(self)
 
             local popBg = popup:CreateTexture(nil, "BACKGROUND")
             popBg:SetAllPoints()
-            popBg:SetColorTexture(0.06, 0.08, 0.10, 0.97)
+            popBg:SetTexture(0.06, 0.08, 0.10, 0.97)
             EllesmereUI.MakeBorder(popup, 1, 1, 1, 0.20, PP)
 
             local title = EllesmereUI.MakeFont(popup, 14, nil, 1, 1, 1)
@@ -4453,7 +4436,7 @@ initFrame:SetScript("OnEvent", function(self)
 
             local backBg = backBtn:CreateTexture(nil, "BACKGROUND")
             backBg:SetAllPoints()
-            backBg:SetColorTexture(0.06, 0.08, 0.10, 0.50)
+            backBg:SetTexture(0.06, 0.08, 0.10, 0.50)
             local backBrd = EllesmereUI.MakeBorder(backBtn, 1, 1, 1, 0.12, PP)
 
             local backIcon = backBtn:CreateTexture(nil, "ARTWORK")
@@ -4462,20 +4445,19 @@ initFrame:SetScript("OnEvent", function(self)
             backIcon:SetTexture(MEDIA .. "icons\\eui-arrow-left.tga")
             backIcon:SetVertexColor(EG.r, EG.g, EG.b)
             backIcon:SetAlpha(0.6)
-            if backIcon.SetSnapToPixelGrid then backIcon:SetSnapToPixelGrid(false); backIcon:SetTexelSnappingBias(0) end
 
             local backLbl = EllesmereUI.MakeFont(backBtn, 12, nil, 1, 1, 1, 0.55)
             PP.Point(backLbl, "LEFT", backIcon, "RIGHT", 6, 0)
             backLbl:SetText(EllesmereUI.L("Back"))
 
             backBtn:SetScript("OnEnter", function()
-                backBg:SetColorTexture(0.11, 0.13, 0.15, 0.50)
+                backBg:SetTexture(0.11, 0.13, 0.15, 0.50)
                 backBrd:SetColor(1, 1, 1, 0.22)
                 backIcon:SetAlpha(0.85)
                 backLbl:SetAlpha(0.85)
             end)
             backBtn:SetScript("OnLeave", function()
-                backBg:SetColorTexture(0.06, 0.08, 0.10, 0.50)
+                backBg:SetTexture(0.06, 0.08, 0.10, 0.50)
                 backBrd:SetColor(1, 1, 1, 0.12)
                 backIcon:SetAlpha(0.6)
                 backLbl:SetAlpha(0.55)
@@ -4519,7 +4501,7 @@ initFrame:SetScript("OnEvent", function(self)
                 PP.Point(inputFrame, "TOPLEFT", importPage, "TOPLEFT", PAD, iy)
                 local iBg = inputFrame:CreateTexture(nil, "BACKGROUND")
                 iBg:SetAllPoints()
-                iBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+                iBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
                 local inputBrd = EllesmereUI.MakeBorder(inputFrame, 1, 1, 1, EllesmereUI.DD_BRD_A, PP)
                 importPage._nameFlash = BuildErrorFlash(inputFrame, inputBrd)
 
@@ -4661,7 +4643,7 @@ initFrame:SetScript("OnEvent", function(self)
             sectionBg:EnableMouse(false)
             local sBgTex = sectionBg:CreateTexture(nil, "BACKGROUND")
             sBgTex:SetAllPoints()
-            sBgTex:SetColorTexture(0.06, 0.08, 0.10, 0.50)
+            sBgTex:SetTexture(0.06, 0.08, 0.10, 0.50)
             EllesmereUI.MakeBorder(sectionBg, 1, 1, 1, 0.10, PP)
 
             local hdrFrame = CreateFrame("Frame", nil, importPage)
@@ -4681,11 +4663,10 @@ initFrame:SetScript("OnEvent", function(self)
             hdrDesc:SetWordWrap(true)
 
             local hdrDiv = hdrFrame:CreateTexture(nil, "ARTWORK")
-            hdrDiv:SetColorTexture(1, 1, 1, 0.10)
+            hdrDiv:SetTexture(1, 1, 1, 0.10)
             hdrDiv:SetHeight(1)
             PP.Point(hdrDiv, "BOTTOMLEFT", hdrFrame, "BOTTOMLEFT", SIDE_PAD, 0)
             PP.Point(hdrDiv, "BOTTOMRIGHT", hdrFrame, "BOTTOMRIGHT", -SIDE_PAD, 0)
-            if hdrDiv.SetSnapToPixelGrid then hdrDiv:SetSnapToPixelGrid(false); hdrDiv:SetTexelSnappingBias(0) end
 
             do
                 local LINK_GAP = 12
@@ -4734,8 +4715,7 @@ initFrame:SetScript("OnEvent", function(self)
                 RefreshISelColor()
 
                 local linkDiv = hdrFrame:CreateTexture(nil, "OVERLAY", nil, 7)
-                linkDiv:SetColorTexture(1, 1, 1, 0.15)
-                if linkDiv.SetSnapToPixelGrid then linkDiv:SetSnapToPixelGrid(false); linkDiv:SetTexelSnappingBias(0) end
+                linkDiv:SetTexture(1, 1, 1, 0.15)
                 PP.Point(linkDiv, "LEFT", selAllBtn, "RIGHT", LINK_GAP / 2, 0)
                 linkDiv:SetWidth(1)
                 linkDiv:SetHeight(10)
@@ -4786,7 +4766,6 @@ initFrame:SetScript("OnEvent", function(self)
             local scrollClip = CreateFrame("Frame", nil, importPage)
             PP.Size(scrollClip, totalW, scrollH)
             PP.Point(scrollClip, "TOPLEFT", importPage, "TOPLEFT", PAD, iy)
-            scrollClip:SetClipsChildren(true)
 
             local scrollFr = CreateFrame("ScrollFrame", nil, scrollClip)
             scrollFr:SetAllPoints()
@@ -4832,11 +4811,10 @@ initFrame:SetScript("OnEvent", function(self)
             PP.Point(footerFrame, "TOPLEFT", importPage, "TOPLEFT", PAD, iy)
 
             local footerDiv = footerFrame:CreateTexture(nil, "ARTWORK")
-            footerDiv:SetColorTexture(1, 1, 1, 0.10)
+            footerDiv:SetTexture(1, 1, 1, 0.10)
             footerDiv:SetHeight(1)
             PP.Point(footerDiv, "TOPLEFT", footerFrame, "TOPLEFT", SIDE_PAD, 0)
             PP.Point(footerDiv, "TOPRIGHT", footerFrame, "TOPRIGHT", -SIDE_PAD, 0)
-            if footerDiv.SetSnapToPixelGrid then footerDiv:SetSnapToPixelGrid(false); footerDiv:SetTexelSnappingBias(0) end
 
             importCountFs = EllesmereUI.MakeFont(footerFrame, 12, nil, 1, 1, 1, 0.40)
             -- With Auto Assign present the footer has two rows, so the count sits on the upper one; otherwise it stays vertically centered.
@@ -4861,12 +4839,12 @@ initFrame:SetScript("OnEvent", function(self)
                 box:SetSize(CHK_SZ, CHK_SZ)
                 box:SetPoint("LEFT", aaBtn, "LEFT", 0, 0)
                 local bg = box:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints()
-                bg:SetColorTexture(0.12, 0.12, 0.14, 1)
+                bg:SetTexture(0.12, 0.12, 0.14, 1)
                 EllesmereUI.MakeBorder(box, 0.25, 0.25, 0.28, 0.6, PP)
                 local mark = box:CreateTexture(nil, "ARTWORK")
                 mark:SetPoint("TOPLEFT", box, "TOPLEFT", 3, -3)
                 mark:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -3, 3)
-                mark:SetColorTexture(EG.r, EG.g, EG.b, 1)
+                mark:SetTexture(EG.r, EG.g, EG.b, 1)
                 local lbl = EllesmereUI.MakeFont(aaBtn, 12, nil, 1, 1, 1, 0.6)
                 lbl:SetPoint("LEFT", box, "RIGHT", 6, 0)
                 lbl:SetText(EllesmereUI.L("Auto Assign to Specs"))
@@ -4977,17 +4955,17 @@ initFrame:SetScript("OnEvent", function(self)
                     row:SetPoint("RIGHT", menu, "RIGHT", -4, 0)
                     row:SetFrameLevel(menu:GetFrameLevel() + 1)
                     local hl = row:CreateTexture(nil, "ARTWORK")
-                    hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 1); hl:SetAlpha(0)
+                    hl:SetAllPoints(); hl:SetTexture(1, 1, 1, 1); hl:SetAlpha(0)
                     local box = CreateFrame("Frame", nil, row)
                     box:SetSize(CHK_SZ, CHK_SZ)
                     box:SetPoint("LEFT", row, "LEFT", 6, 0)
                     local bbg = box:CreateTexture(nil, "BACKGROUND"); bbg:SetAllPoints()
-                    bbg:SetColorTexture(0.12, 0.12, 0.14, 1)
+                    bbg:SetTexture(0.12, 0.12, 0.14, 1)
                     EllesmereUI.MakeBorder(box, 0.25, 0.25, 0.28, 0.6, PP)
                     local mark = box:CreateTexture(nil, "ARTWORK")
                     mark:SetPoint("TOPLEFT", box, "TOPLEFT", 3, -3)
                     mark:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -3, 3)
-                    mark:SetColorTexture(EG.r, EG.g, EG.b, 1)
+                    mark:SetTexture(EG.r, EG.g, EG.b, 1)
                     marks[i] = mark
                     local lbl = EllesmereUI.MakeFont(row, 12, nil, 1, 1, 1, 0.7)
                     lbl:SetPoint("LEFT", box, "RIGHT", 8, 0)
@@ -5237,7 +5215,7 @@ initFrame:SetScript("OnEvent", function(self)
 
             local backBg = backBtn:CreateTexture(nil, "BACKGROUND")
             backBg:SetAllPoints()
-            backBg:SetColorTexture(0.06, 0.08, 0.10, 0.50)
+            backBg:SetTexture(0.06, 0.08, 0.10, 0.50)
             local backBrd = EllesmereUI.MakeBorder(backBtn, 1, 1, 1, 0.12, PP)
 
             local backIcon = backBtn:CreateTexture(nil, "ARTWORK")
@@ -5246,20 +5224,19 @@ initFrame:SetScript("OnEvent", function(self)
             backIcon:SetTexture(MEDIA .. "icons\\eui-arrow-left.tga")
             backIcon:SetVertexColor(EG.r, EG.g, EG.b)
             backIcon:SetAlpha(0.6)
-            if backIcon.SetSnapToPixelGrid then backIcon:SetSnapToPixelGrid(false); backIcon:SetTexelSnappingBias(0) end
 
             local backLbl = EllesmereUI.MakeFont(backBtn, 12, nil, 1, 1, 1, 0.55)
             PP.Point(backLbl, "LEFT", backIcon, "RIGHT", 6, 0)
             backLbl:SetText(EllesmereUI.L("Back"))
 
             backBtn:SetScript("OnEnter", function()
-                backBg:SetColorTexture(0.11, 0.13, 0.15, 0.50)
+                backBg:SetTexture(0.11, 0.13, 0.15, 0.50)
                 backBrd:SetColor(1, 1, 1, 0.22)
                 backIcon:SetAlpha(0.85)
                 backLbl:SetAlpha(0.85)
             end)
             backBtn:SetScript("OnLeave", function()
-                backBg:SetColorTexture(0.06, 0.08, 0.10, 0.50)
+                backBg:SetTexture(0.06, 0.08, 0.10, 0.50)
                 backBrd:SetColor(1, 1, 1, 0.12)
                 backIcon:SetAlpha(0.6)
                 backLbl:SetAlpha(0.55)
@@ -5283,7 +5260,7 @@ initFrame:SetScript("OnEvent", function(self)
             PP.Point(panelFrame, "TOPLEFT", pastePage, "TOPLEFT", PAD, py)
             local panelBg = panelFrame:CreateTexture(nil, "BACKGROUND")
             panelBg:SetAllPoints()
-            panelBg:SetColorTexture(0.06, 0.08, 0.10, 0.50)
+            panelBg:SetTexture(0.06, 0.08, 0.10, 0.50)
             EllesmereUI.MakeBorder(panelFrame, 1, 1, 1, 0.10, PP)
 
             local pasteSF = CreateFrame("ScrollFrame", nil, panelFrame)
@@ -5438,17 +5415,16 @@ initFrame:SetScript("OnEvent", function(self)
 
                 local bg = card:CreateTexture(nil, "BACKGROUND")
                 bg:SetAllPoints()
-                bg:SetColorTexture(0.06, 0.08, 0.10, 0.50)
+                bg:SetTexture(0.06, 0.08, 0.10, 0.50)
 
                 local brd = EllesmereUI.MakeBorder(card, 1, 1, 1, 0.12, PP)
 
                 -- Accent top edge
                 local accentLine = card:CreateTexture(nil, "ARTWORK", nil, 7)
-                accentLine:SetColorTexture(EG.r, EG.g, EG.b, 0.6)
+                accentLine:SetTexture(EG.r, EG.g, EG.b, 0.6)
                 PP.Point(accentLine, "TOPLEFT", card, "TOPLEFT", 1, -1)
                 PP.Point(accentLine, "TOPRIGHT", card, "TOPRIGHT", -1, -1)
                 accentLine:SetHeight(2)
-                if accentLine.SetSnapToPixelGrid then accentLine:SetSnapToPixelGrid(false); accentLine:SetTexelSnappingBias(0) end
 
                 local icon = card:CreateTexture(nil, "ARTWORK")
                 icon:SetSize(CARD_ICON, CARD_ICON)
@@ -5456,7 +5432,6 @@ initFrame:SetScript("OnEvent", function(self)
                 icon:SetTexture(iconPath)
                 icon:SetVertexColor(EG.r, EG.g, EG.b)
                 icon:SetAlpha(0.6)
-                if icon.SetSnapToPixelGrid then icon:SetSnapToPixelGrid(false); icon:SetTexelSnappingBias(0) end
 
                 local titleFs = EllesmereUI.MakeFont(card, 13, nil, 1, 1, 1, 0.9)
                 PP.Point(titleFs, "TOPLEFT", icon, "TOPRIGHT", 20, 2)
@@ -5473,13 +5448,13 @@ initFrame:SetScript("OnEvent", function(self)
                 descFs:SetText(EllesmereUI.L(cardDesc))
 
                 card:SetScript("OnEnter", function()
-                    bg:SetColorTexture(0.11, 0.13, 0.15, 0.50)
+                    bg:SetTexture(0.11, 0.13, 0.15, 0.50)
                     brd:SetColor(1, 1, 1, 0.22)
                     titleFs:SetAlpha(1)
                     icon:SetAlpha(0.85)
                 end)
                 card:SetScript("OnLeave", function()
-                    bg:SetColorTexture(0.06, 0.08, 0.10, 0.50)
+                    bg:SetTexture(0.06, 0.08, 0.10, 0.50)
                     brd:SetColor(1, 1, 1, 0.12)
                     titleFs:SetAlpha(0.9)
                     icon:SetAlpha(0.6)
@@ -5535,7 +5510,7 @@ initFrame:SetScript("OnEvent", function(self)
             -- Background panel
             local rowBg = rowFrame:CreateTexture(nil, "BACKGROUND")
             rowBg:SetAllPoints()
-            rowBg:SetColorTexture(0.06, 0.08, 0.10, 0.50)
+            rowBg:SetTexture(0.06, 0.08, 0.10, 0.50)
             local rowBrd = EllesmereUI.MakeBorder(rowFrame, 1, 1, 1, 0.10, PP)
 
             -- "Active Profile" label
@@ -5588,7 +5563,7 @@ initFrame:SetScript("OnEvent", function(self)
                             itm._lbl = lbl
 
                             local hl = itm:CreateTexture(nil, "ARTWORK")
-                            hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 1); hl:SetAlpha(0)
+                            hl:SetAllPoints(); hl:SetTexture(1, 1, 1, 1); hl:SetAlpha(0)
                             itm._hl = hl
 
                             local xBtn = CreateFrame("Button", nil, itm)
@@ -5597,7 +5572,6 @@ initFrame:SetScript("OnEvent", function(self)
                             xBtn:SetFrameLevel(itm:GetFrameLevel() + 2)
                             local xIcon = xBtn:CreateTexture(nil, "OVERLAY")
                             xIcon:SetAllPoints()
-                            if xIcon.SetSnapToPixelGrid then xIcon:SetSnapToPixelGrid(false); xIcon:SetTexelSnappingBias(0) end
                             xIcon:SetTexture(MEDIA .. "icons\\eui-close.tga")
                             xBtn:SetAlpha(0.4)
                             itm._xBtn = xBtn
@@ -5608,7 +5582,6 @@ initFrame:SetScript("OnEvent", function(self)
                             editBtn:SetFrameLevel(itm:GetFrameLevel() + 2)
                             local editIcon = editBtn:CreateTexture(nil, "OVERLAY")
                             editIcon:SetAllPoints()
-                            if editIcon.SetSnapToPixelGrid then editIcon:SetSnapToPixelGrid(false); editIcon:SetTexelSnappingBias(0) end
                             editIcon:SetTexture(MEDIA .. "icons\\eui-edit.tga")
                             editBtn:SetAlpha(0.4)
                             itm._editBtn = editBtn
@@ -5619,7 +5592,6 @@ initFrame:SetScript("OnEvent", function(self)
                             kbBtnI:SetFrameLevel(itm:GetFrameLevel() + 2)
                             local kbIconI = kbBtnI:CreateTexture(nil, "OVERLAY")
                             kbIconI:SetAllPoints()
-                            if kbIconI.SetSnapToPixelGrid then kbIconI:SetSnapToPixelGrid(false); kbIconI:SetTexelSnappingBias(0) end
                             kbIconI:SetTexture(MEDIA .. "icons\\eui-keybind-2.tga")
                             kbBtnI:SetAlpha(0.4)
                             itm._kbBtn = kbBtnI
@@ -5829,12 +5801,12 @@ initFrame:SetScript("OnEvent", function(self)
             local function ActiveApplyNormal()
                 ddLabelFS:SetTextColor(aS[17], aS[18], aS[19], aS[20])
                 ddBrd:SetColor(aS[9], aS[10], aS[11], aS[12])
-                ddBg:SetColorTexture(aS[1], aS[2], aS[3], aS[4])
+                ddBg:SetTexture(aS[1], aS[2], aS[3], aS[4])
             end
             local function ActiveApplyHover()
                 ddLabelFS:SetTextColor(aS[21], aS[22], aS[23], aS[24])
                 ddBrd:SetColor(aS[13], aS[14], aS[15], aS[16])
-                ddBg:SetColorTexture(aS[5], aS[6], aS[7], aS[8])
+                ddBg:SetTexture(aS[5], aS[6], aS[7], aS[8])
             end
 
             ddBtn:SetScript("OnClick", function()
@@ -5990,7 +5962,7 @@ initFrame:SetScript("OnEvent", function(self)
             sectionBg:EnableMouse(false)
             local sBg = sectionBg:CreateTexture(nil, "BACKGROUND")
             sBg:SetAllPoints()
-            sBg:SetColorTexture(0.06, 0.08, 0.10, 0.50)
+            sBg:SetTexture(0.06, 0.08, 0.10, 0.50)
             EllesmereUI.MakeBorder(sectionBg, 1, 1, 1, 0.10, PP)
 
             local hdrFrame = CreateFrame("Frame", nil, parent)
@@ -6010,11 +5982,10 @@ initFrame:SetScript("OnEvent", function(self)
             hdrDesc:SetWordWrap(true)
 
             local hdrDiv = hdrFrame:CreateTexture(nil, "ARTWORK")
-            hdrDiv:SetColorTexture(1, 1, 1, 0.10)
+            hdrDiv:SetTexture(1, 1, 1, 0.10)
             hdrDiv:SetHeight(1)
             PP.Point(hdrDiv, "BOTTOMLEFT", hdrFrame, "BOTTOMLEFT", SIDE_PAD, 0)
             PP.Point(hdrDiv, "BOTTOMRIGHT", hdrFrame, "BOTTOMRIGHT", -SIDE_PAD, 0)
-            if hdrDiv.SetSnapToPixelGrid then hdrDiv:SetSnapToPixelGrid(false); hdrDiv:SetTexelSnappingBias(0) end
 
             -- Build addon item list
             local selectedAddons = {}
@@ -6125,8 +6096,7 @@ initFrame:SetScript("OnEvent", function(self)
                 end)
 
                 local linkDiv = hdrFrame:CreateTexture(nil, "OVERLAY", nil, 7)
-                linkDiv:SetColorTexture(1, 1, 1, 0.15)
-                if linkDiv.SetSnapToPixelGrid then linkDiv:SetSnapToPixelGrid(false); linkDiv:SetTexelSnappingBias(0) end
+                linkDiv:SetTexture(1, 1, 1, 0.15)
                 PP.Point(linkDiv, "LEFT", selAllBtn, "RIGHT", LINK_GAP / 2, 0)
                 linkDiv:SetWidth(1)
                 linkDiv:SetHeight(10)
@@ -6177,7 +6147,6 @@ initFrame:SetScript("OnEvent", function(self)
             local scrollClip = CreateFrame("Frame", nil, parent)
             PP.Size(scrollClip, totalW, scrollH)
             PP.Point(scrollClip, "TOPLEFT", parent, "TOPLEFT", PAD, y)
-            scrollClip:SetClipsChildren(true)
 
             local scrollFrame = CreateFrame("ScrollFrame", nil, scrollClip)
             scrollFrame:SetAllPoints()
@@ -6223,11 +6192,10 @@ initFrame:SetScript("OnEvent", function(self)
             PP.Point(footerFrame, "TOPLEFT", parent, "TOPLEFT", PAD, y)
 
             local footerDiv = footerFrame:CreateTexture(nil, "ARTWORK")
-            footerDiv:SetColorTexture(1, 1, 1, 0.10)
+            footerDiv:SetTexture(1, 1, 1, 0.10)
             footerDiv:SetHeight(1)
             PP.Point(footerDiv, "TOPLEFT", footerFrame, "TOPLEFT", SIDE_PAD, 0)
             PP.Point(footerDiv, "TOPRIGHT", footerFrame, "TOPRIGHT", -SIDE_PAD, 0)
-            if footerDiv.SetSnapToPixelGrid then footerDiv:SetSnapToPixelGrid(false); footerDiv:SetTexelSnappingBias(0) end
 
             footerCountFs = EllesmereUI.MakeFont(footerFrame, 12, nil, 1, 1, 1, 0.40)
             -- Selection count, top-left of the footer. The Include dropdown and Export Profile button sit right-aligned on the same row.
@@ -6324,17 +6292,17 @@ initFrame:SetScript("OnEvent", function(self)
                     row:SetPoint("RIGHT", menu, "RIGHT", -4, 0)
                     row:SetFrameLevel(menu:GetFrameLevel() + 1)
                     local hl = row:CreateTexture(nil, "ARTWORK")
-                    hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 1); hl:SetAlpha(0)
+                    hl:SetAllPoints(); hl:SetTexture(1, 1, 1, 1); hl:SetAlpha(0)
                     local box = CreateFrame("Frame", nil, row)
                     box:SetSize(CHK_SZ, CHK_SZ)
                     box:SetPoint("LEFT", row, "LEFT", 6, 0)
                     local bbg = box:CreateTexture(nil, "BACKGROUND"); bbg:SetAllPoints()
-                    bbg:SetColorTexture(0.12, 0.12, 0.14, 1)
+                    bbg:SetTexture(0.12, 0.12, 0.14, 1)
                     EllesmereUI.MakeBorder(box, 0.25, 0.25, 0.28, 0.6, PP)
                     local mark = box:CreateTexture(nil, "ARTWORK")
                     mark:SetPoint("TOPLEFT", box, "TOPLEFT", 3, -3)
                     mark:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -3, 3)
-                    mark:SetColorTexture(EG.r, EG.g, EG.b, 1)
+                    mark:SetTexture(EG.r, EG.g, EG.b, 1)
                     marks[i] = mark
                     local lbl = EllesmereUI.MakeFont(row, 12, nil, 1, 1, 1, 0.7)
                     lbl:SetPoint("LEFT", box, "RIGHT", 8, 0)
@@ -6666,16 +6634,16 @@ initFrame:SetScript("OnEvent", function(self)
             lbl:SetPoint("CENTER")
             lbl:SetText(EllesmereUI.L(m.label))
             if cur == m.key then
-                bg:SetColorTexture(EG.r, EG.g, EG.b, 0.85)
+                bg:SetTexture(EG.r, EG.g, EG.b, 0.85)
                 lbl:SetTextColor(1, 1, 1, 1)
             else
-                bg:SetColorTexture(0.10, 0.10, 0.11, 0.85)
+                bg:SetTexture(0.10, 0.10, 0.11, 0.85)
                 lbl:SetTextColor(1, 1, 1, 0.55)
                 btn:SetScript("OnEnter", function()
-                    bg:SetColorTexture(0.16, 0.16, 0.17, 0.9); lbl:SetTextColor(1, 1, 1, 0.85)
+                    bg:SetTexture(0.16, 0.16, 0.17, 0.9); lbl:SetTextColor(1, 1, 1, 0.85)
                 end)
                 btn:SetScript("OnLeave", function()
-                    bg:SetColorTexture(0.10, 0.10, 0.11, 0.85); lbl:SetTextColor(1, 1, 1, 0.55)
+                    bg:SetTexture(0.10, 0.10, 0.11, 0.85); lbl:SetTextColor(1, 1, 1, 0.55)
                 end)
                 btn:SetScript("OnClick", function()
                     EllesmereUI._overridesTabMode = m.key

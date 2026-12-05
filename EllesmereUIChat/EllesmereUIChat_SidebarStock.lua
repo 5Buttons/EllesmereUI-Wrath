@@ -173,7 +173,7 @@ local function SetStateArt(btn, which, e, blend)
     if not e then return end
     if which == "Highlight" then
         if e.atlas then
-            if blend then btn:SetHighlightAtlas(e.atlas, blend) else btn:SetHighlightAtlas(e.atlas) end
+            if blend then else end
         else
             btn:SetHighlightTexture(e.file, blend)
         end
@@ -287,7 +287,7 @@ function ECHAT._SB_SyncBackdropImpl(force)
     local m = ECHAT._sbBdMemo
     if not force and m[1] == r and m[2] == g and m[3] == b and m[4] == a then return end
     m[1], m[2], m[3], m[4] = r, g, b, a
-    fill:SetColorTexture(r, g, b, a)
+    fill:SetTexture(r, g, b, a)
     local rims = d.sbRims
     for i = 1, #rims do rims[i]:SetVertexColor(r, g, b, a) end
 end
@@ -361,7 +361,7 @@ function ECHAT.SB_Dress(btn, key)
     if e.plate then ECHAT.FV_Plate(btn, true) end
     if e.inset then
         local t = btn:CreateTexture(nil, "BACKGROUND")
-        t:SetColorTexture(0, 0, 0, e.inset)
+        t:SetTexture(0, 0, 0, e.inset)
         btn._sbInset = t
     end
     local g

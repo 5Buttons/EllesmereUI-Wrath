@@ -488,10 +488,7 @@ local function LayoutFlyoutButtons()
 
         btn:SetParent(flyoutPanel)
         -- Unlock fixed strata/level first (LibDBIcon locks these)
-        if btn.SetFixedFrameStrata then btn:SetFixedFrameStrata(false) end
-        if btn.SetFixedFrameLevel then btn:SetFixedFrameLevel(false) end
         btn:SetFrameStrata("DIALOG")
-        if btn.SetFixedFrameStrata then btn:SetFixedFrameStrata(true) end
         btn:ClearAllPoints()
         btn:SetPoint("TOPLEFT", flyoutPanel, "TOPLEFT", xOff, yOff)
         btn:SetSize(btnSize, btnSize)
@@ -500,7 +497,6 @@ local function LayoutFlyoutButtons()
         btn:Show()
         _suppressVisTrack = false
         btn:SetFrameLevel(flyoutPanel:GetFrameLevel() + 5)
-        if btn.SetFixedFrameLevel then btn:SetFixedFrameLevel(true) end
         StripButtonDecorations(btn)
         -- Hide ungrouped overlays left over from a previous ungroup cycle
         if GetFFD(btn).ungroupBg then GetFFD(btn).ungroupBg:Hide() end
@@ -530,7 +526,7 @@ local function LayoutFlyoutButtons()
             icon:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -2, 2)
             pcall(icon.SetTexCoord, icon, 0.05, 0.95, 0.05, 0.95)
             -- Foreign icon: no global SetTexCoord snap hook, so disable snap once here.
-            if EllesmereUI.PP then EllesmereUI.PP.DisablePixelSnap(icon) end
+            if EllesmereUI.PP then end
         end
         if not GetFFD(btn).flyoutRing then
             local ring = btn:CreateTexture(nil, "OVERLAY", nil, 7)
@@ -2043,7 +2039,7 @@ local function GetFTTMenu()
     m:Hide()
     local bg = m:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.067, 0.067, 0.067, 0.95)
+    bg:SetTexture(0.067, 0.067, 0.067, 0.95)
     EllesmereUI.MakeBorder(m, 1, 1, 1, 0.15, EllesmereUI.PanelPP)
 
     local function MakeItem(text, yOff, onClick)
@@ -2053,7 +2049,7 @@ local function GetFTTMenu()
         b:SetPoint("TOPRIGHT", m, "TOPRIGHT", -PAD, yOff)
         b:SetHeight(RH)
         local hl = b:CreateTexture(nil, "BACKGROUND")
-        hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0.10); hl:Hide()
+        hl:SetAllPoints(); hl:SetTexture(1, 1, 1, 0.10); hl:Hide()
         b:SetScript("OnEnter", function() hl:Show() end)
         b:SetScript("OnLeave", function() hl:Hide() end)
         b:SetScript("OnClick", function()
@@ -2113,7 +2109,7 @@ local function GetFriendsTT()
     f:Hide()
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.067, 0.067, 0.067, 0.92)
+    bg:SetTexture(0.067, 0.067, 0.067, 0.92)
     EllesmereUI.MakeBorder(f, 1, 1, 1, 0.15, EllesmereUI.PanelPP)
     -- Hovering this tooltip counts as hovering the extra-button stack (crossing onto it
     -- must not hide them); MO_OverAny reads it via EBS since this local is do-block
@@ -2134,7 +2130,7 @@ local function EnsureFTTRow(idx)
     btn:SetHeight(FTT_ROW_H)
     local hl = btn:CreateTexture(nil, "BACKGROUND")
     hl:SetAllPoints()
-    hl:SetColorTexture(1, 1, 1, 0.08)
+    hl:SetTexture(1, 1, 1, 0.08)
     hl:Hide()
     btn._hl = hl
     btn:SetScript("OnEnter", function(self)
@@ -2202,7 +2198,7 @@ local function EnsureFTTDivider(idx)
     if _friendsTTDividers[idx] then return _friendsTTDividers[idx] end
     local tt = GetFriendsTT()
     local tex = tt:CreateTexture(nil, "ARTWORK")
-    tex:SetColorTexture(1, 1, 1, 0.12)
+    tex:SetTexture(1, 1, 1, 0.12)
     local PP = EllesmereUI.PP
     if PP and PP.Snap then
         tex:SetHeight(PP.Snap(1))
@@ -2360,7 +2356,7 @@ function ShowFriendsTooltip(anchor)
                 row.note:SetFont(font, 9, "")
                 row.note:SetText(note)
                 row.note:Show()
-                local ntw = row.note:GetUnboundedStringWidth() or 0
+                local ntw = row.note:GetStringWidth() or 0
                 if ntw > FTT_NOTE_MAX_W then ntw = FTT_NOTE_MAX_W end
                 if ntw > maxNoteW then maxNoteW = ntw end
                 rowH = FTT_ROW_H + FTT_NOTE_H
@@ -2425,7 +2421,7 @@ local function GetCalendarTT()
     f:Hide()
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.067, 0.067, 0.067, 0.92)
+    bg:SetTexture(0.067, 0.067, 0.067, 0.92)
     EllesmereUI.MakeBorder(f, 1, 1, 1, 0.15, EllesmereUI.PanelPP)
     _calendarTT = f
     return f
@@ -3031,7 +3027,6 @@ function EBS._ClassicRingButton(btn, crop, ...)
                 end
             end
             if not tex._classicMasked then
-                tex:AddMaskTexture(btn._classicMask)
                 tex._classicMasked = true
             end
         end
@@ -3051,7 +3046,6 @@ function EBS._ClassicRingUndress(btn, ...)
     for i = 1, select("#", ...) do
         local tex = select(i, ...)
         if tex and tex._classicMasked then
-            tex:RemoveMaskTexture(btn._classicMask)
             tex._classicMasked = nil
         end
     end
@@ -3389,8 +3383,6 @@ local function LayoutIndicatorFrames(minimap, p, circleMode)
             -- Restore from flyout if needed
             if flyoutSavedParents[btn] then
                 if GetFFD(btn).flyoutRing then GetFFD(btn).flyoutRing:Hide() end
-                if btn.SetFixedFrameStrata then btn:SetFixedFrameStrata(false) end
-                if btn.SetFixedFrameLevel then btn:SetFixedFrameLevel(false) end
                 flyoutSavedParents[btn] = nil
             end
             btn:SetParent(minimap)
@@ -3431,7 +3423,7 @@ local function LayoutIndicatorFrames(minimap, p, circleMode)
                     icon:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -3, 3)
                     pcall(icon.SetTexCoord, icon, 0.05, 0.95, 0.05, 0.95)
                     -- Foreign icon: no global SetTexCoord snap hook, so disable once.
-                    if EllesmereUI.PP then EllesmereUI.PP.DisablePixelSnap(icon) end
+                    if EllesmereUI.PP then end
                 end
                 if not GetFFD(btn).ungroupBg then
                     local ubg = CreateFrame("Frame", nil, btn, "BackdropTemplate")
@@ -4383,8 +4375,6 @@ local function ApplyMinimap()
             end
         end)
         -- Lock strata/level so Blizzard can't change them during transitions
-        if minimap.SetFixedFrameStrata then minimap:SetFixedFrameStrata(true) end
-        if minimap.SetFixedFrameLevel then minimap:SetFixedFrameLevel(true) end
     end
     -- Visibility-aware terminal: an unconditional Show() here would force-show the
     -- minimap for a frame on EVERY rebuild (blink at visibility never/mouseover, e.g.
@@ -4413,8 +4403,6 @@ local function ApplyMinimap()
         local blocker = CreateFrame("Frame", nil, minimap)
         blocker:SetAllPoints()
         blocker:SetFrameLevel(minimap:GetFrameLevel() + 10)
-        blocker:SetPassThroughButtons("LeftButton", "RightButton")
-        blocker:SetPropagateMouseMotion(true)
         blocker:SetScript("OnMouseUp", function(_, btn)
             if btn == "MiddleButton" and EBS._ToggleMicroMenu then
                 -- Gated by the "Open Micro Menu on Middle Click" toggle (read live)
@@ -4659,7 +4647,6 @@ local function ApplyMinimap()
             mask:SetTexture(isRectangular
                 and "Interface\\AddOns\\EllesmereUIMinimap\\Media\\minimap_rectangular-mask.blp"
                 or maskID)
-            tex:AddMaskTexture(mask)
             frame._mask = mask
             frame._maskAttached = true
         end
@@ -4736,7 +4723,6 @@ local function ApplyMinimap()
                     frame._mask = mask
                 end
                 if frame._tex and not frame._maskAttached then
-                    frame._tex:AddMaskTexture(frame._mask)
                     frame._maskAttached = true
                 end
                 frame._mask:SetTexture(isRectangular
@@ -4745,7 +4731,6 @@ local function ApplyMinimap()
                 frame._mask:Show()
             elseif frame._mask then
                 if frame._tex and frame._maskAttached then
-                    pcall(frame._tex.RemoveMaskTexture, frame._tex, frame._mask)
                     frame._maskAttached = false
                 end
                 frame._mask:Hide()
@@ -5147,7 +5132,7 @@ local function ApplyMinimap()
             local DIV_PAD = 6
             local function MakeDivider()
                 local d = fpsBg:CreateTexture(nil, "OVERLAY")
-                d:SetColorTexture(1, 1, 1, 1)
+                d:SetTexture(1, 1, 1, 1)
                 d:SetSize(DIV_W, DIV_H)
                 return d
             end
@@ -5684,7 +5669,7 @@ do
                 div:SetPoint("TOPLEFT", menuFrame, "TOPLEFT", 8, y - 4)
                 div:SetPoint("TOPRIGHT", menuFrame, "TOPRIGHT", -8, y - 4)
                 div:SetHeight(1)
-                div:SetColorTexture(0.3, 0.3, 0.3, 0.6)
+                div:SetTexture(0.3, 0.3, 0.3, 0.6)
                 y = y - DIVIDER_H
             elseif item.fn then
                 -- Plain button (no secure template needed)
@@ -5695,7 +5680,7 @@ do
 
                 local hl = btn:CreateTexture(nil, "HIGHLIGHT")
                 hl:SetAllPoints()
-                hl:SetColorTexture(1, 1, 1, 0.08)
+                hl:SetTexture(1, 1, 1, 0.08)
 
                 local label = btn:CreateFontString(nil, "OVERLAY")
                 EllesmereUI.PrimeFontShadow(label, true)
@@ -5748,7 +5733,7 @@ do
 
                 local hl = btn:CreateTexture(nil, "HIGHLIGHT")
                 hl:SetAllPoints()
-                hl:SetColorTexture(1, 1, 1, 0.08)
+                hl:SetTexture(1, 1, 1, 0.08)
 
                 local label = btn:CreateFontString(nil, "OVERLAY")
                 EllesmereUI.PrimeFontShadow(label, true)

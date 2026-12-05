@@ -108,7 +108,6 @@ function ns.RF_StockBuild(owner, st, power)
             local black = power:CreateTexture(nil, "OVERLAY", nil, 6)
             black:SetTexture(WHITE)
             black:SetVertexColor(DIV_BLACK[1], DIV_BLACK[2], DIV_BLACK[3], 1)
-            if PP.DisablePixelSnap then PP.DisablePixelSnap(grey); PP.DisablePixelSnap(black) end
             grey:Hide(); black:Hide()
             st.stockDiv = { grey, black, power }
         end
@@ -742,8 +741,7 @@ local function MakeBevel(bar, mask)
         local t = bar:CreateTexture(nil, "OVERLAY", nil, -3)
         t:SetTexture(WHITE)
         local PP = EllesmereUI.PP or EllesmereUI.PanelPP
-        if PP and PP.DisablePixelSnap then PP.DisablePixelSnap(t) end
-        if mask then t:AddMaskTexture(mask) end
+        if mask then end
         sh[i] = t
     end
     -- VERTICAL runs bottom -> top, HORIZONTAL left -> right.
@@ -777,8 +775,7 @@ local function SeatFillMasks(st)
         local fill = st.kitHealth:GetStatusBarTexture()
         if fill and st._kitHFill ~= fill then
             local old = st._kitHFill
-            if old then pcall(old.RemoveMaskTexture, old, hm) end
-            fill:AddMaskTexture(hm)
+            if old then end
             st._kitHFill = fill
         end
     end
@@ -787,8 +784,7 @@ local function SeatFillMasks(st)
         local fill = power:GetStatusBarTexture()
         if fill and st._kitPFill ~= fill then
             local old = st._kitPFill
-            if old then pcall(old.RemoveMaskTexture, old, pm) end
-            fill:AddMaskTexture(pm)
+            if old then end
             st._kitPFill = fill
         end
     end
@@ -874,7 +870,6 @@ function ns.RF_KitBuild(owner, st, health, power, bdr)
     local pmask = under:CreateMaskTexture()
     pmask:SetAtlas("CircleMask")
     pmask:SetAllPoints(portrait)
-    portrait:AddMaskTexture(pmask)
     st.kitPortrait = portrait
     local art, flash, hov, sel
     if K.artAbove then
@@ -883,7 +878,7 @@ function ns.RF_KitBuild(owner, st, health, power, bdr)
         hov = under:CreateTexture(nil, "BACKGROUND", nil, -3)
         sel = under:CreateTexture(nil, "BACKGROUND", nil, -2)
         local back = under:CreateTexture(nil, "BACKGROUND", nil, 2)
-        back:SetColorTexture(0, 0, 0, 0.5)
+        back:SetTexture(0, 0, 0, 0.5)
         st.kitBack = back
         local over = CreateFrame("Frame", nil, owner)
         over:EnableMouse(false)
@@ -899,10 +894,6 @@ function ns.RF_KitBuild(owner, st, health, power, bdr)
     SetArt(art, K.art); SetArt(flash, K.flash); SetArt(hov, K.glow); SetArt(sel, K.glow)
     sel:SetVertexColor(KIT_SEL_R, KIT_SEL_G, KIT_SEL_B, 1)
     flash:Hide(); hov:Hide(); sel:Hide()
-    if PP and PP.DisablePixelSnap then
-        PP.DisablePixelSnap(art); PP.DisablePixelSnap(flash); PP.DisablePixelSnap(hov)
-        PP.DisablePixelSnap(sel); PP.DisablePixelSnap(portrait)
-    end
     st.kitArt = art
     -- The stock aggro path (RF_PaintThreat -> RF_StockAggro) drives the
     -- Flash: stockHl marks stock highlights, the Flash is its aggro texture.
@@ -922,7 +913,7 @@ function ns.RF_KitBuild(owner, st, health, power, bdr)
             pm:SetAtlas(K.power.mask)
             st.kitPMask = pm
             local pbg = st.powerBg or st._powerBg
-            if pbg then pbg:AddMaskTexture(pm) end
+            if pbg then end
             if K.bevel then st.kitPShade = MakeBevel(power, pm) end
         end
     end

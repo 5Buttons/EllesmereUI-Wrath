@@ -1228,7 +1228,7 @@ end
 --  Health-fill tint overlays
 --
 --  "Health Bar Color" indicators paint over the health FILL. A flat
---  SetColorTexture slab erases the bar's shading, so a tinted frame reads as a
+--  SetTexture slab erases the bar's shading, so a tinted frame reads as a
 --  solid block beside untinted ones; the overlay borrows the bar's own fill
 --  texture instead and recolors it with a vertex color.
 --
@@ -1301,10 +1301,10 @@ ns.RF_TintOverBarFill = function(tex, bar, r, g, b, a)
     local path = fill and fill.GetTexture and fill:GetTexture()
     if not path then
         -- Reset both: a texcoord from the textured branch survives the swap, and
-        -- SetColorTexture bakes the color into the texture rather than into the
+        -- SetTexture bakes the color into the texture rather than into the
         -- vertex color, so a stale vertex color would multiply it.
         tex:SetTexCoord(0, 1, 0, 1)
-        tex:SetColorTexture(r, g, b, a)
+        tex:SetTexture(r, g, b, a)
         tex:SetVertexColor(1, 1, 1, 1)
         return
     end
@@ -1704,7 +1704,7 @@ function ns._ApplyHealthBg(d, health, s, unit, connected, deadOrGhost)
             d._hcR = nil
             if bg then
                 bg:ClearAllPoints(); bg:SetAllPoints(health)
-                bg:SetColorTexture(c.r, c.g, c.b, 1)
+                bg:SetTexture(c.r, c.g, c.b, 1)
             end
             if health then
                 if hideFill then health:SetStatusBarColor(0.3, 0.3, 0.3, 0)
@@ -1761,7 +1761,7 @@ function ns._ApplyHealthBg(d, health, s, unit, connected, deadOrGhost)
     end
     if d._bgR ~= br or d._bgG ~= bgr or d._bgB ~= bb or d._bgA ~= ba then
         d._bgR, d._bgG, d._bgB, d._bgA = br, bgr, bb, ba
-        bg:SetColorTexture(br, bgr, bb, ba)
+        bg:SetTexture(br, bgr, bb, ba)
     end
 end
 
@@ -2046,7 +2046,7 @@ local function LayoutTopNameBar(s, baseH, powerH, healthBar, tnb, tnbBg, tnbText
     tnb:SetHeight(topBarH)
     if tnbBg then
         local bgc = s.topNameBarBgColor or {}
-        tnbBg:SetColorTexture(bgc.r or 17/255, bgc.g or 17/255, bgc.b or 17/255, (s.topNameBarBgOpacity or 80) / 100)
+        tnbBg:SetTexture(bgc.r or 17/255, bgc.g or 17/255, bgc.b or 17/255, (s.topNameBarBgOpacity or 80) / 100)
     end
     if tnbText then
         ApplyFont(tnbText, s.topNameBarTextSize or 11)
@@ -2340,7 +2340,7 @@ ns._RFPowerTypeEdge = function(d, unit, force)
     if s.powerBgPowerColored and d.powerBg then
         local f = ns.EllesmereUI.GetPowerBgDarkenFactor()
         if force or d._pwBgTintType ~= pType or d._pwBgTintF ~= f then
-            d.powerBg:SetColorTexture(pr * f, pg * f, pb * f, (s.powerBgDarkness or 70) / 100)
+            d.powerBg:SetTexture(pr * f, pg * f, pb * f, (s.powerBgDarkness or 70) / 100)
             d._pwBgTintType = pType
             d._pwBgTintF = f
         end
@@ -2574,7 +2574,7 @@ ns.ApplyModernAbsorbBar = function(bar, mask)
         fill:SetDrawLayer("ARTWORK", 1)
         fill:SetHorizTile(true)
         fill:SetVertTile(true)
-        if mask then fill:AddMaskTexture(mask) end
+        if mask then end
         local base = bar._modernBase
         if base then base:SetAllPoints(fill); base:Show() end
     end
@@ -2602,7 +2602,7 @@ local function ApplyAbsorbStyle(absorbBar, style, settings)
         if bfFill then
             bfFill:SetDrawLayer("ARTWORK", 1)
             bfFill:SetHorizTile(false); bfFill:SetVertTile(false)
-            if mask then bfFill:AddMaskTexture(mask) end
+            if mask then end
         end
         return
     end
@@ -2622,7 +2622,7 @@ local function ApplyAbsorbStyle(absorbBar, style, settings)
         fill:SetDrawLayer("ARTWORK", 1)
         fill:SetHorizTile(tiled)
         fill:SetVertTile(tiled)
-        if mask then fill:AddMaskTexture(mask) end
+        if mask then end
     end
     -- New fill object + new tiling state: re-derive rotation.
     ns.RF_ApplyFillRotation(absorbBar)
@@ -2634,7 +2634,7 @@ local function ApplyAbsorbStyle(absorbBar, style, settings)
             fwFill:SetDrawLayer("ARTWORK", 1)
             fwFill:SetHorizTile(tiled)
             fwFill:SetVertTile(tiled)
-            if mask then fwFill:AddMaskTexture(mask) end
+            if mask then end
         end
         ns.RF_ApplyFillRotation(fw)
     end
@@ -2656,7 +2656,7 @@ ns.ApplyHealAbsorbStyle = function(haBar, style, settings)
         fill:SetDrawLayer("ARTWORK", 2)
         fill:SetHorizTile(tiled)
         fill:SetVertTile(tiled)
-        if mask then fill:AddMaskTexture(mask) end
+        if mask then end
     end
     ns.RF_ApplyFillRotation(haBar)
 end
@@ -2705,11 +2705,9 @@ local function CreateAbsorbBar(button, healthBar)
 
     -- Current HP clip: bounds the backfill bar to the filled health area
     local curClip = CreateFrame("Frame", nil, healthBar)
-    curClip:SetClipsChildren(true)
 
     -- Missing HP clip: bounds the forward bar to the empty health area
     local missClip = CreateFrame("Frame", nil, healthBar)
-    missClip:SetClipsChildren(true)
 
     -- Filled-region bound for the backfill, as a MASK shadowing curClip's rect
     -- instead of scissor clipping: in restricted content the clip frame's
@@ -2734,13 +2732,12 @@ local function CreateAbsorbBar(button, healthBar)
     local backfillBar = CreateFrame("StatusBar", nil, healthBar)
     backfillBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     local bfFill = backfillBar:GetStatusBarTexture()
-    if bfFill then bfFill:SetDrawLayer("ARTWORK", 1); bfFill:AddMaskTexture(absorbMask); bfFill:AddMaskTexture(curMask) end
+    if bfFill then bfFill:SetDrawLayer("ARTWORK", 1);  end
     -- Compound "Blizzard (Modern)" solid base (c6c8ff): BEHIND the striped fill (ARTWORK sublevel
     -- 0 < fill 1). Masked once here; shown only for that style, re-anchored to the fill each update.
     local bfBase = backfillBar:CreateTexture(nil, "ARTWORK", nil, 0)
-    bfBase:SetColorTexture(0.776, 0.784, 1.0, 1)
-    if absorbMask then bfBase:AddMaskTexture(absorbMask) end
-    bfBase:AddMaskTexture(curMask)
+    bfBase:SetTexture(0.776, 0.784, 1.0, 1)
+    if absorbMask then end
     bfBase:Hide()
     backfillBar._modernBase = bfBase
     backfillBar:SetStatusBarColor(1, 1, 1, 0.8)
@@ -2757,11 +2754,11 @@ local function CreateAbsorbBar(button, healthBar)
     local forwardBar = CreateFrame("StatusBar", nil, missClip)
     forwardBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     local fwFill = forwardBar:GetStatusBarTexture()
-    if fwFill then fwFill:SetDrawLayer("ARTWORK", 1); fwFill:AddMaskTexture(absorbMask) end
+    if fwFill then fwFill:SetDrawLayer("ARTWORK", 1); end
     -- Modern solid base (c6c8ff) for the forward bar (see backfill above).
     local fwBase = forwardBar:CreateTexture(nil, "ARTWORK", nil, 0)
-    fwBase:SetColorTexture(0.776, 0.784, 1.0, 1)
-    if absorbMask then fwBase:AddMaskTexture(absorbMask) end
+    fwBase:SetTexture(0.776, 0.784, 1.0, 1)
+    if absorbMask then end
     fwBase:Hide()
     forwardBar._modernBase = fwBase
     forwardBar:SetStatusBarColor(1, 1, 1, 0.8)
@@ -2780,7 +2777,6 @@ local function CreateAbsorbBar(button, healthBar)
     -- shield -- self-gates off the secret absorb, no boolean/mask.
     local sparkHost = CreateFrame("Frame", nil, healthBar)
     sparkHost:SetAllPoints(healthBar)
-    sparkHost:SetClipsChildren(true)
     sparkHost:SetFrameLevel(healthBar:GetFrameLevel() + 4)
     -- Invisible gate bar (16px on the seam): binary fill -- full with ANY shield, zero with none. Only its fill GEOMETRY is used.
     local gateBar = CreateFrame("StatusBar", nil, sparkHost)
@@ -3072,7 +3068,6 @@ local function CreateAbsorbBar(button, healthBar)
     -- independent: overlay clips to filled health, right/left span the FULL bar (filled +
     -- missing). Bounds set per healAbsorbEdgeMode in ReanchorAbsorbToFill (initial = overlay).
     healClip = CreateFrame("Frame", nil, healthBar)
-    healClip:SetClipsChildren(true)
     healClip:SetPoint("TOPLEFT", healthBar, "TOPLEFT", 0, 0)
     healClip:SetPoint("BOTTOMRIGHT", healthBar:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
     -- Heal absorb bar: red overlay eating into filled health
@@ -3080,7 +3075,7 @@ local function CreateAbsorbBar(button, healthBar)
     healAbsorbBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     healAbsorbBar._absorbMask = absorbMask
     local haFill = healAbsorbBar:GetStatusBarTexture()
-    if haFill then haFill:SetDrawLayer("ARTWORK", 2); haFill:AddMaskTexture(absorbMask) end
+    if haFill then haFill:SetDrawLayer("ARTWORK", 2); end
     healAbsorbBar:SetStatusBarColor(0.8, 0.15, 0.15, 0.65)
     healAbsorbBar:SetReverseFill(true)
     healAbsorbBar:SetPoint("TOPRIGHT", healthBar:GetStatusBarTexture(), "TOPRIGHT", 0, 0)
@@ -3095,8 +3090,8 @@ local function CreateAbsorbBar(button, healthBar)
     -- UNDER the fill (ARTWORK sublevel 1 < the fill's 2), masked + SetAllPoints'd to the fill rect
     -- each update so it tracks the secret heal-absorb amount and collapses to nothing at zero.
     local haBg = healAbsorbBar:CreateTexture(nil, "ARTWORK", nil, 1)
-    haBg:SetColorTexture(0, 0, 0, 0.25)
-    if absorbMask then haBg:AddMaskTexture(absorbMask) end
+    haBg:SetTexture(0, 0, 0, 0.25)
+    if absorbMask then end
     haBg:Hide()
     healAbsorbBar._bg = haBg
 
@@ -3104,7 +3099,7 @@ local function CreateAbsorbBar(button, healthBar)
     healPredBar = CreateFrame("StatusBar", nil, missClip)
     healPredBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     local hpFill = healPredBar:GetStatusBarTexture()
-    if hpFill then hpFill:SetDrawLayer("ARTWORK", 2); hpFill:AddMaskTexture(absorbMask) end
+    if hpFill then hpFill:SetDrawLayer("ARTWORK", 2); end
     healPredBar:SetStatusBarColor(0.3, 0.8, 0.3, 0.4)
     healPredBar:SetReverseFill(false)
     healPredBar:SetPoint("TOPLEFT", healthBar:GetStatusBarTexture(), "TOPRIGHT", 0, 0)
@@ -3129,7 +3124,7 @@ local function CreateAbsorbBar(button, healthBar)
     reducedBar:SetMinMaxValues(0, 1)
     reducedBar:Hide()
     local rmhBg = reducedBar:CreateTexture(nil, "ARTWORK", nil, 2)
-    rmhBg:SetColorTexture(0, 0, 0, 1)
+    rmhBg:SetTexture(0, 0, 0, 1)
 
     -- Store references in FFD (never on the Blizzard-owned button)
     backfillBar._forward      = forwardBar
@@ -3497,7 +3492,7 @@ local function UpdateAbsorb(button, unit, now)
                 -- -- the statusbar texture region persists across SetValue, so anchor once.
                 local hbg = ha._bg
                 if hbg then
-                    hbg:SetColorTexture(0, 0, 0, (s.healAbsorbBgOpacity or 25) / 100)
+                    hbg:SetTexture(0, 0, 0, (s.healAbsorbBgOpacity or 25) / 100)
                     if not hbg._fillAnchored then
                         hbg._fillAnchored = true
                         hbg:SetAllPoints(ha:GetStatusBarTexture())
@@ -3713,7 +3708,7 @@ local function UpdateAbsorb(button, unit, now)
                 end
                 local rmhBg = ab._reducedMaxBg
                 if rmhBg then
-                    rmhBg:SetColorTexture(0, 0, 0, (s.maxHealthBgOpacity or 100) / 100)
+                    rmhBg:SetTexture(0, 0, 0, (s.maxHealthBgOpacity or 100) / 100)
                     if not rmhBg._fillAnchored then
                         rmhBg._fillAnchored = true
                         rmhBg:SetAllPoints(rmh:GetStatusBarTexture())
@@ -4067,8 +4062,8 @@ local function StyleButton(button)
     local bg = button:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     local bgc = s.customBgColor or defaults.customBgColor
-    bg:SetColorTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
-    if PP then PP.DisablePixelSnap(bg) end
+    bg:SetTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
+    if PP then end
     d.bg = bg
 
     -- Health bar
@@ -4080,7 +4075,7 @@ local function StyleButton(button)
     local texPath = ResolveHealthTexture()
     health:SetStatusBarTexture(texPath)
     health:GetStatusBarTexture():SetHorizTile(false)
-    if PP then PP.DisablePixelSnap(health) end
+    if PP then end
     -- Fill axis + inversion. StyleButton runs before d._isParty is set, so these use
     -- the raid values; ReanchorAbsorbToFill re-resolves both against the button's real
     -- settings source each update.
@@ -4116,15 +4111,15 @@ local function StyleButton(button)
         power:SetHeight(powerH)
         power:SetStatusBarTexture(texPath)
         power:GetStatusBarTexture():SetHorizTile(false)
-        if PP then PP.DisablePixelSnap(power) end
+        if PP then end
         power:SetMinMaxValues(0, 1)
         power:SetValue(1)
         -- Pre-paint tint (see the health bar note above).
         power:SetStatusBarColor(0.12, 0.12, 0.12)
         local pwBg = power:CreateTexture(nil, "BACKGROUND")
         pwBg:SetAllPoints()
-        pwBg:SetColorTexture((s.powerBgColor or {}).r or 0, (s.powerBgColor or {}).g or 0, (s.powerBgColor or {}).b or 0, (s.powerBgDarkness or 70) / 100)
-        if PP then PP.DisablePixelSnap(pwBg) end
+        pwBg:SetTexture((s.powerBgColor or {}).r or 0, (s.powerBgColor or {}).g or 0, (s.powerBgColor or {}).b or 0, (s.powerBgDarkness or 70) / 100)
+        if PP then end
         d.power = power
         d.powerBg = pwBg
 
@@ -4149,7 +4144,7 @@ local function StyleButton(button)
         tnb:SetHeight(PixelSnap(s.topNameBarHeight or 20))
         local tnbBg = tnb:CreateTexture(nil, "BACKGROUND")
         tnbBg:SetAllPoints()
-        if PP then PP.DisablePixelSnap(tnbBg) end
+        if PP then end
         local tnbText = tnb:CreateFontString(nil, "OVERLAY")
         ApplyFont(tnbText, s.topNameBarTextSize or 11)
         tnbText:SetWordWrap(false)
@@ -6540,14 +6535,14 @@ end
 FB.BuildVisuals = function(b)
     local bg = b:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    if PP then PP.DisablePixelSnap(bg) end
+    if PP then end
     b._bg = bg
 
     local health = CreateFrame("StatusBar", nil, b)
     health:SetFrameLevel(b:GetFrameLevel() + 2)
     health:SetPoint("TOPLEFT", b, "TOPLEFT", 0, 0)
     health:SetPoint("TOPRIGHT", b, "TOPRIGHT", 0, 0)
-    if PP then PP.DisablePixelSnap(health) end
+    if PP then end
     health:SetMinMaxValues(0, 100)
     health:SetValue(100)
     b._health = health
@@ -6775,7 +6770,7 @@ end
 
 -- Texture, fonts, text anchors and border of one button at w x h. Shared with the pet frames.
 FB.StyleVisuals = function(b, s, w, h, texPath, bgc)
-    b._bg:SetColorTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
+    b._bg:SetTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
     b._health:SetStatusBarTexture(texPath)
     local ft = b._health:GetStatusBarTexture()
     if ft then ft:SetHorizTile(false) end
@@ -7133,7 +7128,7 @@ FB.SetMoverShown = function(owner, show, frameName, labelText)
         m:RegisterForDrag("LeftButton")
         local mbg = m:CreateTexture(nil, "BACKGROUND")
         mbg:SetAllPoints()
-        mbg:SetColorTexture(0.075, 0.113, 0.141, 0.95)
+        mbg:SetTexture(0.075, 0.113, 0.141, 0.95)
         local ar, ag, ab = EllesmereUI.ResolveActiveAccent()
         EllesmereUI.MakeBorder(m, ar or 1, ag or 1, ab or 1, 0.6)
         local lbl = m:CreateFontString(nil, "OVERLAY")
@@ -8453,7 +8448,6 @@ PF.EnsureOwnerBuilt = function()
         if owner ~= ns._partySelfButton then
             local b = CreateFrame("Button", nil, owner, "SecureUnitButtonTemplate")
             b:Hide()
-            b:SetIgnoreParentAlpha(true)
             PF.ownerOf[b] = owner
             PF.StyleButton(b, PF.ownerByUnit)
             FB.src[b] = PF.PartySource
@@ -10738,7 +10732,7 @@ local function ReloadFrames(skipButtons)
         -- Background: through its stamped owner (dark-mode aware), AFTER the
         -- fill texture swap so the anchors bind the new fill edge. Stamps are
         -- cleared first so the restyle re-applies anchors + color; a direct
-        -- SetColorTexture here is never overwritten by the stamped health tick.
+        -- SetTexture here is never overwritten by the stamped health tick.
         if d.bg then
             d._bgSt, d._bgA = nil, nil
             local u = btn:GetAttribute("unit")
@@ -10759,7 +10753,7 @@ local function ReloadFrames(skipButtons)
             end
         end
         if d.powerBg then
-            d.powerBg:SetColorTexture((s.powerBgColor or {}).r or 0, (s.powerBgColor or {}).g or 0, (s.powerBgColor or {}).b or 0, (s.powerBgDarkness or 70) / 100)
+            d.powerBg:SetTexture((s.powerBgColor or {}).r or 0, (s.powerBgColor or {}).g or 0, (s.powerBgColor or {}).b or 0, (s.powerBgDarkness or 70) / 100)
             d._pwBgTintType = nil
         end
         if d.UpdatePowerBorder then d.UpdatePowerBorder() end
@@ -13458,7 +13452,7 @@ local function PT_Paint(frame)
         local r, g, b, a = EUI.GetDarkModeFill()
         health:SetStatusBarColor(r, g, b, 1)
         if fillTex then fillTex:SetAlpha(a) end
-        bg:SetColorTexture(EUI.GetDarkModeBg())
+        bg:SetTexture(EUI.GetDarkModeBg())
     else
         if fillTex then fillTex:SetAlpha(1) end
         local ok, r, g, b = false
@@ -13473,9 +13467,9 @@ local function PT_Paint(frame)
             health:SetStatusBarColor(0.5, 0.5, 0.5, 1)
         end
         if ok and PT.bgClass then
-            bg:SetColorTexture(r, g, b, PT.bgA)
+            bg:SetTexture(r, g, b, PT.bgA)
         else
-            bg:SetColorTexture(PT.br, PT.bgg, PT.bb, PT.bgA)
+            bg:SetTexture(PT.br, PT.bgg, PT.bb, PT.bgA)
         end
     end
     health:SetValue(GetSafeHealthPercent(u))
@@ -14229,7 +14223,7 @@ local function PT_PvFrame(i, parent, s, spec)
         local r, g, b, a = EUI.GetDarkModeFill()
         health:SetStatusBarColor(r, g, b, 1)
         if tex then tex:SetAlpha(a) end
-        bg:SetColorTexture(EUI.GetDarkModeBg())
+        bg:SetTexture(EUI.GetDarkModeBg())
     else
         if tex then tex:SetAlpha(1) end
         local rc = FACTION_BAR_COLORS[mock.re]
@@ -14244,10 +14238,10 @@ local function PT_PvFrame(i, parent, s, spec)
         end
         local a = (s.partyTargetBgDarkness or 50) / 100
         if s.partyTargetBgClassColored then
-            bg:SetColorTexture(rc.r, rc.g, rc.b, a)
+            bg:SetTexture(rc.r, rc.g, rc.b, a)
         else
             local c = s.partyTargetCustomBgColor or ns._PF.DEFAULT_BG
-            bg:SetColorTexture(c.r, c.g, c.b, a)
+            bg:SetTexture(c.r, c.g, c.b, a)
         end
     end
     f:Show()
@@ -14745,7 +14739,7 @@ ns.ReloadPartyFrames = function(skipButtons)
             end
         end
         if d.powerBg then
-            d.powerBg:SetColorTexture((raw.powerBgColor or {}).r or 0, (raw.powerBgColor or {}).g or 0, (raw.powerBgColor or {}).b or 0, (raw.powerBgDarkness or 70) / 100)
+            d.powerBg:SetTexture((raw.powerBgColor or {}).r or 0, (raw.powerBgColor or {}).g or 0, (raw.powerBgColor or {}).b or 0, (raw.powerBgDarkness or 70) / 100)
             d._pwBgTintType = nil
         end
         if d.UpdatePowerBorder then d.UpdatePowerBorder() end
@@ -15626,7 +15620,6 @@ local function PvAuraApply(frameIndex, auraType, slotIndex)
             dtOY = s2.defDurTextOffsetY or 0
         end
         icon._cooldown:SetCooldown(startTime, dur)
-        icon._cooldown:SetDrawSwipe(showSwipe)
         icon._cooldown:SetHideCountdownNumbers(not showDurText)
         icon._cooldown:Show()
 
@@ -15819,7 +15812,6 @@ local function PvAuraTick()
                     icon:SetSize(s2.debuffSize or 18, s2.debuffSize or 18)
                     if icon._cooldown then
                         icon._cooldown:SetCooldown(now, dur)
-                        icon._cooldown:SetDrawSwipe(s2.debuffShowSwipe ~= false)
                         icon._cooldown:SetHideCountdownNumbers(not s2.debuffShowDurText)
                         icon._cooldown:Show()
                         if s2.debuffShowDurText then
@@ -16065,7 +16057,7 @@ ns.PvBuffApply = function(spellInfo, frameIndex, slot)
         icon._tex:SetVertexColor(1, 1, 1)
     else
         local c = spellInfo.color or { r = 0.05, g = 0.82, b = 0.62 }
-        icon._tex:SetColorTexture(c.r, c.g, c.b, 1)
+        icon._tex:SetTexture(c.r, c.g, c.b, 1)
         icon._tex:SetTexCoord(0, 1, 0, 1)
     end
 
@@ -16086,7 +16078,6 @@ ns.PvBuffApply = function(spellInfo, frameIndex, slot)
             local dur = 15
             local startTime = GetTime() - math.random() * 10
             icon._cooldown:SetCooldown(startTime, dur)
-            icon._cooldown:SetDrawSwipe(true)
             icon._cooldown:SetHideCountdownNumbers(true)
             icon._cooldown:Show()
         else
@@ -16268,7 +16259,6 @@ ns.RefreshPvAuraVisuals = function()
                         end
                     end
                     if ic._cooldown then
-                        ic._cooldown:SetDrawSwipe(dbShowSwipe)
                         ic._cooldown:SetHideCountdownNumbers(not dbShowDurText)
                         if dbShowDurText then
                             local cdText = ic._cooldown.GetCountdownFontString and ic._cooldown:GetCountdownFontString()
@@ -16304,7 +16294,6 @@ ns.RefreshPvAuraVisuals = function()
                         end
                     end
                     if ic._cooldown then
-                        ic._cooldown:SetDrawSwipe(defShowSwipe)
                         ic._cooldown:SetHideCountdownNumbers(not defShowDurText)
                         if defShowDurText then
                             local cdText = ic._cooldown.GetCountdownFontString and ic._cooldown:GetCountdownFontString()
@@ -16349,8 +16338,8 @@ local function CreatePreviewFrame(index, party)
     local bgc = s.customBgColor or defaults.customBgColor
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
-    if PP then PP.DisablePixelSnap(bg) end
+    bg:SetTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
+    if PP then end
 
     -- Health bar
     local health = CreateFrame("StatusBar", nil, f)
@@ -16360,7 +16349,7 @@ local function CreatePreviewFrame(index, party)
     health:SetHeight(healthH)
     health:SetStatusBarTexture(ResolveHealthTexture())
     health:GetStatusBarTexture():SetHorizTile(false)
-    if PP then PP.DisablePixelSnap(health) end
+    if PP then end
     health:SetMinMaxValues(0, 100)
     health:SetValue(100)
 
@@ -16383,24 +16372,22 @@ local function CreatePreviewFrame(index, party)
     local curClip = CreateFrame("Frame", nil, health)
     curClip:SetPoint("TOPLEFT", health, "TOPLEFT", 0, 0)
     curClip:SetPoint("BOTTOMRIGHT", health:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
-    curClip:SetClipsChildren(true)
 
     -- Missing HP clip: bounds the forward bar to the empty health area
     local missClip = CreateFrame("Frame", nil, health)
     missClip:SetPoint("TOPLEFT", health:GetStatusBarTexture(), "TOPRIGHT", -1, 0)
     missClip:SetPoint("BOTTOMRIGHT", health, "BOTTOMRIGHT", 0, 0)
-    missClip:SetClipsChildren(true)
 
     -- Backfill bar: grows into filled health from the right (overshield)
     local backfillBar = CreateFrame("StatusBar", nil, curClip)
     backfillBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     local bfFill = backfillBar:GetStatusBarTexture()
-    if bfFill then bfFill:SetDrawLayer("ARTWORK", 1); bfFill:AddMaskTexture(absorbMask) end
+    if bfFill then bfFill:SetDrawLayer("ARTWORK", 1); end
     -- Modern compound absorb base (preview): mirrors the live frame's solid c6c8ff
     -- base drawn under the striped fill. Anchored to the fill at render time.
     local bfBase = backfillBar:CreateTexture(nil, "ARTWORK", nil, 0)
-    bfBase:SetColorTexture(0.776, 0.784, 1.0, 1)
-    if absorbMask then bfBase:AddMaskTexture(absorbMask) end
+    bfBase:SetTexture(0.776, 0.784, 1.0, 1)
+    if absorbMask then end
     bfBase:Hide()
     backfillBar._modernBase = bfBase
     backfillBar:SetStatusBarColor(1, 1, 1, 0.3)
@@ -16418,11 +16405,11 @@ local function CreatePreviewFrame(index, party)
     local forwardBar = CreateFrame("StatusBar", nil, missClip)
     forwardBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     local fwFill = forwardBar:GetStatusBarTexture()
-    if fwFill then fwFill:SetDrawLayer("ARTWORK", 1); fwFill:AddMaskTexture(absorbMask) end
+    if fwFill then fwFill:SetDrawLayer("ARTWORK", 1); end
     -- Modern compound absorb base (preview) for the forward bar.
     local fwBase = forwardBar:CreateTexture(nil, "ARTWORK", nil, 0)
-    fwBase:SetColorTexture(0.776, 0.784, 1.0, 1)
-    if absorbMask then fwBase:AddMaskTexture(absorbMask) end
+    fwBase:SetTexture(0.776, 0.784, 1.0, 1)
+    if absorbMask then end
     fwBase:Hide()
     forwardBar._modernBase = fwBase
     forwardBar:SetStatusBarColor(1, 1, 1, 0.3)
@@ -16440,7 +16427,6 @@ local function CreatePreviewFrame(index, party)
     -- LEFT edge (the seam). Gated by the preview's plain absorb compare in the renderer.
     local sparkHost = CreateFrame("Frame", nil, health)
     sparkHost:SetAllPoints(health)
-    sparkHost:SetClipsChildren(true)
     sparkHost:SetFrameLevel(health:GetFrameLevel() + 4)
     local gateBar = CreateFrame("StatusBar", nil, sparkHost)
     gateBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
@@ -16470,14 +16456,13 @@ local function CreatePreviewFrame(index, party)
         -- Own clip frame (mirrors live): right/left span the full bar, overlay
         -- clips to filled health. Bounds set per healAbsorbEdgeMode in render.
         local healClip = CreateFrame("Frame", nil, health)
-        healClip:SetClipsChildren(true)
         healClip:SetPoint("TOPLEFT", health, "TOPLEFT", 0, 0)
         healClip:SetPoint("BOTTOMRIGHT", health:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
         f._healClip = healClip
         local ha = CreateFrame("StatusBar", nil, healClip)
         ha:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
         local hf = ha:GetStatusBarTexture()
-        if hf then hf:SetDrawLayer("ARTWORK", 2); hf:AddMaskTexture(absorbMask) end
+        if hf then hf:SetDrawLayer("ARTWORK", 2); end
         ha:SetStatusBarColor(0.8, 0.15, 0.15, 0.65)
         ha:SetReverseFill(true)
         ha:SetPoint("TOPRIGHT", health:GetStatusBarTexture(), "TOPRIGHT", 0, 0)
@@ -16489,8 +16474,8 @@ local function CreatePreviewFrame(index, party)
         ha._mask = absorbMask
         -- Black backing behind the heal-absorb texture (preview; mirrors live).
         local haBg = ha:CreateTexture(nil, "ARTWORK", nil, 1)
-        haBg:SetColorTexture(0, 0, 0, 0.25)
-        if absorbMask then haBg:AddMaskTexture(absorbMask) end
+        haBg:SetTexture(0, 0, 0, 0.25)
+        if absorbMask then end
         haBg:Hide()
         ha._bg = haBg
         ha:Hide()
@@ -16502,7 +16487,7 @@ local function CreatePreviewFrame(index, party)
         local hp = CreateFrame("StatusBar", nil, missClip)
         hp:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
         local hf = hp:GetStatusBarTexture()
-        if hf then hf:SetDrawLayer("ARTWORK", 2); hf:AddMaskTexture(absorbMask) end
+        if hf then hf:SetDrawLayer("ARTWORK", 2); end
         hp:SetStatusBarColor(0.3, 0.8, 0.3, 0.4)
         hp:SetReverseFill(false)
         hp:SetPoint("TOPLEFT", health:GetStatusBarTexture(), "TOPRIGHT", 0, 0)
@@ -16533,7 +16518,7 @@ local function CreatePreviewFrame(index, party)
         -- Black background behind the stripes
         local rmhBg = rmh:CreateTexture(nil, "ARTWORK", nil, 2)
         rmhBg:SetAllPoints(rmhFill)
-        rmhBg:SetColorTexture(0, 0, 0, 1)
+        rmhBg:SetTexture(0, 0, 0, 1)
         f._reducedMaxHealthBar = rmh
         f._reducedMaxHealthBg = rmhBg
     end
@@ -16586,13 +16571,13 @@ local function CreatePreviewFrame(index, party)
         power:SetHeight(powerH)
         power:SetStatusBarTexture(ResolveHealthTexture())
         power:GetStatusBarTexture():SetHorizTile(false)
-        if PP then PP.DisablePixelSnap(power) end
+        if PP then end
         power:SetMinMaxValues(0, 100)
         power:SetValue(100)
         local pwBg = power:CreateTexture(nil, "BACKGROUND")
         pwBg:SetAllPoints()
-        pwBg:SetColorTexture((s.powerBgColor or {}).r or 0, (s.powerBgColor or {}).g or 0, (s.powerBgColor or {}).b or 0, (s.powerBgDarkness or 70) / 100)
-        if PP then PP.DisablePixelSnap(pwBg) end
+        pwBg:SetTexture((s.powerBgColor or {}).r or 0, (s.powerBgColor or {}).g or 0, (s.powerBgColor or {}).b or 0, (s.powerBgDarkness or 70) / 100)
+        if PP then end
         f._powerBg = pwBg
 
         -- Power border
@@ -16832,7 +16817,7 @@ local function CreatePreviewFrame(index, party)
     tnb:SetHeight(PixelSnap(s.topNameBarHeight or 20))
     local tnbBg = tnb:CreateTexture(nil, "BACKGROUND")
     tnbBg:SetAllPoints()
-    if PP then PP.DisablePixelSnap(tnbBg) end
+    if PP then end
     local tnbText = tnb:CreateFontString(nil, "OVERLAY")
     ApplyFont(tnbText, s.topNameBarTextSize or 11)
     tnbText:SetWordWrap(false)
@@ -16882,8 +16867,8 @@ local function CreatePreviewFrame(index, party)
         dt:SetAllPoints(); dt:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         di._tex = dt
         local cd = CreateFrame("Cooldown", nil, di, "CooldownFrameTemplate")
-        cd:SetAllPoints(); cd:SetDrawEdge(false); cd:SetDrawSwipe(true)
-        cd:SetSwipeColor(0, 0, 0, 0.6); cd:SetReverse(true)
+        cd:SetAllPoints(); cd:SetDrawEdge(false); 
+         cd:SetReverse(true)
         cd:SetHideCountdownNumbers(true)
         di._cooldown = cd
         local dbdr = CreateFrame("Frame", nil, di)
@@ -17315,7 +17300,7 @@ local function ApplyPreviewData(f, index)
         end
         if s.healthColorMode == "dark" then
             AnchorPreviewBg()
-            f._bg:SetColorTexture(EllesmereUI.GetDarkModeBg())
+            f._bg:SetTexture(EllesmereUI.GetDarkModeBg())
         else
             -- Matches the real-frame themed branch + Dark mode. Keeps the preview
             -- a 1:1 replica for reduced-fill-opacity setups.
@@ -17323,10 +17308,10 @@ local function ApplyPreviewData(f, index)
             local bgA = (s.bgDarkness or 50) / 100
             local cc = s.bgClassColored and classToken and EllesmereUI.GetClassColor(classToken)
             if cc then
-                f._bg:SetColorTexture(cc.r, cc.g, cc.b, bgA)
+                f._bg:SetTexture(cc.r, cc.g, cc.b, bgA)
             else
                 local bgc = s.customBgColor or defaults.customBgColor
-                f._bg:SetColorTexture(bgc.r, bgc.g, bgc.b, bgA)
+                f._bg:SetTexture(bgc.r, bgc.g, bgc.b, bgA)
             end
         end
     end
@@ -17413,7 +17398,7 @@ local function ApplyPreviewData(f, index)
                 if bfFill then
                     bfFill:SetDrawLayer("ARTWORK", 1)
                     bfFill:SetHorizTile(false); bfFill:SetVertTile(false)
-                    if mask then bfFill:AddMaskTexture(mask) end
+                    if mask then end
                 end
             else
                 ns.HideModernAbsorbBase(f._absorbBar)
@@ -17427,7 +17412,7 @@ local function ApplyPreviewData(f, index)
                     bfFill:SetDrawLayer("ARTWORK", 1)
                     bfFill:SetHorizTile(tiled)
                     bfFill:SetVertTile(tiled)
-                    if mask then bfFill:AddMaskTexture(mask) end
+                    if mask then end
                 end
 
                 -- Apply style to forward bar
@@ -17439,7 +17424,7 @@ local function ApplyPreviewData(f, index)
                         fwFill:SetDrawLayer("ARTWORK", 1)
                         fwFill:SetHorizTile(tiled)
                         fwFill:SetVertTile(tiled)
-                        if mask then fwFill:AddMaskTexture(mask) end
+                        if mask then end
                     end
                 end
             end
@@ -17687,14 +17672,14 @@ local function ApplyPreviewData(f, index)
                 haFillPv:SetDrawLayer("ARTWORK", 2)
                 haFillPv:SetHorizTile(tiled)
                 haFillPv:SetVertTile(tiled)
-                if mask then haFillPv:AddMaskTexture(mask) end
+                if mask then end
             end
             f._healAbsorbBar:SetMinMaxValues(0, 100)
             f._healAbsorbBar:SetValue(haAmt)
             f._healAbsorbBar:Show()
             local hbg = f._healAbsorbBar._bg
             if hbg then
-                hbg:SetColorTexture(0, 0, 0, (s.healAbsorbBgOpacity or 25) / 100)
+                hbg:SetTexture(0, 0, 0, (s.healAbsorbBgOpacity or 25) / 100)
                 hbg:SetAllPoints(f._healAbsorbBar:GetStatusBarTexture())
                 hbg:Show()
             end
@@ -17823,7 +17808,7 @@ local function ApplyPreviewData(f, index)
             f._reducedMaxHealthBar:SetValue(rmhAmt)
             local rmhBg = f._reducedMaxHealthBg
             if rmhBg then
-                rmhBg:SetColorTexture(0, 0, 0, (s.maxHealthBgOpacity or 100) / 100)
+                rmhBg:SetTexture(0, 0, 0, (s.maxHealthBgOpacity or 100) / 100)
                 rmhBg:SetAllPoints(f._reducedMaxHealthBar:GetStatusBarTexture())
             end
             f._reducedMaxHealthBar:Show()
@@ -17881,7 +17866,7 @@ local function ApplyPreviewData(f, index)
                 and EllesmereUI.GetPowerColor(EllesmereUI.CLASS_POWER_MAP[classToken] or "MANA")
             local pf = bgc and EllesmereUI.GetPowerBgDarkenFactor() or 1
             bgc = bgc or s.powerBgColor
-            f._powerBg:SetColorTexture(((bgc or {}).r or 0) * pf, ((bgc or {}).g or 0) * pf, ((bgc or {}).b or 0) * pf, (s.powerBgDarkness or 70) / 100)
+            f._powerBg:SetTexture(((bgc or {}).r or 0) * pf, ((bgc or {}).g or 0) * pf, ((bgc or {}).b or 0) * pf, (s.powerBgDarkness or 70) / 100)
             f._powerBg:Show()
         end
     end
@@ -18025,10 +18010,10 @@ local function ApplyPreviewData(f, index)
                 -- Current health, as on the live frames (the fill, or the rest of
                 -- the bar under Inverted Fill), off the bar oriented above.
                 ns.RF_AnchorCurHealth(olTex, f._health, f._health:GetStatusBarTexture())
-                olTex:SetColorTexture(dispelDC.r, dispelDC.g, dispelDC.b, olAlpha)
+                olTex:SetTexture(dispelDC.r, dispelDC.g, dispelDC.b, olAlpha)
             elseif olMode == "full" then
                 olTex:SetAllPoints(f._health)
-                olTex:SetColorTexture(dispelDC.r, dispelDC.g, dispelDC.b, olAlpha)
+                olTex:SetTexture(dispelDC.r, dispelDC.g, dispelDC.b, olAlpha)
             elseif olMode == "gradient" or olMode == "gradient_sharp" then
                 -- Same pre-baked gradient textures as the live frames so the preview matches.
                 olTex:SetAllPoints(f._health)
@@ -18516,7 +18501,7 @@ local function ApplyPreviewData(f, index)
         if f._bg then
             local c = s.statusColorDead or { r = 0x24/255, g = 0x17/255, b = 0x17/255 }
             f._bg:ClearAllPoints(); f._bg:SetAllPoints(f._health)
-            f._bg:SetColorTexture(c.r, c.g, c.b, 1)
+            f._bg:SetTexture(c.r, c.g, c.b, 1)
         end
         -- Hide shield on dead players
         if f._absorbBar then
@@ -18533,7 +18518,7 @@ local function ApplyPreviewData(f, index)
         if f._bg then
             local c = s.statusColorOffline or { r = 0x66/255, g = 0x66/255, b = 0x66/255 }
             f._bg:ClearAllPoints(); f._bg:SetAllPoints(f._health)
-            f._bg:SetColorTexture(c.r, c.g, c.b, 1)
+            f._bg:SetTexture(c.r, c.g, c.b, 1)
         end
     end
 
@@ -18708,7 +18693,7 @@ local function GetOrCreateOverlayContainer()
 
     local bg = oc:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0, 0, 0, 0.9)
+    bg:SetTexture(0, 0, 0, 0.9)
     oc._bg = bg
 
     -- Centered title at the top of the preview. Font/text/color/visibility are
@@ -19402,12 +19387,12 @@ ns._ShowSizePreview = function(tier)
             health:SetValue(100)
             -- Pre-paint tint (see StyleButton's health bar note).
             health:SetStatusBarColor(0.12, 0.12, 0.12)
-            if PP then PP.DisablePixelSnap(health) end
+            if PP then end
             f._health = health
 
             local bg = f:CreateTexture(nil, "BACKGROUND")
             bg:SetAllPoints()
-            if PP then PP.DisablePixelSnap(bg) end
+            if PP then end
             f._bg = bg
 
             local power = CreateFrame("StatusBar", nil, f)
@@ -19415,7 +19400,7 @@ ns._ShowSizePreview = function(tier)
             power:SetPoint("BOTTOMRIGHT")
             power:SetMinMaxValues(0, 1)
             power:SetValue(1)
-            if PP then PP.DisablePixelSnap(power) end
+            if PP then end
             f._power = power
 
             local bdr = CreateFrame("Frame", nil, f)
@@ -19437,7 +19422,7 @@ ns._ShowSizePreview = function(tier)
             tnb:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, 0)
             local tnbBg = tnb:CreateTexture(nil, "BACKGROUND")
             tnbBg:SetAllPoints()
-            if PP then PP.DisablePixelSnap(tnbBg) end
+            if PP then end
             local tnbText = tnb:CreateFontString(nil, "OVERLAY")
             tnbText:SetWordWrap(false)
             tnb:Hide()
@@ -19469,7 +19454,7 @@ ns._ShowSizePreview = function(tier)
         if f._health:GetStatusBarTexture() then f._health:GetStatusBarTexture():SetHorizTile(false) end
         f._health:SetStatusBarColor(0.24, 0.26, 0.30, 1)
         f._health:SetValue(100)
-        f._bg:SetColorTexture(0.09, 0.09, 0.11, 1)
+        f._bg:SetTexture(0.09, 0.09, 0.11, 1)
         if f._power then f._power:Hide() end
         if f._topNameBar then f._topNameBar:Hide() end
         if f._roleIcon then f._roleIcon:Hide() end
@@ -19836,7 +19821,7 @@ local function GetOrCreatePartyOverlayContainer()
 
     local bg = oc:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0, 0, 0, 0.9)
+    bg:SetTexture(0, 0, 0, 0.9)
     oc._bg = bg
 
     -- Centered title at the top of the preview. Font/text/color/visibility are

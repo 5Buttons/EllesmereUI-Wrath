@@ -191,7 +191,7 @@ initFrame:SetScript("OnEvent", function(self)
                         minimap._dragOverlay:SetTexture("Interface\\AddOns\\EllesmereUIMinimap\\Media\\minimap_rectangular-mask.blp")
                         minimap._dragOverlay:SetVertexColor(0, 0, 0, 1)
                     else
-                        minimap._dragOverlay:SetColorTexture(0, 0, 0, 1)
+                        minimap._dragOverlay:SetTexture(0, 0, 0, 1)
                     end
                     minimap._dragOverlay:Show()
                 end

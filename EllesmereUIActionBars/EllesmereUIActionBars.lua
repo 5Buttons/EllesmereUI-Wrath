@@ -2542,10 +2542,6 @@ local function SetupPagingFrame()
     local upBtn = CreateFrame("Button", "EABPagingUp", f, "SecureActionButtonTemplate")
     upBtn:SetSize(18, 18)
     upBtn:RegisterForClicks("AnyUp", "AnyDown")
-    upBtn:SetNormalAtlas("UI-HUD-ActionBar-PageUpArrow-Up")
-    upBtn:SetPushedAtlas("UI-HUD-ActionBar-PageUpArrow-Down")
-    upBtn:SetDisabledAtlas("UI-HUD-ActionBar-PageUpArrow-Disabled")
-    upBtn:SetHighlightAtlas("UI-HUD-ActionBar-PageUpArrow-Mouseover")
     f._upBtn = upBtn
     InitPagingQuickKeybindButton(upBtn, "UI-HUD-ActionBar-PageUpArrow-Mouseover")
 
@@ -2553,10 +2549,6 @@ local function SetupPagingFrame()
     local downBtn = CreateFrame("Button", "EABPagingDown", f, "SecureActionButtonTemplate")
     downBtn:SetSize(18, 18)
     downBtn:RegisterForClicks("AnyUp", "AnyDown")
-    downBtn:SetNormalAtlas("UI-HUD-ActionBar-PageDownArrow-Up")
-    downBtn:SetPushedAtlas("UI-HUD-ActionBar-PageDownArrow-Down")
-    downBtn:SetDisabledAtlas("UI-HUD-ActionBar-PageDownArrow-Disabled")
-    downBtn:SetHighlightAtlas("UI-HUD-ActionBar-PageDownArrow-Mouseover")
     f._downBtn = downBtn
     InitPagingQuickKeybindButton(downBtn, "UI-HUD-ActionBar-PageDownArrow-Mouseover")
 
@@ -3485,7 +3477,6 @@ end
 function ns.EnsureChargeCooldown(btn)
     local chargeCd = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate")
     chargeCd:SetHideCountdownNumbers(true)
-    chargeCd:SetDrawSwipe(false)
     chargeCd:SetDrawEdge(true)
     chargeCd:SetAllPoints(btn)
     chargeCd:SetFrameLevel((btn.cooldown and btn.cooldown:GetFrameLevel())
@@ -3576,7 +3567,7 @@ function EAB_VTABLE.ForceButtonRefresh(btn, action)
         -- would inherit stale desat until mouseover; recompute below
         -- re-applies genuine on-CD desat when the feature is on.
         if icon.SetDesaturation then
-            icon:SetDesaturation(0)
+            icon:SetDesaturated(false)
         elseif icon.SetDesaturated then
             icon:SetDesaturated(false)
         end
@@ -4044,7 +4035,7 @@ do
                     end
                 end
                 -- val may be SECRET: never compare it; SetDesaturation accepts secret numbers.
-                icon:SetDesaturation(val or 0)
+                icon:SetDesaturated((val or 0) > 0)
             end
             if alphaOn then
                 local alphaSet = false
@@ -4090,7 +4081,7 @@ do
                             if enabled then
                                 RefreshCooldownVisuals(btn)
                             elseif btn.icon and btn.icon.SetDesaturation then
-                                btn.icon:SetDesaturation(0)
+                                btn.icon:SetDesaturated(false)
                             end
                         end
                     end
@@ -7255,7 +7246,6 @@ local function HideBorder(button)
         button.Border:SetAlpha(0)
     end
     if button.icon and button.IconMask then
-        button.icon:RemoveMaskTexture(button.IconMask)
         -- Neutralize IconMask: UpdateButtonArt re-applies it via
         -- icon:AddMaskTexture on combat transitions, page changes, etc.
         button.IconMask:Hide()
@@ -7340,7 +7330,6 @@ function ns.AB_PaintClassicButton(btn, w, h)
     local icon = btn.icon
     if icon then
         if btn.IconMask then
-            icon:RemoveMaskTexture(btn.IconMask)
             btn.IconMask:Hide()
             btn.IconMask:SetTexture(nil)
             btn.IconMask:ClearAllPoints()
@@ -7648,22 +7637,6 @@ local function MakeButtonSquare(btn)
             fd.intHooked = true
         end
     end
-    -- The cast-on-button anim's OnHide resets the swipe to opaque black on the
-    -- button that hard-cast, clobbering the CD Swipe color/opacity setting there
-    -- (cast-time spells only; instants never play the anim, and the suppression
-    -- hook above trips the same OnHide at cast START). HookScript runs after the
-    -- reset, so re-assert ours on the same edge -- fires only when a cast anim
-    -- frame hides, nothing at idle.
-    if btn.SpellCastAnimFrame and not fd.castSwipeHooked then
-        fd.castSwipeHooked = true
-        btn.SpellCastAnimFrame:HookScript("OnHide", function()
-            local pdb = EAB.db and EAB.db.profile
-            local cd = btn.cooldown
-            if not pdb or not (cd and cd.SetSwipeColor) then return end
-            local c = pdb.cdSwipeColor or { r = 0, g = 0, b = 0 }
-            pcall(cd.SetSwipeColor, cd, c.r or 0, c.g or 0, c.b or 0, (pdb.cdSwipeAlpha or 80) / 100)
-        end)
-    end
     if btn.SlotBackground then
         btn.SlotBackground:SetAlpha(0)
         if not fd.slotBgHooked then
@@ -7679,7 +7652,7 @@ local function MakeButtonSquare(btn)
         local sc = (_p and _p.slotBgColor) or { r = 0.15, g = 0.15, b = 0.15 }
         local so = _p and _p.slotBgOpacity
         if so == nil then so = 50 end
-        bg:SetColorTexture(sc.r or 0.15, sc.g or 0.15, sc.b or 0.15, so / 100)
+        bg:SetTexture(sc.r or 0.15, sc.g or 0.15, sc.b or 0.15, so / 100)
         fd.slotBG = bg
     end
     if btn.SlotArt then
@@ -7819,18 +7792,12 @@ end
 local function MaskFrameTextures(frame, mask)
     if not frame or not mask then return end
     for _, region in ipairs({frame:GetRegions()}) do
-        if region.AddMaskTexture then
-            pcall(region.AddMaskTexture, region, mask)
-        end
     end
 end
 
 local function UnmaskFrameTextures(frame, mask)
     if not frame or not mask then return end
     for _, region in ipairs({frame:GetRegions()}) do
-        if region.RemoveMaskTexture then
-            pcall(region.RemoveMaskTexture, region, mask)
-        end
     end
 end
 
@@ -7843,18 +7810,14 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
         if fd.shapeMask then
             local mask = fd.shapeMask
             local icon = btn.icon or btn.Icon
-            if icon then pcall(icon.RemoveMaskTexture, icon, mask) end
+            if icon then end
             -- Unmask slot BG and icon BG from main mask
-            if fd.slotBG then pcall(fd.slotBG.RemoveMaskTexture, fd.slotBG, mask) end
-            if fd.iconBg then pcall(fd.iconBg.RemoveMaskTexture, fd.iconBg, mask) end
+            if fd.slotBG then end
+            if fd.iconBg then end
             -- Unmask cooldown frames and restore default swipe
             if btn.cooldown and not btn.cooldown:IsForbidden() then
-                pcall(btn.cooldown.RemoveMaskTexture, btn.cooldown, mask)
-                pcall(btn.cooldown.SetSwipeTexture, btn.cooldown, "")
             end
             if btn.chargeCooldown and not btn.chargeCooldown:IsForbidden() then
-                pcall(btn.chargeCooldown.RemoveMaskTexture, btn.chargeCooldown, mask)
-                pcall(btn.chargeCooldown.SetSwipeTexture, btn.chargeCooldown, "")
             end
             -- Neutralize the mask so a stale reference cannot clip anything
             mask:SetTexture(nil)
@@ -7865,15 +7828,15 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
         -- Remove overlay mask if it existed
         if fd.overlayMask then
             local omask = fd.overlayMask
-            if btn.HighlightTexture then pcall(btn.HighlightTexture.RemoveMaskTexture, btn.HighlightTexture, omask) end
-            if btn.PushedTexture then pcall(btn.PushedTexture.RemoveMaskTexture, btn.PushedTexture, omask) end
-            if btn.CheckedTexture then pcall(btn.CheckedTexture.RemoveMaskTexture, btn.CheckedTexture, omask) end
-            if btn.NewActionTexture then pcall(btn.NewActionTexture.RemoveMaskTexture, btn.NewActionTexture, omask) end
-            if btn.Flash then pcall(btn.Flash.RemoveMaskTexture, btn.Flash, omask) end
-            if btn.QuickKeybindHighlightTexture then pcall(btn.QuickKeybindHighlightTexture.RemoveMaskTexture, btn.QuickKeybindHighlightTexture, omask) end
-            if btn.Border then pcall(btn.Border.RemoveMaskTexture, btn.Border, omask) end
+            if btn.HighlightTexture then end
+            if btn.PushedTexture then end
+            if btn.CheckedTexture then end
+            if btn.NewActionTexture then end
+            if btn.Flash then end
+            if btn.QuickKeybindHighlightTexture then end
+            if btn.Border then end
             local nt = btn.NormalTexture or btn:GetNormalTexture()
-            if nt then pcall(nt.RemoveMaskTexture, nt, omask) end
+            if nt then end
             if btn.SpellActivationAlert then
                 UnmaskFrameTextures(btn.SpellActivationAlert, omask)
                 EFD(btn.SpellActivationAlert).shapeMasked = nil
@@ -7885,15 +7848,15 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
         elseif fd.shapeMask then
             -- Overlays were on the main mask (no border case) clean them off
             local mask = fd.shapeMask
-            if btn.HighlightTexture then pcall(btn.HighlightTexture.RemoveMaskTexture, btn.HighlightTexture, mask) end
-            if btn.PushedTexture then pcall(btn.PushedTexture.RemoveMaskTexture, btn.PushedTexture, mask) end
-            if btn.CheckedTexture then pcall(btn.CheckedTexture.RemoveMaskTexture, btn.CheckedTexture, mask) end
-            if btn.NewActionTexture then pcall(btn.NewActionTexture.RemoveMaskTexture, btn.NewActionTexture, mask) end
-            if btn.Flash then pcall(btn.Flash.RemoveMaskTexture, btn.Flash, mask) end
-            if btn.QuickKeybindHighlightTexture then pcall(btn.QuickKeybindHighlightTexture.RemoveMaskTexture, btn.QuickKeybindHighlightTexture, mask) end
-            if btn.Border then pcall(btn.Border.RemoveMaskTexture, btn.Border, mask) end
+            if btn.HighlightTexture then end
+            if btn.PushedTexture then end
+            if btn.CheckedTexture then end
+            if btn.NewActionTexture then end
+            if btn.Flash then end
+            if btn.QuickKeybindHighlightTexture then end
+            if btn.Border then end
             local nt = btn.NormalTexture or btn:GetNormalTexture()
-            if nt then pcall(nt.RemoveMaskTexture, nt, mask) end
+            if nt then end
             if btn.SpellActivationAlert then
                 UnmaskFrameTextures(btn.SpellActivationAlert, mask)
                 EFD(btn.SpellActivationAlert).shapeMasked = nil
@@ -7920,10 +7883,8 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
         fd.shapeMaskPath = nil
         -- Restore cooldown edge to default (non-circular, not forced on)
         if btn.cooldown and not btn.cooldown:IsForbidden() then
-            if btn.cooldown.SetUseCircularEdge then pcall(btn.cooldown.SetUseCircularEdge, btn.cooldown, false) end
         end
         if btn.chargeCooldown and not btn.chargeCooldown:IsForbidden() then
-            if btn.chargeCooldown.SetUseCircularEdge then pcall(btn.chargeCooldown.SetUseCircularEdge, btn.chargeCooldown, false) end
         end
         -- Restore icon
         local icon = btn.icon or btn.Icon
@@ -7993,41 +7954,39 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
 
     -- Always remove existing mask references before re-adding
     -- (AddMaskTexture is additive; stale references cause shape-inside-shape)
-    if icon then pcall(icon.RemoveMaskTexture, icon, mask) end
-    if fd.slotBG then pcall(fd.slotBG.RemoveMaskTexture, fd.slotBG, mask) end
-    if fd.iconBg then pcall(fd.iconBg.RemoveMaskTexture, fd.iconBg, mask) end
+    if icon then end
+    if fd.slotBG then end
+    if fd.iconBg then end
     if btn.cooldown and not btn.cooldown:IsForbidden() then
-        pcall(btn.cooldown.RemoveMaskTexture, btn.cooldown, mask)
     end
     if btn.chargeCooldown and not btn.chargeCooldown:IsForbidden() then
-        pcall(btn.chargeCooldown.RemoveMaskTexture, btn.chargeCooldown, mask)
     end
     do
         -- Remove overlay textures from whichever mask they were on
         local omask = fd.overlayMask or mask
-        if btn.HighlightTexture then pcall(btn.HighlightTexture.RemoveMaskTexture, btn.HighlightTexture, omask) end
-        if btn.PushedTexture then pcall(btn.PushedTexture.RemoveMaskTexture, btn.PushedTexture, omask) end
-        if btn.CheckedTexture then pcall(btn.CheckedTexture.RemoveMaskTexture, btn.CheckedTexture, omask) end
-        if btn.NewActionTexture then pcall(btn.NewActionTexture.RemoveMaskTexture, btn.NewActionTexture, omask) end
-        if btn.Flash then pcall(btn.Flash.RemoveMaskTexture, btn.Flash, omask) end
-        if btn.QuickKeybindHighlightTexture then pcall(btn.QuickKeybindHighlightTexture.RemoveMaskTexture, btn.QuickKeybindHighlightTexture, omask) end
-        if btn.Border then pcall(btn.Border.RemoveMaskTexture, btn.Border, omask) end
+        if btn.HighlightTexture then end
+        if btn.PushedTexture then end
+        if btn.CheckedTexture then end
+        if btn.NewActionTexture then end
+        if btn.Flash then end
+        if btn.QuickKeybindHighlightTexture then end
+        if btn.Border then end
         local nt2 = btn.NormalTexture or btn:GetNormalTexture()
-        if nt2 then pcall(nt2.RemoveMaskTexture, nt2, omask) end
+        if nt2 then end
         if btn.SpellActivationAlert then
             UnmaskFrameTextures(btn.SpellActivationAlert, omask)
             EFD(btn.SpellActivationAlert).shapeMasked = nil
         end
         -- Also clean from main mask if overlay mask was separate
         if fd.overlayMask and fd.overlayMask ~= mask then
-            if btn.HighlightTexture then pcall(btn.HighlightTexture.RemoveMaskTexture, btn.HighlightTexture, mask) end
-            if btn.PushedTexture then pcall(btn.PushedTexture.RemoveMaskTexture, btn.PushedTexture, mask) end
-            if btn.CheckedTexture then pcall(btn.CheckedTexture.RemoveMaskTexture, btn.CheckedTexture, mask) end
-            if btn.NewActionTexture then pcall(btn.NewActionTexture.RemoveMaskTexture, btn.NewActionTexture, mask) end
-            if btn.Flash then pcall(btn.Flash.RemoveMaskTexture, btn.Flash, mask) end
-            if btn.QuickKeybindHighlightTexture then pcall(btn.QuickKeybindHighlightTexture.RemoveMaskTexture, btn.QuickKeybindHighlightTexture, mask) end
-            if btn.Border then pcall(btn.Border.RemoveMaskTexture, btn.Border, mask) end
-            if nt2 then pcall(nt2.RemoveMaskTexture, nt2, mask) end
+            if btn.HighlightTexture then end
+            if btn.PushedTexture then end
+            if btn.CheckedTexture then end
+            if btn.NewActionTexture then end
+            if btn.Flash then end
+            if btn.QuickKeybindHighlightTexture then end
+            if btn.Border then end
+            if nt2 then end
         end
         if fd.glowWrapper then
             UnmaskFrameTextures(fd.glowWrapper, mask)
@@ -8039,7 +7998,7 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
     end
 
     -- Apply mask to icon
-    if icon then icon:AddMaskTexture(mask) end
+    if icon then end
 
     -- Overlay/animation mask: with a border (brdSize >= 1) use a separate inset
     -- mask so animations stop at the border edge instead of bleeding past it.
@@ -8062,21 +8021,21 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
     end
 
     -- Apply overlay mask to all button overlay textures
-    if btn.HighlightTexture then pcall(btn.HighlightTexture.AddMaskTexture, btn.HighlightTexture, overlayMask) end
-    if btn.PushedTexture then pcall(btn.PushedTexture.AddMaskTexture, btn.PushedTexture, overlayMask) end
-    if btn.CheckedTexture then pcall(btn.CheckedTexture.AddMaskTexture, btn.CheckedTexture, overlayMask) end
-    if btn.NewActionTexture then pcall(btn.NewActionTexture.AddMaskTexture, btn.NewActionTexture, overlayMask) end
-    if btn.Flash then pcall(btn.Flash.AddMaskTexture, btn.Flash, overlayMask) end
-    if btn.QuickKeybindHighlightTexture then pcall(btn.QuickKeybindHighlightTexture.AddMaskTexture, btn.QuickKeybindHighlightTexture, overlayMask) end
+    if btn.HighlightTexture then end
+    if btn.PushedTexture then end
+    if btn.CheckedTexture then end
+    if btn.NewActionTexture then end
+    if btn.Flash then end
+    if btn.QuickKeybindHighlightTexture then end
     -- Blizzard's item-quality Border uses a round atlas that does not match
     -- non-square shapes, so hide it whenever a custom shape is on.
     if btn.Border then
         btn.Border:Hide()
     end
-    if fd.slotBG then pcall(fd.slotBG.AddMaskTexture, fd.slotBG, mask) end
-    if fd.iconBg then pcall(fd.iconBg.AddMaskTexture, fd.iconBg, mask) end
+    if fd.slotBG then end
+    if fd.iconBg then end
     local nt = btn.NormalTexture or btn:GetNormalTexture()
-    if nt then pcall(nt.AddMaskTexture, nt, overlayMask) end
+    if nt then end
 
     -- Expand icon beyond button frame
     local shapeOffset = SHAPE_ICON_EXPAND_OFFSETS[shape] or 0
@@ -8119,7 +8078,6 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
         fd.shapeBorder = btn:CreateTexture(nil, "OVERLAY", nil, 6)
     end
     local borderTex = fd.shapeBorder
-    pcall(borderTex.RemoveMaskTexture, borderTex, mask)
     borderTex:ClearAllPoints()
     borderTex:SetAllPoints(btn)
     local btfd = EFD(borderTex)
@@ -8135,16 +8093,8 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
 
     -- Apply mask to cooldown frames so swipe follows the shape
     if btn.cooldown and not btn.cooldown:IsForbidden() then
-        pcall(btn.cooldown.AddMaskTexture, btn.cooldown, mask)
-        if btn.cooldown.SetSwipeTexture then
-            pcall(btn.cooldown.SetSwipeTexture, btn.cooldown, maskTex)
-        end
     end
     if btn.chargeCooldown and not btn.chargeCooldown:IsForbidden() then
-        pcall(btn.chargeCooldown.AddMaskTexture, btn.chargeCooldown, mask)
-        if btn.chargeCooldown.SetSwipeTexture then
-            pcall(btn.chargeCooldown.SetSwipeTexture, btn.chargeCooldown, maskTex)
-        end
     end
 
     -- Mask proc glow animation frames
@@ -8194,10 +8144,7 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
         end
         for _, cd in ipairs({btn.cooldown, btn.chargeCooldown}) do
             if cd and not cd:IsForbidden() then
-                if cd.SetEdgeTexture then pcall(cd.SetEdgeTexture, cd, edgeTex) end
                 if cd.SetEdgeColor then pcall(cd.SetEdgeColor, cd, cr, cg, cb, ca) end
-                if cd.SetUseCircularEdge then pcall(cd.SetUseCircularEdge, cd, useCircular) end
-                if cd.SetEdgeScale then pcall(cd.SetEdgeScale, cd, shapeEdgeScale) end
             end
         end
     end
@@ -8783,7 +8730,7 @@ function EAB:ApplySlotBackgroundColor()
             for _, btn in ipairs(btns) do
                 local bfd = btn and EFD(btn)
                 if bfd and bfd.slotBG then
-                    bfd.slotBG:SetColorTexture(c.r or 0.15, c.g or 0.15, c.b or 0.15, a)
+                    bfd.slotBG:SetTexture(c.r or 0.15, c.g or 0.15, c.b or 0.15, a)
                 end
             end
         end
@@ -8803,9 +8750,6 @@ function EAB:ApplyCooldownSwipeColor()
         if btns then
             for _, btn in ipairs(btns) do
                 local cd = btn and btn.cooldown
-                if cd and cd.SetSwipeColor then
-                    pcall(cd.SetSwipeColor, cd, c.r or 0, c.g or 0, c.b or 0, a)
-                end
             end
         end
     end
@@ -8847,7 +8791,7 @@ function EAB:ApplyBackgroundForBar(barKey)
 
     local c = s.bgColor or { r=0, g=0, b=0, a=0.5 }
     local alpha = s.bgOpacity ~= nil and s.bgOpacity / 100 or c.a
-    background.fill:SetColorTexture(c.r, c.g, c.b, alpha)
+    background.fill:SetTexture(c.r, c.g, c.b, alpha)
     -- bgPadX/bgPadY remain as fallbacks for profiles predating bgPadding.
     local padding = s.bgPadding
     local padX = padding ~= nil and padding or (s.bgPadX or 0)
@@ -8921,7 +8865,6 @@ function EAB:ApplyIconBackgroundForBar(barKey)
             if not bfd.iconBgClip then
                 local clip = CreateFrame("Frame", nil, btn)
                 clip:SetAllPoints(btn)
-                clip:SetClipsChildren(true)
                 clip:SetFrameLevel(math.max(1, btn:GetFrameLevel() - 1))
                 clip:EnableMouse(false)
                 local bg = clip:CreateTexture(nil, "BACKGROUND", nil, -1)
@@ -8964,7 +8907,6 @@ function EAB:ApplyIconBackgroundForBar(barKey)
             bfd.iconBg:SetAlpha(alpha)
             -- Apply custom shape mask if active (shapes run before this)
             if bfd.shapeMask and bfd.shapeApplied then
-                pcall(bfd.iconBg.AddMaskTexture, bfd.iconBg, bfd.shapeMask)
             end
             bfd.iconBgClip:SetShown(not hasAction)
         end
@@ -11318,7 +11260,7 @@ local function _setupBorderEdges(btn, storeKey, driverTex)
         edges = {}
         for j = 1, 4 do
             local t = btn:CreateTexture(nil, "OVERLAY", nil, 2)
-            t:SetColorTexture(1, 1, 1, 1)
+            t:SetTexture(1, 1, 1, 1)
             t:Hide()
             edges[j] = t
         end
@@ -11683,7 +11625,7 @@ function EAB:ApplyPushedTextures()
                             SetSquareTexture(btn.PushedTexture, HIGHLIGHT_TEXTURES[pType] or HIGHLIGHT_TEXTURES[2])
                             btn.PushedTexture:SetVertexColor(cr, cg, cb, 1)
                         elseif pType == 4 then
-                            btn.PushedTexture:SetColorTexture(cr, cg, cb, 0.35)
+                            btn.PushedTexture:SetTexture(cr, cg, cb, 0.35)
                         end
                     end
                     -- Stock styles, other pushed types, the option off and
@@ -11877,7 +11819,7 @@ function EAB:ApplyHighlightTextures()
                             SetSquareTexture(btn.HighlightTexture, HIGHLIGHT_TEXTURES[hType] or HIGHLIGHT_TEXTURES[1])
                             btn.HighlightTexture:SetVertexColor(cr, cg, cb, 1)
                         elseif hType == 4 then
-                            btn.HighlightTexture:SetColorTexture(cr, cg, cb, 0.35)
+                            btn.HighlightTexture:SetTexture(cr, cg, cb, 0.35)
                         end
                     end
                     if ixEver and not ixBar then ns._ixRole(btn, s, "ixHover", false) end
@@ -11933,9 +11875,6 @@ local function UpdateFlipbook(btn)
     local fd = EFD(btn)
     if region and fd.shapeMask and fd.shapeApplied and not EFD(region).shapeMasked then
         for _, tex in ipairs({region:GetRegions()}) do
-            if tex and tex.AddMaskTexture then
-                pcall(tex.AddMaskTexture, tex, fd.shapeMask)
-            end
         end
         EFD(region).shapeMasked = true
     end
@@ -12401,7 +12340,7 @@ do
         ov:SetFrameLevel(btn:GetFrameLevel() + 14)
         local c = (p and p.assistGlowOverlayColor) or { r = 0.15, g = 0.5, b = 1 }
         local a = (p and p.assistGlowOverlayAlpha) or 30
-        ov.tex:SetColorTexture(c.r or 0.15, c.g or 0.5, c.b or 1, a / 100)
+        ov.tex:SetTexture(c.r or 0.15, c.g or 0.5, c.b or 1, a / 100)
         -- Custom button shapes win over the rounded corners: a circle mask must
         -- not end up as a rounded square. Keyed on the mask OBJECT, not a
         -- boolean -- a shape change swaps the mask, and the stale one has to be
@@ -12411,9 +12350,7 @@ do
         local want = (fd.shapeMask and fd.shapeApplied) and fd.shapeMask or ov.roundMask
         if ofd.shapeMasked ~= want then
             if ofd.shapeMasked then
-                pcall(ov.tex.RemoveMaskTexture, ov.tex, ofd.shapeMasked)
             end
-            pcall(ov.tex.AddMaskTexture, ov.tex, want)
             ofd.shapeMasked = want
         end
         ov:Show()
@@ -12769,8 +12706,6 @@ end
 local function ApplySingleCooldownEdge(cdFrame, edgeSize, cr, cg, cb, ca)
     if not cdFrame then return end
     if cdFrame:IsForbidden() then return end
-    if cdFrame.SetEdgeTexture then cdFrame:SetEdgeTexture(EDGE_TEXTURE) end
-    if cdFrame.SetEdgeScale then cdFrame:SetEdgeScale(edgeSize) end
     if cdFrame.SetEdgeColor then cdFrame:SetEdgeColor(cr, cg, cb, ca) end
 end
 
@@ -12778,9 +12713,6 @@ end
 -- after ApplySingleCooldownEdge since SetEdgeTexture may re-enable drawing.
 local function EnforceShapeEdgeSingle(cd, edgeScale, useCircular)
     if not cd or cd:IsForbidden() then return end
-    if cd.SetEdgeTexture then pcall(cd.SetEdgeTexture, cd, EDGE_TEXTURE) end
-    if cd.SetUseCircularEdge then pcall(cd.SetUseCircularEdge, cd, useCircular) end
-    if cd.SetEdgeScale then pcall(cd.SetEdgeScale, cd, edgeScale) end
 end
 
 local function EnforceShapeEdge(btn)
@@ -12832,11 +12764,6 @@ local function _FlushCDPatch()
             if bfd.shapeMaskPath and bfd.shapeApplied then
                 local mask = bfd.shapeMask
                 if mask then
-                    pcall(cdFrame.RemoveMaskTexture, cdFrame, mask)
-                    pcall(cdFrame.AddMaskTexture, cdFrame, mask)
-                end
-                if cdFrame.SetSwipeTexture then
-                    pcall(cdFrame.SetSwipeTexture, cdFrame, bfd.shapeMaskPath)
                 end
             end
             EnforceShapeEdge(btn)
@@ -16564,7 +16491,7 @@ local function CreateDataBarFrame(barKey, updateFunc)
 
     -- Pixel-perfect background
     local bg = holder:CreateTexture(nil, "BACKGROUND")
-    bg:SetColorTexture(0.06, 0.06, 0.08, 0.85)
+    bg:SetTexture(0.06, 0.06, 0.08, 0.85)
     local PP = EllesmereUI and EllesmereUI.PP
     if PP then
         PP.SetInside(bg, holder, 1, 1)
@@ -18766,7 +18693,7 @@ _quickKeybindState.GetDimOverlay = function()
     dim:SetMouseMotionEnabled(false)
     local tex = dim:CreateTexture(nil, "BACKGROUND")
     tex:SetAllPoints()
-    tex:SetColorTexture(0, 0, 0, 0.40)
+    tex:SetTexture(0, 0, 0, 0.40)
     dim:SetAlpha(0)
     dim:Hide()
     _quickKeybindState.dimFrame = dim

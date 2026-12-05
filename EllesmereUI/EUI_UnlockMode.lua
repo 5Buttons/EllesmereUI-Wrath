@@ -2288,7 +2288,7 @@ local function FadeOverlayForSelectElement(entering)
         elapsed = elapsed + dt
         local t = math.min(elapsed / SELECT_ELEMENT_FADE, 1)
         local a = startA + (endA - startA) * t
-        unlockFrame._overlay:SetColorTexture(0.02, 0.03, 0.04, a)
+        unlockFrame._overlay:SetTexture(0.02, 0.03, 0.04, a)
         if t >= 1 then self:SetScript("OnUpdate", nil) end
     end)
 end
@@ -2835,15 +2835,14 @@ local function MakeGhostSet(opts)
         local bg = g:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
         if darkOverlaysEnabled then
-            bg:SetColorTexture(0.075 + (mr - 0.075) * 0.10, 0.113 + (mg - 0.113) * 0.10, 0.141 + (mb - 0.141) * 0.10, 0.95)
+            bg:SetTexture(0.075 + (mr - 0.075) * 0.10, 0.113 + (mg - 0.113) * 0.10, 0.141 + (mb - 0.141) * 0.10, 0.95)
         else
-            bg:SetColorTexture(wr, wg, wb, 0.10)
+            bg:SetTexture(wr, wg, wb, 0.10)
         end
         g._brd = EllesmereUI.MakeBorder(g, wr, wg, wb, 0.6)
 
         local labelFrame = CreateFrame("Frame", nil, g)
         labelFrame:SetAllPoints()
-        labelFrame:SetClipsChildren(true)
         labelFrame:SetFrameLevel(g:GetFrameLevel() + 2)
         local fs = labelFrame:CreateFontString(nil, "OVERLAY")
         EllesmereUI.PrimeFontShadow(fs, true)
@@ -3635,8 +3634,7 @@ EllesmereUI._ShowScreenEdgeMarker = function(edgeKey, flash)
         local vertical = (edgeKey == "SCREEN_LEFT" or edgeKey == "SCREEN_RIGHT")
         local thick = (PP and PP.mult or 1) * 5
         m = host:CreateTexture(nil, "OVERLAY")
-        if m.SetSnapToPixelGrid then m:SetSnapToPixelGrid(false); m:SetTexelSnappingBias(0) end
-        m:SetColorTexture(1, 0.7, 0.3, 0.9)
+        m:SetTexture(1, 0.7, 0.3, 0.9)
         if vertical then
             m:SetWidth(thick)
             local corner = (edgeKey == "SCREEN_LEFT") and "LEFT" or "RIGHT"
@@ -5522,13 +5520,9 @@ local function CreateGrid(parent)
             local tex = self._lines[idx]
             if not tex then
                 tex = self:CreateTexture(nil, "BACKGROUND", nil, -7)
-                if tex.SetSnapToPixelGrid then
-                    tex:SetSnapToPixelGrid(false)
-                    tex:SetTexelSnappingBias(0)
-                end
                 self._lines[idx] = tex
             end
-            tex:SetColorTexture(ar, ag, ab, baseA)
+            tex:SetTexture(ar, ag, ab, baseA)
             tex._baseAlpha = baseA
             tex._isWhite = false
             tex._isVert = isVert
@@ -5562,13 +5556,9 @@ local function CreateGrid(parent)
             local tex = self._lines[idx]
             if not tex then
                 tex = self:CreateTexture(nil, "BACKGROUND", nil, -6)
-                if tex.SetSnapToPixelGrid then
-                    tex:SetSnapToPixelGrid(false)
-                    tex:SetTexelSnappingBias(0)
-                end
                 self._lines[idx] = tex
             end
-            tex:SetColorTexture(ar, ag, ab, centerA)
+            tex:SetTexture(ar, ag, ab, centerA)
             tex._baseAlpha = centerA
             tex._isWhite = false
             tex._isVert = (axis == "V")
@@ -5593,13 +5583,9 @@ local function CreateGrid(parent)
             local tex = self._lines[idx]
             if not tex then
                 tex = self:CreateTexture(nil, "BACKGROUND", nil, -5)
-                if tex.SetSnapToPixelGrid then
-                    tex:SetSnapToPixelGrid(false)
-                    tex:SetTexelSnappingBias(0)
-                end
                 self._lines[idx] = tex
             end
-            tex:SetColorTexture(1, 1, 1, CROSS_ALPHA)
+            tex:SetTexture(1, 1, 1, CROSS_ALPHA)
             tex._baseAlpha = CROSS_ALPHA
             tex._isWhite = true
             tex._isVert = (axis == "V")
@@ -5721,9 +5707,9 @@ local function CreateGrid(parent)
                                     glowIdx = glowIdx + 1
                                     local g = GetGlow(glowIdx)
                                     if isW then
-                                        g:SetColorTexture(1, 1, 1, alpha)
+                                        g:SetTexture(1, 1, 1, alpha)
                                     else
-                                        g:SetColorTexture(cachedAR, cachedAG, cachedAB, alpha)
+                                        g:SetTexture(cachedAR, cachedAG, cachedAB, alpha)
                                     end
                                     g:ClearAllPoints()
                                     g:SetSize(1, segEnd - segY)
@@ -5750,9 +5736,9 @@ local function CreateGrid(parent)
                                     glowIdx = glowIdx + 1
                                     local g = GetGlow(glowIdx)
                                     if isW then
-                                        g:SetColorTexture(1, 1, 1, alpha)
+                                        g:SetTexture(1, 1, 1, alpha)
                                     else
-                                        g:SetColorTexture(cachedAR, cachedAG, cachedAB, alpha)
+                                        g:SetTexture(cachedAR, cachedAG, cachedAB, alpha)
                                     end
                                     g:ClearAllPoints()
                                     g:SetSize(segEnd - segX, 1)
@@ -5783,7 +5769,7 @@ local activeGuides = {}
 local function GetGuide(idx)
     if guidePool[idx] then return guidePool[idx] end
     local tex = unlockFrame:CreateTexture(nil, "OVERLAY", nil, 6)
-    tex:SetColorTexture(1, 1, 1, 1)
+    tex:SetTexture(1, 1, 1, 1)
     guidePool[idx] = tex
     return tex
 end
@@ -5808,7 +5794,7 @@ local function ClearSnapHighlight()
         if m._snapBrd then m._snapBrd:SetColor(1, 1, 1, 0) end
         -- Restore normal overlay brightness
         if darkOverlaysEnabled and m._bg then
-            m._bg:SetColorTexture(m._bgR or 0.075, m._bgG or 0.113, m._bgB or 0.141, 0.95)
+            m._bg:SetTexture(m._bgR or 0.075, m._bgG or 0.113, m._bgB or 0.141, 0.95)
         end
     end
     snapHighlightKey = nil
@@ -5826,7 +5812,7 @@ local function ShowSnapHighlight(targetKey)
         local old = movers[snapHighlightKey]
         if old._snapBrd then old._snapBrd:SetColor(1, 1, 1, 0) end
         if darkOverlaysEnabled and old._bg then
-            old._bg:SetColorTexture(old._bgR or 0.075, old._bgG or 0.113, old._bgB or 0.141, 0.95)
+            old._bg:SetTexture(old._bgR or 0.075, old._bgG or 0.113, old._bgB or 0.141, 0.95)
         end
     end
     local m = movers[targetKey]
@@ -5839,7 +5825,7 @@ local function ShowSnapHighlight(targetKey)
     GetOrCreateSnapBorder(m)
     -- Brighten the mover's base color
     if darkOverlaysEnabled and m._bg then
-        m._bg:SetColorTexture((m._bgR or 0.075) * 1.4, (m._bgG or 0.113) * 1.4, (m._bgB or 0.141) * 1.4, 0.95)
+        m._bg:SetTexture((m._bgR or 0.075) * 1.4, (m._bgG or 0.113) * 1.4, (m._bgB or 0.141) * 1.4, 0.95)
     end
     if not snapHighlightAnim then
         snapHighlightAnim = CreateFrame("Frame")
@@ -5892,7 +5878,7 @@ local function ShowAlignmentGuides(dragKey)
     if lastSnapInfo.snapXPos then
         guideIdx = guideIdx + 1
         local g = GetGuide(guideIdx)
-        g:SetColorTexture(ar, ag, ab, 0.5)
+        g:SetTexture(ar, ag, ab, 0.5)
         g:ClearAllPoints()
         g:SetSize(onePx, screenH)
         g:SetPoint("BOTTOM", UIParent, "BOTTOMLEFT", lastSnapInfo.snapXPos, 0)
@@ -5902,7 +5888,7 @@ local function ShowAlignmentGuides(dragKey)
     if lastSnapInfo.snapYPos then
         guideIdx = guideIdx + 1
         local g = GetGuide(guideIdx)
-        g:SetColorTexture(ar, ag, ab, 0.5)
+        g:SetTexture(ar, ag, ab, 0.5)
         g:ClearAllPoints()
         g:SetSize(screenW, onePx)
         g:SetPoint("LEFT", UIParent, "BOTTOMLEFT", 0, lastSnapInfo.snapYPos)
@@ -6082,7 +6068,7 @@ local function SetSelectionHighlight(m, on)
         if not m._selHl then
             local hl = m:CreateTexture(nil, "ARTWORK")
             hl:SetAllPoints()
-            hl:SetColorTexture(1, 1, 1, 1)
+            hl:SetTexture(1, 1, 1, 1)
             m._selHl = hl
         end
         m._selHl:SetAlpha(0.10)
@@ -6179,14 +6165,14 @@ EllesmereUI._DeselectSelectedMover = DeselectMover
 local function ApplyDarkOverlays()
     for _, m in pairs(movers) do
         if darkOverlaysEnabled then
-            m._bg:SetColorTexture(m._bgR or 0.075, m._bgG or 0.113, m._bgB or 0.141, 0.95)
+            m._bg:SetTexture(m._bgR or 0.075, m._bgG or 0.113, m._bgB or 0.141, 0.95)
             if m._label then m._label:SetAlpha(1); m._label:Show() end
             if m._subtitle then m._subtitle:SetAlpha(1); m._subtitle:Show() end
             if m._coordFS then m._coordFS:SetAlpha(1) end
             -- Action row is hover-only now, don't show it here
             if not m._dragging then m:SetAlpha(1) end
         else
-            m._bg:SetColorTexture(0, 0, 0, 0)
+            m._bg:SetTexture(0, 0, 0, 0)
             if m._label then m._label:Hide() end
             if m._subtitle then m._subtitle:Hide() end
             -- When coords-always-on is active, show coords for all movers; otherwise hide
@@ -6637,7 +6623,7 @@ local function CreateBlizzOwnedOverlay(def, parent)
     -- Background: same as regular movers
     local bg = ov:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.075, 0.113, 0.141, 0.95)
+    bg:SetTexture(0.075, 0.113, 0.141, 0.95)
     -- Border: accent at idle, white on hover
     local brd = EllesmereUI.MakeBorder(ov, ar, ag, ab, 0.6)
     ov._brd = brd
@@ -6851,9 +6837,9 @@ local function CreateMover(barKey)
     local bg = mover:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     if darkOverlaysEnabled then
-        bg:SetColorTexture(mover._bgR, mover._bgG, mover._bgB, 0.95)
+        bg:SetTexture(mover._bgR, mover._bgG, mover._bgB, 0.95)
     else
-        bg:SetColorTexture(0, 0, 0, 0)
+        bg:SetTexture(0, 0, 0, 0)
     end
     mover._bg = bg
 
@@ -6864,7 +6850,6 @@ local function CreateMover(barKey)
     -- Label — on a higher-level frame so it renders above the border
     local labelFrame = CreateFrame("Frame", nil, mover)
     labelFrame:SetAllPoints()
-    labelFrame:SetClipsChildren(true)
     labelFrame:SetFrameLevel(mover:GetFrameLevel() + 3)
     local nameFS = labelFrame:CreateFontString(nil, "OVERLAY")
     EllesmereUI.PrimeFontShadow(nameFS, true)
@@ -6975,24 +6960,21 @@ local function CreateMover(barKey)
     local divPx = PP and PP.mult or 1
 
     local div1 = labelFrame:CreateTexture(nil, "OVERLAY")
-    div1:SetColorTexture(1, 1, 1, 0.25)
+    div1:SetTexture(1, 1, 1, 0.25)
     div1:SetWidth(divPx)
     div1:SetHeight(10)
-    if div1.SetSnapToPixelGrid then div1:SetSnapToPixelGrid(false); div1:SetTexelSnappingBias(0) end
     div1:Hide()
 
     local div2 = labelFrame:CreateTexture(nil, "OVERLAY")
-    div2:SetColorTexture(1, 1, 1, 0.25)
+    div2:SetTexture(1, 1, 1, 0.25)
     div2:SetWidth(divPx)
     div2:SetHeight(10)
-    if div2.SetSnapToPixelGrid then div2:SetSnapToPixelGrid(false); div2:SetTexelSnappingBias(0) end
     div2:Hide()
 
     local div3 = labelFrame:CreateTexture(nil, "OVERLAY")
-    div3:SetColorTexture(1, 1, 1, 0.25)
+    div3:SetTexture(1, 1, 1, 0.25)
     div3:SetWidth(divPx)
     div3:SetHeight(10)
-    if div3.SetSnapToPixelGrid then div3:SetSnapToPixelGrid(false); div3:SetTexelSnappingBias(0) end
     div3:Hide()
 
     -- Determine if this element supports resizing
@@ -7686,7 +7668,7 @@ local function CreateMover(barKey)
 
         local ddBg = growDropdownFrame:CreateTexture(nil, "BACKGROUND")
         ddBg:SetAllPoints()
-        ddBg:SetColorTexture(0.075, 0.113, 0.141, 0.95)
+        ddBg:SetTexture(0.075, 0.113, 0.141, 0.95)
         EllesmereUI.MakeBorder(growDropdownFrame, 1, 1, 1, 0.20)
 
         local ddY = -4
@@ -7700,7 +7682,7 @@ local function CreateMover(barKey)
         ddY = ddY - 18
         local titleDiv = growDropdownFrame:CreateTexture(nil, "ARTWORK")
         titleDiv:SetHeight(1)
-        titleDiv:SetColorTexture(1, 1, 1, 0.10)
+        titleDiv:SetTexture(1, 1, 1, 0.10)
         titleDiv:SetPoint("TOPLEFT", growDropdownFrame, "TOPLEFT", 1, ddY - 2)
         titleDiv:SetPoint("TOPRIGHT", growDropdownFrame, "TOPRIGHT", -1, ddY - 2)
         ddY = ddY - 5
@@ -7789,7 +7771,7 @@ local function CreateMover(barKey)
             item:RegisterForClicks("AnyUp")
             local hl = item:CreateTexture(nil, "ARTWORK")
             hl:SetAllPoints()
-            hl:SetColorTexture(1, 1, 1, 0)
+            hl:SetTexture(1, 1, 1, 0)
             local lbl = item:CreateFontString(nil, "OVERLAY")
             EllesmereUI.PrimeFontShadow(lbl, true)
             lbl:SetFont(FONT_PATH, 11, "")
@@ -7809,11 +7791,11 @@ local function CreateMover(barKey)
                 local baseR, baseG, baseB, baseA = isCurrent and 1 or 0.75, isCurrent and 0.7 or 0.75, isCurrent and 0.3 or 0.75, isCurrent and 0.9 or 0.9
                 lbl:SetTextColor(baseR, baseG, baseB, baseA)
                 item:SetScript("OnEnter", function()
-                    hl:SetColorTexture(1, 1, 1, 0.08)
+                    hl:SetTexture(1, 1, 1, 0.08)
                     lbl:SetTextColor(1, 1, 1, 1)
                 end)
                 item:SetScript("OnLeave", function()
-                    hl:SetColorTexture(1, 1, 1, 0)
+                    hl:SetTexture(1, 1, 1, 0)
                     lbl:SetTextColor(baseR, baseG, baseB, baseA)
                 end)
                 local sideVal = entry.val
@@ -7955,7 +7937,7 @@ local function CreateMover(barKey)
             if self._bgR ~= nr or self._bgG ~= ng or self._bgB ~= nb then
                 self._bgR, self._bgG, self._bgB = nr, ng, nb
                 if self._bg and darkOverlaysEnabled then
-                    self._bg:SetColorTexture(nr, ng, nb, 0.95)
+                    self._bg:SetTexture(nr, ng, nb, 0.95)
                 end
             end
         end
@@ -8910,7 +8892,7 @@ local function CreateMover(barKey)
 
                     local ddBg = anchorDropdownFrame:CreateTexture(nil, "BACKGROUND")
                     ddBg:SetAllPoints()
-                    ddBg:SetColorTexture(0.075, 0.113, 0.141, 0.95)
+                    ddBg:SetTexture(0.075, 0.113, 0.141, 0.95)
                     EllesmereUI.MakeBorder(anchorDropdownFrame, 1, 1, 1, 0.20)
 
                     local ddY = -4
@@ -8947,7 +8929,7 @@ local function CreateMover(barKey)
                     end
                     local titleDiv = anchorDropdownFrame:CreateTexture(nil, "ARTWORK")
                     titleDiv:SetHeight(1)
-                    titleDiv:SetColorTexture(1, 1, 1, 0.10)
+                    titleDiv:SetTexture(1, 1, 1, 0.10)
                     titleDiv:SetPoint("TOPLEFT", anchorDropdownFrame, "TOPLEFT", 1, ddY - 2)
                     titleDiv:SetPoint("TOPRIGHT", anchorDropdownFrame, "TOPRIGHT", -1, ddY - 2)
                     ddY = ddY - 5
@@ -8963,7 +8945,7 @@ local function CreateMover(barKey)
                         item:RegisterForClicks("AnyUp")
                         local hl = item:CreateTexture(nil, "ARTWORK")
                         hl:SetAllPoints()
-                        hl:SetColorTexture(1, 1, 1, 0)
+                        hl:SetTexture(1, 1, 1, 0)
                         local lbl = item:CreateFontString(nil, "OVERLAY")
                         lbl:SetFont(FONT_PATH, 11, "OUTLINE, SLUG")
                         lbl:SetTextColor(0.75, 0.75, 0.75, 0.9)
@@ -8971,11 +8953,11 @@ local function CreateMover(barKey)
                         lbl:SetPoint("LEFT", item, "LEFT", 10, 0)
                         lbl:SetText(EllesmereUI.Lf(fbPick and "Fallback to %1$s" or "Anchor to %1$s", EllesmereUI.L(sideName)))
                         item:SetScript("OnEnter", function()
-                            hl:SetColorTexture(1, 1, 1, 0.08)
+                            hl:SetTexture(1, 1, 1, 0.08)
                             lbl:SetTextColor(1, 1, 1, 1)
                         end)
                         item:SetScript("OnLeave", function()
-                            hl:SetColorTexture(1, 1, 1, 0)
+                            hl:SetTexture(1, 1, 1, 0)
                             lbl:SetTextColor(0.75, 0.75, 0.75, 0.9)
                         end)
                         item:SetScript("OnClick", function()
@@ -9059,7 +9041,7 @@ local function CreateMover(barKey)
                     if isGrowBar then
                         local divC = anchorDropdownFrame:CreateTexture(nil, "ARTWORK")
                         divC:SetHeight(1)
-                        divC:SetColorTexture(1, 1, 1, 0.10)
+                        divC:SetTexture(1, 1, 1, 0.10)
                         divC:SetPoint("TOPLEFT", anchorDropdownFrame, "TOPLEFT", 1, ddY - 4)
                         divC:SetPoint("TOPRIGHT", anchorDropdownFrame, "TOPRIGHT", -1, ddY - 4)
                         ddY = ddY - 9
@@ -9078,7 +9060,7 @@ local function CreateMover(barKey)
                             item:RegisterForClicks("AnyUp")
                             local hl = item:CreateTexture(nil, "ARTWORK")
                             hl:SetAllPoints()
-                            hl:SetColorTexture(1, 1, 1, 0)
+                            hl:SetTexture(1, 1, 1, 0)
                             local lbl = item:CreateFontString(nil, "OVERLAY")
                             lbl:SetFont(FONT_PATH, 11, "OUTLINE, SLUG")
                             lbl:SetTextColor(0.75, 0.75, 0.75, 0.9)
@@ -9086,11 +9068,11 @@ local function CreateMover(barKey)
                             lbl:SetPoint("LEFT", item, "LEFT", 10, 0)
                             lbl:SetText(EllesmereUI.Lf("Anchor to %1$s", corner.label))
                             item:SetScript("OnEnter", function()
-                                hl:SetColorTexture(1, 1, 1, 0.08)
+                                hl:SetTexture(1, 1, 1, 0.08)
                                 lbl:SetTextColor(1, 1, 1, 1)
                             end)
                             item:SetScript("OnLeave", function()
-                                hl:SetColorTexture(1, 1, 1, 0)
+                                hl:SetTexture(1, 1, 1, 0)
                                 lbl:SetTextColor(0.75, 0.75, 0.75, 0.9)
                             end)
                             item:SetScript("OnClick", function()
@@ -9187,7 +9169,7 @@ local function CreateMover(barKey)
                     if not fbPick and IsAnchored(pmKey) then
                         local divR = anchorDropdownFrame:CreateTexture(nil, "ARTWORK")
                         divR:SetHeight(1)
-                        divR:SetColorTexture(1, 1, 1, 0.10)
+                        divR:SetTexture(1, 1, 1, 0.10)
                         divR:SetPoint("TOPLEFT", anchorDropdownFrame, "TOPLEFT", 1, ddY - 4)
                         divR:SetPoint("TOPRIGHT", anchorDropdownFrame, "TOPRIGHT", -1, ddY - 4)
                         ddY = ddY - 9
@@ -9200,7 +9182,7 @@ local function CreateMover(barKey)
                         removeItem:RegisterForClicks("AnyUp")
                         local rHl = removeItem:CreateTexture(nil, "ARTWORK")
                         rHl:SetAllPoints()
-                        rHl:SetColorTexture(1, 1, 1, 0)
+                        rHl:SetTexture(1, 1, 1, 0)
                         local rLbl = removeItem:CreateFontString(nil, "OVERLAY")
                         rLbl:SetFont(FONT_PATH, 11, "OUTLINE, SLUG")
                         rLbl:SetTextColor(0.9, 0.3, 0.3, 0.9)
@@ -9208,11 +9190,11 @@ local function CreateMover(barKey)
                         rLbl:SetPoint("LEFT", removeItem, "LEFT", 10, 0)
                         rLbl:SetText(EllesmereUI.L("Remove Anchor"))
                         removeItem:SetScript("OnEnter", function()
-                            rHl:SetColorTexture(1, 1, 1, 0.08)
+                            rHl:SetTexture(1, 1, 1, 0.08)
                             rLbl:SetTextColor(1, 0.4, 0.4, 1)
                         end)
                         removeItem:SetScript("OnLeave", function()
-                            rHl:SetColorTexture(1, 1, 1, 0)
+                            rHl:SetTexture(1, 1, 1, 0)
                             rLbl:SetTextColor(0.9, 0.3, 0.3, 0.9)
                         end)
                         removeItem:SetScript("OnClick", function()
@@ -9298,7 +9280,7 @@ local function CreateMover(barKey)
     do
         local bg = cogBtn:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.075, 0.113, 0.141, 0.9)
+        bg:SetTexture(0.075, 0.113, 0.141, 0.9)
         cogBtn._bg = bg
         local brd = EllesmereUI.MakeBorder(cogBtn, 1, 1, 1, 0.20)
         cogBtn._brd = brd
@@ -9309,7 +9291,7 @@ local function CreateMover(barKey)
         icon:SetAlpha(0.7)
         cogBtn._icon = icon
         cogBtn:SetScript("OnEnter", function(self)
-            self._bg:SetColorTexture(0.075, 0.113, 0.141, 0.98)
+            self._bg:SetTexture(0.075, 0.113, 0.141, 0.98)
             self._brd:SetColor(1, 1, 1, 0.30)
             self._icon:SetAlpha(1)
             mover:SetFrameLevel(mover._raisedLevel + 100)
@@ -9317,7 +9299,7 @@ local function CreateMover(barKey)
             if not darkOverlaysEnabled then mover:SetAlpha(MOVER_HOVER) end
         end)
         cogBtn:SetScript("OnLeave", function(self)
-            self._bg:SetColorTexture(0.075, 0.113, 0.141, 0.9)
+            self._bg:SetTexture(0.075, 0.113, 0.141, 0.9)
             self._brd:SetColor(1, 1, 1, 0.20)
             self._icon:SetAlpha(0.7)
         end)
@@ -9336,7 +9318,7 @@ local function CreateMover(barKey)
 
     -- Re-set cogBtn hover scripts now that fade helpers are in scope
     cogBtn:SetScript("OnEnter", function(self)
-        self._bg:SetColorTexture(0.075, 0.113, 0.141, 0.98)
+        self._bg:SetTexture(0.075, 0.113, 0.141, 0.98)
         self._brd:SetColor(1, 1, 1, 0.30)
         self._icon:SetAlpha(1)
         -- Restore mover highlight immediately (mover:OnLeave resets it when mouse moves to cog)
@@ -9345,7 +9327,7 @@ local function CreateMover(barKey)
         if not darkOverlaysEnabled then mover:SetAlpha(MOVER_HOVER) end
     end)
     cogBtn:SetScript("OnLeave", function(self)
-        self._bg:SetColorTexture(0.075, 0.113, 0.141, 0.9)
+        self._bg:SetTexture(0.075, 0.113, 0.141, 0.9)
         self._brd:SetColor(1, 1, 1, 0.20)
         self._icon:SetAlpha(0.7)
     end)
@@ -9360,7 +9342,7 @@ local function CreateMover(barKey)
     snapDD:SetSize(DD_W, 30)
     local snapDDBg = snapDD:CreateTexture(nil, "BACKGROUND")
     snapDDBg:SetAllPoints()
-    snapDDBg:SetColorTexture(0.075, 0.113, 0.141, 0.9)
+    snapDDBg:SetTexture(0.075, 0.113, 0.141, 0.9)
     snapDD._bg = snapDDBg
     local snapDDBrd = EllesmereUI.MakeBorder(snapDD, 1, 1, 1, 0.20)
     snapDD._brd = snapDDBrd
@@ -9380,14 +9362,14 @@ local function CreateMover(barKey)
             EllesmereUI.ShowWidgetTooltip(self, "This feature requires Snap Elements to be enabled")
             return
         end
-        self._bg:SetColorTexture(0.075, 0.113, 0.141, 0.98)
+        self._bg:SetTexture(0.075, 0.113, 0.141, 0.98)
         self._brd:SetColor(1, 1, 1, 0.30)
         snapDDLbl:SetTextColor(1, 1, 1, 0.60)
     end)
     snapDD:SetScript("OnLeave", function(self)
         EllesmereUI.HideWidgetTooltip()
         if not snapEnabled then return end
-        self._bg:SetColorTexture(0.075, 0.113, 0.141, 0.9)
+        self._bg:SetTexture(0.075, 0.113, 0.141, 0.9)
         self._brd:SetColor(1, 1, 1, 0.20)
         snapDDLbl:SetTextColor(1, 1, 1, 0.50)
     end)
@@ -9396,12 +9378,12 @@ local function CreateMover(barKey)
     -- Helper: apply grayed-out or normal visual state to the dropdown
     local function RefreshSnapDDState()
         if not snapEnabled then
-            snapDDBg:SetColorTexture(0.075, 0.113, 0.141, 0.50)
+            snapDDBg:SetTexture(0.075, 0.113, 0.141, 0.50)
             snapDDBrd:SetColor(1, 1, 1, 0.07)
             snapDDLbl:SetTextColor(1, 1, 1, 0.20)
             snapDDArrow:SetAlpha(0.10)
         else
-            snapDDBg:SetColorTexture(0.075, 0.113, 0.141, 0.9)
+            snapDDBg:SetTexture(0.075, 0.113, 0.141, 0.9)
             snapDDBrd:SetColor(1, 1, 1, 0.20)
             snapDDLbl:SetTextColor(1, 1, 1, 0.50)
             snapDDArrow:SetAlpha(1)
@@ -9458,7 +9440,7 @@ local function CreateMover(barKey)
         -- Background + border
         local menuBg = snapMenu:CreateTexture(nil, "BACKGROUND")
         menuBg:SetAllPoints()
-        menuBg:SetColorTexture(0.075, 0.113, 0.141, 0.95)
+        menuBg:SetTexture(0.075, 0.113, 0.141, 0.95)
         EllesmereUI.MakeBorder(snapMenu, 1, 1, 1, 0.20)
 
         local ITEM_H = 24
@@ -9477,7 +9459,7 @@ local function CreateMover(barKey)
         -- Title divider
         local titleDiv = snapMenu:CreateTexture(nil, "ARTWORK")
         titleDiv:SetHeight(1)
-        titleDiv:SetColorTexture(1, 1, 1, 0.10)
+        titleDiv:SetTexture(1, 1, 1, 0.10)
         titleDiv:SetPoint("TOPLEFT", snapMenu, "TOPLEFT", 1, yOff - 2)
         titleDiv:SetPoint("TOPRIGHT", snapMenu, "TOPRIGHT", -1, yOff - 2)
         yOff = yOff - 5
@@ -9491,7 +9473,7 @@ local function CreateMover(barKey)
             item:RegisterForClicks("AnyUp")
             local hl = item:CreateTexture(nil, "ARTWORK")
             hl:SetAllPoints()
-            hl:SetColorTexture(1, 1, 1, 0)
+            hl:SetTexture(1, 1, 1, 0)
             local lbl = item:CreateFontString(nil, "OVERLAY")
             lbl:SetFont(FONT_PATH, 11, "OUTLINE, SLUG")
             lbl:SetTextColor(0.75, 0.75, 0.75, 0.9)
@@ -9499,18 +9481,18 @@ local function CreateMover(barKey)
             lbl:SetPoint("LEFT", item, "LEFT", 10, 0)
             lbl:SetText(EllesmereUI.L(text))
             if isSelected then
-                hl:SetColorTexture(1, 1, 1, 0.04)
+                hl:SetTexture(1, 1, 1, 0.04)
                 lbl:SetTextColor(1, 1, 1, 1)
             end
             item:SetScript("OnEnter", function()
-                hl:SetColorTexture(1, 1, 1, 0.08)
+                hl:SetTexture(1, 1, 1, 0.08)
                 lbl:SetTextColor(1, 1, 1, 1)
             end)
             item:SetScript("OnLeave", function()
                 if isSelected then
-                    hl:SetColorTexture(1, 1, 1, 0.04)
+                    hl:SetTexture(1, 1, 1, 0.04)
                 else
-                    hl:SetColorTexture(1, 1, 1, 0)
+                    hl:SetTexture(1, 1, 1, 0)
                 end
                 lbl:SetTextColor(0.75, 0.75, 0.75, 0.9)
             end)
@@ -9538,7 +9520,7 @@ local function CreateMover(barKey)
         -- Divider before element groups
         local div = snapMenu:CreateTexture(nil, "ARTWORK")
         div:SetHeight(1)
-        div:SetColorTexture(1, 1, 1, 0.10)
+        div:SetTexture(1, 1, 1, 0.10)
         div:SetPoint("TOPLEFT", snapMenu, "TOPLEFT", 1, yOff - 4)
         div:SetPoint("TOPRIGHT", snapMenu, "TOPRIGHT", -1, yOff - 4)
         yOff = yOff - 9
@@ -9579,7 +9561,7 @@ local function CreateMover(barKey)
             rgItem:RegisterForClicks("AnyUp")
             local rgHl = rgItem:CreateTexture(nil, "ARTWORK")
             rgHl:SetAllPoints()
-            rgHl:SetColorTexture(1, 1, 1, 0)
+            rgHl:SetTexture(1, 1, 1, 0)
             local rgLbl = rgItem:CreateFontString(nil, "OVERLAY")
             rgLbl:SetFont(FONT_PATH, 11, "OUTLINE, SLUG")
             rgLbl:SetTextColor(0.75, 0.75, 0.75, 0.9)
@@ -9611,7 +9593,7 @@ local function CreateMover(barKey)
                 regSub:SetPoint("TOPLEFT", rgItem, "TOPRIGHT", 2, 0)
                 local rsBg = regSub:CreateTexture(nil, "BACKGROUND")
                 rsBg:SetAllPoints()
-                rsBg:SetColorTexture(0.075, 0.113, 0.141, 0.95)
+                rsBg:SetTexture(0.075, 0.113, 0.141, 0.95)
                 EllesmereUI.MakeBorder(regSub, 1, 1, 1, 0.20)
                 local rsYOff = -4
                 for _, eInfo in ipairs(gElems) do
@@ -9625,7 +9607,7 @@ local function CreateMover(barKey)
                     si:RegisterForClicks("AnyUp")
                     local sHl = si:CreateTexture(nil, "ARTWORK")
                     sHl:SetAllPoints()
-                    sHl:SetColorTexture(1, 1, 1, isSel and 0.04 or 0)
+                    sHl:SetTexture(1, 1, 1, isSel and 0.04 or 0)
                     local sLbl = si:CreateFontString(nil, "OVERLAY")
                     sLbl:SetFont(FONT_PATH, 11, "OUTLINE, SLUG")
                     sLbl:SetTextColor(0.75, 0.75, 0.75, 0.9)
@@ -9634,11 +9616,11 @@ local function CreateMover(barKey)
                     sLbl:SetText(EllesmereUI.L(eLbl))
                     if isSel then sLbl:SetTextColor(1, 1, 1, 1) end
                     si:SetScript("OnEnter", function()
-                        sHl:SetColorTexture(1, 1, 1, 0.08)
+                        sHl:SetTexture(1, 1, 1, 0.08)
                         sLbl:SetTextColor(1, 1, 1, 1)
                     end)
                     si:SetScript("OnLeave", function()
-                        sHl:SetColorTexture(1, 1, 1, isSel and 0.04 or 0)
+                        sHl:SetTexture(1, 1, 1, isSel and 0.04 or 0)
                         sLbl:SetTextColor(0.75, 0.75, 0.75, 0.9)
                     end)
                     si:SetScript("OnClick", function()
@@ -9670,13 +9652,13 @@ local function CreateMover(barKey)
             end
 
             rgItem:SetScript("OnEnter", function()
-                rgHl:SetColorTexture(1, 1, 1, 0.08)
+                rgHl:SetTexture(1, 1, 1, 0.08)
                 rgLbl:SetTextColor(1, 1, 1, 1)
                 rgArrow:SetAlpha(0.9)
                 ShowRegSub()
             end)
             rgItem:SetScript("OnLeave", function()
-                rgHl:SetColorTexture(1, 1, 1, 0)
+                rgHl:SetTexture(1, 1, 1, 0)
                 rgLbl:SetTextColor(0.75, 0.75, 0.75, 0.9)
                 rgArrow:SetAlpha(0.5)
                 C_Timer.After(0.05, function()
@@ -9804,7 +9786,7 @@ local function CreateMover(barKey)
 
         local menuBg = cogMenu:CreateTexture(nil, "BACKGROUND")
         menuBg:SetAllPoints()
-        menuBg:SetColorTexture(0.075, 0.113, 0.141, 0.95)
+        menuBg:SetTexture(0.075, 0.113, 0.141, 0.95)
         EllesmereUI.MakeBorder(cogMenu, 1, 1, 1, 0.20)
 
         local ITEM_H = 24
@@ -9831,8 +9813,7 @@ local function CreateMover(barKey)
             local hintDiv = cogMenu:CreateTexture(nil, "ARTWORK")
             local hintDivPx = PP and PP.mult or 1
             hintDiv:SetHeight(hintDivPx)
-            if hintDiv.SetSnapToPixelGrid then hintDiv:SetSnapToPixelGrid(false); hintDiv:SetTexelSnappingBias(0) end
-            hintDiv:SetColorTexture(1, 1, 1, 0.10)
+            hintDiv:SetTexture(1, 1, 1, 0.10)
             hintDiv:SetPoint("TOPLEFT", cogMenu, "TOPLEFT", 1, yOff - 4)
             hintDiv:SetPoint("TOPRIGHT", cogMenu, "TOPRIGHT", -1, yOff - 4)
             yOff = yOff - 9
@@ -9864,7 +9845,7 @@ local function CreateMover(barKey)
             optItem:RegisterForClicks("AnyUp")
             local optHl = optItem:CreateTexture(nil, "ARTWORK")
             optHl:SetAllPoints()
-            optHl:SetColorTexture(1, 1, 1, 0)
+            optHl:SetTexture(1, 1, 1, 0)
             local optLbl = optItem:CreateFontString(nil, "OVERLAY")
             EllesmereUI.PrimeFontShadow(optLbl, true)
             optLbl:SetFont(FONT_PATH, 11, "")
@@ -9873,11 +9854,11 @@ local function CreateMover(barKey)
             optLbl:SetPoint("LEFT", optItem, "LEFT", 10, 0)
             optLbl:SetText(EllesmereUI.L("Element Options"))
             optItem:SetScript("OnEnter", function()
-                optHl:SetColorTexture(1, 1, 1, 0.08)
+                optHl:SetTexture(1, 1, 1, 0.08)
                 optLbl:SetTextColor(1, 1, 1, 1)
             end)
             optItem:SetScript("OnLeave", function()
-                optHl:SetColorTexture(1, 1, 1, 0)
+                optHl:SetTexture(1, 1, 1, 0)
                 optLbl:SetTextColor(0.75, 0.75, 0.75, 0.9)
             end)
             optItem:SetScript("OnClick", function()
@@ -9908,8 +9889,7 @@ local function CreateMover(barKey)
             local optDiv = cogMenu:CreateTexture(nil, "ARTWORK")
             local optDivPx = PP and PP.mult or 1
             optDiv:SetHeight(optDivPx)
-            if optDiv.SetSnapToPixelGrid then optDiv:SetSnapToPixelGrid(false); optDiv:SetTexelSnappingBias(0) end
-            optDiv:SetColorTexture(1, 1, 1, 0.10)
+            optDiv:SetTexture(1, 1, 1, 0.10)
             optDiv:SetPoint("TOPLEFT", cogMenu, "TOPLEFT", 1, yOff - 4)
             optDiv:SetPoint("TOPRIGHT", cogMenu, "TOPRIGHT", -1, yOff - 4)
             yOff = yOff - 9
@@ -9952,7 +9932,7 @@ local function CreateMover(barKey)
                 box:SetJustifyH("CENTER")
                 local boxBg = box:CreateTexture(nil, "BACKGROUND")
                 boxBg:SetAllPoints()
-                boxBg:SetColorTexture(0, 0, 0, 0.4)
+                boxBg:SetTexture(0, 0, 0, 0.4)
                 box:SetAutoFocus(false)
                 box:SetNumeric(true)
                 box:SetMaxLetters(5)
@@ -10124,7 +10104,7 @@ local function CreateMover(barKey)
                     box:SetJustifyH("CENTER")
                     local boxBg = box:CreateTexture(nil, "BACKGROUND")
                     boxBg:SetAllPoints()
-                    boxBg:SetColorTexture(0, 0, 0, 0.4)
+                    boxBg:SetTexture(0, 0, 0, 0.4)
                     box:SetAutoFocus(false)
                     box:SetNumeric(false)
                     box:SetMaxLetters(6)
@@ -10183,8 +10163,7 @@ local function CreateMover(barKey)
             local sizeDiv = cogMenu:CreateTexture(nil, "ARTWORK")
             local sizeDivPx = PP and PP.mult or 1
             sizeDiv:SetHeight(sizeDivPx)
-            if sizeDiv.SetSnapToPixelGrid then sizeDiv:SetSnapToPixelGrid(false); sizeDiv:SetTexelSnappingBias(0) end
-            sizeDiv:SetColorTexture(1, 1, 1, 0.10)
+            sizeDiv:SetTexture(1, 1, 1, 0.10)
             sizeDiv:SetPoint("TOPLEFT", cogMenu, "TOPLEFT", 1, yOff - 4)
             sizeDiv:SetPoint("TOPRIGHT", cogMenu, "TOPRIGHT", -1, yOff - 4)
             yOff = yOff - 9
@@ -10228,7 +10207,7 @@ local function CreateMover(barKey)
                     box:SetJustifyH("CENTER")
                     local boxBg = box:CreateTexture(nil, "BACKGROUND")
                     boxBg:SetAllPoints()
-                    boxBg:SetColorTexture(0, 0, 0, 0.4)
+                    boxBg:SetTexture(0, 0, 0, 0.4)
                     box:SetAutoFocus(false)
                     box:SetNumeric(false)
                     box:SetMaxLetters(4)
@@ -10257,8 +10236,7 @@ local function CreateMover(barKey)
                 if hT then MakeExtraRow(EllesmereUI.L("Extra Height"), "h") end
                 local xDiv = cogMenu:CreateTexture(nil, "ARTWORK")
                 xDiv:SetHeight(PP and PP.mult or 1)
-                if xDiv.SetSnapToPixelGrid then xDiv:SetSnapToPixelGrid(false); xDiv:SetTexelSnappingBias(0) end
-                xDiv:SetColorTexture(1, 1, 1, 0.10)
+                xDiv:SetTexture(1, 1, 1, 0.10)
                 xDiv:SetPoint("TOPLEFT", cogMenu, "TOPLEFT", 1, yOff - 4)
                 xDiv:SetPoint("TOPRIGHT", cogMenu, "TOPRIGHT", -1, yOff - 4)
                 yOff = yOff - 9
@@ -10325,7 +10303,7 @@ local function CreateMover(barKey)
                     box:SetJustifyH("CENTER")
                     local boxBg = box:CreateTexture(nil, "BACKGROUND")
                     boxBg:SetAllPoints()
-                    boxBg:SetColorTexture(0, 0, 0, 0.4)
+                    boxBg:SetTexture(0, 0, 0, 0.4)
                     box:SetAutoFocus(false)
                     box:SetNumeric(false)
                     box:SetMaxLetters(6)
@@ -10372,8 +10350,7 @@ local function CreateMover(barKey)
                 local aDiv = cogMenu:CreateTexture(nil, "ARTWORK")
                 local aDivPx = PP and PP.mult or 1
                 aDiv:SetHeight(aDivPx)
-                if aDiv.SetSnapToPixelGrid then aDiv:SetSnapToPixelGrid(false); aDiv:SetTexelSnappingBias(0) end
-                aDiv:SetColorTexture(1, 1, 1, 0.10)
+                aDiv:SetTexture(1, 1, 1, 0.10)
                 aDiv:SetPoint("TOPLEFT", cogMenu, "TOPLEFT", 1, yOff - 4)
                 aDiv:SetPoint("TOPRIGHT", cogMenu, "TOPRIGHT", -1, yOff - 4)
                 yOff = yOff - 9
@@ -10388,7 +10365,7 @@ local function CreateMover(barKey)
         selElemItem:RegisterForClicks("AnyUp")
         local selElemHl = selElemItem:CreateTexture(nil, "ARTWORK")
         selElemHl:SetAllPoints()
-        selElemHl:SetColorTexture(1, 1, 1, 0)
+        selElemHl:SetTexture(1, 1, 1, 0)
         local selElemLbl = selElemItem:CreateFontString(nil, "OVERLAY")
         EllesmereUI.PrimeFontShadow(selElemLbl, true)
         selElemLbl:SetFont(FONT_PATH, 11, "")
@@ -10405,11 +10382,11 @@ local function CreateMover(barKey)
             selElemLbl:SetTextColor(0.75, 0.75, 0.75, 0.9)
         end
         selElemItem:SetScript("OnEnter", function()
-            selElemHl:SetColorTexture(1, 1, 1, 0.08)
+            selElemHl:SetTexture(1, 1, 1, 0.08)
             selElemLbl:SetTextColor(1, 1, 1, 1)
         end)
         selElemItem:SetScript("OnLeave", function()
-            selElemHl:SetColorTexture(1, 1, 1, 0)
+            selElemHl:SetTexture(1, 1, 1, 0)
             selElemLbl:SetTextColor(0.75, 0.75, 0.75, 0.9)
         end)
         selElemItem:SetScript("OnClick", function()
@@ -10438,7 +10415,7 @@ local function CreateMover(barKey)
             item:RegisterForClicks("AnyUp")
             local hl = item:CreateTexture(nil, "ARTWORK")
             hl:SetAllPoints()
-            hl:SetColorTexture(1, 1, 1, 0)
+            hl:SetTexture(1, 1, 1, 0)
             local lbl = item:CreateFontString(nil, "OVERLAY")
             EllesmereUI.PrimeFontShadow(lbl, true)
             lbl:SetFont(FONT_PATH, 11, "")
@@ -10451,7 +10428,7 @@ local function CreateMover(barKey)
             lbl:SetWordWrap(false)
             lbl:SetText(EllesmereUI.L(text))
             item:SetScript("OnEnter", function()
-                hl:SetColorTexture(1, 1, 1, 0.08)
+                hl:SetTexture(1, 1, 1, 0.08)
                 lbl:SetTextColor(1, 1, 1, 1)
                 -- Rows that opted in surface their full text while truncated.
                 if hoverFullText and EllesmereUI.ShowWidgetTooltip
@@ -10460,7 +10437,7 @@ local function CreateMover(barKey)
                 end
             end)
             item:SetScript("OnLeave", function()
-                hl:SetColorTexture(1, 1, 1, 0)
+                hl:SetTexture(1, 1, 1, 0)
                 lbl:SetTextColor(0.75, 0.75, 0.75, 0.9)
                 if hoverFullText and EllesmereUI.HideWidgetTooltip then
                     EllesmereUI.HideWidgetTooltip()
@@ -10651,8 +10628,7 @@ local function CreateMover(barKey)
             -- Divider: the screen anchor is a state, not another one-shot action.
             local seDiv = cogMenu:CreateTexture(nil, "ARTWORK")
             seDiv:SetHeight(PP and PP.mult or 1)
-            if seDiv.SetSnapToPixelGrid then seDiv:SetSnapToPixelGrid(false); seDiv:SetTexelSnappingBias(0) end
-            seDiv:SetColorTexture(1, 1, 1, 0.10)
+            seDiv:SetTexture(1, 1, 1, 0.10)
             seDiv:SetPoint("TOPLEFT", cogMenu, "TOPLEFT", 1, yOff - 4)
             seDiv:SetPoint("TOPRIGHT", cogMenu, "TOPRIGHT", -1, yOff - 4)
             yOff = yOff - 9
@@ -10687,7 +10663,7 @@ local function CreateMover(barKey)
                 seSub:SetPoint("TOPLEFT", seItem, "TOPRIGHT", 2, 0)
                 local seBg = seSub:CreateTexture(nil, "BACKGROUND")
                 seBg:SetAllPoints()
-                seBg:SetColorTexture(0.075, 0.113, 0.141, 0.95)
+                seBg:SetTexture(0.075, 0.113, 0.141, 0.95)
                 EllesmereUI.MakeBorder(seSub, 1, 1, 1, 0.20)
                 -- Two rows can be active at once: a primary edge plus the cross-axis
                 -- one. Center is active exactly while neither exists.
@@ -10711,7 +10687,7 @@ local function CreateMover(barKey)
                     si:RegisterForClicks("AnyUp")
                     local sHl = si:CreateTexture(nil, "ARTWORK")
                     sHl:SetAllPoints()
-                    sHl:SetColorTexture(1, 1, 1, isCur and 0.04 or 0)
+                    sHl:SetTexture(1, 1, 1, isCur and 0.04 or 0)
                     local sLbl = si:CreateFontString(nil, "OVERLAY")
                     sLbl:SetFont(FONT_PATH, 11, "OUTLINE, SLUG")
                     sLbl:SetTextColor(r, g, b, a)
@@ -10721,14 +10697,14 @@ local function CreateMover(barKey)
                     sLbl:SetWordWrap(false)
                     sLbl:SetText(EllesmereUI.L(e.text))
                     si:SetScript("OnEnter", function()
-                        sHl:SetColorTexture(1, 1, 1, 0.08)
+                        sHl:SetTexture(1, 1, 1, 0.08)
                         if isCur then sLbl:SetTextColor(1, 0.8, 0.5, 1)
                         else sLbl:SetTextColor(1, 1, 1, 1) end
                         -- Preview: show the line the element would hold on to.
                         if e.key then EllesmereUI._ShowScreenEdgeMarker(e.key) end
                     end)
                     si:SetScript("OnLeave", function()
-                        sHl:SetColorTexture(1, 1, 1, isCur and 0.04 or 0)
+                        sHl:SetTexture(1, 1, 1, isCur and 0.04 or 0)
                         sLbl:SetTextColor(r, g, b, a)
                         if e.key then EllesmereUI._HideScreenEdgeMarker(e.key) end
                     end)
@@ -10802,8 +10778,7 @@ local function CreateMover(barKey)
                 local fbDiv = cogMenu:CreateTexture(nil, "ARTWORK")
                 local fbDivPx = PP and PP.mult or 1
                 fbDiv:SetHeight(fbDivPx)
-                if fbDiv.SetSnapToPixelGrid then fbDiv:SetSnapToPixelGrid(false); fbDiv:SetTexelSnappingBias(0) end
-                fbDiv:SetColorTexture(1, 1, 1, 0.10)
+                fbDiv:SetTexture(1, 1, 1, 0.10)
                 fbDiv:SetPoint("TOPLEFT", cogMenu, "TOPLEFT", 1, yOff - 4)
                 fbDiv:SetPoint("TOPRIGHT", cogMenu, "TOPRIGHT", -1, yOff - 4)
                 yOff = yOff - 9
@@ -10850,7 +10825,7 @@ local function CreateMover(barKey)
                     si:RegisterForClicks("AnyUp")
                     local sHl = si:CreateTexture(nil, "ARTWORK")
                     sHl:SetAllPoints()
-                    sHl:SetColorTexture(1, 1, 1, 0)
+                    sHl:SetTexture(1, 1, 1, 0)
                     local sLbl = si:CreateFontString(nil, "OVERLAY")
                     sLbl:SetFont(FONT_PATH, 11, "OUTLINE, SLUG")
                     sLbl:SetTextColor(0.75, 0.75, 0.75, 0.9)
@@ -10858,11 +10833,11 @@ local function CreateMover(barKey)
                     sLbl:SetPoint("LEFT", si, "LEFT", 10, 0)
                     sLbl:SetText(text)
                     si:SetScript("OnEnter", function()
-                        sHl:SetColorTexture(1, 1, 1, 0.08)
+                        sHl:SetTexture(1, 1, 1, 0.08)
                         sLbl:SetTextColor(1, 1, 1, 1)
                     end)
                     si:SetScript("OnLeave", function()
-                        sHl:SetColorTexture(1, 1, 1, 0)
+                        sHl:SetTexture(1, 1, 1, 0)
                         sLbl:SetTextColor(0.75, 0.75, 0.75, 0.9)
                     end)
                     si:SetScript("OnClick", function()
@@ -10883,7 +10858,7 @@ local function CreateMover(barKey)
                     item:RegisterForClicks("AnyUp")
                     local hl = item:CreateTexture(nil, "ARTWORK")
                     hl:SetAllPoints()
-                    hl:SetColorTexture(1, 1, 1, 0)
+                    hl:SetTexture(1, 1, 1, 0)
                     local lbl = item:CreateFontString(nil, "OVERLAY")
                     EllesmereUI.PrimeFontShadow(lbl, true)
                     lbl:SetFont(FONT_PATH, 11, "")
@@ -10919,7 +10894,7 @@ local function CreateMover(barKey)
                         sub:SetPoint("BOTTOMLEFT", item, "BOTTOMRIGHT", 2, 0)
                         local sBg = sub:CreateTexture(nil, "BACKGROUND")
                         sBg:SetAllPoints()
-                        sBg:SetColorTexture(0.075, 0.113, 0.141, 0.95)
+                        sBg:SetTexture(0.075, 0.113, 0.141, 0.95)
                         EllesmereUI.MakeBorder(sub, 1, 1, 1, 0.20)
                         local entries = buildEntries()
                         local rsY = -4
@@ -10935,7 +10910,7 @@ local function CreateMover(barKey)
                                 rsY = rsY - 18
                                 local div = sub:CreateTexture(nil, "ARTWORK")
                                 div:SetHeight(1)
-                                div:SetColorTexture(1, 1, 1, 0.10)
+                                div:SetTexture(1, 1, 1, 0.10)
                                 div:SetPoint("TOPLEFT", sub, "TOPLEFT", 1, rsY - 2)
                                 div:SetPoint("TOPRIGHT", sub, "TOPRIGHT", -1, rsY - 2)
                                 rsY = rsY - 5
@@ -10960,13 +10935,13 @@ local function CreateMover(barKey)
                         ovOpenSub = sub
                     end
                     item:SetScript("OnEnter", function()
-                        hl:SetColorTexture(1, 1, 1, 0.08)
+                        hl:SetTexture(1, 1, 1, 0.08)
                         lbl:SetTextColor(1, 1, 1, 1)
                         arrow:SetAlpha(0.9)
                         ShowSub()
                     end)
                     item:SetScript("OnLeave", function()
-                        hl:SetColorTexture(1, 1, 1, 0)
+                        hl:SetTexture(1, 1, 1, 0)
                         lbl:SetTextColor(0.75, 0.75, 0.75, 0.9)
                         arrow:SetAlpha(0.5)
                         C_Timer.After(0.05, function()
@@ -10982,8 +10957,7 @@ local function CreateMover(barKey)
                 local ovDiv = cogMenu:CreateTexture(nil, "ARTWORK")
                 local ovDivPx = PP and PP.mult or 1
                 ovDiv:SetHeight(ovDivPx)
-                if ovDiv.SetSnapToPixelGrid then ovDiv:SetSnapToPixelGrid(false); ovDiv:SetTexelSnappingBias(0) end
-                ovDiv:SetColorTexture(1, 1, 1, 0.10)
+                ovDiv:SetTexture(1, 1, 1, 0.10)
                 ovDiv:SetPoint("TOPLEFT", cogMenu, "TOPLEFT", 1, yOff - 4)
                 ovDiv:SetPoint("TOPRIGHT", cogMenu, "TOPRIGHT", -1, yOff - 4)
                 yOff = yOff - 9
@@ -11227,7 +11201,6 @@ local function CreateHUD(parent)
     bannerTex:SetTexture(BANNER_TEX)
     bannerTex:SetSize(BANNER_PX_W, BANNER_PX_H)
     bannerTex:SetPoint("TOPLEFT", hudFrame, "TOPLEFT", 0, 0)
-    if bannerTex.SetSnapToPixelGrid then bannerTex:SetSnapToPixelGrid(false); bannerTex:SetTexelSnappingBias(0) end
     hudFrame._bannerTex = bannerTex
 
     -- Icons at native 28x28 resolution (banner frame is already pixel-perfect scaled)
@@ -11535,7 +11508,7 @@ local function CreateHUD(parent)
         EllesmereUI.MakeBorder(btn, eg.r, eg.g, eg.b, 0.7)
         local bg = btn:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.06, 0.08, 0.10, 0.92)
+        bg:SetTexture(0.06, 0.08, 0.10, 0.92)
 
         local lbl = btn:CreateFontString(nil, "OVERLAY")
         lbl:SetFont(FONT_PATH, BTN_FONT, "OUTLINE, SLUG")
@@ -11968,7 +11941,7 @@ do
             specOvBanner:SetPoint("TOP", unlockFrame, "TOP", 0, -64)
             local bg = specOvBanner:CreateTexture(nil, "BACKGROUND")
             bg:SetAllPoints()
-            bg:SetColorTexture(0.16, 0.12, 0.04, 0.92)
+            bg:SetTexture(0.16, 0.12, 0.04, 0.92)
             EllesmereUI.MakeBorder(specOvBanner, 199/255, 166/255, 90/255, 0.7)
             local fs = specOvBanner:CreateFontString(nil, "OVERLAY")
             fs:SetFont(FONT_PATH, 12, "OUTLINE, SLUG")
@@ -12609,7 +12582,7 @@ local function CreateUnlockFrame()
     overlayFrame:SetAllPoints(UIParent)
     local overlay = overlayFrame:CreateTexture(nil, "BACKGROUND")
     overlay:SetAllPoints()
-    overlay:SetColorTexture(0.02, 0.03, 0.04, 0.20)
+    overlay:SetTexture(0.02, 0.03, 0.04, 0.20)
     unlockFrame._overlay = overlay
     unlockFrame._overlayMaxAlpha = 0.20
 
@@ -12627,8 +12600,6 @@ local function CreateUnlockFrame()
         if anchorLinePool[idx] then return anchorLinePool[idx] end
         local line = anchorLineFrame:CreateLine(nil, "ARTWORK", nil, 1)
         line:SetThickness(3)
-        line:SetSnapToPixelGrid(false)
-        line:SetTexelSnappingBias(0)
         line:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\textures\\soft-line")
         anchorLinePool[idx] = line
         return line
@@ -12638,8 +12609,6 @@ local function CreateUnlockFrame()
         if anchorPulsePool[idx] then return anchorPulsePool[idx] end
         local line = anchorLineFrame:CreateLine(nil, "ARTWORK", nil, 2)
         line:SetThickness(3)
-        line:SetSnapToPixelGrid(false)
-        line:SetTexelSnappingBias(0)
         line:SetTexture("Interface\\AnimaChannelingDevice\\AnimaChannelingDeviceLineVerticalMask")
         anchorPulsePool[idx] = line
         return line
@@ -12882,21 +12851,18 @@ local function CreateOpenAnimFrame(parent)
     outer:SetTexture(LOCK_OUTER)
     outer:SetSize(OUTER_W, OUTER_H)
     outer:SetPoint("CENTER", container, "CENTER", 0, OUTER_Y_OFFSET)
-    if outer.SetSnapToPixelGrid then outer:SetSnapToPixelGrid(false); outer:SetTexelSnappingBias(0) end
     openAnimFrame._outer = outer
 
     local inner = container:CreateTexture(nil, "ARTWORK", nil, 2)
     inner:SetTexture(LOCK_INNER)
     inner:SetSize(INNER_W, INNER_H)
     inner:SetPoint("CENTER", container, "CENTER", 0, 0)
-    if inner.SetSnapToPixelGrid then inner:SetSnapToPixelGrid(false); inner:SetTexelSnappingBias(0) end
     openAnimFrame._inner = inner
 
     local top = container:CreateTexture(nil, "ARTWORK", nil, 3)
     top:SetTexture(LOCK_TOP)
     top:SetSize(TOP_W, TOP_H)
     top:SetPoint("CENTER", container, "CENTER", 0, 0)
-    if top.SetSnapToPixelGrid then top:SetSnapToPixelGrid(false); top:SetTexelSnappingBias(0) end
     openAnimFrame._top = top
 
     -- Sweep shine: tightly clipped to logo center (lives inside container)
@@ -12904,11 +12870,10 @@ local function CreateOpenAnimFrame(parent)
     sweepClip:SetSize(CONTAINER_SZ * 0.75, CONTAINER_SZ * 0.75)
     sweepClip:SetPoint("CENTER", container, "CENTER", 0, 0)
     sweepClip:SetFrameLevel(container:GetFrameLevel() + 5)
-    sweepClip:SetClipsChildren(true)
     openAnimFrame._sweepClip = sweepClip
 
     local sweep = sweepClip:CreateTexture(nil, "OVERLAY", nil, 7)
-    sweep:SetColorTexture(1, 1, 1, 0.30)
+    sweep:SetTexture(1, 1, 1, 0.30)
     sweep:SetSize(12, 120)
     sweep:SetRotation(math.rad(20))
     sweep:ClearAllPoints()
@@ -12949,7 +12914,7 @@ function ns.ShowUnlockTip()
 
         local bg = tip:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.06, 0.08, 0.10, 0.95)
+        bg:SetTexture(0.06, 0.08, 0.10, 0.95)
 
         EllesmereUI.MakeBorder(tip, ar, ag, ab, 0.25)
 
@@ -12961,7 +12926,6 @@ function ns.ShowUnlockTip()
         local arrowClip = CreateFrame("Frame", nil, tip)
         arrowClip:SetFrameStrata("TOOLTIP")
         arrowClip:SetFrameLevel(tip:GetFrameLevel() + 10)
-        arrowClip:SetClipsChildren(true)
         -- Clip region: tall enough for the top half of the diamond
         local clipH = ARROW_SZ
         arrowClip:SetSize(ARROW_SZ * 2, clipH)
@@ -12980,17 +12944,15 @@ function ns.ShowUnlockTip()
         local arrowBorder = arrowFrame:CreateTexture(nil, "ARTWORK", nil, 7)
         arrowBorder:SetSize(ARROW_SZ + 2, ARROW_SZ + 2)
         arrowBorder:SetPoint("CENTER")
-        arrowBorder:SetColorTexture(ar, ag, ab, 0.18)
+        arrowBorder:SetTexture(ar, ag, ab, 0.18)
         arrowBorder:SetRotation(math.rad(45))
-        if arrowBorder.SetSnapToPixelGrid then arrowBorder:SetSnapToPixelGrid(false); arrowBorder:SetTexelSnappingBias(0) end
 
         -- Fill diamond (same bg as popup: 0.06, 0.08, 0.10, 0.95)
         local arrowFill = arrowFrame:CreateTexture(nil, "OVERLAY", nil, 6)
         arrowFill:SetSize(ARROW_SZ, ARROW_SZ)
         arrowFill:SetPoint("CENTER")
-        arrowFill:SetColorTexture(0.06, 0.08, 0.10, 0.95)
+        arrowFill:SetTexture(0.06, 0.08, 0.10, 0.95)
         arrowFill:SetRotation(math.rad(45))
-        if arrowFill.SetSnapToPixelGrid then arrowFill:SetSnapToPixelGrid(false); arrowFill:SetTexelSnappingBias(0) end
 
         local msg = tip:CreateFontString(nil, "OVERLAY")
         msg:SetFont(FONT_PATH, 12, "OUTLINE, SLUG")
@@ -13302,7 +13264,7 @@ function ns.OpenUnlockMode()
 
     -- Start overlay at 0 alpha, will fade in during animation
     if unlockFrame._overlay then
-        unlockFrame._overlay:SetColorTexture(0.02, 0.03, 0.04, 0)
+        unlockFrame._overlay:SetTexture(0.02, 0.03, 0.04, 0)
     end
 
     -- Phase timings
@@ -13373,7 +13335,7 @@ function ns.OpenUnlockMode()
         local OVERLAY_FADE_DUR = 0.75
         if unlockFrame._overlay then
             local oa = min(1, elapsed / OVERLAY_FADE_DUR) * (unlockFrame._overlayMaxAlpha or 0.20)
-            unlockFrame._overlay:SetColorTexture(0.02, 0.03, 0.04, oa)
+            unlockFrame._overlay:SetTexture(0.02, 0.03, 0.04, oa)
         end
 
         ---------------------------------------------------------------

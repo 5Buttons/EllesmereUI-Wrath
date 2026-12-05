@@ -290,7 +290,6 @@ do
         local inset = PP.Scale(xOff or 1)
         local insetY = PP.Scale(yOff or 1)
         obj:ClearAllPoints()
-        PP.DisablePixelSnap(obj)
         obj:SetPoint("TOPLEFT", anchor, "TOPLEFT", inset, -insetY)
         obj:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", -inset, insetY)
     end
@@ -300,13 +299,11 @@ do
         local outset = PP.Scale(xOff or 1)
         local outsetY = PP.Scale(yOff or 1)
         obj:ClearAllPoints()
-        PP.DisablePixelSnap(obj)
         obj:SetPoint("TOPLEFT", anchor, "TOPLEFT", -outset, outsetY)
         obj:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", outset, -outsetY)
     end
 
     -- 3.3.5 has no texture pixel snapping; no-op so existing callers stay valid.
-    function PP.DisablePixelSnap() end
 
     ---------------------------------------------------------------------------
     --  UNIFIED BORDER SYSTEM -- the single border API for every EllesmereUI addon. 4 manual
@@ -550,7 +547,6 @@ do
         if container._scaleDecoupled then return end
         if not container.SetIgnoreParentScale then return end
         container._scaleDecoupled = true
-        container:SetIgnoreParentScale(true)
         container:SetScale(1)
     end
 
@@ -582,7 +578,6 @@ do
             tx:SetTexture(WHITE)
             -- No pixel-grid snapping: a 1px edge strip must never round to 0 and
             -- VANISH per-side at fractional scales/positions. Our textures, taint-safe.
-            PP.DisablePixelSnap(tx)
             return tx
         end
         container._top    = MakeTex()
@@ -703,7 +698,6 @@ do
         if not host._shapeBorderTex then
             host._shapeBorderTex = host:CreateTexture(nil, "OVERLAY")
             local t = host._shapeBorderTex
-            if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
         end
         local tex = host._shapeBorderTex
         local bExp = 7 - math.min(rawBorderSize, 7)
@@ -711,8 +705,6 @@ do
         self.Point(tex, "TOPLEFT", host, "TOPLEFT", -bExp, bExp)
         self.Point(tex, "BOTTOMRIGHT", host, "BOTTOMRIGHT", bExp, -bExp)
         if mask then
-            pcall(tex.RemoveMaskTexture, tex, mask)
-            pcall(tex.AddMaskTexture, tex, mask)
         end
         tex:SetTexture(texPath)
         tex:SetVertexColor(r, g, b, a)
@@ -831,7 +823,6 @@ do
         local x = PanelPP.Scale(xOff or 1)
         local y = PanelPP.Scale(yOff or 1)
         obj:ClearAllPoints()
-        PanelPP.DisablePixelSnap(obj)
         obj:SetPoint("TOPLEFT", anchor, "TOPLEFT", x, -y)
         obj:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", -x, y)
     end
@@ -841,13 +832,10 @@ do
         local x = PanelPP.Scale(xOff or 1)
         local y = PanelPP.Scale(yOff or 1)
         obj:ClearAllPoints()
-        PanelPP.DisablePixelSnap(obj)
         obj:SetPoint("TOPLEFT", anchor, "TOPLEFT", -x, y)
         obj:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", x, -y)
     end
 
-    -- DisablePixelSnap is scale-independent -- just reuse PP's version
-    PanelPP.DisablePixelSnap = PP.DisablePixelSnap
 
     -- Panel borders delegate to the unified PP border system
     PanelPP.CreateBorder  = PP.CreateBorder

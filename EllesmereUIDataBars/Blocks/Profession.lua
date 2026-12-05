@@ -131,7 +131,7 @@ local function MakeProfessionBlock(blockCfg, slot, content, barCtx, secondary)
                 local bH = 3
                 profBar:Show()
                 profBar:SetMinMaxValues(1, profData.maxRank); profBar:SetValue(profData.rank)
-                profBar:SetStatusBarColor(ar, ag, ab, 1); profBarBg:SetColorTexture(0.15, 0.15, 0.15, 0.6)
+                profBar:SetStatusBarColor(ar, ag, ab, 1); profBarBg:SetTexture(0.15, 0.15, 0.15, 0.6)
                 profBar:SetSize(innerW, bH)
                 profBar:ClearAllPoints()
                 profBar:SetPoint("TOP", profText, "BOTTOM", 0, -3)
@@ -166,7 +166,7 @@ local function MakeProfessionBlock(blockCfg, slot, content, barCtx, secondary)
                 end
                 local ar, ag, ab = ns.GetAccent()
                 profBar:SetMinMaxValues(1, profData.maxRank); profBar:SetValue(profData.rank)
-                profBar:SetStatusBarColor(ar, ag, ab, 1); profBarBg:SetColorTexture(0.15, 0.15, 0.15, 0.6)
+                profBar:SetStatusBarColor(ar, ag, ab, 1); profBarBg:SetTexture(0.15, 0.15, 0.15, 0.6)
                 -- Icon left; text top-right; bar bottom-right, sharing the text's
                 -- left edge and tracking TEXT width, bottom-aligned to the icon (same recipe as xprep).
                 local textW = max(profText:GetStringWidth(), 20)

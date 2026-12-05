@@ -808,7 +808,7 @@ ns.BlockFactories.micromenu = function(blockCfg, slot, content, barCtx)
         textFS.guild:SetPoint('CENTER', frames.guild, 'CENTER', 0, 0)
         if bgTexture.guild then
             bgTexture.guild:SetPoint('CENTER', textFS.guild)
-            bgTexture.guild:SetColorTexture(0.04, 0.04, 0.04, 0.85)
+            bgTexture.guild:SetTexture(0.04, 0.04, 0.04, 0.85)
             bgTexture.guild:Show()
         end
         textFS.guild:Show()
@@ -832,7 +832,7 @@ ns.BlockFactories.micromenu = function(blockCfg, slot, content, barCtx)
         textFS.social:SetPoint('CENTER', frames.social, 'CENTER', 0, 0)
         if bgTexture.social then
             bgTexture.social:SetPoint('CENTER', textFS.social)
-            bgTexture.social:SetColorTexture(0.04, 0.04, 0.04, 0.85)
+            bgTexture.social:SetTexture(0.04, 0.04, 0.04, 0.85)
         end
     end
 

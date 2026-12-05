@@ -956,7 +956,7 @@ local function CreateHeader()
     header:SetHeight(HEADER_H)
     header.bg = header:CreateTexture(nil, "BACKGROUND")
     header.bg:SetAllPoints()
-    header.bg:SetColorTexture(0, 0, 0, 0.5)
+    header.bg:SetTexture(0, 0, 0, 0.5)
 
     header.title = header:CreateFontString(nil, "OVERLAY")
     SetBagFont(header.title, 13)
@@ -978,7 +978,7 @@ local function CreateHeader()
     search:SetTextInsets(5, 26, 0, 0)
     search.bg = search:CreateTexture(nil, "BACKGROUND")
     search.bg:SetAllPoints()
-    search.bg:SetColorTexture(0.02, 0.02, 0.02, 1)
+    search.bg:SetTexture(0.02, 0.02, 0.02, 1)
     if EUI and EUI.PanelPP then EUI.PanelPP.CreateBorder(search, 0.25, 0.25, 0.25, 1, 1, "OVERLAY", 7) end
 
     local placeholder = search:CreateFontString(nil, "OVERLAY")
@@ -1631,7 +1631,7 @@ local function CreateHeader()
     hdrSep:SetHeight(px)
     hdrSep:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", 0, 0)
     hdrSep:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", 0, 0)
-    hdrSep:SetColorTexture(0.15, 0.15, 0.15, 1)
+    hdrSep:SetTexture(0.15, 0.15, 0.15, 1)
 
     EUI_Bags.Header = header
     EUI_Bags._bagsBtn = bagsBtn
@@ -1947,7 +1947,7 @@ local function CreateFooter()
     footer:SetHeight(FOOTER_H)
     footer.bg = footer:CreateTexture(nil, "BACKGROUND", nil, 1)
     footer.bg:SetAllPoints()
-    footer.bg:SetColorTexture(0, 0, 0, 0.35)
+    footer.bg:SetTexture(0, 0, 0, 0.35)
 
     -- Currency displays are created dynamically from Blizzard's tracked currencies
     if not EUI_Bags._currencyPool then
@@ -1993,7 +1993,7 @@ local function CreateFooter()
     ftrSep:SetHeight(px)
     ftrSep:SetPoint("TOPLEFT", footer, "TOPLEFT", 0, 0)
     ftrSep:SetPoint("TOPRIGHT", footer, "TOPRIGHT", 0, 0)
-    ftrSep:SetColorTexture(0.15, 0.15, 0.15, 1)
+    ftrSep:SetTexture(0.15, 0.15, 0.15, 1)
 
     EUI_Bags.Footer, EUI_Bags.Money = footer, money
 end
@@ -2127,7 +2127,7 @@ local function CreateReagentBagUI()
     header:SetHeight(35)
     header.bg = header:CreateTexture(nil, "BACKGROUND")
     header.bg:SetAllPoints()
-    header.bg:SetColorTexture(0, 0, 0, 0.5)
+    header.bg:SetTexture(0, 0, 0, 0.5)
     header.title = header:CreateFontString(nil, "OVERLAY")
     SetBagFont(header.title, 13)
     header.title:SetPoint("LEFT", 15, 0)
@@ -2181,10 +2181,10 @@ end
 
 local function SetInsetBorderColor(btn, cr, cg, cb, ca)
     if btn._brdT then
-        btn._brdT:SetColorTexture(cr, cg, cb, ca)
-        btn._brdB:SetColorTexture(cr, cg, cb, ca)
-        btn._brdL:SetColorTexture(cr, cg, cb, ca)
-        btn._brdR:SetColorTexture(cr, cg, cb, ca)
+        btn._brdT:SetTexture(cr, cg, cb, ca)
+        btn._brdB:SetTexture(cr, cg, cb, ca)
+        btn._brdL:SetTexture(cr, cg, cb, ca)
+        btn._brdR:SetTexture(cr, cg, cb, ca)
     end
 end
 
@@ -2229,7 +2229,7 @@ function ns.SkinItemButton(btn, opts)
     local ht, pt
     if opts.flatHighlight then
         ht = btn.HighlightTexture or btn:GetHighlightTexture()
-        if ht then ht:SetTexture(nil); ht:SetColorTexture(1, 1, 1, 0.08) end
+        if ht then ht:SetTexture(nil); ht:SetTexture(1, 1, 1, 0.08) end
         pt = btn.PushedTexture or btn:GetPushedTexture()
     else
         ht = btn:GetHighlightTexture()
@@ -2248,7 +2248,6 @@ function ns.SkinItemButton(btn, opts)
     if btn.IconBorder then btn.IconBorder:SetAlpha(0) end
 
     if btn.icon and btn.IconMask then
-        btn.icon:RemoveMaskTexture(btn.IconMask)
         btn.IconMask:Hide()
         btn.IconMask:SetTexture(nil)
         btn.IconMask:ClearAllPoints()
@@ -2365,11 +2364,11 @@ function ns.AttachGridScrollbar(host, sf, clamp, rawWheel)
     trackBg:SetPoint("TOP", track, "TOP", 0, 0)
     trackBg:SetPoint("BOTTOM", track, "BOTTOM", 0, 0)
     trackBg:SetPoint("RIGHT", track, "RIGHT", 0, 0)
-    trackBg:SetColorTexture(1, 1, 1, 0.06)
+    trackBg:SetTexture(1, 1, 1, 0.06)
 
     local thumb = track:CreateTexture(nil, "ARTWORK")
     thumb:SetWidth(SCROLLBAR_W)
-    thumb:SetColorTexture(1, 1, 1, 0.25)
+    thumb:SetTexture(1, 1, 1, 0.25)
     thumb:Hide()
 
     local _isDragging = false
@@ -2433,7 +2432,7 @@ function ns.AttachGridScrollbar(host, sf, clamp, rawWheel)
         if not _isDragging then self:Hide(); return end
         if not IsMouseButtonDown("LeftButton") then
             _isDragging = false; self:Hide()
-            thumb:SetColorTexture(1, 1, 1, 0.25)
+            thumb:SetTexture(1, 1, 1, 0.25)
             return
         end
         local pct, thumbH, maxTravel, scrollRange = GetScrollMetrics()
@@ -2482,9 +2481,9 @@ function ns.AttachGridScrollbar(host, sf, clamp, rawWheel)
         _isDragging = false
     end)
 
-    track:SetScript("OnEnter", function() thumb:SetColorTexture(1, 1, 1, 0.4) end)
+    track:SetScript("OnEnter", function() thumb:SetTexture(1, 1, 1, 0.4) end)
     track:SetScript("OnLeave", function()
-        if not _isDragging then thumb:SetColorTexture(1, 1, 1, 0.25) end
+        if not _isDragging then thumb:SetTexture(1, 1, 1, 0.25) end
     end)
 
     -- Controller cursor (a pad has no wheel): one-notch step buttons at the
@@ -2515,7 +2514,7 @@ function ns.AttachGridScrollbar(host, sf, clamp, rawWheel)
         end
         if on == padOn then return end
         padOn = on
-        trackBg:SetColorTexture(1, 1, 1, on and 0.15 or 0.06)
+        trackBg:SetTexture(1, 1, 1, on and 0.15 or 0.06)
         PadSteps()
     end
     return track, thumb, UpdateThumb
@@ -2749,15 +2748,15 @@ do
         b:SetSize(w, h)
         local bg = b:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.15, 0.15, 0.15, 1)
+        bg:SetTexture(0.15, 0.15, 0.15, 1)
         if PP and PP.CreateBorder then PP.CreateBorder(b, 0.25, 0.25, 0.25, 1) end
         local fs = b:CreateFontString(nil, "OVERLAY")
         SetBagFont(fs, 12)
         fs:SetPoint("CENTER", 0, 0)
         fs:SetTextColor(1, 1, 1, 0.9)
         fs:SetText(label)
-        b:SetScript("OnEnter", function() bg:SetColorTexture(0.2, 0.2, 0.2, 1) end)
-        b:SetScript("OnLeave", function() bg:SetColorTexture(0.15, 0.15, 0.15, 1) end)
+        b:SetScript("OnEnter", function() bg:SetTexture(0.2, 0.2, 0.2, 1) end)
+        b:SetScript("OnLeave", function() bg:SetTexture(0.15, 0.15, 0.15, 1) end)
         return b
     end
 
@@ -2797,7 +2796,7 @@ do
         d:Hide()
         local bg = d:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.067, 0.067, 0.067, 0.95)
+        bg:SetTexture(0.067, 0.067, 0.067, 0.95)
         if PP and PP.CreateBorder then PP.CreateBorder(d, 0.2, 0.2, 0.2, 1) end
 
         local title = d:CreateFontString(nil, "OVERLAY")
@@ -2833,7 +2832,7 @@ do
         eb:SetTextInsets(4, 4, 0, 0)
         local ebBg = eb:CreateTexture(nil, "BACKGROUND")
         ebBg:SetAllPoints()
-        ebBg:SetColorTexture(0.1, 0.1, 0.1, 1)
+        ebBg:SetTexture(0.1, 0.1, 0.1, 1)
         if PP and PP.CreateBorder then PP.CreateBorder(eb, 0.15, 0.15, 0.15, 1) end
         eb:SetScript("OnTextChanged", function(self, userInput)
             if userInput and self:GetNumber() > d._max then SetValue(d._max) end
@@ -3175,7 +3174,6 @@ local function GetOrCreateReagentSlot(idx)
     if btn.IconBorder then btn.IconBorder:SetAlpha(0) end
 
     if btn.icon and btn.IconMask then
-        btn.icon:RemoveMaskTexture(btn.IconMask)
         btn.IconMask:Hide()
         btn.IconMask:SetTexture(nil)
         btn.IconMask:ClearAllPoints()
@@ -3654,7 +3652,7 @@ local function RenderButton(btn, data, _, col, row, startX, currentY, _, interac
             dimFrame:SetFrameLevel((btn._textOverlay and btn._textOverlay:GetFrameLevel() or btn:GetFrameLevel()) + 3)
             local dim = dimFrame:CreateTexture(nil, "OVERLAY")
             dim:SetAllPoints()
-            dim:SetColorTexture(0, 0, 0, 0.75)
+            dim:SetTexture(0, 0, 0, 0.75)
             dimFrame:Hide()
             btn._warbankDim = dimFrame
         end
@@ -3706,7 +3704,7 @@ local function GetOrCreatePinOverlay()
     ov:SetFrameLevel(100)
     ov.bg = ov:CreateTexture(nil, "BACKGROUND")
     ov.bg:SetAllPoints()
-    ov.bg:SetColorTexture(0, 0, 0, 0.4)
+    ov.bg:SetTexture(0, 0, 0, 0.4)
     ov.plus = ov:CreateFontString(nil, "OVERLAY")
     ov.plus:SetFont(GetFont(), 18, (EllesmereUI.SlugFlag("OUTLINE, SLUG")) or "OUTLINE, SLUG")
     ov.plus:SetPoint("CENTER", 0, 0)
@@ -3780,7 +3778,7 @@ local function GetOrCreateAssignOverlay()
     ov:SetFrameLevel(100)
     ov.bg = ov:CreateTexture(nil, "BACKGROUND")
     ov.bg:SetAllPoints()
-    ov.bg:SetColorTexture(0, 0, 0, 0.4)
+    ov.bg:SetTexture(0, 0, 0, 0.4)
     ov.plus = ov:CreateFontString(nil, "OVERLAY")
     ov.plus:SetFont(GetFont(), 18, (EllesmereUI.SlugFlag("OUTLINE, SLUG")) or "OUTLINE, SLUG")
     ov.plus:SetPoint("CENTER", 0, 0)
@@ -3885,7 +3883,7 @@ EnterAssignSelectMode = function(catKey)
         ov:EnableMouse(true)
         ov.bg = ov:CreateTexture(nil, "BACKGROUND")
         ov.bg:SetAllPoints()
-        ov.bg:SetColorTexture(0, 0, 0, 0.6)
+        ov.bg:SetTexture(0, 0, 0, 0.6)
         ov:SetScript("OnMouseDown", function() ExitAssignSelectMode() end)
         ov:SetScript("OnKeyDown", function(self, key)
             if key == "ESCAPE" then
@@ -3944,7 +3942,7 @@ EnterAssignSelectMode = function(catKey)
         cf:EnableMouse(true)
 
         local hoverOv = cf:CreateTexture(nil, "OVERLAY")
-        hoverOv:SetColorTexture(1, 1, 1, 0.4)
+        hoverOv:SetTexture(1, 1, 1, 0.4)
         hoverOv:Hide()
         local hoveredBtn = nil
         local savedR, savedG, savedB, savedA, savedBrdSize
@@ -4030,7 +4028,7 @@ EnterPinSelectMode = function()
         ov:EnableMouse(true)
         ov.bg = ov:CreateTexture(nil, "BACKGROUND")
         ov.bg:SetAllPoints()
-        ov.bg:SetColorTexture(0, 0, 0, 0.6)
+        ov.bg:SetTexture(0, 0, 0, 0.6)
         ov:SetScript("OnMouseDown", function() ExitPinSelectMode() end)
         ov:SetScript("OnKeyDown", function(self, key)
             if key == "ESCAPE" then
@@ -4090,7 +4088,7 @@ EnterPinSelectMode = function()
 
         -- Hover highlight: accent border (2px) + white overlay
         local pinHoverOv = cf:CreateTexture(nil, "OVERLAY")
-        pinHoverOv:SetColorTexture(1, 1, 1, 0.4)
+        pinHoverOv:SetTexture(1, 1, 1, 0.4)
         pinHoverOv:Hide()
         local pinHoveredBtn = nil
         local pinSavedR, pinSavedG, pinSavedB, pinSavedA
@@ -4220,7 +4218,7 @@ local function EnsureDragGhost()
     g:EnableMouse(false)
     g.bg = g:CreateTexture(nil, "BACKGROUND")
     g.bg:SetAllPoints()
-    g.bg:SetColorTexture(0.08, 0.08, 0.08, 0.9)
+    g.bg:SetTexture(0.08, 0.08, 0.08, 0.9)
     g.icon = g:CreateTexture(nil, "ARTWORK")
     g.icon:SetSize(SIDEBAR_ICON_SIZE, SIDEBAR_ICON_SIZE)
     g.icon:SetPoint("LEFT", 8, 0)
@@ -4240,7 +4238,7 @@ local function EnsureInsertLine()
     if not sidebar then return nil end
     local eg = EUI.ELLESMERE_GREEN or { r = 0.047, g = 0.824, b = 0.616 }
     local line = sidebar:CreateTexture(nil, "OVERLAY", nil, 7)
-    line:SetColorTexture(eg.r, eg.g, eg.b, 0.9)
+    line:SetTexture(eg.r, eg.g, eg.b, 0.9)
     local PP = EUI and EUI.PP
     local px = (PP and PP.mult) or 1
     line:SetHeight(px * 2)
@@ -4258,13 +4256,13 @@ local function EnsureGroupHighlight()
     hl:SetFrameLevel(sidebar:GetFrameLevel() + 10)
     hl.bg = hl:CreateTexture(nil, "OVERLAY", nil, 6)
     hl.bg:SetAllPoints()
-    hl.bg:SetColorTexture(eg.r, eg.g, eg.b, 0.15)
+    hl.bg:SetTexture(eg.r, eg.g, eg.b, 0.15)
     -- Accent border
     local PP = EUI and EUI.PP
     local px = (PP and PP.mult) or 1
     local function MakeLine(point1, rel1, point2, rel2, w, h)
         local t = hl:CreateTexture(nil, "OVERLAY", nil, 7)
-        t:SetColorTexture(eg.r, eg.g, eg.b, 0.6)
+        t:SetTexture(eg.r, eg.g, eg.b, 0.6)
         t:SetPoint(point1, hl, rel1, 0, 0)
         t:SetPoint(point2, hl, rel2, 0, 0)
         if w then t:SetWidth(w) end
@@ -4834,7 +4832,7 @@ local function CreateSidebar()
     sidebar:SetWidth(GetSidebarWidth())
     sidebar.bg = sidebar:CreateTexture(nil, "BACKGROUND", nil, 2)
     sidebar.bg:SetAllPoints()
-    sidebar.bg:SetColorTexture(0, 0, 0, 0.25)
+    sidebar.bg:SetTexture(0, 0, 0, 0.25)
 
     -- Right-edge separator
     local PP = EUI and EUI.PP
@@ -4843,7 +4841,7 @@ local function CreateSidebar()
     sidebar.sep:SetWidth(px)
     sidebar.sep:SetPoint("TOPRIGHT", sidebar, "TOPRIGHT", 0, 0)
     sidebar.sep:SetPoint("BOTTOMRIGHT", sidebar, "BOTTOMRIGHT", 0, 0)
-    sidebar.sep:SetColorTexture(0.15, 0.15, 0.15, 1)
+    sidebar.sep:SetTexture(0.15, 0.15, 0.15, 1)
 
     -- Sidebar header: "Categories" label + collapse arrow
     local sidebarHdr, collapseBtn, UpdateCollapseArrow = ns.CreateSidebarHeader(sidebar, EllesmereUI.L("Categories"), "bagSidebarCollapsed")
@@ -5297,7 +5295,7 @@ local function BuildSidebarButtons(categoryCounts, totalCount)
             btn._indicator:SetPoint("BOTTOMLEFT", btn, "BOTTOMLEFT", 0, 0)
             btn._bg = btn:CreateTexture(nil, "BACKGROUND", nil, 2)
             btn._bg:SetAllPoints()
-            btn._bg:SetColorTexture(1, 1, 1, 0)
+            btn._bg:SetTexture(1, 1, 1, 0)
             btn._icon = btn:CreateTexture(nil, "ARTWORK")
             btn._icon:SetSize(SIDEBAR_ICON_SIZE, SIDEBAR_ICON_SIZE)
             btn._icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -5317,7 +5315,7 @@ local function BuildSidebarButtons(categoryCounts, totalCount)
                 if _dragFromCatIdx then return end
                 local isSel = (self._isGroupHeader and self._groupName == selectedGroupName)
                     or (not self._isGroupHeader and self._catIdx == selectedCategoryIndex and not selectedGroupName)
-                if not isSel then self._bg:SetColorTexture(1, 1, 1, 0.06) end
+                if not isSel then self._bg:SetTexture(1, 1, 1, 0.06) end
                 if (BP().bagSidebarCollapsed) and EUI.ShowWidgetTooltip then
                     EUI.ShowWidgetTooltip(self, (self._catName or "?") .. " (" .. (self._catCount or 0) .. ")")
                 end
@@ -5325,7 +5323,7 @@ local function BuildSidebarButtons(categoryCounts, totalCount)
             btn:SetScript("OnLeave", function(self)
                 local isSel = (self._isGroupHeader and self._groupName == selectedGroupName)
                     or (not self._isGroupHeader and self._catIdx == selectedCategoryIndex and not selectedGroupName)
-                if not isSel then self._bg:SetColorTexture(1, 1, 1, 0) end
+                if not isSel then self._bg:SetTexture(1, 1, 1, 0) end
                 EUI.HideWidgetTooltip()
             end)
             btn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
@@ -5395,7 +5393,7 @@ local function BuildSidebarButtons(categoryCounts, totalCount)
         local px = (PP and PP.mult) or 1
         local div = (sidebarChild or sidebar):CreateTexture(nil, "ARTWORK")
         div:SetHeight(px)
-        div:SetColorTexture(0.2, 0.2, 0.2, 1)
+        div:SetTexture(0.2, 0.2, 0.2, 1)
         sidebar._catDivider = div
     end
 
@@ -5471,12 +5469,12 @@ local function BuildSidebarButtons(categoryCounts, totalCount)
         end
 
         if isSelected then
-            btn._indicator:SetColorTexture(ar, ag, ab, 1)
+            btn._indicator:SetTexture(ar, ag, ab, 1)
             btn._indicator:Show()
-            btn._bg:SetColorTexture(ar, ag, ab, 0.1)
+            btn._bg:SetTexture(ar, ag, ab, 0.1)
         else
             btn._indicator:Hide()
-            btn._bg:SetColorTexture(1, 1, 1, 0)
+            btn._bg:SetTexture(1, 1, 1, 0)
         end
 
         btn:Show()
@@ -5507,7 +5505,7 @@ local function BuildSidebarButtons(categoryCounts, totalCount)
             btn:SetHeight(SIDEBAR_BTN_H)
             btn._bg = btn:CreateTexture(nil, "BACKGROUND", nil, 2)
             btn._bg:SetAllPoints()
-            btn._bg:SetColorTexture(1, 1, 1, 0)
+            btn._bg:SetTexture(1, 1, 1, 0)
             btn._icon = btn:CreateTexture(nil, "ARTWORK")
             btn._icon:SetSize(SIDEBAR_ICON_SIZE, SIDEBAR_ICON_SIZE)
             btn._icon:SetPoint("LEFT", btn, "LEFT", 8, 0)
@@ -5523,12 +5521,12 @@ local function BuildSidebarButtons(categoryCounts, totalCount)
             btn._label:SetText(EllesmereUI.L("Add Category"))
             btn._label:SetTextColor(1, 1, 1, 0.4)
             btn:SetScript("OnEnter", function(self)
-                self._bg:SetColorTexture(1, 1, 1, 0.06)
+                self._bg:SetTexture(1, 1, 1, 0.06)
                 self._label:SetTextColor(1, 1, 1, 0.8)
                 self._icon:SetAlpha(0.8)
             end)
             btn:SetScript("OnLeave", function(self)
-                self._bg:SetColorTexture(1, 1, 1, 0)
+                self._bg:SetTexture(1, 1, 1, 0)
                 self._label:SetTextColor(1, 1, 1, 0.4)
                 self._icon:SetAlpha(0.5)
             end)
@@ -5542,7 +5540,7 @@ local function BuildSidebarButtons(categoryCounts, totalCount)
                     popup:EnableMouse(true)
                     local bg = popup:CreateTexture(nil, "BACKGROUND")
                     bg:SetAllPoints()
-                    bg:SetColorTexture(0.067, 0.067, 0.067, 0.95)
+                    bg:SetTexture(0.067, 0.067, 0.067, 0.95)
                     local PP = EUI and EUI.PP
                     if PP and PP.CreateBorder then PP.CreateBorder(popup, 0.2, 0.2, 0.2, 1) end
 
@@ -5562,7 +5560,7 @@ local function BuildSidebarButtons(categoryCounts, totalCount)
                     eb:SetMaxLetters(30)
                     local ebBg = eb:CreateTexture(nil, "BACKGROUND")
                     ebBg:SetAllPoints()
-                    ebBg:SetColorTexture(0.1, 0.1, 0.1, 1)
+                    ebBg:SetTexture(0.1, 0.1, 0.1, 1)
                     if PP and PP.CreateBorder then PP.CreateBorder(eb, 0.15, 0.15, 0.15, 1) end
                     eb:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
                     eb:SetScript("OnEnterPressed", function(s) s:ClearFocus() end)
@@ -5629,13 +5627,13 @@ local function BuildSidebarButtons(categoryCounts, totalCount)
                         border:SetPoint("TOPLEFT", -bPx, bPx)
                         border:SetPoint("BOTTOMRIGHT", bPx, -bPx)
                         border:SetFrameLevel(ib:GetFrameLevel() + 2)
-                        local bTop = border:CreateTexture(nil, "OVERLAY"); bTop:SetColorTexture(ar, ag, ab, 1)
+                        local bTop = border:CreateTexture(nil, "OVERLAY"); bTop:SetTexture(ar, ag, ab, 1)
                         bTop:SetPoint("TOPLEFT"); bTop:SetPoint("TOPRIGHT"); bTop:SetHeight(bPx)
-                        local bBot = border:CreateTexture(nil, "OVERLAY"); bBot:SetColorTexture(ar, ag, ab, 1)
+                        local bBot = border:CreateTexture(nil, "OVERLAY"); bBot:SetTexture(ar, ag, ab, 1)
                         bBot:SetPoint("BOTTOMLEFT"); bBot:SetPoint("BOTTOMRIGHT"); bBot:SetHeight(bPx)
-                        local bLeft = border:CreateTexture(nil, "OVERLAY"); bLeft:SetColorTexture(ar, ag, ab, 1)
+                        local bLeft = border:CreateTexture(nil, "OVERLAY"); bLeft:SetTexture(ar, ag, ab, 1)
                         bLeft:SetPoint("TOPLEFT"); bLeft:SetPoint("BOTTOMLEFT"); bLeft:SetWidth(bPx)
-                        local bRight = border:CreateTexture(nil, "OVERLAY"); bRight:SetColorTexture(ar, ag, ab, 1)
+                        local bRight = border:CreateTexture(nil, "OVERLAY"); bRight:SetTexture(ar, ag, ab, 1)
                         bRight:SetPoint("TOPRIGHT"); bRight:SetPoint("BOTTOMRIGHT"); bRight:SetWidth(bPx)
                         border:Hide()
                         ib._border = border
@@ -5673,13 +5671,13 @@ local function BuildSidebarButtons(categoryCounts, totalCount)
                     cBorder:SetPoint("TOPLEFT", -bPx, bPx)
                     cBorder:SetPoint("BOTTOMRIGHT", bPx, -bPx)
                     cBorder:SetFrameLevel(preview:GetFrameLevel() + 2)
-                    local cbTop = cBorder:CreateTexture(nil, "OVERLAY"); cbTop:SetColorTexture(ar, ag, ab, 1)
+                    local cbTop = cBorder:CreateTexture(nil, "OVERLAY"); cbTop:SetTexture(ar, ag, ab, 1)
                     cbTop:SetPoint("TOPLEFT"); cbTop:SetPoint("TOPRIGHT"); cbTop:SetHeight(bPx)
-                    local cbBot = cBorder:CreateTexture(nil, "OVERLAY"); cbBot:SetColorTexture(ar, ag, ab, 1)
+                    local cbBot = cBorder:CreateTexture(nil, "OVERLAY"); cbBot:SetTexture(ar, ag, ab, 1)
                     cbBot:SetPoint("BOTTOMLEFT"); cbBot:SetPoint("BOTTOMRIGHT"); cbBot:SetHeight(bPx)
-                    local cbLeft = cBorder:CreateTexture(nil, "OVERLAY"); cbLeft:SetColorTexture(ar, ag, ab, 1)
+                    local cbLeft = cBorder:CreateTexture(nil, "OVERLAY"); cbLeft:SetTexture(ar, ag, ab, 1)
                     cbLeft:SetPoint("TOPLEFT"); cbLeft:SetPoint("BOTTOMLEFT"); cbLeft:SetWidth(bPx)
-                    local cbRight = cBorder:CreateTexture(nil, "OVERLAY"); cbRight:SetColorTexture(ar, ag, ab, 1)
+                    local cbRight = cBorder:CreateTexture(nil, "OVERLAY"); cbRight:SetTexture(ar, ag, ab, 1)
                     cbRight:SetPoint("TOPRIGHT"); cbRight:SetPoint("BOTTOMRIGHT"); cbRight:SetWidth(bPx)
                     cBorder:Hide()
                     popup._customBorder = cBorder
@@ -5694,7 +5692,7 @@ local function BuildSidebarButtons(categoryCounts, totalCount)
                     customEB:SetNumeric(true)
                     local cBg = customEB:CreateTexture(nil, "BACKGROUND")
                     cBg:SetAllPoints()
-                    cBg:SetColorTexture(0.1, 0.1, 0.1, 1)
+                    cBg:SetTexture(0.1, 0.1, 0.1, 1)
                     if PP and PP.CreateBorder then PP.CreateBorder(customEB, 0.15, 0.15, 0.15, 1) end
                     customEB:SetScript("OnEscapePressed", function(s) s:ClearFocus() end)
                     customEB:SetScript("OnEnterPressed", function(s) s:ClearFocus() end)
@@ -5717,15 +5715,15 @@ local function BuildSidebarButtons(categoryCounts, totalCount)
                     createBtn:SetPoint("BOTTOMLEFT", popup, "BOTTOMLEFT", 10, 10)
                     local cBtnBg = createBtn:CreateTexture(nil, "BACKGROUND")
                     cBtnBg:SetAllPoints()
-                    cBtnBg:SetColorTexture(0.15, 0.15, 0.15, 1)
+                    cBtnBg:SetTexture(0.15, 0.15, 0.15, 1)
                     if PP and PP.CreateBorder then PP.CreateBorder(createBtn, 0.25, 0.25, 0.25, 1) end
                     local cBtnLbl = createBtn:CreateFontString(nil, "OVERLAY")
                     SetBagFont(cBtnLbl, 12)
                     cBtnLbl:SetPoint("CENTER")
                     cBtnLbl:SetTextColor(1, 1, 1, 0.9)
                     cBtnLbl:SetText(EllesmereUI.L("Create"))
-                    createBtn:SetScript("OnEnter", function() cBtnBg:SetColorTexture(0.2, 0.2, 0.2, 1) end)
-                    createBtn:SetScript("OnLeave", function() cBtnBg:SetColorTexture(0.15, 0.15, 0.15, 1) end)
+                    createBtn:SetScript("OnEnter", function() cBtnBg:SetTexture(0.2, 0.2, 0.2, 1) end)
+                    createBtn:SetScript("OnLeave", function() cBtnBg:SetTexture(0.15, 0.15, 0.15, 1) end)
                     -- Red flash validation for empty fields
                     local function MakeFlashBorder(parent)
                         local fb = CreateFrame("Frame", nil, parent)
@@ -5735,7 +5733,7 @@ local function BuildSidebarButtons(categoryCounts, totalCount)
                         local edges = {}
                         local function MakeEdge(p1, p2, isHoriz)
                             local t = fb:CreateTexture(nil, "OVERLAY")
-                            t:SetColorTexture(0.9, 0.15, 0.15, 0)
+                            t:SetTexture(0.9, 0.15, 0.15, 0)
                             if isHoriz then
                                 t:SetPoint(p1); t:SetPoint(p2); t:SetHeight(1)
                             else
@@ -5755,19 +5753,19 @@ local function BuildSidebarButtons(categoryCounts, totalCount)
                             self._elapsed = self._elapsed + dt
                             if self._elapsed >= 0.7 then
                                 self._active = false
-                                for _, e in ipairs(self._edges) do e:SetColorTexture(0.9, 0.15, 0.15, 0) end
+                                for _, e in ipairs(self._edges) do e:SetTexture(0.9, 0.15, 0.15, 0) end
                                 self:Hide()
                                 return
                             end
                             local t = self._elapsed / 0.7
                             local a = 0.7 * (1 - t)
-                            for _, e in ipairs(self._edges) do e:SetColorTexture(0.9, 0.15, 0.15, a) end
+                            for _, e in ipairs(self._edges) do e:SetTexture(0.9, 0.15, 0.15, a) end
                         end)
                         fb:Hide()
                         fb.Flash = function(self)
                             self._elapsed = 0
                             self._active = true
-                            for _, e in ipairs(self._edges) do e:SetColorTexture(0.9, 0.15, 0.15, 0.7) end
+                            for _, e in ipairs(self._edges) do e:SetTexture(0.9, 0.15, 0.15, 0.7) end
                             self:Show()
                         end
                         return fb
@@ -5861,7 +5859,7 @@ local function GetOrCreateCatHeader(idx)
     f._line:SetHeight(px)
     f._line:SetPoint("LEFT", f._hint, "RIGHT", 6, 0)
     f._line:SetPoint("RIGHT", f, "RIGHT", -SPACING, 0)
-    f._line:SetColorTexture(0.7, 0.7, 0.7, 0.2)
+    f._line:SetTexture(0.7, 0.7, 0.7, 0.2)
     _catHeaders[idx] = f
     return f
 end
@@ -7795,7 +7793,7 @@ local function StartAddon()
     -- Dark overlay on top of the atlas (25% black)
     EUI_Bags.bgOverlay = EUI_Bags:CreateTexture(nil, "BACKGROUND", nil, 1)
     EUI_Bags.bgOverlay:SetAllPoints()
-    EUI_Bags.bgOverlay:SetColorTexture(0, 0, 0, 0.25)
+    EUI_Bags.bgOverlay:SetTexture(0, 0, 0, 0.25)
 
     if EUI and EUI.PanelPP then
         EUI.PanelPP.CreateBorder(EUI_Bags, 0.1, 0.1, 0.1, 1, 1, "OVERLAY", 7)
@@ -7880,7 +7878,7 @@ local function StartAddon()
         b:SetFrameLevel(footer:GetFrameLevel() + 20)
         local bg = b:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.15, 0.15, 0.15, 1)
+        bg:SetTexture(0.15, 0.15, 0.15, 1)
         local PP = EUI and EUI.PP
         if PP and PP.CreateBorder then PP.CreateBorder(b, 0.25, 0.25, 0.25, 1) end
         local fs = b:CreateFontString(nil, "OVERLAY")
@@ -7889,8 +7887,8 @@ local function StartAddon()
         fs:SetTextColor(1, 1, 1, 0.9)
         fs:SetText(EllesmereUI.L("Place in Bags"))
         b:SetWidth(fs:GetStringWidth() + 20)
-        b:SetScript("OnEnter", function() bg:SetColorTexture(0.2, 0.2, 0.2, 1) end)
-        b:SetScript("OnLeave", function() bg:SetColorTexture(0.15, 0.15, 0.15, 1) end)
+        b:SetScript("OnEnter", function() bg:SetTexture(0.2, 0.2, 0.2, 1) end)
+        b:SetScript("OnLeave", function() bg:SetTexture(0.15, 0.15, 0.15, 1) end)
         b:SetScript("OnClick", function() PlaceExternalCursorItem() end)
         b:Hide()
         EUI_Bags._padPlaceBtn = b
@@ -7929,7 +7927,7 @@ local function StartAddon()
     EUI_BagsWindow:EnableMouse(true)
     EUI_BagsWindow.bg = EUI_BagsWindow:CreateTexture(nil, "BACKGROUND")
     EUI_BagsWindow.bg:SetAllPoints()
-    EUI_BagsWindow.bg:SetColorTexture(0.02, 0.02, 0.02, 0.95)
+    EUI_BagsWindow.bg:SetTexture(0.02, 0.02, 0.02, 0.95)
     if EUI and EUI.PanelPP then EUI.PanelPP.CreateBorder(EUI_BagsWindow, 0.1, 0.1, 0.1, 1, 1, "OVERLAY", 7) end
     EllesmereUI.RegisterEscapeClose(EUI_BagsWindow)
 
@@ -7939,7 +7937,7 @@ local function StartAddon()
     EUI_BagsReagent:EnableMouse(true)
     EUI_BagsReagent.bg = EUI_BagsReagent:CreateTexture(nil, "BACKGROUND")
     EUI_BagsReagent.bg:SetAllPoints()
-    EUI_BagsReagent.bg:SetColorTexture(0.02, 0.02, 0.02, 0.95)
+    EUI_BagsReagent.bg:SetTexture(0.02, 0.02, 0.02, 0.95)
     if EUI and EUI.PanelPP then EUI.PanelPP.CreateBorder(EUI_BagsReagent, 0.1, 0.1, 0.1, 1, 1, "OVERLAY", 7) end
 
     EUI_BagsReagent:RegisterEvent("BAG_UPDATE")

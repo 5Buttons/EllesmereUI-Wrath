@@ -188,7 +188,7 @@ initFrame:SetScript("OnEvent", function(self)
 
             local bg = editOverlayFrame:CreateTexture(nil, "BACKGROUND")
             bg:SetAllPoints()
-            bg:SetColorTexture(0.075, 0.113, 0.141, 0.85)
+            bg:SetTexture(0.075, 0.113, 0.141, 0.85)
             editOverlayFrame._bg = bg
 
             if EllesmereUI and EllesmereUI.MakeBorder then
@@ -240,7 +240,7 @@ initFrame:SetScript("OnEvent", function(self)
     --  Live Preview System
     --  Child frames are created ONCE; :Update() re-reads DB values and applies
     --  them to the existing objects. Widget callbacks call UpdatePreview(): no
-    --  frame creation, no GC pressure, just SetPoint/SetSize/SetColorTexture/
+    --  frame creation, no GC pressure, just SetPoint/SetSize/SetTexture/
     --  SetTexCoord on already-existing objects.
     ---------------------------------------------------------------------------
     local activePreview    -- reference to the current preview frame (if any)
@@ -352,7 +352,6 @@ initFrame:SetScript("OnEvent", function(self)
         local wrapper = CreateFrame("Frame", nil, parent)
         wrapper:SetPoint("TOPLEFT", parent, "TOPLEFT", PAD, yOff)
         wrapper:SetSize(parent:GetWidth() - PAD * 2, PREVIEW_MAX_H)
-        wrapper:SetClipsChildren(true)
 
         local sf = CreateFrame("ScrollFrame", nil, wrapper)
         sf:SetAllPoints()
@@ -381,7 +380,6 @@ initFrame:SetScript("OnEvent", function(self)
         end
 
         -- Disable WoW's automatic pixel snapping on a texture
-        local UnsnapTex = EllesmereUI.PP.DisablePixelSnap
 
         -- Pre-create all 12 per-button sub-frames/textures; show/hide by
         -- numButtonsShowable --------------------------------------------------
@@ -396,13 +394,12 @@ initFrame:SetScript("OnEvent", function(self)
 
             local icon = bf:CreateTexture(nil, "ARTWORK")
             icon:SetAllPoints()
-            icon:SetColorTexture(0.06, 0.08, 0.10, 1)
+            icon:SetTexture(0.06, 0.08, 0.10, 1)
 
             local bT = bf:CreateTexture(nil, "OVERLAY")
             local bB = bf:CreateTexture(nil, "OVERLAY")
             local bL = bf:CreateTexture(nil, "OVERLAY")
             local bR = bf:CreateTexture(nil, "OVERLAY")
-            UnsnapTex(bT); UnsnapTex(bB); UnsnapTex(bL); UnsnapTex(bR)
             bT:Hide(); bB:Hide(); bL:Hide(); bR:Hide()
 
             -- Keybind text (top-right, mirrors real button HotKey position)
@@ -458,7 +455,6 @@ initFrame:SetScript("OnEvent", function(self)
             if entry._bdPreview then entry._bdPreview:Hide() end
             if entry.shapeBorderTex then entry.shapeBorderTex:Hide() end
             if entry.shapeMask and entry._prevMasked then
-                pcall(icon.RemoveMaskTexture, icon, entry.shapeMask)
                 entry.shapeMask:Hide()
                 entry._prevMasked = false
             end
@@ -471,7 +467,6 @@ initFrame:SetScript("OnEvent", function(self)
                 local cring = entry.classicRing
                 if not cring then
                     cring = bf:CreateTexture(nil, "ARTWORK", nil, 2)
-                    UnsnapTex(cring)
                     entry.classicRing = cring
                 end
                 local art = ns.AB_CLASSIC
@@ -488,13 +483,11 @@ initFrame:SetScript("OnEvent", function(self)
             if not mask then
                 mask = bf:CreateMaskTexture()
                 mask:SetAtlas("UI-HUD-ActionBar-IconFrame-Mask")
-                icon:AddMaskTexture(mask)
                 entry.blizzMask = mask
                 -- Above the icon, below the OVERLAY texts (a NormalTexture on
                 -- the live button sits under its font strings the same way).
                 local ring = bf:CreateTexture(nil, "ARTWORK", nil, 2)
                 ns.AB_StockAtlas(ring, "UI-HUD-ActionBar-IconFrame")
-                UnsnapTex(ring)
                 entry.blizzRing = ring
             end
             if blizzMaskInfo == nil then
@@ -780,8 +773,7 @@ initFrame:SetScript("OnEvent", function(self)
                         bf:Hide()
                     else
                     if not iconTex then
-                        icon:SetColorTexture(0, 0, 0, 0.5)
-                        UnsnapTex(icon)
+                        icon:SetTexture(0, 0, 0, 0.5)
                         icon:SetTexCoord(0, 1, 0, 1)
                     else
                         icon:SetTexture(iconTex)
@@ -822,32 +814,28 @@ initFrame:SetScript("OnEvent", function(self)
                         local onePx = EllesmereUI.PP.perfect / bf:GetEffectiveScale()
                         local sz = math.max(onePx, math.floor((brdPx or brdSize) + 0.5) * onePx)
 
-                        bT:SetColorTexture(cr, cg, cb, ca)
-                        UnsnapTex(bT)
+                        bT:SetTexture(cr, cg, cb, ca)
                         bT:SetHeight(sz)
                         bT:ClearAllPoints()
                         PP.Point(bT, "TOPLEFT", bf, "TOPLEFT", 0, 0)
                         PP.Point(bT, "TOPRIGHT", bf, "TOPRIGHT", 0, 0)
                         bT:Show()
 
-                        bB:SetColorTexture(cr, cg, cb, ca)
-                        UnsnapTex(bB)
+                        bB:SetTexture(cr, cg, cb, ca)
                         bB:SetHeight(sz)
                         bB:ClearAllPoints()
                         PP.Point(bB, "BOTTOMLEFT", bf, "BOTTOMLEFT", 0, 0)
                         PP.Point(bB, "BOTTOMRIGHT", bf, "BOTTOMRIGHT", 0, 0)
                         bB:Show()
 
-                        bL:SetColorTexture(cr, cg, cb, ca)
-                        UnsnapTex(bL)
+                        bL:SetTexture(cr, cg, cb, ca)
                         bL:SetWidth(sz)
                         bL:ClearAllPoints()
                         PP.Point(bL, "TOPLEFT", bT, "BOTTOMLEFT", 0, 0)
                         PP.Point(bL, "BOTTOMLEFT", bB, "TOPLEFT", 0, 0)
                         bL:Show()
 
-                        bR:SetColorTexture(cr, cg, cb, ca)
-                        UnsnapTex(bR)
+                        bR:SetTexture(cr, cg, cb, ca)
                         bR:SetWidth(sz)
                         bR:ClearAllPoints()
                         PP.Point(bR, "TOPRIGHT", bT, "BOTTOMRIGHT", 0, 0)
@@ -940,8 +928,7 @@ initFrame:SetScript("OnEvent", function(self)
                         end
                         entry.shapeMask:SetTexture(SHAPE_MASKS[btnShape], "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
                         entry.shapeMask:Show()
-                        if entry._prevMasked then pcall(icon.RemoveMaskTexture, icon, entry.shapeMask) end
-                        icon:AddMaskTexture(entry.shapeMask)
+                        if entry._prevMasked then end
                         entry._prevMasked = true
                         -- Expand icon beyond bf for SHAPE_ICON_EXPAND (icon only, NOT mask)
                         local SHAPE_ICON_EXPAND_OFFSETS = { circle=2, csquare=4, diamond=2, hexagon=4, portrait=2, shield=2, square=4 }
@@ -972,7 +959,6 @@ initFrame:SetScript("OnEvent", function(self)
                             entry.shapeBorderTex = bf:CreateTexture(nil, "OVERLAY", nil, 6)
                         end
                         -- No mask on border: render at button frame size
-                        pcall(entry.shapeBorderTex.RemoveMaskTexture, entry.shapeBorderTex, entry.shapeMask)
                         entry.shapeBorderTex:ClearAllPoints()
                         entry.shapeBorderTex:SetAllPoints(bf)
                         if shapeBrdOn and SHAPE_BORDERS[btnShape] then
@@ -985,7 +971,6 @@ initFrame:SetScript("OnEvent", function(self)
                     else
                         -- None/Cropped: remove mask if previously applied
                         if entry.shapeMask and entry._prevMasked then
-                            pcall(icon.RemoveMaskTexture, icon, entry.shapeMask)
                             entry.shapeMask:Hide()
                             entry._prevMasked = false
                         end
@@ -1092,7 +1077,7 @@ initFrame:SetScript("OnEvent", function(self)
             if settings.bgEnabled then
                 local bgC = settings.bgColor or { r = 0, g = 0, b = 0, a = 0.5 }
                 local bgAlpha = settings.bgOpacity ~= nil and settings.bgOpacity / 100 or bgC.a
-                previewBG:SetColorTexture(bgC.r, bgC.g, bgC.b, bgAlpha)
+                previewBG:SetTexture(bgC.r, bgC.g, bgC.b, bgAlpha)
                 local rawPadding = settings.bgPadding
                 local extraX = Snap((rawPadding ~= nil and rawPadding or (settings.bgPadX or 0)) * totalScale)
                 local extraY = Snap((rawPadding ~= nil and rawPadding or (settings.bgPadY or 0)) * totalScale)
@@ -5751,7 +5736,7 @@ initFrame:SetScript("OnEvent", function(self)
         local icon = f:CreateTexture(nil, "ARTWORK")
         icon:SetAllPoints()
         icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        icon:SetColorTexture(0.15, 0.15, 0.15, 1)
+        icon:SetTexture(0.15, 0.15, 0.15, 1)
         f._icon = icon
 
         PP.CreateBorder(f, 0, 0, 0, 1, 1, "OVERLAY", 7)
@@ -5778,7 +5763,7 @@ initFrame:SetScript("OnEvent", function(self)
             f._borderOv = {}
             for i = 1, 4 do
                 local t = f:CreateTexture(nil, "OVERLAY", nil, 2)
-                t:SetColorTexture(1, 1, 1, 1)
+                t:SetTexture(1, 1, 1, 1)
                 f._borderOv[i] = t
             end
         end

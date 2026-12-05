@@ -4428,7 +4428,7 @@ local function BuildStringPopup(title, subtitle, readOnly, onConfirm, confirmLab
     dimmer:SetScript("OnMouseWheel", function() end)
     local dimTex = dimmer:CreateTexture(nil, "BACKGROUND")
     dimTex:SetAllPoints()
-    dimTex:SetColorTexture(0, 0, 0, 0.25)
+    dimTex:SetTexture(0, 0, 0, 0.25)
 
     -- Popup
     local popup = CreateFrame("Frame", nil, dimmer)
@@ -4439,7 +4439,7 @@ local function BuildStringPopup(title, subtitle, readOnly, onConfirm, confirmLab
     popup:EnableMouse(true)
     local bg = popup:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.06, 0.08, 0.10, 1)
+    bg:SetTexture(0.06, 0.08, 0.10, 1)
     EllesmereUI.MakeBorder(popup, 1, 1, 1, 0.15, EllesmereUI.PanelPP)
 
     -- Title
