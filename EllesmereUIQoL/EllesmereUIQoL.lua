@@ -1317,7 +1317,7 @@ qolFrame:SetScript("OnEvent", function(self)
             end
         end)
 
-        if C_AddOns.IsAddOnLoaded("Blizzard_ChallengesUI") then
+        if IsAddOnLoaded("Blizzard_ChallengesUI") then
             if ChallengesKeystoneFrame then
                 ChallengesKeystoneFrame:HookScript("OnShow", InsertKeystone)
             end
@@ -3441,7 +3441,7 @@ do
 
         local function CreateCoordFrame()
             if coordFrame then return end
-            local mapLoaded = C_AddOns.IsAddOnLoaded("Blizzard_WorldMap")
+            local mapLoaded = IsAddOnLoaded("Blizzard_WorldMap")
             if not mapLoaded or not WorldMapFrame then return end
 
             coordFrame = CreateFrame("Frame", nil, WorldMapFrame.ScrollContainer)
@@ -3553,7 +3553,7 @@ do
         end
 
         -- WorldMapFrame is load-on-demand; hook when it loads
-        if C_AddOns.IsAddOnLoaded("Blizzard_WorldMap") then
+        if IsAddOnLoaded("Blizzard_WorldMap") then
             EllesmereUI._applyMapCoords()
         else
             local loader = CreateFrame("Frame")

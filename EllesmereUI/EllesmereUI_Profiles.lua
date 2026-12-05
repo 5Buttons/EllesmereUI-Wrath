@@ -686,7 +686,7 @@ EllesmereUI.GetProfilesDB = GetProfilesDB
 --    LEFT/RIGHT: offsetY relative to target TOP edge
 --
 --- Check if an addon is loaded
-local IsAddonLoaded = C_AddOns.IsAddOnLoaded
+local IsAddonLoaded = IsAddOnLoaded
 
 --- Is the module behind this profile folder actually installed/loaded?
 --- Resolves through hostAddon for sub-modules (e.g. Dragon Riding lives inside
@@ -1487,8 +1487,8 @@ local function RefreshAllAddonsTail()
     -- If CDM is loaded, it calls OnSpecSwitchComplete from ProcessSpecChange
     -- after its SPELLS_CHANGED rebuild finishes. If CDM is NOT loaded,
     -- complete immediately since there's nothing to wait for.
-    local cdmLoaded = C_AddOns and C_AddOns.IsAddOnLoaded
-        and C_AddOns.IsAddOnLoaded("EllesmereUICooldownManager")
+    local cdmLoaded = IsAddOnLoaded
+        and IsAddOnLoaded("EllesmereUICooldownManager")
     if not cdmLoaded then
         EllesmereUI.OnSpecSwitchComplete()
     end
@@ -4995,17 +4995,17 @@ function EllesmereUI.ImportProfileSilent(opts)
     -- Apply the pack's folder composition (takes effect at the caller's
     -- reload). Enabling sweeps the whole suite so children added after a
     -- pack shipped default ON instead of ending up in neither set.
-    if disable and C_AddOns and C_AddOns.EnableAddOn then
-        local exists = C_AddOns.DoesAddOnExist
+    if disable then
+        local exists = EllesmereUI.AddOnExists
         local seen = {}
         local function apply(folder)
             if seen[folder] then return end
             seen[folder] = true
             if exists and not exists(folder) then return end
             if disable[folder] then
-                C_AddOns.DisableAddOn(folder)
+                DisableAddOn(folder)
             else
-                C_AddOns.EnableAddOn(folder)
+                EnableAddOn(folder)
             end
         end
         for _, e in ipairs(ADDON_DB_MAP) do

@@ -32,7 +32,7 @@ local CLASS_ART_MAP       = EllesmereUI.CLASS_ART_MAP
 local playerClass         = EllesmereUI._playerClass
 local modules             = EllesmereUI._modules
 local _widgetRefreshList  = EllesmereUI._widgetRefreshList
-local IsAddonLoaded       = C_AddOns.IsAddOnLoaded
+local IsAddonLoaded       = IsAddOnLoaded
 
 -- Sidebar nav states
 local NAV_SELECTED_TEXT   = { r = STYLE.TEXT_WHITE_R, g = STYLE.TEXT_WHITE_G, b = STYLE.TEXT_WHITE_B, a = 1 }
@@ -1558,12 +1558,7 @@ local function CreateMainFrame()
     -- Register the addon-enable helper once (on EllesmereUI to avoid new upvalues).
     if not EllesmereUI._addonToggleInit then
         EllesmereUI._addonToggleInit = true
-        EllesmereUI.IsAddonEnabled = function(name)
-            if C_AddOns and C_AddOns.GetAddOnEnableState then
-                return C_AddOns.GetAddOnEnableState(name) > 0
-            end
-            return true
-        end
+        EllesmereUI.IsAddonEnabled = EllesmereUI.AddOnEnabled
     end
 
     -- Create a group header row (accent-colored label only, no icon, no power,
@@ -1667,9 +1662,9 @@ local function CreateMainFrame()
                             EllesmereUIDB.bagsUserChosen = true
                         end
                         if enabled then
-                            C_AddOns.DisableAddOn(folder)
+                            DisableAddOn(folder)
                         else
-                            C_AddOns.EnableAddOn(folder)
+                            EnableAddOn(folder)
                         end
                     end,
                 })
@@ -3950,7 +3945,7 @@ function EllesmereUI:SelectPage(pageName)
         if EllesmereUI._mainFrame then EllesmereUI._mainFrame:Hide() end
         C_Timer.After(0, function()
             if not AddonList then
-                C_AddOns.LoadAddOn("Blizzard_AddonList")
+                LoadAddOn("Blizzard_AddonList")
             end
             if AddonList then ShowUIPanel(AddonList) end
         end)

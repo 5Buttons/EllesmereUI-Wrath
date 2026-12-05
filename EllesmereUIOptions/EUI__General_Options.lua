@@ -3230,9 +3230,9 @@ initFrame:SetScript("OnEvent", function(self)
         --  (Suppress Lua Errors) and Blizzard UI Enhanced (Show Spell ID on
         --  Tooltip): hidden here when BOTH modules are loaded, shown if either is missing so the settings stay reachable.
         -------------------------------------------------------------------
-        local _devDupesAvailable = C_AddOns and C_AddOns.IsAddOnLoaded
-            and C_AddOns.IsAddOnLoaded("EllesmereUIQoL")
-            and C_AddOns.IsAddOnLoaded("EllesmereUIBlizzardSkin")
+        local _devDupesAvailable = IsAddOnLoaded
+            and IsAddOnLoaded("EllesmereUIQoL")
+            and IsAddOnLoaded("EllesmereUIBlizzardSkin")
         if not _devDupesAvailable then
             _, h = W:SectionHeader(parent, "DEVELOPER", y);  y = y - h
 

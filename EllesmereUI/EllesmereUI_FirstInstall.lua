@@ -99,19 +99,15 @@ end
 
 local function IsAddonEnabled(folder)
     if not folder then return true end
-    if C_AddOns and C_AddOns.GetAddOnEnableState then
-        local char = UnitName("player")
-        return (C_AddOns.GetAddOnEnableState(folder, char) or 0) > 0
-    end
-    return true
+    return EllesmereUI.AddOnEnabled(folder)
 end
 
 local function SetAddonEnabled(folder, enabled)
-    if not folder or not C_AddOns then return end
+    if not folder then return end
     if enabled then
-        if C_AddOns.EnableAddOn then C_AddOns.EnableAddOn(folder) end
+        if EnableAddOn then EnableAddOn(folder) end
     else
-        if C_AddOns.DisableAddOn then C_AddOns.DisableAddOn(folder) end
+        if DisableAddOn then DisableAddOn(folder) end
     end
 end
 

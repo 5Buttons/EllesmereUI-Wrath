@@ -182,8 +182,8 @@ f:SetScript("OnEvent", function(self, _, loaded)
         if override == "auto" or not SUPPORTED[override or ""] then override = nil end
         local locale = override or client
         if locale ~= "enUS" and SUPPORTED[locale] and not localeData[locale]
-            and C_AddOns and C_AddOns.LoadAddOn then
-            C_AddOns.LoadAddOn("EllesmereUILocales")
+            and LoadAddOn then
+            LoadAddOn("EllesmereUILocales")
         end
         Activate()
         -- EllesmereUI.lua's font system captured _localeFont/_localeScript before
