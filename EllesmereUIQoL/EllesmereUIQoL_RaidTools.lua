@@ -712,39 +712,26 @@ end
 -------------------------------------------------------------------------------
 --  Pull timer
 --
---  A pull has to reach the whole raid, not just this client, so the countdown
---  is handed to whichever boss mod is loaded through its published slash
---  handler -- that is the thing that broadcasts the timer to everyone else --
---  and Blizzard's own countdown runs on top for anyone without one.
---
---  Blizzard's countdown travels through chat, so the client refuses it during
---  combat. The boss mod handoff happens first for that reason: it still works
---  there, and losing the in-game countdown is better than losing both.
+--  3.3.5 has no in-game countdown, so the pull goes to whichever boss mod is
+--  loaded: its slash handler broadcasts the timer to the raid.
 -------------------------------------------------------------------------------
 
-local function BossModPullHandler()
-    return SlashCmdList.BIGWIGSPULL or SlashCmdList.DEADLYBOSSMODSPULL
-end
-
-local function ChatLocked()
-    return C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
-       and C_ChatInfo.InChatMessagingLockdown()
+local function BossModPull(secs)
+    local h = SlashCmdList.BIGWIGSPULL or SlashCmdList.DEADLYBOSSMODSPULL
+    if h then h(tostring(secs)); return true end
+    h = SlashCmdList.DEADLYBOSSMODS
+    if h then h("pull " .. secs); return true end
+    return false
 end
 
 local function StartPull(secs)
-    local handler = BossModPullHandler()
-    if handler then handler(tostring(secs)) end
-    if ChatLocked() then
-        EllesmereUI.Print("|cff0cd29fEllesmereUI:|r " .. EllesmereUI.L("In-game countdown unavailable in combat; the boss mod pull timer still started."))
-        return
+    if not BossModPull(secs) then
+        EllesmereUI.Print("|cff0cd29fEllesmereUI:|r " .. EllesmereUI.L("Pull timer needs a boss mod (DBM or BigWigs)."))
     end
-    C_PartyInfo.DoCountdown(secs)
 end
 
 local function StopPull()
-    local handler = BossModPullHandler()
-    if handler then handler("0") end
-    if not ChatLocked() then C_PartyInfo.DoCountdown(0) end
+    BossModPull(0)
 end
 
 -------------------------------------------------------------------------------
