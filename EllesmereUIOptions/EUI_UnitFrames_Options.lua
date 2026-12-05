@@ -3265,7 +3265,7 @@ initFrame:SetScript("OnEvent", function(self)
             local lf = af._level
             if Lv and not lf then
                 lf = af:CreateFontString(nil, "OVERLAY")
-                lf:SetFontObject(GameNormalNumberFont)
+                lf:SetFontObject(GameFontNormalSmall)
                 af._level = lf
                 pf._levelFS = lf
             end
