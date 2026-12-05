@@ -1566,7 +1566,7 @@ local function DoRegisterFrame(frame)
             eui_hoverframe = self
             control:RunFor(self, control:GetAttribute("eui_setup_onenter"))
             if not eui_hoveractive then
-                control:RunAttribute("eui_hover_set")
+                control:Run(owner:GetAttribute("eui_hover_set"))
                 eui_hoveractive = true
             end
         ]])
@@ -1666,7 +1666,7 @@ local TIP_ENTER_BODY = [[
     eui_hoverframe = self
     control:RunFor(self, control:GetAttribute("eui_setup_onenter"))
     if not eui_hoveractive then
-        control:RunAttribute("eui_hover_set")
+        control:Run(owner:GetAttribute("eui_hover_set"))
         eui_hoveractive = true
     end
     local k = control:GetAttribute("eui_tipmod_key")
@@ -2011,11 +2011,11 @@ function ns.CC_ApplyBindings()
         header:SetAttribute("_onstate-eui_cc", [[
             if newstate == "on" then
                 if not eui_hoveractive then
-                    self:RunAttribute("eui_hover_set")
+                    control:RunFor(self, self:GetAttribute("eui_hover_set"))
                     eui_hoveractive = true
                 end
             elseif not (eui_hoverframe and eui_hoverframe:IsUnderMouse()) then
-                self:RunAttribute("eui_hover_clear")
+                control:RunFor(self, self:GetAttribute("eui_hover_clear"))
                 eui_hoveractive = false
                 ]] .. fbFailsafe .. [[
 
