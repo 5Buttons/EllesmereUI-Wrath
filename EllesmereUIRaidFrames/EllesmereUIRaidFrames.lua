@@ -9207,7 +9207,6 @@ function ns._BuildRaidClassLists(merged, visibleGroups, sortByRole, roleOrder, c
     end
     ns._rcSelfLast = selfLast == true
     local pin = (selfFirst or selfLast) and true or false
-    local tok = ns._FsRaidTok()
     local groups, bad = ns._NLGroups()
     local used = 0
     local n = GetNumGroupMembers()
@@ -9227,7 +9226,7 @@ function ns._BuildRaidClassLists(merged, visibleGroups, sortByRole, roleOrder, c
         elseif not skip then
             used = used + 1
             local m = ns._NLRec(used)
-            local unit = tok[i]
+            local unit = "raid" .. i
             m.name = name
             m.isPlayer = pin and UnitIsUnit(unit, "player") == true
             m.rolePri = (sortByRole and rolePri[EllesmereUI.UnitEffectiveRole(unit)]) or 99
