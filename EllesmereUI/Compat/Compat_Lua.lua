@@ -115,6 +115,57 @@ DefMissing("CreateAndInitFromMixin", function(mixin, ...)
 end)
 
 --------------------------------------------------------------------------------
+--  Frame pools (SharedXML/Pools.lua), retail signature incl. frameInitFunc
+--------------------------------------------------------------------------------
+local Pool = {}
+Pool.__index = Pool
+function Pool:Acquire()
+    local obj = table.remove(self.inactive)
+    local new = not obj
+    if new then obj = self.create(self) end
+    self.active[obj] = true
+    self.numActive = self.numActive + 1
+    return obj, new
+end
+function Pool:Release(obj)
+    if not self.active[obj] then return false end
+    if self.reset then self.reset(self, obj) end
+    self.active[obj] = nil
+    self.numActive = self.numActive - 1
+    self.inactive[#self.inactive + 1] = obj
+    return true
+end
+function Pool:ReleaseAll()
+    for obj in pairs(self.active) do self:Release(obj) end
+end
+function Pool:EnumerateActive() return pairs(self.active) end
+function Pool:EnumerateInactive() return ipairs(self.inactive) end
+function Pool:GetNumActive() return self.numActive end
+function Pool:IsActive(obj) return self.active[obj] ~= nil end
+
+local function CreateObjectPool(create, reset)
+    return setmetatable({ create = create, reset = reset, active = {}, inactive = {}, numActive = 0 }, Pool)
+end
+local function HideAndClearAnchors(_, f) f:Hide(); f:ClearAllPoints() end
+DefMissing("CreateObjectPool", CreateObjectPool)
+DefMissing("FramePool_Hide", function(_, f) f:Hide() end)
+DefMissing("FramePool_HideAndClearAnchors", HideAndClearAnchors)
+DefMissing("CreateFramePool", function(frameType, parent, template, reset, _, init)
+    local p = CreateObjectPool(function()
+        local f = CreateFrame(frameType, nil, parent, template)
+        if init then init(f) end
+        return f
+    end, reset or HideAndClearAnchors)
+    p.frameType, p.parent, p.frameTemplate = frameType, parent, template
+    return p
+end)
+DefMissing("CreateTexturePool", function(parent, layer, subLayer, template, reset)
+    return CreateObjectPool(function()
+        return parent:CreateTexture(nil, layer, template, subLayer)
+    end, reset or HideAndClearAnchors)
+end)
+
+--------------------------------------------------------------------------------
 --  Colors (SharedXML/Color.lua)
 --------------------------------------------------------------------------------
 local ColorMixin = {}
