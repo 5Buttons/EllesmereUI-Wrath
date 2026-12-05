@@ -6690,12 +6690,15 @@ local function CreateAbsorbBar(frame, unit, settings)
             -- that edge reads a CHANGED amount (memo miss) -- the arm/disarm
             -- derivation and the paint stamp above already ran, so a belt
             -- pass over unchanged plain values has nothing left to move.
+            -- 3.3.5 has no child clipping, so the overlay split below reads
+            -- current health and the memo keys on it too.
+            local curHealth = UnitHealth(updUnit) or 0
             if event ~= "ForceUpdate" and event ~= "Resettle"
-               and ab._mAbs == absorbAmt and ab._mHeal == haAmtD
+               and ab._mAbs == absorbAmt and ab._mHeal == haAmtD and ab._mCur == curHealth
                and ab._mMax == maxHealth and ab._mW == hpW and ab._mH == hpH then
                 return
             else
-                ab._mAbs, ab._mHeal, ab._mMax = absorbAmt, haAmtD, maxHealth
+                ab._mAbs, ab._mHeal, ab._mMax, ab._mCur = absorbAmt, haAmtD, maxHealth, curHealth
                 ab._mW, ab._mH = hpW, hpH
             end
             -- Bars track the health-bar size; size-gated (sizes never secret).
@@ -6788,19 +6791,24 @@ local function CreateAbsorbBar(frame, unit, settings)
                 -- edge; "always"/"fromleft" draw the excess (placement decided
                 -- by the anchor pass). Right/left edge modes draw the WHOLE
                 -- absorb through ab (fw hidden below) and are untouched.
-                local abValue = absorbAmt
-                if osMode == "never" and absorbMode == "overlay" then abValue = 0 end
+                -- Overlay mode splits the shield in Lua (3.3.5 cannot clip
+                -- children): the forward bar fills the missing health, the
+                -- backfill shows only the overshield part beyond it.
+                local abValue, fwValue = absorbAmt, absorbAmt
+                if absorbMode == "overlay" then
+                    local missing = maxHealth - curHealth
+                    if missing < 0 then missing = 0 end
+                    fwValue = absorbAmt < missing and absorbAmt or missing
+                    abValue = (osMode == "never") and 0 or (absorbAmt - fwValue)
+                end
 
-                -- Both bars get the raw absorb value and the normal maxHealth; the clip
-                -- frames do "min(absorb,curHealth)" and "max(0,absorb-curHealth)"
-                -- visually, so no Lua arithmetic touches the (possibly secret) absorb.
                 ab:SetMinMaxValues(0, maxHealth)
                 ab:SetValue(abValue)
                 ab:Show()
 
                 if fw then
                     fw:SetMinMaxValues(0, maxHealth)
-                    fw:SetValue(absorbAmt)
+                    fw:SetValue(fwValue)
                     fw:Show()
                     -- Edge modes: the full-bar backfill shows the whole absorb,
                     -- so the overlay-only forward bar is not needed.
@@ -6825,7 +6833,9 @@ local function CreateAbsorbBar(frame, unit, settings)
                         ha._lastHaKey = haKey
                         ApplyHealAbsorbStyle(ha, haStyle, s)
                     end
-                    local healAbsorbAmt = UnitGetTotalHealAbsorbs and UnitGetTotalHealAbsorbs(updUnit) or 0
+                    local healAbsorbAmt = haAmtD
+                    -- Overlay eats into filled health only (no clipping on 3.3.5).
+                    if healEdgeMode == "overlay" and healAbsorbAmt > curHealth then healAbsorbAmt = curHealth end
                     ha:SetWidth(hpW); ha:SetHeight(hpH)
                     ha:SetMinMaxValues(0, maxHealth)
                     ha:SetValue(healAbsorbAmt)
