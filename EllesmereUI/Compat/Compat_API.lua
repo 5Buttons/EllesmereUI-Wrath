@@ -1,0 +1,903 @@
+--------------------------------------------------------------------------------
+--  Compat_API.lua  (3.3.5a backport)
+--
+--  Retail game API shapes on top of the 3.3.5 API, env-only:
+--    Enum, C_Spell, C_SpellBook, C_Item, C_Container, C_AddOns, C_CVar,
+--    C_UnitAuras / AuraUtil, C_ActionBar, C_CurveUtil + UnitHealthPercent,
+--    specializations (mapped onto the three talent trees, real retail specIDs),
+--    group / unit helpers, and "is this retail feature active" stubs that
+--    answer false (garrison, housing, mythic+, pet battles, ...).
+--
+--  Rule: shim what has a real 3.3.5 equivalent or a safe constant answer.
+--  Retail systems with no equivalent (cooldown viewer, damage meter, edit
+--  mode, bank tabs, duration objects) stay nil so the suite's own feature
+--  checks ("if C_X and C_X.Fn then") skip them.
+--------------------------------------------------------------------------------
+if not EUI_CLIENT_335 then return end
+local C = EUI_COMPAT
+local Def, DefMissing, NS = C.Def, C.DefMissing, C.NS
+local retFalse, retNil, retZero, noop = C.retFalse, C.retNil, C.retZero, C.noop
+
+local type, tonumber, tostring, select, pairs, ipairs, pcall = type, tonumber, tostring, select, pairs, ipairs, pcall
+local floor, max, min = math.floor, math.max, math.min
+local match = string.match
+
+local function Stub(nsName, fnName, fn)
+    local ns = NS(nsName)
+    if ns[fnName] == nil then ns[fnName] = fn end
+end
+
+--------------------------------------------------------------------------------
+--  Enum
+--------------------------------------------------------------------------------
+-- Only values that mean something on 3.3.5. Power types use the 3.3.5
+-- numbering (4 = Happiness); retail-only types keep their retail numbers and
+-- UnitPower() below answers 0 for them. ComboPoints is a pseudo type routed
+-- to GetComboPoints().
+local COMBO = 104
+local Enum = {
+    PowerType = {
+        HealthCost = -2, None = -1, Mana = 0, Rage = 1, Focus = 2, Energy = 3,
+        Happiness = 4, Runes = 5, RunicPower = 6, ComboPoints = COMBO,
+        SoulShards = 7, LunarPower = 8, HolyPower = 9, Alternate = 10, Maelstrom = 11,
+        Chi = 12, Insanity = 13, ArcaneCharges = 16, Fury = 17, Pain = 18, Essence = 19,
+    },
+    ItemQuality = {
+        Poor = 0, Common = 1, Uncommon = 2, Good = 2, Rare = 3, Superior = 3,
+        Epic = 4, Legendary = 5, Artifact = 6, Heirloom = 7, WoWToken = 8,
+    },
+    ItemClass = {
+        Consumable = 0, Container = 1, Weapon = 2, Gem = 3, Armor = 4, Reagent = 5,
+        Projectile = 6, Tradegoods = 7, Recipe = 9, Quiver = 11, Questitem = 12,
+        Key = 13, Miscellaneous = 15, Glyph = 16,
+    },
+    ItemWeaponSubclass = {
+        Axe1H = 0, Axe2H = 1, Bows = 2, Bow = 2, Guns = 3, Gun = 3, Mace1H = 4, Mace2H = 5,
+        Polearm = 6, Sword1H = 7, Sword2H = 8, Staff = 10, Unarmed = 13, Generic = 14,
+        Dagger = 15, Thrown = 16, Crossbow = 18, Wand = 19, Fishingpole = 20,
+    },
+    ItemArmorSubclass = {
+        Generic = 0, Cloth = 1, Leather = 2, Mail = 3, Plate = 4, Shield = 6,
+        Libram = 7, Idol = 8, Totem = 9, Sigil = 10,
+    },
+    ItemBind = { None = 0, OnAcquire = 1, OnEquip = 2, OnUse = 3, Quest = 4 },
+    BagIndex = {
+        Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4,
+        Bank = -1, Keyring = -2, BankBag_1 = 5, BankBag_2 = 6, BankBag_3 = 7,
+        BankBag_4 = 8, BankBag_5 = 9, BankBag_6 = 10, BankBag_7 = 11,
+    },
+    StatusBarFillStyle = { Standard = 0, Center = 1, Reverse = 2, StandardNoRangeFill = 3 },
+    SpellBookSpellBank = { Player = 0, Pet = 1 },
+    SpellBookItemType = { None = 0, Spell = 1, FutureSpell = 2, PetAction = 3, Flyout = 4 },
+    NamePlateType = { Friendly = 0, Enemy = 1 },
+    UnitMaximumHealthMode = { Default = 0, WithAbsorbs = 1 },
+    LuaCurveType = { Linear = 0, Step = 1, Cosine = 2, Cubic = 3 },
+    SummonStatus = { None = 0, Pending = 1, Accepted = 2, Declined = 3 },
+    UIMapType = { Cosmic = 0, World = 1, Continent = 2, Zone = 3, Dungeon = 4, Micro = 5, Orphan = 6 },
+    -- Internal to the backport: the interaction tracker (Compat_Events.lua)
+    -- and C_PlayerInteractionManager use these, nothing else compares them.
+    PlayerInteractionType = {
+        None = 0, TradePartner = 1, Item = 2, Gossip = 3, QuestGiver = 4, Merchant = 5,
+        TaxiNode = 6, Trainer = 7, Banker = 8, GuildBanker = 10, Registrar = 11,
+        Vendor = 12, PetitionVendor = 13, GuildTabardVendor = 14, TalentMaster = 15,
+        MailInfo = 17, Auctioneer = 21, StableMaster = 22,
+        -- Retail-only interactions: never reported.
+        AccountBanker = -68, ItemUpgrade = -32,
+    },
+    TooltipDataType = { Item = 0, Spell = 1, Unit = 2, Corpse = 3, Object = 4, Currency = 5,
+        BattlePet = 6, UnitAura = 7, AzeriteEssence = 8, CompanionPet = 9, Mount = 10,
+        PetAction = 11, Achievement = 12, EnhancedConduit = 13, EquipmentSet = 14,
+        InstanceLock = 15, PvPBrawl = 16, RecipeRankInfo = 17, Totem = 18, Toy = 19,
+        CorruptionCleanser = 20, MinimapMouseover = 21, Flyout = 22, Quest = 23,
+        QuestPartyProgress = 24, Macro = 25, Debug = 26 },
+    CompressionMethod = { Deflate = 0, Zlib = 1 },
+}
+Def("Enum", Enum)
+
+--------------------------------------------------------------------------------
+--  Class data
+--------------------------------------------------------------------------------
+local CLASS_BY_ID = {
+    [1] = "WARRIOR", [2] = "PALADIN", [3] = "HUNTER", [4] = "ROGUE", [5] = "PRIEST",
+    [6] = "DEATHKNIGHT", [7] = "SHAMAN", [8] = "MAGE", [9] = "WARLOCK", [11] = "DRUID",
+}
+local CLASS_ID = {}
+for id, file in pairs(CLASS_BY_ID) do CLASS_ID[file] = id end
+C.CLASS_BY_ID, C.CLASS_ID = CLASS_BY_ID, CLASS_ID
+
+local function ClassName(file)
+    return (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[file]) or file
+end
+
+local nativeUnitClass = UnitClass
+Def("UnitClass", function(unit)
+    local name, file = nativeUnitClass(unit)
+    return name, file, file and CLASS_ID[file]
+end)
+DefMissing("UnitClassBase", function(unit)
+    local _, file = nativeUnitClass(unit)
+    return file, file and CLASS_ID[file]
+end)
+DefMissing("GetNumClasses", function() return 11 end)
+DefMissing("GetClassInfo", function(classID)
+    local file = CLASS_BY_ID[classID]
+    if not file then return nil end
+    return ClassName(file), file, classID
+end)
+Stub("C_CreatureInfo", "GetClassInfo", function(classID)
+    local file = CLASS_BY_ID[classID]
+    if not file then return nil end
+    return { className = ClassName(file), classFile = file, classID = classID }
+end)
+Stub("C_ClassColor", "GetClassColor", function(classFile) return EUI_ENV.RAID_CLASS_COLORS[classFile] end)
+DefMissing("GetClassColor", function(classFile)
+    local c = EUI_ENV.RAID_CLASS_COLORS[classFile]
+    if not c then return 1, 1, 1, "ffffffff" end
+    return c.r, c.g, c.b, c.colorStr
+end)
+
+--------------------------------------------------------------------------------
+--  Specializations = talent trees (real retail specIDs)
+--------------------------------------------------------------------------------
+local SPEC_IDS = {
+    WARRIOR = { 71, 72, 73 }, PALADIN = { 65, 66, 70 }, HUNTER = { 253, 254, 255 },
+    ROGUE = { 259, 260, 261 }, PRIEST = { 256, 257, 258 }, DEATHKNIGHT = { 250, 251, 252 },
+    SHAMAN = { 262, 263, 264 }, MAGE = { 62, 63, 64 }, WARLOCK = { 265, 266, 267 },
+    DRUID = { 102, 103, 105 },
+}
+local SPEC_ROLE = {
+    [73] = "TANK", [66] = "TANK", [250] = "TANK",
+    [65] = "HEALER", [256] = "HEALER", [257] = "HEALER", [264] = "HEALER", [105] = "HEALER",
+}
+local SPEC_NAME_EN = {
+    [71] = "Arms", [72] = "Fury", [73] = "Protection", [65] = "Holy", [66] = "Protection",
+    [70] = "Retribution", [253] = "Beast Mastery", [254] = "Marksmanship", [255] = "Survival",
+    [259] = "Assassination", [260] = "Combat", [261] = "Subtlety", [256] = "Discipline",
+    [257] = "Holy", [258] = "Shadow", [250] = "Blood", [251] = "Frost", [252] = "Unholy",
+    [262] = "Elemental", [263] = "Enhancement", [264] = "Restoration", [62] = "Arcane",
+    [63] = "Fire", [64] = "Frost", [265] = "Affliction", [266] = "Demonology",
+    [267] = "Destruction", [102] = "Balance", [103] = "Feral Combat", [105] = "Restoration",
+}
+local SPEC_CLASS = {}
+for file, ids in pairs(SPEC_IDS) do for i, id in ipairs(ids) do SPEC_CLASS[id] = { file, i } end end
+C.SPEC_IDS = SPEC_IDS
+
+local function PlayerClassFile() local _, f = nativeUnitClass("player"); return f end
+
+-- The tree with the most points in the active talent group; nil with no points.
+local function GetSpecialization(isInspect, isPet, group)
+    if isInspect or isPet then return nil end
+    group = group or (GetActiveTalentGroup and GetActiveTalentGroup()) or 1
+    local best, bestPts = nil, 0
+    for i = 1, (GetNumTalentTabs() or 0) do
+        local _, _, pts = GetTalentTabInfo(i, false, false, group)
+        if pts and pts > bestPts then best, bestPts = i, pts end
+    end
+    return best
+end
+
+local function SpecInfoFor(file, index, ownClass)
+    local ids = SPEC_IDS[file]
+    local id = ids and ids[index]
+    if not id then return nil end
+    local name, icon
+    if ownClass then
+        local n, tex = GetTalentTabInfo(index)
+        name, icon = n, tex
+    end
+    return id, name or SPEC_NAME_EN[id], "", icon or "Interface\\Icons\\INV_Misc_QuestionMark", SPEC_ROLE[id] or "DAMAGER"
+end
+
+Def("GetSpecialization", GetSpecialization)
+Def("GetNumSpecializations", function() return GetNumTalentTabs() or 3 end)
+Def("GetSpecializationInfo", function(index, isInspect, isPet)
+    if isInspect or isPet then return nil end
+    local id, name, desc, icon, role = SpecInfoFor(PlayerClassFile(), index, true)
+    return id, name, desc, icon, role, nil
+end)
+Def("GetSpecializationRole", function(index)
+    local _, _, _, _, role = SpecInfoFor(PlayerClassFile(), index, false)
+    return role
+end)
+Def("GetSpecializationInfoByID", function(specID)
+    local sc = SPEC_CLASS[specID]
+    if not sc then return nil end
+    local file, index = sc[1], sc[2]
+    local id, name, desc, icon, role = SpecInfoFor(file, index, file == PlayerClassFile())
+    return id, name, desc, icon, role, file, ClassName(file)
+end)
+Def("GetNumSpecializationsForClassID", function(classID) return CLASS_BY_ID[classID] and 3 or 0 end)
+Def("GetSpecializationInfoForClassID", function(classID, index)
+    local file = CLASS_BY_ID[classID]
+    if not file then return nil end
+    local id, name, desc, icon, role = SpecInfoFor(file, index, file == PlayerClassFile())
+    return id, name, desc, icon, role, false, true
+end)
+Def("GetLootSpecialization", retZero)
+Def("SetLootSpecialization", noop)
+do
+    local SI = NS("C_SpecializationInfo")
+    SI.GetSpecialization = GetSpecialization
+    SI.GetSpecializationInfo = EUI_ENV.GetSpecializationInfo
+    SI.GetNumSpecializationsForClassID = EUI_ENV.GetNumSpecializationsForClassID
+    SI.CanPlayerUseTalentSpecUI = retFalse
+    SI.IsInitialized = function() return true end
+end
+
+--------------------------------------------------------------------------------
+--  Group / unit helpers
+--------------------------------------------------------------------------------
+local function InRaid() return GetNumRaidMembers() > 0 end
+local function InGroup() return GetNumRaidMembers() > 0 or GetNumPartyMembers() > 0 end
+DefMissing("IsInRaid", InRaid)
+DefMissing("IsInGroup", InGroup)
+DefMissing("GetNumGroupMembers", function()
+    local r = GetNumRaidMembers()
+    if r > 0 then return r end
+    local p = GetNumPartyMembers()
+    return p > 0 and p + 1 or 0
+end)
+DefMissing("GetNumSubgroupMembers", function() return GetNumPartyMembers() end)
+
+local function RaidRank(unit)
+    if not InRaid() then return nil end
+    for i = 1, GetNumRaidMembers() do
+        if UnitIsUnit("raid" .. i, unit) then
+            local _, rank = GetRaidRosterInfo(i)
+            return rank
+        end
+    end
+end
+DefMissing("UnitIsGroupLeader", function(unit)
+    if InRaid() then return RaidRank(unit) == 2 end
+    return UnitIsPartyLeader(unit) and true or false
+end)
+DefMissing("UnitIsGroupAssistant", function(unit) return RaidRank(unit) == 1 end)
+DefMissing("IsInInstance", IsInInstance)
+
+-- Three booleans on 3.3.5, a role string on retail.
+local nativeRoles = UnitGroupRolesAssigned
+Def("UnitGroupRolesAssigned", function(unit)
+    if not nativeRoles then return "NONE" end
+    local tank, healer, dps = nativeRoles(unit)
+    if tank then return "TANK" elseif healer then return "HEALER" elseif dps then return "DAMAGER" end
+    return "NONE"
+end)
+
+DefMissing("UnitIsTapDenied", function(unit)
+    return UnitIsTapped(unit) and not UnitIsTappedByPlayer(unit) and not UnitIsTappedByAllThreatList(unit)
+end)
+DefMissing("UnitEffectiveLevel", function(unit) return UnitLevel(unit) end)
+DefMissing("UnitInPartyIsAI", retFalse)
+DefMissing("UnitIsMercenary", retFalse)
+DefMissing("UnitIsWildBattlePet", retFalse)
+DefMissing("UnitIsBattlePetCompanion", retFalse)
+DefMissing("UnitBattlePetLevel", retZero)
+DefMissing("UnitIsGameObject", retFalse)
+DefMissing("UnitIsLieutenant", retFalse)
+DefMissing("UnitIsBossMob", function(unit) return UnitClassification(unit) == "worldboss" end)
+DefMissing("UnitFullName", function(unit) return UnitName(unit) end)
+DefMissing("UnitStagger", retZero)
+DefMissing("UnitGetTotalAbsorbs", retZero)
+DefMissing("UnitGetTotalHealAbsorbs", retZero)
+DefMissing("UnitShouldDisplayName", function() return true end)
+DefMissing("UnitHasPowerType", function(unit, ptype) return UnitPowerType(unit) == ptype end)
+DefMissing("UnitTokenFromGUID", function(guid)
+    if not guid then return nil end
+    local units = { "player", "target", "focus", "pet", "mouseover", "targettarget" }
+    for i = 1, #units do if UnitGUID(units[i]) == guid then return units[i] end end
+    local r = GetNumRaidMembers()
+    if r > 0 then
+        for i = 1, r do if UnitGUID("raid" .. i) == guid then return "raid" .. i end end
+    else
+        for i = 1, GetNumPartyMembers() do if UnitGUID("party" .. i) == guid then return "party" .. i end end
+    end
+    return nil
+end)
+
+-- Power: combo points are not a power type here; retail-only types are 0.
+local nativeUnitPower, nativeUnitPowerMax = UnitPower, UnitPowerMax
+Def("UnitPower", function(unit, ptype, ...)
+    if ptype == COMBO then return GetComboPoints(unit == "vehicle" and "vehicle" or "player", "target") or 0 end
+    if ptype and ptype > 6 then return 0 end
+    return nativeUnitPower(unit, ptype, ...)
+end)
+Def("UnitPowerMax", function(unit, ptype, ...)
+    if ptype == COMBO then return MAX_COMBO_POINTS or 5 end
+    if ptype and ptype > 6 then return 0 end
+    return nativeUnitPowerMax(unit, ptype, ...)
+end)
+
+-- Level helpers
+local function MaxLevel()
+    local t = MAX_PLAYER_LEVEL_TABLE
+    return (t and GetAccountExpansionLevel and t[GetAccountExpansionLevel()]) or MAX_PLAYER_LEVEL or 80
+end
+DefMissing("GetMaxPlayerLevel", MaxLevel)
+DefMissing("GetMaxLevelForPlayerExpansion", MaxLevel)
+DefMissing("IsPlayerAtEffectiveMaxLevel", function() return UnitLevel("player") >= MaxLevel() end)
+DefMissing("IsLevelAtEffectiveMaxLevel", function(l) return (l or 0) >= MaxLevel() end)
+
+-- Stats
+DefMissing("GetHaste", function() return GetCombatRatingBonus(CR_HASTE_SPELL) or 0 end)
+DefMissing("GetMeleeHaste", function() return GetCombatRatingBonus(CR_HASTE_MELEE) or 0 end)
+DefMissing("GetRangedHaste", function() return GetCombatRatingBonus(CR_HASTE_RANGED) or 0 end)
+DefMissing("UnitSpellHaste", function() return GetCombatRatingBonus(CR_HASTE_SPELL) or 0 end)
+DefMissing("GetMasteryEffect", retZero)
+DefMissing("GetVersatilityBonus", retZero)
+DefMissing("GetLifesteal", retZero)
+DefMissing("GetAvoidance", retZero)
+DefMissing("GetSpeed", retZero)
+DefMissing("GetAverageItemLevel", function()
+    local total, n = 0, 0
+    for slot = 1, 18 do
+        if slot ~= 4 then
+            local link = GetInventoryItemLink("player", slot)
+            if link then
+                local _, _, _, ilvl = GetItemInfo(link)
+                if ilvl then total = total + ilvl; n = n + 1 end
+            end
+        end
+    end
+    local avg = n > 0 and total / n or 0
+    return avg, avg, avg
+end)
+
+-- Action bar paging (3.3.5: vehicle actions live on page 11)
+DefMissing("HasTempShapeshiftActionBar", retFalse)
+DefMissing("HasOverrideActionBar", retFalse)
+DefMissing("GetVehicleBarIndex", function() return 11 end)
+DefMissing("GetOverrideBarIndex", function() return 11 end)
+DefMissing("GetTempShapeshiftBarIndex", function() return nil end)
+
+--------------------------------------------------------------------------------
+--  C_Spell / C_SpellBook
+--------------------------------------------------------------------------------
+local function SpellIDFromLink(link)
+    return link and tonumber(match(link, "spell:(%d+)"))
+end
+
+-- Resolve to a name the by-name APIs accept (only known spells resolve).
+local function SpellName(spell)
+    if type(spell) == "number" then return (GetSpellInfo(spell)) end
+    return spell
+end
+
+local CSpell = NS("C_Spell")
+function CSpell.GetSpellInfo(spell)
+    if spell == nil then return nil end
+    local name, rank, icon, cost, isFunnel, powerType, castTime, minRange, maxRange = GetSpellInfo(spell)
+    if not name then return nil end
+    local id = type(spell) == "number" and spell or SpellIDFromLink(GetSpellLink(spell))
+    return {
+        name = name, rank = rank, iconID = icon, originalIconID = icon,
+        castTime = castTime or 0, minRange = minRange or 0, maxRange = maxRange or 0,
+        spellID = id,
+    }
+end
+function CSpell.GetSpellName(spell) return (GetSpellInfo(spell)) end
+function CSpell.GetSpellTexture(spell)
+    local _, _, icon = GetSpellInfo(spell)
+    return icon, icon
+end
+function CSpell.GetSpellLink(spell) return GetSpellLink(spell) end
+function CSpell.GetSpellSubtext(spell) return (select(2, GetSpellInfo(spell))) end
+function CSpell.DoesSpellExist(spell) return GetSpellInfo(spell) ~= nil end
+function CSpell.GetSpellCooldown(spell)
+    local name = SpellName(spell)
+    if not name then return nil end
+    local start, duration, enabled = GetSpellCooldown(name)
+    if not start then return nil end
+    return { startTime = start, duration = duration, isEnabled = enabled == 1, modRate = 1, isActive = duration > 0 }
+end
+CSpell.GetSpellCharges = retNil
+function CSpell.GetSpellCastCount(spell)
+    local name = SpellName(spell)
+    return name and GetSpellCount and GetSpellCount(name) or 0
+end
+function CSpell.IsSpellInRange(spell, unit)
+    local name = SpellName(spell)
+    if not name then return nil end
+    local r = IsSpellInRange(name, unit)
+    if r == nil then return nil end
+    return r == 1
+end
+function CSpell.IsSpellUsable(spell)
+    local name = SpellName(spell)
+    if not name then return false, false end
+    local usable, noMana = IsUsableSpell(name)
+    return usable and true or false, noMana and true or false
+end
+function CSpell.IsSpellHarmful(spell) local n = SpellName(spell); return n and IsHarmfulSpell(n) and true or false end
+function CSpell.IsSpellHelpful(spell) local n = SpellName(spell); return n and IsHelpfulSpell(n) and true or false end
+CSpell.IsSpellPassive = retFalse
+CSpell.IsSpellImportant = retFalse
+CSpell.IsPressHoldReleaseSpell = retFalse
+CSpell.IsAutoAttackSpell = function(spell) return spell == 6603 end
+CSpell.RequestLoadSpellData = noop
+function CSpell.GetBaseSpell(id) return id end
+function CSpell.GetOverrideSpell(id) return id end
+function CSpell.GetSpellPowerCost(spell)
+    local _, _, _, cost, _, powerType = GetSpellInfo(spell)
+    if not cost or cost == 0 then return {} end
+    return { { type = powerType, cost = cost, minCost = cost, costPercent = 0, name = "" } }
+end
+
+local function BookType(bank) return (bank == 1 or bank == "pet") and BOOKTYPE_PET or BOOKTYPE_SPELL end
+local CBook = NS("C_SpellBook")
+CBook.IsSpellKnown = function(id, isPet) return IsSpellKnown(id, isPet) and true or false end
+CBook.IsSpellInSpellBook = function(id) return EUI_ENV.IsPlayerSpell(id) end
+CBook.IsSpellKnownOrInSpellBook = CBook.IsSpellInSpellBook
+CBook.FindSpellOverrideByID = function(id) return id end
+CBook.IsSpellBookItemLowRank = retFalse
+CBook.HasPetSpells = function() return HasPetSpells() end
+CBook.GetNumSpellBookSkillLines = function() return GetNumSpellTabs() end
+CBook.GetSpellBookSkillLineInfo = function(i)
+    local name, icon, offset, num = GetSpellTabInfo(i)
+    if not name then return nil end
+    return { name = name, iconID = icon, itemIndexOffset = offset, numSpellBookItems = num, isGuild = false, shouldHide = false }
+end
+CBook.GetSpellBookItemName = function(index, bank) return GetSpellName(index, BookType(bank)) end
+CBook.GetSpellBookItemTexture = function(index, bank) return GetSpellTexture(index, BookType(bank)) end
+CBook.GetSpellBookItemType = function(index, bank)
+    local bt = BookType(bank)
+    local name = GetSpellName(index, bt)
+    if not name then return Enum.SpellBookItemType.None end
+    local id = SpellIDFromLink(GetSpellLink(index, bt))
+    return Enum.SpellBookItemType.Spell, id, id
+end
+CBook.GetSpellBookItemInfo = function(index, bank)
+    local bt = BookType(bank)
+    local name, rank = GetSpellName(index, bt)
+    if not name then return nil end
+    local id = SpellIDFromLink(GetSpellLink(index, bt))
+    return {
+        actionID = id, spellID = id, itemType = Enum.SpellBookItemType.Spell,
+        name = name, subName = rank, iconID = GetSpellTexture(index, bt),
+        isPassive = IsPassiveSpell(index, bt) and true or false, isOffSpec = false,
+    }
+end
+DefMissing("FindSpellOverrideByID", function(id) return id end)
+DefMissing("GetSpellBaseCooldown", function() return 0, 0 end)
+
+--------------------------------------------------------------------------------
+--  C_Item / C_Container
+--------------------------------------------------------------------------------
+local function ItemID(item)
+    if type(item) == "number" then return item end
+    if type(item) == "string" then return tonumber(match(item, "item:(%d+)")) or tonumber(item) end
+end
+
+local CItem = NS("C_Item")
+CItem.GetItemInfo = function(item) return GetItemInfo(item) end
+CItem.GetItemInfoInstant = function(item)
+    local id = ItemID(item)
+    if not id then return nil end
+    local _, _, _, _, _, itemType, subType, _, equipLoc, icon = GetItemInfo(id)
+    return id, itemType, subType, equipLoc, icon or (GetItemIcon and GetItemIcon(id)), nil, nil
+end
+CItem.GetItemIconByID = function(id) return GetItemIcon and GetItemIcon(id) or select(10, GetItemInfo(id)) end
+CItem.GetItemNameByID = function(id) return (GetItemInfo(id)) end
+CItem.GetItemQualityByID = function(id) return (select(3, GetItemInfo(id))) end
+CItem.GetItemMaxStackSizeByID = function(id) return (select(8, GetItemInfo(id))) end
+CItem.GetItemCount = function(...) return GetItemCount(...) end
+CItem.GetItemSpell = function(item) return GetItemSpell(item) end
+CItem.GetItemCooldown = function(id) return GetItemCooldown(ItemID(id)) end
+CItem.IsUsableItem = function(item) return IsUsableItem(item) end
+CItem.IsEquippedItem = function(item) return IsEquippedItem(item) end
+CItem.IsEquippableItem = function(item) return IsEquippableItem(item) end
+CItem.IsItemInRange = function(item, unit)
+    local r = IsItemInRange(item, unit)
+    if r == nil then return nil end
+    return r == 1
+end
+CItem.GetItemQualityColor = function(q) return GetItemQualityColor(q) end
+CItem.IsItemDataCachedByID = function(id) return GetItemInfo(id) ~= nil end
+CItem.RequestLoadItemDataByID = noop
+CItem.GetDetailedItemLevelInfo = function(item) local _, _, _, ilvl = GetItemInfo(item); return ilvl, nil, ilvl end
+CItem.IsBoundToAccountUntilEquip = retFalse
+CItem.DoesItemExistByID = function(id) return GetItemInfo(id) ~= nil end
+
+local CCont = NS("C_Container")
+CCont.GetContainerNumSlots = function(bag) return GetContainerNumSlots(bag) end
+CCont.GetContainerNumFreeSlots = function(bag) return GetContainerNumFreeSlots(bag) end
+CCont.GetContainerItemLink = function(bag, slot) return GetContainerItemLink(bag, slot) end
+CCont.GetContainerItemID = function(bag, slot) return ItemID(GetContainerItemLink(bag, slot)) end
+CCont.GetContainerItemInfo = function(bag, slot)
+    local texture, count, locked, quality, readable, lootable, link = GetContainerItemInfo(bag, slot)
+    if not texture then return nil end
+    link = link or GetContainerItemLink(bag, slot)
+    if (not quality or quality < 0) and link then quality = select(3, GetItemInfo(link)) end
+    return {
+        iconFileID = texture, stackCount = count or 1, isLocked = locked and true or false,
+        quality = quality, isReadable = readable and true or false, hasLoot = lootable and true or false,
+        hyperlink = link, isFiltered = false, hasNoValue = false, itemID = ItemID(link), isBound = false,
+    }
+end
+CCont.GetContainerItemCooldown = function(bag, slot) return GetContainerItemCooldown(bag, slot) end
+CCont.GetItemCooldown = function(id) return GetItemCooldown(id) end
+CCont.GetContainerItemQuestInfo = function(bag, slot)
+    if not GetContainerItemQuestInfo then return { isQuestItem = false, isActive = false } end
+    local isQuest, questID, isActive = GetContainerItemQuestInfo(bag, slot)
+    return { isQuestItem = isQuest and true or false, questID = questID, isActive = isActive and true or false }
+end
+CCont.PickupContainerItem = function(bag, slot) return PickupContainerItem(bag, slot) end
+CCont.UseContainerItem = function(bag, slot, ...) return UseContainerItem(bag, slot, ...) end
+CCont.SplitContainerItem = function(bag, slot, n) return SplitContainerItem(bag, slot, n) end
+CCont.ContainerIDToInventoryID = function(bag) return ContainerIDToInventoryID(bag) end
+CCont.GetBagName = function(bag) return GetBagName(bag) end
+-- No native search, sort or sort direction on 3.3.5.
+CCont.SetItemSearch = noop
+CCont.SortBags = noop
+CCont.SortBank = noop
+CCont.SetSortBagsRightToLeft = noop
+CCont.GetSortBagsRightToLeft = retFalse
+CCont.ToggleAllBags = function() if ToggleAllBags then ToggleAllBags() else OpenAllBags() end end
+
+--------------------------------------------------------------------------------
+--  C_AddOns / C_CVar
+--------------------------------------------------------------------------------
+local CAdd = NS("C_AddOns")
+CAdd.IsAddOnLoaded = function(a) return IsAddOnLoaded(a) and true or false, IsAddOnLoaded(a) and true or false end
+CAdd.LoadAddOn = function(a) return LoadAddOn(a) end
+CAdd.EnableAddOn = function(a, ch) return EnableAddOn(a) end
+CAdd.DisableAddOn = function(a, ch) return DisableAddOn(a) end
+CAdd.GetNumAddOns = function() return GetNumAddOns() end
+CAdd.GetAddOnInfo = function(a) return GetAddOnInfo(a) end
+CAdd.GetAddOnMetadata = function(a, f) return GetAddOnMetadata(a, f) end
+CAdd.IsAddOnLoadOnDemand = function(a) return IsAddOnLoadOnDemand(a) end
+CAdd.DoesAddOnExist = function(a)
+    local name, _, _, _, _, reason = GetAddOnInfo(a)
+    return name ~= nil and reason ~= "MISSING"
+end
+CAdd.GetAddOnEnableState = function(a, character)
+    -- Retail: (name, character) ; 3.3.5 knows only enabled for this char.
+    if type(a) ~= "string" and type(character) == "string" then a = character end
+    local _, _, _, enabled = GetAddOnInfo(a)
+    return enabled and 2 or 0
+end
+CAdd.IsAddonVersionCheckEnabled = retFalse
+
+local CCVar = NS("C_CVar")
+CCVar.GetCVar = function(n) return GetCVar(n) end
+CCVar.SetCVar = function(n, v)
+    if type(v) == "boolean" then v = v and "1" or "0" end
+    local ok = pcall(SetCVar, n, v)
+    return ok
+end
+CCVar.GetCVarBool = function(n)
+    if GetCVarBool then return GetCVarBool(n) and true or false end
+    return GetCVar(n) == "1"
+end
+CCVar.GetCVarDefault = function(n) return GetCVarDefault(n) end
+CCVar.SetCVarBitfield = noop
+CCVar.GetCVarBitfield = retFalse
+CCVar.RegisterCVar = noop
+DefMissing("SetCVarBitfield", noop)
+
+--------------------------------------------------------------------------------
+--  C_UnitAuras / AuraUtil
+--------------------------------------------------------------------------------
+-- auraInstanceID is synthesized from (filter kind, index): stable within one
+-- UNIT_AURA cycle, which is all the suite relies on between a scan and its
+-- lookups.
+local function AuraData(unit, index, filter)
+    local name, rank, icon, count, dispelType, duration, expiration, caster, stealable, consolidate, spellId = UnitAura(unit, index, filter)
+    if not name then return nil end
+    local harmful = filter and filter:find("HARMFUL") ~= nil
+    return {
+        name = name, icon = icon, applications = count or 0, charges = count or 0,
+        dispelName = dispelType, duration = duration or 0, expirationTime = expiration or 0,
+        sourceUnit = caster, isStealable = stealable and true or false, spellId = spellId,
+        isHelpful = not harmful, isHarmful = harmful,
+        isFromPlayerOrPlayerPet = caster == "player" or caster == "pet" or caster == "vehicle",
+        canApplyAura = caster == "player", isBossAura = false, nameplateShowAll = false,
+        nameplateShowPersonal = caster == "player", isRaid = false, timeMod = 1, points = {},
+        auraInstanceID = (harmful and 100000 or 0) + index,
+    }
+end
+C.AuraData = AuraData
+
+local CUA = NS("C_UnitAuras")
+CUA.GetAuraDataByIndex = function(unit, index, filter) return AuraData(unit, index, filter or "HELPFUL") end
+CUA.GetBuffDataByIndex = function(unit, index, filter) return AuraData(unit, index, "HELPFUL" .. (filter and ("|" .. filter) or "")) end
+CUA.GetDebuffDataByIndex = function(unit, index, filter) return AuraData(unit, index, "HARMFUL" .. (filter and ("|" .. filter) or "")) end
+CUA.GetAuraDataByAuraInstanceID = function(unit, id)
+    if not id then return nil end
+    if id >= 100000 then return AuraData(unit, id - 100000, "HARMFUL") end
+    return AuraData(unit, id, "HELPFUL")
+end
+CUA.GetAuraDataBySpellName = function(unit, name, filter)
+    for _, f in ipairs(filter and { filter } or { "HELPFUL", "HARMFUL" }) do
+        for i = 1, 40 do
+            local n = UnitAura(unit, i, f)
+            if not n then break end
+            if n == name then return AuraData(unit, i, f) end
+        end
+    end
+end
+local function FindBySpellID(unit, spellID)
+    for _, f in ipairs({ "HELPFUL", "HARMFUL" }) do
+        for i = 1, 40 do
+            local name, _, _, _, _, _, _, _, _, _, id = UnitAura(unit, i, f)
+            if not name then break end
+            if id == spellID then return AuraData(unit, i, f) end
+        end
+    end
+end
+CUA.GetPlayerAuraBySpellID = function(spellID) return FindBySpellID("player", spellID) end
+CUA.GetUnitAuraBySpellID = function(unit, spellID) return FindBySpellID(unit, spellID) end
+CUA.GetUnitAuras = function(unit, filter, maxCount)
+    local out = {}
+    for i = 1, maxCount or 40 do
+        local a = AuraData(unit, i, filter or "HELPFUL")
+        if not a then break end
+        out[#out + 1] = a
+    end
+    return out
+end
+CUA.IsAuraFilteredOutByInstanceID = retFalse
+CUA.WantsAlteredForm = retFalse
+
+local AU = NS("AuraUtil")
+AU.ForEachAura = function(unit, filter, maxCount, func, usePackedAura)
+    for i = 1, maxCount or 40 do
+        if usePackedAura then
+            local a = AuraData(unit, i, filter)
+            if not a then return end
+            if func(a) then return end
+        else
+            local r = { UnitAura(unit, i, filter) }
+            if not r[1] then return end
+            if func(unpack(r)) then return end
+        end
+    end
+end
+AU.FindAuraByName = function(name, unit, filter) return UnitAura(unit, name, nil, filter) end
+AU.UnpackAuraData = function(a)
+    if not a then return nil end
+    return a.name, a.icon, a.applications, a.dispelName, a.duration, a.expirationTime,
+        a.sourceUnit, a.isStealable, false, a.spellId
+end
+
+--------------------------------------------------------------------------------
+--  C_ActionBar
+--------------------------------------------------------------------------------
+local CAB = NS("C_ActionBar")
+CAB.GetActionCooldown = function(slot)
+    local start, duration, enabled = GetActionCooldown(slot)
+    return { startTime = start or 0, duration = duration or 0, isEnabled = enabled == 1, modRate = 1, isActive = (duration or 0) > 0 }
+end
+CAB.GetActionCharges = retNil
+CAB.GetActionDisplayCount = function(slot) return GetActionCount(slot) end
+CAB.IsUsableAction = function(slot) return IsUsableAction(slot) end
+CAB.GetActionText = function(slot) return GetActionText(slot) end
+CAB.GetActionTexture = function(slot) return GetActionTexture(slot) end
+CAB.HasAction = function(slot) return HasAction(slot) end
+CAB.IsActionInRange = function(slot, unit)
+    local r = IsActionInRange(slot, unit)
+    if r == nil then return nil end
+    return r == 1
+end
+CAB.GetSpell = function(slot)
+    local t, id = GetActionInfo(slot)
+    if t == "spell" then return id end
+end
+CAB.GetActionBarPage = function() return GetActionBarPage() end
+CAB.UsesActionText = function() return true end
+CAB.IsAssistedCombatAction = retFalse
+CAB.EnableActionRangeCheck = noop
+CAB.RegisterActionUIButton = noop
+CAB.HasVehicleActionBar = function() return HasVehicleActionBar and HasVehicleActionBar() or false end
+CAB.HasTempShapeshiftActionBar = retFalse
+CAB.HasOverrideActionBar = retFalse
+CAB.GetVehicleBarIndex = function() return 11 end
+CAB.GetOverrideBarIndex = function() return 11 end
+CAB.GetBonusBarIndex = function() return GetBonusBarOffset and GetBonusBarOffset() or 0 end
+
+--------------------------------------------------------------------------------
+--  Curves (C_CurveUtil) + UnitHealthPercent / UnitPowerPercent
+--------------------------------------------------------------------------------
+local Curve = {}
+Curve.__index = Curve
+function Curve:SetType(t) self.type = t end
+function Curve:ClearPoints() self.points = {} end
+function Curve:AddPoint(x, y)
+    local p = self.points
+    local i = #p + 1
+    while i > 1 and p[i - 1][1] > x do p[i] = p[i - 1]; i = i - 1 end
+    p[i] = { x, y }
+end
+function Curve:GetPointCount() return #self.points end
+local function LerpValue(a, b, t)
+    if type(a) == "number" then return a + (b - a) * t end
+    -- colour (ColorMixin)
+    return EUI_ENV.CreateColor(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t,
+        (a.a or 1) + ((b.a or 1) - (a.a or 1)) * t)
+end
+function Curve:Evaluate(x)
+    local p = self.points
+    local n = #p
+    if n == 0 then return nil end
+    if x <= p[1][1] then return p[1][2] end
+    if x >= p[n][1] then return p[n][2] end
+    for i = 2, n do
+        local a, b = p[i - 1], p[i]
+        if x <= b[1] then
+            if self.type == Enum.LuaCurveType.Step then return a[2] end
+            local t = (b[1] == a[1]) and 0 or (x - a[1]) / (b[1] - a[1])
+            return LerpValue(a[2], b[2], t)
+        end
+    end
+    return p[n][2]
+end
+Curve.EvaluateUnpacked = function(self, x)
+    local v = self:Evaluate(x)
+    if type(v) == "table" then return v.r, v.g, v.b, v.a end
+    return v
+end
+local function NewCurve()
+    return setmetatable({ points = {}, type = Enum.LuaCurveType.Linear }, Curve)
+end
+
+local CCU = NS("C_CurveUtil")
+CCU.CreateCurve = NewCurve
+CCU.CreateColorCurve = NewCurve
+CCU.EvaluateColorValueFromBoolean = function(b, ifTrue, ifFalse) if b then return ifTrue end return ifFalse end
+CCU.EvaluateColorFromBoolean = CCU.EvaluateColorValueFromBoolean
+
+do
+    local scale = NewCurve(); scale:AddPoint(0, 0); scale:AddPoint(1, 100)
+    local rev = NewCurve(); rev:AddPoint(0, 100); rev:AddPoint(1, 0)
+    Def("CurveConstants", { ScaleTo100 = scale, ReverseTo100 = rev })
+end
+
+local function Pct(cur, mx) if not mx or mx <= 0 then return 0 end return cur / mx end
+DefMissing("UnitHealthPercent", function(unit, usePredicted, curve)
+    local p = Pct(UnitHealth(unit), UnitHealthMax(unit))
+    if curve then return curve:Evaluate(p) end
+    return p
+end)
+DefMissing("UnitPowerPercent", function(unit, ptype, usePredicted, curve)
+    local u = EUI_ENV.UnitPower
+    local p = Pct(u(unit, ptype), EUI_ENV.UnitPowerMax(unit, ptype))
+    if curve then return curve:Evaluate(p) end
+    return p
+end)
+DefMissing("UnitHealthMissing", function(unit) return UnitHealthMax(unit) - UnitHealth(unit) end)
+
+--------------------------------------------------------------------------------
+--  Misc namespaces with real equivalents
+--------------------------------------------------------------------------------
+Stub("C_PvP", "GetZonePVPInfo", function() return GetZonePVPInfo() end)
+Stub("C_PvP", "IsRatedBattleground", retFalse)
+Stub("C_PvP", "IsRatedArena", function() return IsActiveBattlefieldArena and IsActiveBattlefieldArena() and true or false end)
+Stub("C_PvP", "IsArena", function() local _, t = IsInInstance(); return t == "arena" end)
+Stub("C_PvP", "IsBattleground", function() local _, t = IsInInstance(); return t == "pvp" end)
+Stub("C_PartyInfo", "InviteUnit", function(n) return InviteUnit(n) end)
+Stub("C_PartyInfo", "UninviteUnit", function(n) return UninviteUnit(n) end)
+Stub("C_PartyInfo", "LeaveParty", function() return LeaveParty() end)
+Stub("C_PartyInfo", "ConvertToRaid", function() return ConvertToRaid() end)
+Stub("C_PartyInfo", "IsDelveInProgress", retFalse)
+Stub("C_FriendList", "GetNumFriends", function() return (GetNumFriends()) end)
+Stub("C_FriendList", "GetNumOnlineFriends", function() return (select(2, GetNumFriends())) end)
+Stub("C_FriendList", "GetFriendInfoByIndex", function(i)
+    local name, level, class, area, connected, status, note = GetFriendInfo(i)
+    if not name then return nil end
+    return { name = name, level = level, className = class, area = area, connected = connected and true or false, notes = note,
+        afk = status == CHAT_FLAG_AFK, dnd = status == CHAT_FLAG_DND }
+end)
+Stub("C_GuildInfo", "GuildRoster", function() return GuildRoster() end)
+Stub("C_ChatInfo", "SendChatMessage", function(...) return SendChatMessage(...) end)
+Stub("C_ChatInfo", "SendAddonMessage", function(...) return SendAddonMessage(...) end)
+Stub("C_ChatInfo", "RegisterAddonMessagePrefix", function() return true end)
+Stub("C_ChatInfo", "IsAddonMessagePrefixRegistered", function() return true end)
+Stub("C_ChatInfo", "InChatMessagingLockdown", retFalse)
+Stub("C_Reputation", "GetWatchedFactionData", function()
+    local name, standing, barMin, barMax, value = GetWatchedFactionInfo()
+    if not name then return nil end
+    return { name = name, reaction = standing, currentReactionThreshold = barMin,
+        nextReactionThreshold = barMax, currentStanding = value, factionID = 0 }
+end)
+Stub("C_Reputation", "IsMajorFaction", retFalse)
+Stub("C_Reputation", "IsFactionParagon", retFalse)
+Stub("C_Reputation", "IsFactionParagonForCurrentPlayer", retFalse)
+Stub("C_CurrencyInfo", "GetCoinTextureString", function(m) return GetCoinTextureString(m) end)
+Stub("C_CurrencyInfo", "GetCurrencyListSize", function() return GetCurrencyListSize() end)
+Stub("C_CurrencyInfo", "GetCurrencyListInfo", function(i)
+    local name, isHeader, isExpanded, isUnused, isWatched, count, extra, icon, itemID = GetCurrencyListInfo(i)
+    if not name then return nil end
+    return { name = name, isHeader = isHeader, isHeaderExpanded = isExpanded, isTypeUnused = isUnused,
+        isShowInBackpack = isWatched, quantity = count or 0, iconFileID = icon, itemID = itemID }
+end)
+Stub("C_CurrencyInfo", "GetBackpackCurrencyInfo", function(i)
+    local name, count, extra, icon, itemID = GetBackpackCurrencyInfo(i)
+    if not name then return nil end
+    return { name = name, quantity = count or 0, iconFileID = icon, currencyTypesID = itemID }
+end)
+Stub("C_DateAndTime", "GetCurrentCalendarTime", function()
+    local weekday, month, day, year = CalendarGetDate()
+    local hour, minute = GetGameTime()
+    return { weekday = weekday, month = month, monthDay = day, year = year, hour = hour, minute = minute }
+end)
+Stub("C_DateAndTime", "IsDayTime", function() local h = GetGameTime(); return h >= 6 and h < 18 end)
+Stub("C_Map", "GetBestMapForUnit", function(unit)
+    if unit ~= "player" then return nil end
+    return GetCurrentMapAreaID and GetCurrentMapAreaID() or nil
+end)
+Stub("C_Map", "GetMapInfo", function(id) return { mapID = id, name = GetRealZoneText(), mapType = Enum.UIMapType.Zone } end)
+Stub("C_Map", "GetPlayerMapPosition", function(_, unit)
+    local x, y = GetPlayerMapPosition(unit or "player")
+    if not x or (x == 0 and y == 0) then return nil end
+    return { x = x, y = y, GetXY = function(self) return self.x, self.y end }
+end)
+Stub("C_PlayerInteractionManager", "IsInteractingWithNpcOfType", function(t)
+    C.ArmInteractionTracker()
+    return C.interacting[t] == true
+end)
+Stub("C_EventUtils", "IsEventValid", function(e) return not C.EVENT_DROP[e] end)
+Stub("C_Texture", "GetAtlasInfo", retNil)
+Stub("C_NamePlateManager", "SetNamePlateHitTestInsets", noop)
+Stub("C_StringUtil", "TruncateWhenZero", function(v)
+    if v == nil or v == 0 then return "" end
+    return tostring(v)
+end)
+
+-- Nameplates: awesome_wotlk provides the real namespace (NS wraps it);
+-- without it the nameplate backend fills these in (Phase 5).
+do
+    local NP = NS("C_NamePlate")
+    if NP.GetNamePlates == nil then NP.GetNamePlates = function() return {} end end
+    if NP.GetNamePlateForUnit == nil then NP.GetNamePlateForUnit = retNil end
+    if NP.SetNamePlateSize == nil then NP.SetNamePlateSize = noop end
+    if NP.SetNamePlateFriendlySize == nil then NP.SetNamePlateFriendlySize = noop end
+    if NP.SetNamePlateEnemySize == nil then NP.SetNamePlateEnemySize = noop end
+end
+
+--------------------------------------------------------------------------------
+--  Retail-feature "is it active" queries: always no on 3.3.5
+--------------------------------------------------------------------------------
+Stub("C_Garrison", "IsOnGarrisonMap", retFalse)
+Stub("C_Housing", "IsInsideHouseOrPlot", retFalse)
+Stub("C_HouseEditor", "IsHouseEditorActive", retFalse)
+Stub("C_ChallengeMode", "IsChallengeModeActive", retFalse)
+Stub("C_PetBattles", "IsInBattle", retFalse)
+Stub("C_LFGInfo", "IsInLFGFollowerDungeon", retFalse)
+Stub("C_GamePad", "IsEnabled", retFalse)
+Stub("C_IncomingSummon", "HasIncomingSummon", retFalse)
+Stub("C_Secrets", "ShouldAurasBeSecret", retFalse)
+Stub("C_Secrets", "ShouldCooldownsBeSecret", retFalse)
+Stub("C_Secrets", "ShouldUnitIdentityBeSecret", retFalse)
+Stub("C_SpellActivationOverlay", "IsSpellOverlayed", retFalse)
+Stub("C_PlayerInfo", "GetGlidingInfo", function() return false, false, 0 end)
+Stub("C_PlayerInfo", "IsPlayerNPERestricted", retFalse)
+Stub("C_MythicPlus", "GetOwnedKeystoneLevel", retNil)
+Stub("C_MythicPlus", "GetOwnedKeystoneChallengeMapID", retNil)
+
+--------------------------------------------------------------------------------
+--  Cast info: 3.3.5 returns a rank after the name, shifting every later field
+--  against the retail shape the suite reads (texture at 3, spellID at 9).
+--------------------------------------------------------------------------------
+local nativeCasting, nativeChannel = UnitCastingInfo, UnitChannelInfo
+local function CastSpellID(name)
+    return name and tonumber(match(GetSpellLink(name) or "", "spell:(%d+)")) or nil
+end
+Def("UnitCastingInfo", function(unit)
+    local name, _, text, texture, startMS, endMS, isTrade, castID, notInterruptible = nativeCasting(unit)
+    if not name then return nil end
+    return name, text, texture, startMS, endMS, isTrade, castID, notInterruptible, CastSpellID(name)
+end)
+Def("UnitChannelInfo", function(unit)
+    local name, _, text, texture, startMS, endMS, isTrade, notInterruptible = nativeChannel(unit)
+    if not name then return nil end
+    return name, text, texture, startMS, endMS, isTrade, notInterruptible, CastSpellID(name), false, 0
+end)
+
+--------------------------------------------------------------------------------
+--  Global cooldown reference: retail's 61304 does not exist on 3.3.5; use a
+--  rank-1 class spell that sits on the GCD (EllesmereUI.GCD_SPELL).
+--------------------------------------------------------------------------------
+C.GCD_SPELL_BY_CLASS = {
+    WARRIOR = 6673, PALADIN = 21084, HUNTER = 1978, ROGUE = 1752, PRIEST = 1243,
+    DEATHKNIGHT = 45902, SHAMAN = 403, MAGE = 168, WARLOCK = 687, DRUID = 5176,
+}
