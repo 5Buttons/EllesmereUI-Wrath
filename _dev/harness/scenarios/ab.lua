@@ -98,6 +98,36 @@ return {
         CAB.EnableActionRangeCheck(133, false)
         G.IsActionInRange = realRange
 
+        -- Button keys: the 3.3.5 template names its children; our buttons
+        -- carry the retail keys the styling and cooldown code read.
+        H.expect(b1 and b1.cooldown == G.EABButton1Cooldown and b1.icon == G.EABButton1Icon
+            and b1.Count == G.EABButton1Count, "EABButton1 lacks cooldown/icon/Count keys")
+        -- Countdown numbers (3.3.5 draws none): our text, per profile, ended by
+        -- time or by the cooldown hiding (CooldownFrame_SetTimer clears with Hide).
+        local EFD = abNs.EFD
+        local function cdText(b) local fs = EFD(b.cooldown).cdText return fs and fs:GetText() end
+        if b1 and b1.cooldown then
+            b1.cooldown:Show()
+            b1.cooldown:SetCooldown(G.GetTime(), 30)
+            H.run(0.3)
+            H.expect(cdText(b1) == "30", "no countdown text on a 30 s cooldown: " .. tostring(cdText(b1)))
+            local prof = abNs.EAB.db.profile
+            prof.showCooldownNumbers = false
+            H.call(abNs.EAB.RefreshCountdowns)
+            H.run(0.3)
+            H.expect(cdText(b1) == "", "countdown not hidden by the option: " .. tostring(cdText(b1)))
+            prof.showCooldownNumbers = true
+            b1.cooldown:Hide()
+            H.run(0.3)
+            H.expect((cdText(b1) or "") == "", "countdown survived the cooldown hiding")
+            b1.cooldown:Show()
+            b1.cooldown:SetCooldown(G.GetTime(), 1.5)  -- GCD: no number
+            H.run(0.3)
+            H.expect((cdText(b1) or "") == "", "GCD got a countdown number")
+        end
+        local pet1 = abNs.barButtons.PetBar and abNs.barButtons.PetBar[1]
+        H.expect(pet1 and EFD(pet1.cooldown).cdText, "pet button has no countdown")
+
         -- Sheet glows (GCD, Modern, Classic): no FlipBook type on 3.3.5; the
         -- bundled sheets play through a SetTexCoord stepper on a plain Animation.
         local Glows = G.EllesmereUI.Glows

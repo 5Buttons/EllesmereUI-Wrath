@@ -600,6 +600,8 @@ local defaults = {
         -- still banked (mirrors "Show numbers for cooldowns" CVar onto the
         -- recharge timer). Off = Blizzard default (number only at 0 charges).
         showChargeRechargeNumbers = true,
+        -- Countdown text on cooldowns (EUI_ActionBars_Countdown.lua; 3.3.5 draws none).
+        showCooldownNumbers = true,
         desaturateOnCooldown = false,
         -- 100 = disabled (zero cost); below 100 dims the icon to that opacity
         -- while on a real cooldown, same detection as Desaturate on Cooldown.

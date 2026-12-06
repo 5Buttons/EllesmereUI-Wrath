@@ -507,6 +507,10 @@ local function GetOrCreateButton(slot, parent, info, index, skipProtected)
             -- atlases on every call, causing mass GPU redraws across 96
             -- buttons. We handle art ourselves (MakeButtonSquare/ApplyPushedTextures).
             btn.UpdateButtonArt = function() end
+            -- 3.3.5 template children are named ($parentIcon, $parentCooldown,
+            -- $parentCount ...) without parentKeys: mirror them onto the
+            -- retail keys the styling and cooldown code reads.
+            MirrorButtonKeys(btn)
         end
         -- Template OnLoad self-registers ACTIONBAR_SLOT_CHANGED and
         -- ACTIONBAR_UPDATE_COOLDOWN; the central dispatcher owns both (see
@@ -547,35 +551,10 @@ local function GetOrCreateButton(slot, parent, info, index, skipProtected)
                 end
             end
         end
-        -- Desaturate-on-CD / on-CD alpha: re-evaluate the icon the moment the main
-        -- cooldown display completes, since writes are static between events (a charge
-        -- spell's recharge-end at 0 charges IS the main cooldown, exactly this edge) --
-        -- without it the icon only recovers at the next cooldown event. Re-evaluates
-        -- from live data so a GCD completing on a banked-charge spell is a no-op.
-        -- HookScript, never SetScript (template's charge/LoC handling may own the
-        -- slot); guarded because bar rebuilds reuse these frames and HookScript stacks.
-        if btn.cooldown and not EFD(btn).cdDoneHooked then
-            EFD(btn).cdDoneHooked = true
-            btn.cooldown:HookScript("OnCooldownDone", function(cd)
-                local b = cd:GetParent()
-                if EAB._RefreshCooldownVisuals then
-                    EAB._RefreshCooldownVisuals(b)
-                end
-                -- Recharge-numbers un-hide edge: a real main cooldown's END fires
-                -- no bar event, so an occluded charge countdown had no owning edge
-                -- to reappear on (it stranded hidden until the next unrelated
-                -- pass). The display-complete edge is the exact moment occlusion
-                -- lapses; nil-check cost for every non-charge button.
-                if b and b.chargeCooldown and ns.UpdateChargeNumbersVisibility then
-                    local action = b.GetAttribute and b:GetAttribute("action")
-                    if action and HasAction(action) then
-                        ns.UpdateChargeNumbersVisibility(b, b.chargeCooldown,
-                            C_ActionBar.GetActionCooldown(action),
-                            C_ActionBar.GetActionCharges(action))
-                    end
-                end
-            end)
-        end
+        -- Countdown numbers and the cooldown-done edge that repaints
+        -- desaturate / on-CD alpha: 3.3.5 has neither (no OnCooldownDone
+        -- script); EUI_ActionBars_Countdown.lua drives both off SetCooldown.
+        ns.AttachCountdown(btn.cooldown)
         -- Hovering runs Blizzard's secure Update() (ForceButtonRefresh),
         -- resetting desaturation with no edge for the visuals memo to catch
         -- -- an on-CD icon flashed back to color until the next real cooldown

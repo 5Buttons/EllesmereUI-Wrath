@@ -358,7 +358,10 @@ local function InstallHooks()
     if hooked then return end
     hooked = true
     local names = { "RefreshAllAddons", "ApplyProfileData", "SpecOverrides_Apply", "SpecOverrides_ApplyValues" }
-    for i = 1, #names do hooksecurefunc(EllesmereUI, names[i], Bump) end
+    -- 3.3.5a: only what exists (the port has no spec-override layer).
+    for i = 1, #names do
+        if type(EllesmereUI[names[i]]) == "function" then hooksecurefunc(EllesmereUI, names[i], Bump) end
+    end
 end
 
 local function ProfileName()
