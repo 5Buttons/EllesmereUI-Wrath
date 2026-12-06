@@ -10,7 +10,6 @@
 
 # Main Luas
 EllesmereUIActionBars.lua
-EUI_ActionBars_Flyout.lua
 
 # Options
 
