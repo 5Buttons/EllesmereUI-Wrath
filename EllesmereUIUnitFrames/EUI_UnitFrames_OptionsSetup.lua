@@ -485,7 +485,7 @@ local function SetupOptionsPanel()
     -- with a fixed mid-cast fill + spell name / timer / icon and the active-cast
     -- tint -- the same state OnCastbarCastActive produces during a real cast.
     local FAKE_CAST_SPELL_NAME = "Shadow Bolt"
-    local FAKE_CAST_SPELL_ICON = 136197
+    local FAKE_CAST_SPELL_ICON = "Interface\\Icons\\Spell_Shadow_ShadowBolt"
     local function DetachFakeCastBar(frame)
         if not frame._fakeCastActive then return end
         frame._fakeCastActive = nil

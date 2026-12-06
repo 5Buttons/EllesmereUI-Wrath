@@ -164,11 +164,9 @@ do
         elseif unit:match("boss%d?$") then
             if not bossHandled then
                 bossHandled = true
-                -- Container is reparented (Edit Mode can revive it); individual boss frames are
-                -- container-managed and must NOT be reparented or layout code breaks their sizes.
-                HandleFrame(BossTargetFrameContainer)
-                for i = 1, (_G.MAX_BOSS_FRAMES or 5) do
-                    HandleFrame("Boss" .. i .. "TargetFrame", true)
+                -- 3.3.5: four standalone Boss<i>TargetFrame buttons, no container.
+                for i = 1, MAX_BOSS_FRAMES do
+                    HandleFrame("Boss" .. i .. "TargetFrame")
                 end
             end
         end

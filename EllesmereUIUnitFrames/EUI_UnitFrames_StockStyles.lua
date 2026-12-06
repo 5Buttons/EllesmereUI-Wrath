@@ -1402,7 +1402,7 @@ function ns.UF_BlizzLevelPass(frame)
         local fs = host:CreateFontString(nil, "OVERLAY")
         -- The stock number font as the baseline: the name's font is copied
         -- below once the name text carries one (not yet at first spawn).
-        fs:SetFontObject(GameNormalNumberFont)
+        fs:SetFontObject(NumberFontNormal)
         frame._blizzLevel = fs
         local skull = host:CreateTexture(nil, "OVERLAY", nil, 1)
         skull:Hide()
@@ -1547,8 +1547,8 @@ function ns.UF_BlizzLevelRefresh(frame, event)
             level = UnitEffectiveLevel(unit)
             local can = s.blizzLevelDifficultyColor ~= false and UnitCanAttack("player", unit)
             if can then
-                local diff = C_PlayerInfo.GetContentDifficultyCreatureForPlayer(unit)
-                local color = GetDifficultyColor and GetDifficultyColor(diff)
+                -- 3.3.5: the level-difference color, as on TargetFrame.
+                local color = level and level > 0 and GetQuestDifficultyColor(level)
                 if color then fs:SetTextColor(color.r, color.g, color.b); gold = false end
             end
         end

@@ -212,7 +212,7 @@ local function PreviewSpellIcon(spellID)
     local cached = previewIconCache[spellID]
     if cached then return cached end
     local info = C_Spell and C_Spell.GetSpellInfo and C_Spell.GetSpellInfo(spellID)
-    local icon = (info and info.iconID) or 134400
+    local icon = (info and info.iconID) or "Interface\\Icons\\INV_Misc_QuestionMark"
     previewIconCache[spellID] = icon
     return icon
 end
@@ -260,11 +260,11 @@ local function PreviewEnchantIcon(slot)
     local tex = GetInventoryItemTexture("player", slot)
     if tex then return tex end
     local name = PREVIEW_ENCHANT_SLOT_NAMES[slot]
-    if name and C_PaperDollInfo and C_PaperDollInfo.GetInventorySlotInfo then
-        local _, slotTex = C_PaperDollInfo.GetInventorySlotInfo(name)
+    if name then
+        local _, slotTex = GetInventorySlotInfo(name)
         if slotTex then return slotTex end
     end
-    return 134400
+    return "Interface\\Icons\\INV_Misc_QuestionMark"
 end
 
 -- Same memoization for the preview's "Name" sort simulation below.

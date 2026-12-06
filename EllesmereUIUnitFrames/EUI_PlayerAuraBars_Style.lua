@@ -605,13 +605,13 @@ end
 -- runs (e.g. 1h 58m 57m ... then 11h 54m 6m). The saved value keeps the dropdown key.
 local function ResolveSortMethod(cfg)
     local key = cfg.sortMethod or "Default"
-    if not AuraContainerSortMethod then return nil end
+    if not EllesmereUI.AuraKit.SortMethod then return nil end
     local native = (key == "Expiration" and "ExpirationOnly") or (key == "Name" and "NameOnly") or nil
-    return (native and AuraContainerSortMethod[native]) or AuraContainerSortMethod[key]
+    return (native and EllesmereUI.AuraKit.SortMethod[native]) or EllesmereUI.AuraKit.SortMethod[key]
 end
 local function ResolveSortDirection(cfg)
     local key = (cfg.sortDirection == "Reverse") and "Reverse" or "Normal"
-    return AuraContainerSortDirection and AuraContainerSortDirection[key]
+    return EllesmereUI.AuraKit.SortDirection and EllesmereUI.AuraKit.SortDirection[key]
 end
 
 -- "Has Duration" (Assigned Buffs filter), buffs only: native

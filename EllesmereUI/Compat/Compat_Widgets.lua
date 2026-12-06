@@ -591,3 +591,24 @@ C.Def("MirrorButtonKeys", function(btn)
     if btn.icon and btn.icon.SetDrawLayer then btn.icon:SetDrawLayer("BORDER") end
     return btn
 end)
+
+--------------------------------------------------------------------------------
+--  Mouse motion and models (unit frame portraits)
+--------------------------------------------------------------------------------
+-- EnableMouseMotion (hover without click capture): 3.3.5 only has EnableMouse,
+-- which also takes clicks. Turning it on enables the mouse; off leaves it.
+AddMissing(frameMTs, "EnableMouseMotion", function(self, on) if on then self:EnableMouse(true) end end)
+
+-- 3.3.5 models have SetCamera (0 = portrait / head, 1 = full body) and no
+-- portrait zoom, camera distance, view translation or keep-on-hide.
+do
+    local models = { byType.Model, byType.PlayerModel, byType.DressUpModel }
+    AddMissing(models, "SetPortraitZoom", function(self, z) self:SetCamera((z or 0) >= 0.5 and 0 or 1) end)
+    AddMissing(models, "SetCamDistanceScale", C.noop)
+    AddMissing(models, "SetViewTranslation", C.noop)
+    AddMissing(models, "SetKeepModelOnHide", C.noop)
+    AddMissing(models, "GetModelFileID", function(self)
+        local m = self:GetModel()
+        return type(m) == "string" and m ~= "" and m or nil
+    end)
+end

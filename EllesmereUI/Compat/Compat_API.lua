@@ -245,6 +245,82 @@ DefMissing("GetNumGroupMembers", function()
 end)
 DefMissing("GetNumSubgroupMembers", function() return GetNumPartyMembers() end)
 
+-- EventUtil.ContinueOnAddOnLoaded: run now if the addon is loaded, else on its ADDON_LOADED.
+do
+    local EU = NS("EventUtil")
+    if not EU.ContinueOnAddOnLoaded then
+        local waiting, watcher = {}, nil
+        function EU.ContinueOnAddOnLoaded(addon, fn)
+            if IsAddOnLoaded(addon) then fn(); return end
+            local list = waiting[addon]
+            if not list then list = {}; waiting[addon] = list end
+            list[#list + 1] = fn
+            if not watcher then
+                watcher = CreateFrame("Frame")
+                watcher:RegisterEvent("ADDON_LOADED")
+                watcher:SetScript("OnEvent", function(_, _, name)
+                    local fns = waiting[name]
+                    if not fns then return end
+                    waiting[name] = nil
+                    for i = 1, #fns do fns[i]() end
+                end)
+            end
+        end
+    end
+end
+
+-- C_PetInfo (Classic): happiness and diet are native; WotLK has no loyalty.
+-- 3.3.5 cannot ask which food a pet eats, so CanPetEatItem answers for every
+-- Food & Drink item (the client refuses the rest when fed).
+do
+    local PI = NS("C_PetInfo")
+    if not PI.GetPetHappiness then
+        PI.GetPetHappiness = function() return GetPetHappiness() end
+        PI.GetPetLoyalty = function() return nil end
+        PI.GetPetFoodTypes = function() return { GetPetFoodTypes() } end
+        local foodSub
+        PI.CanPetEatItem = function(itemID)
+            -- Consumable is auction class 4; its first subclass is Food & Drink.
+            foodSub = foodSub or (GetAuctionItemSubClasses(4))
+            local _, _, _, _, _, _, subType = GetItemInfo(itemID)
+            return subType ~= nil and subType == foodSub
+        end
+    end
+end
+
+-- Shapeshift form IDs (Cata+). 3.3.5 only has the stance-bar index: warrior
+-- stances sit in fixed order, other forms are recognised by their icon.
+local WARRIOR_FORM_IDS = { 17, 18, 19 }   -- Battle, Defensive, Berserker
+local FORM_ICONS = {
+    { "ability_druid_catform", 1 },
+    { "ability_druid_treeoflife", 2 },
+    { "ability_druid_travelform", 3 },
+    { "ability_druid_aquaticform", 4 },
+    { "ability_racial_bearform", 5 },     -- 8 with Dire Bear Form known
+    { "spell_nature_spiritwolf", 16 },
+    { "ability_druid_flightform", 27 },   -- 29 with Swift Flight Form known
+    { "spell_shadow_shadowform", 28 },
+    { "ability_stealth", 30 },
+    { "spell_nature_forceofnature", 31 },
+}
+DefMissing("GetShapeshiftFormID", function()
+    local index = GetShapeshiftForm()
+    if not index or index == 0 then return nil end
+    if select(2, UnitClass("player")) == "WARRIOR" then return WARRIOR_FORM_IDS[index] end
+    local icon = GetShapeshiftFormInfo(index)
+    if type(icon) ~= "string" then return nil end
+    icon = icon:lower()
+    for i = 1, #FORM_ICONS do
+        local e = FORM_ICONS[i]
+        if icon:find(e[1], 1, true) then
+            if e[2] == 5 and IsSpellKnown(9634) then return 8 end
+            if e[2] == 27 and IsSpellKnown(40120) then return 29 end
+            return e[2]
+        end
+    end
+    return nil
+end)
+
 local function RaidRank(unit)
     if not InRaid() then return nil end
     for i = 1, GetNumRaidMembers() do

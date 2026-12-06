@@ -1829,7 +1829,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
         local lf = af._level
         if Lv and not lf then
             lf = af:CreateFontString(nil, "OVERLAY")
-            lf:SetFontObject(GameNormalNumberFont)
+            lf:SetFontObject(NumberFontNormal)
             af._level = lf
             pf._levelFS = lf
         end

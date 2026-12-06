@@ -16,6 +16,7 @@ AK.SortMethod        = ENGINE.SortMethod
 AK.SortDirection     = ENGINE.SortDirection
 AK.EnchantSortMethod = ENGINE.EnchantSortMethod
 AK.EnchantPlacement  = ENGINE.EnchantPlacement
+AK.EnchantSlot       = ENGINE.EnchantSlot
 
 local InCombatLockdown = InCombatLockdown
 local CreateFrame = CreateFrame
