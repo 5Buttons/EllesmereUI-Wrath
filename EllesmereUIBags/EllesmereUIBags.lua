@@ -7758,7 +7758,7 @@ local function StartAddon()
         local noShift = BP().bagMoveNoShift
         -- A controller's emulated Shift reads as a Shift key, not the physical
         -- left one, so it also counts while a controller is in use.
-        if button ~= "LeftButton" or (not noShift and not IsKeyDown("LSHIFT")
+        if button ~= "LeftButton" or (not noShift and not IsLeftShiftKeyDown()
             and not (IsShiftKeyDown() and EUI.PadInUse())) then return end
         local cx, cy = GetCursorPosition()
         local es = self:GetEffectiveScale()

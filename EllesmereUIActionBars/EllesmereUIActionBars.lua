@@ -10333,91 +10333,46 @@ end
 
 -------------------------------------------------------------------------------
 --  Pushed-State Flash: SetOverrideBinding routes keybinds to native engine
---  commands (ACTIONBUTTON1 etc.) so the engine fires the action directly
---  without clicking our buttons, so they never enter PUSHED state from
---  keyboard. Fix: hook UseAction to show PushedTexture, global keyup watcher
---  to hide all active textures.
+--  commands (ACTIONBUTTON1 etc.), which never click our buttons, so they never
+--  enter PUSHED state from the keyboard. 3.3.5's binding commands call
+--  ActionButtonDown/Up and MultiActionButtonDown/Up on press and release, so
+--  hook both edges (3.3.5 has no IsKeyDown to poll).
 -------------------------------------------------------------------------------
 do
     local _pushedHooked = false
-    local _activePushed = {}  -- btn -> true
-    local _activePushedN = 0
-    local _btnKeys = {}       -- btn -> { k1, k2 } (reused, no alloc per press)
-    local _pollFrame
     function EAB:HookPushedFlash()
         if _pushedHooked then return end
         _pushedHooked = true
-        _pollFrame = ns.TakeShell()
-        _pollFrame:SetScript("OnUpdate", function()
-            if _activePushedN == 0 then
-                _pollFrame:Hide()
-                return
-            end
-            for btn in pairs(_activePushed) do
-                local keys = _btnKeys[btn]
-                local held = false
-                if keys then
-                    for i = 1, #keys do
-                        if IsKeyDown(keys[i]) then held = true; break end
-                    end
-                end
-                if not held then
-                    if btn.PushedTexture then btn.PushedTexture:Hide() end
-                    _activePushed[btn] = nil
-                    _activePushedN = _activePushedN - 1
-                end
-            end
-            if _activePushedN == 0 then _pollFrame:Hide() end
-        end)
-        _pollFrame:Hide()
-        -- Extract the base key from a compound binding ("SHIFT-1" -> "1",
-        -- "CTRL-Q" -> "Q"): IsKeyDown only accepts raw key names.
-        local function BaseKey(binding)
-            if not binding then return nil end
-            -- The minus key's name is the literal "-", so "-" and modifier
-            -- combos like "SHIFT--" END in "-": the trailing char IS the key,
-            -- and the pattern below would find no non-hyphen run (nil).
-            if binding:sub(-1) == "-" then return "-" end
-            return binding:match("[^%-]+$")
-        end
-        local function ShowPushedForSlot(slot)
+        local function SetPushedForSlot(slot, down)
+            local btn = allButtons[slot]
+            local pt = btn and btn.PushedTexture
+            if not pt then return end
+            if not down then pt:Hide() return end
             local prof = EAB.db and EAB.db.profile
             if not prof then return end
             if ns.AB_Style() == "eui" and (prof.pushedTextureType or 2) == 6 then return end
-            local btn = allButtons[slot]
-            if not btn or not btn.PushedTexture then return end
-            local cmd = btn.commandName
-            if not cmd then return end
-            local k1, k2 = GetBindingKey(cmd)
-            if not k1 then return end
-            local keys = _btnKeys[btn]
-            if not keys then keys = {}; _btnKeys[btn] = keys end
-            keys[1] = BaseKey(k1); keys[2] = BaseKey(k2); keys[3] = nil
-            btn.PushedTexture:Show()
-            if not _activePushed[btn] then
-                _activePushed[btn] = true
-                _activePushedN = _activePushedN + 1
-            end
-            _pollFrame:Show()
+            pt:Show()
         end
-        -- ActionButtonDown/MultiActionButtonDown fire on key press regardless
-        -- of "cast on key down" CVar. This ensures pushed texture shows while
-        -- the key is held for both key-down and key-up casting modes.
-        hooksecurefunc("ActionButtonDown", function(id) ShowPushedForSlot(id) end)
-        if MultiActionButtonDown then
-            local multiBarPage = {
-                MultiBarBottomLeft  = 6,
-                MultiBarBottomRight = 5,
-                MultiBarRight       = 3,
-                MultiBarLeft        = 4,
-            }
-            hooksecurefunc("MultiActionButtonDown", function(barName, id)
-                local page = multiBarPage[barName]
-                if not page then return end
-                local slot = (page - 1) * 12 + id
-                ShowPushedForSlot(slot)
-            end)
+        hooksecurefunc("ActionButtonDown", function(id) SetPushedForSlot(id, true) end)
+        hooksecurefunc("ActionButtonUp", function(id) SetPushedForSlot(id, false) end)
+        local multiBarPage = {
+            MultiBarBottomLeft  = 6,
+            MultiBarBottomRight = 5,
+            MultiBarRight       = 3,
+            MultiBarLeft        = 4,
+        }
+        local function MultiSlot(barName, id)
+            local page = multiBarPage[barName]
+            return page and ((page - 1) * 12 + id)
         end
+        hooksecurefunc("MultiActionButtonDown", function(barName, id)
+            local slot = MultiSlot(barName, id)
+            if slot then SetPushedForSlot(slot, true) end
+        end)
+        hooksecurefunc("MultiActionButtonUp", function(barName, id)
+            local slot = MultiSlot(barName, id)
+            if slot then SetPushedForSlot(slot, false) end
+        end)
     end
 end
 
