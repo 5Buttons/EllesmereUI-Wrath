@@ -318,15 +318,18 @@ function EAB:OnInitialize()
         EllesmereUI:ShowModule("EllesmereUIActionBars")
     end
 
-    SLASH_EABQUICKKEYBIND1 = "/kb"
-    SlashCmdList["EABQUICKKEYBIND"] = function(msg)
+    -- 3.3.5a: no Quick Keybind Mode. /kb (and the options' key button) open
+    -- Blizzard's Key Bindings window instead: the bar keys bind there
+    -- (ACTIONBUTTONn, MULTIACTIONBARnBUTTONn, the "Action Bar 6" entries) and
+    -- reach our buttons through the override bindings (EUI_ActionBars_Keybinds.lua).
+    function EllesmereUI.OpenKeyBindings()
         if InCombatLockdown() then return end
-        if not IsAddOnLoaded("Blizzard_QuickKeybind") then
-            LoadAddOn("Blizzard_QuickKeybind")
-        end
-        if QuickKeybindFrame then
-            QuickKeybindFrame:Show()
-        end
+        KeyBindingFrame_LoadUI()
+        if KeyBindingFrame then ShowUIPanel(KeyBindingFrame) end
+    end
+    SLASH_EABQUICKKEYBIND1 = "/kb"
+    SlashCmdList["EABQUICKKEYBIND"] = function()
+        EllesmereUI.OpenKeyBindings()
     end
 
 end
