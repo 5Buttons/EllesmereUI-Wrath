@@ -2251,3 +2251,59 @@ function EllesmereUI.MakeRoundedCard(parent, brdA, bgA, accentH, r, g, b)
     end
     return o
 end
+
+-------------------------------------------------------------------------------
+--  3.3.5a: square fallbacks. The client has neither nine-sliced textures
+--  (SetTextureSliceMargins) nor mask textures, so nothing above can draw a
+--  rounded shape. The public entry points below replace theirs with the square
+--  forms the suite drew before rounding: same objects and methods, no masks.
+-------------------------------------------------------------------------------
+do
+
+    local noop = function() end
+
+    local function SquareSetWidth(self, w)
+        if self.width == w then return end
+        self.width = w
+        EllesmereUI.PP.SetBorderSize(self._frame, w)
+    end
+    local function SquareSetShown(self, on)
+        if on then self._frame:Show() else self._frame:Hide() end
+    end
+
+    function EllesmereUI.MakeRoundedBorder(parent, r, g, b, a, body, radius, clip, width)
+        local o = EllesmereUI.MakeBorder(parent, r, g, b, a)
+        o.parent, o.body, o.width = parent, body, 1
+        o.radius = radius or OUTLINE_RADIUS
+        o.SetShown, o.SetWidth = SquareSetShown, SquareSetWidth
+        o.SetCover, o.MaskBody, o.Fit, o.Clip = noop, noop, noop, noop
+        if width and width ~= 1 then o:SetWidth(width) end
+        return o
+    end
+
+    function EllesmereUI.RoundBody() return nil end
+    function EllesmereUI.RoundCorners() end
+    function EllesmereUI.RoundedAttach() end
+    function EllesmereUI.RoundedSetCorners() return false end
+
+    function EllesmereUI.SetPillArt(tex)
+        tex:SetTexture("Interface\Buttons\WHITE8x8")
+    end
+
+    function EllesmereUI.MakeRoundedCard(parent, brdA, bgA, accentH, r, g, b)
+        local bg = parent:CreateTexture(nil, "BACKGROUND")
+        bg:SetAllPoints()
+        bg:SetTexture(r or CARD_R, g or CARD_G, b or CARD_B, bgA or 0.5)
+        local o = EllesmereUI.MakeRoundedBorder(parent, 1, 1, 1, brdA or 0.12, bg)
+        o.bg = bg
+        if accentH then
+            local layer = o._frame
+            local accent = layer:CreateTexture(nil, "BORDER", nil, 6)
+            accent:SetPoint("TOPLEFT", layer, "TOPLEFT", 1, -1)
+            accent:SetPoint("TOPRIGHT", layer, "TOPRIGHT", -1, -1)
+            accent:SetHeight(max(1, accentH))
+            o.accent, o.accentH = accent, accentH
+        end
+        return o
+    end
+end
