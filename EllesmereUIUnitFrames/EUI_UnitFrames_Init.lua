@@ -10,7 +10,6 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 -------------------------------------------------------------------------------
 local _, ns = ...
 
-local issecretvalue = issecretvalue
 local PP = EllesmereUI.PP
 local CLASS_FULL_COORDS = EllesmereUI.CLASS_ICON_SPRITE_COORDS
 
@@ -721,8 +720,6 @@ local function InitializeFrames()
                     local castVisible = castbarBg and castbarBg:IsShown() and db.profile.player.showPlayerCastbar
                     if castVisible then
                         local ch = castbarBg:GetHeight()
-                        -- Secret while the holder rides the Blizzard Style aura block.
-                        if issecretvalue(ch) then ch = db.profile.player.playerCastbarHeight or 14 end
                         baseY = -1 - ch
                     end
                 end
@@ -1222,7 +1219,6 @@ local function InitializeFrames()
             -- Class theming resolves the FRAME's unit (player class on the
             -- player frame, current target's class on the target frame).
             local _, classToken = UnitClass(ciUnit)
-            if issecretvalue(classToken) then classToken = nil end
             -- All custom combat icons (Arcade/Dungeoneer/Classic/Cross/Circle/Square =
             -- combat0..5) are shown exactly as authored: no class theming, no tint, no
             -- desaturation. Standard/Class Theme below are tinted by the color mode.
@@ -1297,17 +1293,17 @@ local function InitializeFrames()
             -- unit outright. Hide and stand down: the leader/roster/target
             -- events below re-run this refresh once the unit exists.
             local unit = uf._euiUnit
-            if not unit or (issecretvalue and issecretvalue(unit)) then tex:Hide(); return end
+            if not unit then tex:Hide(); return end
             local isLeader = UnitIsGroupLeader(unit)
             local isAssist = UnitIsGroupAssistant(unit)
             -- Icon Style: Blizzard's crown/assistant art or the Pixels pair.
             local art = ns.UF_LEADER_ART[s.leaderIndicatorStyle] or ns.UF_LEADER_ART.blizzard
             -- Secrecy check MUST run before any truthiness test: boolean-testing
             -- a secret errors, so "value and not issecretvalue(value)" crashes.
-            if not issecretvalue(isLeader) and isLeader then
+            if isLeader then
                 tex:SetTexture(art.leader)
                 tex:Show()
-            elseif not issecretvalue(isAssist) and isAssist then
+            elseif isAssist then
                 tex:SetTexture(art.assist)
                 tex:Show()
             else
@@ -1412,10 +1408,10 @@ local function InitializeFrames()
                 -- Classification art, or the Player art on a player target;
                 -- both probes are secrecy-checked before any use.
                 tex:Hide()
-                local file = (not issecretvalue(c)) and ns.UF_ELITE_DRAGON_ART[c] or nil
+                local file = ns.UF_ELITE_DRAGON_ART[c]
                 if not file then
                     local isPlayer = UnitIsPlayer(uf._euiUnit)
-                    if not issecretvalue(isPlayer) and isPlayer then file = ns.UF_ELITE_DRAGON_ART.player end
+                    if isPlayer then file = ns.UF_ELITE_DRAGON_ART.player end
                 end
                 if file then
                     dragon:SetTexture(file)
@@ -1428,7 +1424,7 @@ local function InitializeFrames()
             if dragon then dragon:Hide() end
             -- Secrecy check MUST run before any comparison, same rule as the
             -- leader checks above.
-            local atlas = (not issecretvalue(c)) and _eliteAtlas(c) or nil
+            local atlas = _eliteAtlas(c)
             if atlas then
                 tex:SetAtlas(atlas)
                 tex:Show()
@@ -1574,7 +1570,7 @@ local function InitializeFrames()
             pvpTimerEnd = nil
             if IsPVPTimerRunning() then
                 local ms = GetPVPTimer()
-                if type(ms) == "number" and not issecretvalue(ms) and ms > 0 then
+                if type(ms) == "number" and ms > 0 then
                     pvpTimerEnd = GetTime() + ms / 1000
                 end
             end
@@ -1644,17 +1640,17 @@ local function InitializeFrames()
             -- "vehicle" on a ride, but this badge (like Blizzard's PvP icon) and
             -- the UNIT_FACTION registration below are about the player.
             local unit = uf._euiBaseUnit
-            if mode == "off" or not unit or issecretvalue(unit) or not UnitExists(unit) then
+            if mode == "off" or not unit or not UnitExists(unit) then
                 tex:Hide(); return
             end
             if s.factionIndicatorPlayersOnly then
                 local isPlayer = UnitIsPlayer(unit)
-                if issecretvalue(isPlayer) or not isPlayer then tex:Hide(); return end
+                if not isPlayer then tex:Hide(); return end
             end
             -- Secrecy check MUST run before the lookup and comparisons, same rule
             -- as the leader checks above.
             local fac = UnitFactionGroup(unit)
-            local atlas = (not issecretvalue(fac)) and (fac == "Horde" or fac == "Alliance")
+            local atlas = (fac == "Horde" or fac == "Alliance")
             -- Mercenary mode: the player fights for the other faction, so the
             -- player's own badge shows that side (as Blizzard's player frame
             -- does) and "opposite" compares against it.
@@ -1663,14 +1659,10 @@ local function InitializeFrames()
             end
             if atlas and mode == "opposite" and unit ~= "player" then
                 local mine = UnitFactionGroup("player")
-                if issecretvalue(mine) then
-                    atlas = nil
-                else
-                    if UnitIsMercenary("player") then
-                        if mine == "Horde" then mine = "Alliance" elseif mine == "Alliance" then mine = "Horde" end
-                    end
-                    if mine == fac then atlas = nil end
+                if UnitIsMercenary("player") then
+                    if mine == "Horde" then mine = "Alliance" elseif mine == "Alliance" then mine = "Horde" end
                 end
+                if mine == fac then atlas = nil end
             end
             local dim = false
             if atlas then
@@ -1678,7 +1670,7 @@ local function InitializeFrames()
                 if pvpMode ~= "ignore" then
                     -- Unreadable counts as flagged: never hide or grey on a guess.
                     local pvp = UnitIsPVP(unit)
-                    local unflagged = not issecretvalue(pvp) and not pvp
+                    local unflagged = not pvp
                     if unflagged and pvpMode == "only" then atlas = nil end
                     dim = unflagged and pvpMode == "dim"
                 end
@@ -2229,7 +2221,7 @@ local function InitializeFrames()
                 if unitKey == "player" and frames._classPowerBar then
                     local cpWant = visNever and 0 or 1
                     local cpHave = frames._classPowerBar:GetAlpha()
-                    if issecretvalue(cpHave) or cpHave ~= cpWant then
+                    if cpHave ~= cpWant then
                         frames._classPowerBar:SetAlpha(cpWant)
                     end
                 end
@@ -2558,7 +2550,7 @@ local function InitializeFrames()
             if f then
                 if f.unifiedBorder then
                     local isT = UnitIsUnit(bUnit, "target")
-                    f._isTarget = (not issecretvalue(isT) and isT) and true or false
+                    f._isTarget = isT
                     ns.ApplyBossBorderState(f)
                 end
                 if s then

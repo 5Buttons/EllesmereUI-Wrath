@@ -441,14 +441,7 @@ local function ArmGCDRing()
     local cdData = GetSpellCooldown(GCD_SPELL)
     if not cdData then return end
     local d, s = cdData.duration, cdData.startTime
-    if issecretvalue(d) or issecretvalue(s) then
-        -- Restricted combat hides the numbers: hand the GCD's duration object to
-        -- the swipe (the Resource Bars GCD bar's native path). isActive is never
-        -- secret and skips a GCD that already ended (the SUCCEEDED of a hard cast).
-        if not cdData.isActive then return end
-        local durObj = C_Spell.GetSpellCooldownDuration(GCD_SPELL)
-        if durObj then gcdRing:StartRingFromDuration(durObj, 1.6) end
-    elseif d and d > 0 and d <= 1.6 and s and s > 0 then
+    if d and d > 0 and d <= 1.6 and s and s > 0 then
         gcdRing:StartRing(GetTime() - s, d)
     end
 end
@@ -489,11 +482,7 @@ local function CreateGCDCircle()
                 -- A secret read (restricted combat) keeps the ring: the GCD may still
                 -- be running (same rule as the Resource Bars GCD bar stop handler).
                 local d, s = cdData.duration, cdData.startTime
-                if issecretvalue(d) or issecretvalue(s) then
-                    stillActive = true
-                else
-                    stillActive = (d and d > 0 and s and s > 0) and true or false
-                end
+                stillActive = (d and d > 0 and s and s > 0) and true or false
             end
             if not stillActive then
                 gcdRing:StopRing()

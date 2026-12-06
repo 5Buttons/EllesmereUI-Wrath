@@ -807,7 +807,7 @@ local function AttachMoverToBar(m, bar, key, il, it)
     local elem = registeredElements[key]
     if elem and elem.detachedMover then
         local bL, bT = bar:GetLeft(), bar:GetTop()
-        if not (issecretvalue and (issecretvalue(bL) or issecretvalue(bT))) and bL and bT then
+        if bL and bT then
             local r = bar:GetEffectiveScale() / UIParent:GetEffectiveScale()
             m:SetPoint("TOPLEFT", UIParent, "TOPLEFT", bL * r + (il or 0), bT * r - UIParent:GetHeight() - (it or 0))
         else

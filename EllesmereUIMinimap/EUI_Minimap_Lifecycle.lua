@@ -52,7 +52,7 @@ end
 function EBS._WriteMapAlpha(mm, p)
     local a = EBS._MapAlpha(p)
     local cur = mm:GetAlpha()
-    if issecretvalue(cur) or math.abs(cur - a) > 0.001 then
+    if math.abs(cur - a) > 0.001 then
         mm:SetAlpha(a)
     end
 end

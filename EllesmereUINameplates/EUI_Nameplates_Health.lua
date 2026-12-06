@@ -155,7 +155,7 @@ function NameplateFrame:UpdateHealthValues(ease)
 
     -- A secret absorb can't be tested for zero, so it always draws (a zero
     -- value renders nothing).
-    local absorbIsSecret = issecretvalue and issecretvalue(absorbAmt)
+    local absorbIsSecret = false
     if not absorbIsSecret and (not absorbAmt or absorbAmt <= 0) then
         -- No shield: hide once, then the lean path carries the plate until
         -- the next absorb edge.
@@ -225,7 +225,6 @@ function NameplateFrame:UpdateHealthValues(ease)
         -- ONLY when a slot renders it (number/combo): a percent-only layout then keeps its hits
         -- through raw churn. Secret values cannot be compared or floored: any secret input
         -- fails open to writing and clears its key.
-        local isSec = issecretvalue
         local dead = UnitIsDeadOrGhost(unit)
         local anyDec = ca._anyDecimal
         local pctVal
@@ -235,7 +234,7 @@ function NameplateFrame:UpdateHealthValues(ease)
         local pctKey
         if dead then
             pctKey = -1
-        elseif pctVal ~= nil and not (isSec and isSec(pctVal)) then
+        elseif pctVal ~= nil then
             pctKey = anyDec and math.floor(pctVal * 10 + 0.5) or math.floor(pctVal)
         end
         local anyNum = ca._anyNum
@@ -264,14 +263,14 @@ function NameplateFrame:UpdateHealthValues(ease)
             hpKey = 0
         elseif dead then
             hpKey = -1
-        elseif curHealth ~= nil and not (isSec and isSec(curHealth)) then
+        elseif curHealth ~= nil then
             hpKey = curHealth
         end
         -- The max only gates the skip when a Number / Max slot renders it.
         local maxKey
         if not ca._anyMax then
             maxKey = 0
-        elseif maxHealth ~= nil and not (isSec and isSec(maxHealth)) then
+        elseif maxHealth ~= nil then
             maxKey = maxHealth
         end
         local skipText = pctKey ~= nil and hpKey ~= nil and maxKey ~= nil

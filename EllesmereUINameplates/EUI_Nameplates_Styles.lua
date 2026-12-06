@@ -278,7 +278,7 @@ function ns.NP_UpdateClassicLevel(plate)
     local unit = plate.unit
     if not unit or not UnitExists(unit) then fs:Hide(); sk:Hide(); return end
     local lvl = UnitEffectiveLevel(unit)
-    local secret = issecretvalue and issecretvalue(lvl)
+    local secret = false
     if not secret and type(lvl) == "number" and lvl < 0 then
         fs:Hide(); sk:Show()
         return
@@ -289,10 +289,9 @@ function ns.NP_UpdateClassicLevel(plate)
     -- something: a unit you cannot attack is never color-ranked.
     local r, g, b = 1, 0.82, 0
     local canAttack = UnitCanAttack("player", unit)
-    if issecretvalue and issecretvalue(canAttack) then canAttack = false end
     if canAttack and not secret and C_PlayerInfo and C_PlayerInfo.GetContentDifficultyCreatureForPlayer then
         local diff = C_PlayerInfo.GetContentDifficultyCreatureForPlayer(unit)
-        if not (issecretvalue and issecretvalue(diff)) and GetDifficultyColor then
+        if GetDifficultyColor then
             local color = GetDifficultyColor(diff)
             if color then r, g, b = color.r, color.g, color.b end
         end
@@ -742,11 +741,10 @@ function ns.NP_UpdateForeverLevel(plate)
     local unit = plate.unit
     if not unit or not UnitExists(unit) then box:Hide(); return end
     local off = UnitIsGameObject(unit)
-    if issecretvalue and issecretvalue(off) then off = false end
     if off then box:Hide(); return end
     local fs, sk = box._fs, box._skull
     local lvl = UnitEffectiveLevel(unit)
-    local secret = issecretvalue and issecretvalue(lvl)
+    local secret = false
     if not secret and (type(lvl) ~= "number" or lvl <= 0) then
         fs:Hide()
         sk:Show()

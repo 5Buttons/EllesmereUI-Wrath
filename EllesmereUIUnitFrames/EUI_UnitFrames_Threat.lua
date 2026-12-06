@@ -9,7 +9,6 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 -------------------------------------------------------------------------------
 local _, ns = ...
 
-local issecretvalue = issecretvalue
 local PP = EllesmereUI.PP
 
 local I = ns._internals
@@ -168,7 +167,7 @@ if EllesmereUI.IS_FOREVER then
         local p = db.profile
         if p.threatPctEnabled and (unit == "target" or p.threatPctFocus) then
             local isTanking, status, pct = UnitDetailedThreatSituation("player", unit)
-            if type(pct) == "number" and (issecretvalue(pct) or pct ~= 0) then
+            if type(pct) == "number" and (pct ~= 0) then
                 if not fs then
                     fs = frame._textOverlay:CreateFontString(nil, "OVERLAY")
                     fs:SetWordWrap(false)

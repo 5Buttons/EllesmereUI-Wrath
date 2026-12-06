@@ -87,7 +87,6 @@ local function GoldOnEvent(_, event)
     if event == "TOKEN_MARKET_PRICE_UPDATED" then
         if C_WowTokenPublic and C_WowTokenPublic.GetCurrentMarketPrice then
             local price = C_WowTokenPublic.GetCurrentMarketPrice()
-            if issecretvalue and issecretvalue(price) then price = nil end
             goldLedger.tokenPrice = price
         end
         return

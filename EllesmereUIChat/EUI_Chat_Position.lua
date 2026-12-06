@@ -379,13 +379,9 @@ local SIZE_CORNER = {
 local function ChatAtTarget(cf1, n)
     local issecret = _G.issecretvalue
     local num = cf1:GetNumPoints()
-    if (issecret and issecret(num)) or num ~= n then return false end
+    if num ~= n then return false end
     for i = 1, n do
         local point, rel, relPoint, x, y = cf1:GetPoint(i)
-        if issecret and (issecret(point) or issecret(rel) or issecret(relPoint)
-            or issecret(x) or issecret(y)) then
-            return false
-        end
         if rel ~= UIParent or type(x) ~= "number" or type(y) ~= "number" then return false end
         local hit = false
         for j = 1, n do
@@ -526,8 +522,7 @@ CanonicalizeChatPosition = function()
     ns._chatCanonLaps = nil
     local l, b, r, t = cf1:GetLeft(), cf1:GetBottom(), cf1:GetRight(), cf1:GetTop()
     local issecret = _G.issecretvalue
-    if not (l and b and r and t) or (issecret and (issecret(l) or issecret(b)
-        or issecret(r) or issecret(t))) then
+    if not (l and b and r and t) then
         return
     end
     -- The frame's point at its spot, measured from the same point of the
@@ -837,8 +832,6 @@ local function BuildMainChatResizeGrip(cf)
         local left, top = cf:GetLeft(), cf:GetTop()
         local w, h = cf:GetWidth(), cf:GetHeight()
         if not (left and top and w and h) then return end
-        if issecret and (issecret(left) or issecret(top)
-            or issecret(w) or issecret(h)) then return end
         -- Hold the position enforcement for the whole drag: our per-tick
         -- corner anchors rule until release.
         ns._chatSizingActive = true
@@ -937,7 +930,6 @@ local function KeepMainChatSizeCorner()
     local point, rel, relPoint, x, y = cf1:GetPoint(1)
     if rel ~= UIParent then return end
     local issecret = _G.issecretvalue
-    if issecret and (issecret(x) or issecret(y)) then return end
     if type(x) ~= "number" or type(y) ~= "number" then return end
     relPoint = relPoint or point
     local w, h = size.w, size.h

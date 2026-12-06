@@ -53,7 +53,7 @@ end
 -- OtherBarRankNames holder on WoW Forever) or the hidden list, nil when no bar
 -- lists it.
 local function SlotOwnPlacement(own, shown, list, other, names, ghostList)
-    if type(own) ~= "number" or (issecretvalue and issecretvalue(own)) or own <= 0 then return nil end
+    if type(own) ~= "number" or own <= 0 then return nil end
     if own == shown or ns.NormalizeToBase(own) == shown then return nil end
     local FindVar = ns.FindVariantIndexInList
     local at = list and FindVar(list, own)

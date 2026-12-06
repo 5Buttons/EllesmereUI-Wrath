@@ -7,7 +7,6 @@ EllesmereUI._ModuleNS[addonName] = ns  -- LOD options files read this module ns 
 local math_floor, math_ceil, math_max, math_min, math_abs =
     math.floor, math.ceil, math.max, math.min, math.abs
 local string_format = string.format
-local issecretvalue = issecretvalue
 -- WoW Forever: no number under 10,000 abbreviates (EllesmereUI_NumberFormat.lua).
 -- Also on ns for the options preview, whose builder is near its upvalue cap.
 local AbbreviateNumbers = (EllesmereUI.IS_FOREVER and EllesmereUI.ForeverAbbreviateNumbers) or AbbreviateNumbers
@@ -1507,7 +1506,6 @@ do
         if unit == false then return false end
         if not (UnitIsPlayer(unit) or (UnitInPartyIsAI and UnitInPartyIsAI(unit))) then return false end
         local _, token = UnitClass(unit)
-        if issecretvalue(token) then return token end
         return token or false
     end
     -- stash: the power bar's own token from its paint pass (element._euiPTok),
@@ -1523,8 +1521,8 @@ do
         end
         if stash and EllesmereUI.GetPowerColor(stash) then return stash end
         local pType, token = UnitPowerType(unit)
-        if not issecretvalue(token) and token and EllesmereUI.GetPowerColor(token) then return token end
-        if not issecretvalue(pType) then
+        if token and EllesmereUI.GetPowerColor(token) then return token end
+        do
             local key = pType and keys[pType]
             if key then return key end
         end
@@ -1567,10 +1565,8 @@ local function PaintHealthBg(bgTex, s, r, g, b, unit, unitKey)
         local layer = rawget(bgTex, "SetColorTexture") and bgTex._euiBgTex
         if layer then EllesmereUI.Gradient.Repaint(layer, dir, r, g, b, 1, er, eg, eb, 1) end
         if health then
-            if not issecretvalue(r) then
-                health._bgR, health._bgG, health._bgB, health._bgTexA = r, g, b, 1
-                health._bgGradDir, health._bgGradER, health._bgGradEG, health._bgGradEB = dir, er, eg, eb
-            end
+            health._bgR, health._bgG, health._bgB, health._bgTexA = r, g, b, 1
+            health._bgGradDir, health._bgGradER, health._bgGradEG, health._bgGradEB = dir, er, eg, eb
             if health._portraitCover._active then
                 ns.UF_SyncPortraitCoverPaint(health)
             end
@@ -1578,10 +1574,8 @@ local function PaintHealthBg(bgTex, s, r, g, b, unit, unitKey)
     else
         EllesmereUI.Gradient.Solid(bgTex, nil, r, g, b, 1)
         if health then
-            if not issecretvalue(r) then
-                health._bgR, health._bgG, health._bgB, health._bgTexA = r, g, b, 1
-                health._bgGradDir = nil
-            end
+            health._bgR, health._bgG, health._bgB, health._bgTexA = r, g, b, 1
+            health._bgGradDir = nil
             if health._portraitCover._active then
                 ns.UF_SyncPortraitCoverPaint(health)
             end
@@ -2228,10 +2222,8 @@ do
 
     function ns.UF_TrackHealthBg(health, r, g, b, a)
         if not health then return end
-        if not issecretvalue(r) then
-            health._bgR, health._bgG, health._bgB, health._bgTexA = r, g, b, a
-            health._bgGradDir = nil
-        end
+        health._bgR, health._bgG, health._bgB, health._bgTexA = r, g, b, a
+        health._bgGradDir = nil
         if health._portraitCover and health._portraitCover._active then
             ns.UF_SyncPortraitCoverPaint(health)
         end
@@ -2240,9 +2232,7 @@ do
     function ns.UF_AlphaHealthBg(health, a)
         if not health or not health.bg then return end
         health.bg:SetAlpha(a)
-        if not issecretvalue(a) then
-            health._bgRegA = a
-        end
+        health._bgRegA = a
         if health._portraitCover and health._portraitCover._active then
             ns.UF_SyncPortraitCoverPaint(health)
         end
@@ -2592,7 +2582,7 @@ do
             curve = GetDynamicCurve(s)
         elseif mode == "classReactive" then
             local _, classToken = UnitClass(unit)
-            if not classToken or issecretvalue(classToken) then return false end
+            if not classToken then return false end
             curve = GetClassReactiveCurve(s, classToken)
         else
             return false
@@ -2600,7 +2590,7 @@ do
         local color = UnitHealthPercent(unit, true, curve)
         if not (color and color.GetRGB) then return false end
         local r, g, b = color:GetRGB()
-        return true, r, g, b, issecretvalue(r)
+        return true, r, g, b, false
     end
 
     -- Clean-number twins for the options previews, where the health percent is a
@@ -2697,24 +2687,7 @@ local function UF_SecretSafeHealthColor(self, event, unit)
         or (element.colorClassNPC and not (UnitIsPlayer(unit) or UnitInPartyIsAI(unit)))
         or (element.colorClassPet and UnitPlayerControlled(unit) and not UnitIsPlayer(unit)) then
         local _, class = UnitClass(unit)
-        if issecretvalue(class) then
-            -- 12.1 (68914): UnitClass is SecretWhenUnitIdentityRestricted (focus/focus-target/ToT):
-            -- token can't be read or used as a table key. C_ClassColor.GetClassColor and
-            -- SetStatusBarColor are both SecretArguments="AllowedWhenTainted", so the real
-            -- color still reaches the bar without Lua inspecting it -- but only ever in
-            -- Blizzard's shade. GetClassColorForRestrictedUnit recovers the user's custom
-            -- class color for group members with the compare done in C; its r/g/b are secret,
-            -- so they go into a scratch ColorMixin (plain field writes) and are never read.
-            local ok, r, g, b = EllesmereUI.GetClassColorForRestrictedUnit(unit, class)
-            if ok then
-                SECRET_CLASS_COLOR:SetRGB(r, g, b)
-                color = SECRET_CLASS_COLOR
-            elseif C_ClassColor and C_ClassColor.GetClassColor then
-                color = C_ClassColor.GetClassColor(class)
-            end
-        else
-            color = class and self.colors.class[class]
-        end
+        color = class and self.colors.class[class]
         if not color then
             -- Unreadable class: fall to the tiers the lib chain would have hit
             -- had the class branch not matched.
@@ -2795,7 +2768,7 @@ local function ApplyDarkTheme(health, unit)
                 health.colorTapped = false
                 health.colorDisconnected = false
                 local _, ct = UnitClass("player")
-                local cc = ct and not issecretvalue(ct) and EllesmereUI.GetClassColor(ct)
+                local cc = ct and EllesmereUI.GetClassColor(ct)
                 if cc then health:SetStatusBarColor(cc.r, cc.g, cc.b) end
             end
         end
@@ -2841,12 +2814,12 @@ local function ApplyDarkTheme(health, unit)
                 haveBase = true
             elseif classColored and uKey == "pet" then
                 local _, ct = UnitClass("player")
-                local cc = ct and not issecretvalue(ct) and EllesmereUI.GetClassColor(ct)
+                local cc = ct and EllesmereUI.GetClassColor(ct)
                 if cc then bR, bG, bB = cc.r, cc.g, cc.b; haveBase = true end
             elseif color and color.GetRGB then
                 bR, bG, bB = color:GetRGB()
                 haveBase = true
-                baseSecret = issecretvalue(bR)
+                baseSecret = false
             end
             -- Texture:SetGradient is SecretArguments="AllowedWhenUntainted", so a secret
             -- color cannot go through it from here at all. The flat color the health
@@ -2900,11 +2873,7 @@ local function ApplyDarkTheme(health, unit)
                     -- SetColorTexture takes secrets; the multiply does not, and there is no
                     -- C-side blend to darken one with. So a restricted unit's background
                     -- degrades to the default dark rather than throwing on the tint.
-                    if issecretvalue(r) then
-                        PaintHealthBg(self.bg, uSettings, DARK_HEALTH_R, DARK_HEALTH_G, DARK_HEALTH_B, bgUnit, uKey)
-                    else
-                        PaintHealthBg(self.bg, uSettings, r * 0.2, g * 0.2, b * 0.2, bgUnit, uKey)
-                    end
+                    PaintHealthBg(self.bg, uSettings, r * 0.2, g * 0.2, b * 0.2, bgUnit, uKey)
                 else
                     -- No color source (e.g. no target): default bg.
                     PaintHealthBg(self.bg, uSettings, DARK_HEALTH_R, DARK_HEALTH_G, DARK_HEALTH_B, bgUnit, uKey)

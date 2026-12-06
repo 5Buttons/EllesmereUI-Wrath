@@ -83,7 +83,7 @@ Data.ascendantBonuses = {
 }
 
 function Calc:GetAscendantBonus(link)
-    if not canaccessallvalues(link) or type(link) ~= "string" then return nil end
+    if type(link) ~= "string" then return nil end
     local payload = link:match("item:([^|]+)")
     if not payload then return nil end
     local index, lastBonus = 0, 13
@@ -101,7 +101,6 @@ end
 
 -- Returns min/potential-max item levels, display rank/count and applied Ascendant metadata.
 function Calc:GetItemUpgradeRange(link, track, rank, maxRank, level, cap)
-    if not canaccessallvalues(link, track, rank, maxRank, level, cap) then return end
     local bonus = self:GetAscendantBonus(link)
     track = track or (bonus and bonus.track)
     local td = Data.tracks[track or ""]
@@ -117,7 +116,7 @@ function Calc:GetItemUpgradeRange(link, track, rank, maxRank, level, cap)
     local potential = td.ascendantBonus and Data.ascendantBonuses[td.ascendantBonus]
     if potential then
         local _, _, _, equipLoc, _, classID = C_Item.GetItemInfoInstant(link)
-        if canaccessallvalues(equipLoc, classID) and (classID == Enum.ItemClass.Weapon
+        if (classID == Enum.ItemClass.Weapon
             or equipLoc == "INVTYPE_NECK" or equipLoc == "INVTYPE_TRINKET"
             or equipLoc == "INVTYPE_SHIELD" or equipLoc == "INVTYPE_HOLDABLE") then
             -- Include the one-time Ascension ceiling without marking it as applied.
@@ -381,7 +380,7 @@ function Calc:GetCraftedInfo(link, ilvl)
     end
 
     local ascendant = r.ascendant
-    if ascendant and canaccessallvalues(ilvl) and ilvl and ilvl > 0 then
+    if ascendant and ilvl and ilvl > 0 then
         if ilvl == ascendant.Hero then band = "Hero"
         elseif ilvl == ascendant.Myth then band = "Myth" end
         maxIlvl = ilvl
@@ -430,7 +429,6 @@ end
 -- Non-crafted: trackName, rank, crestCost, maxIlvl
 -- Crafted:     "Crafted", nil, nil, maxIlvl, tierLabel, band
 function Calc:GetItemUpgradeCost(item)
-    if not canaccessallvalues(item.ilvl) then return nil end
     local track, rank, maxRank = self:GetItemTrackAndRank(item.link)
 
     if not track then

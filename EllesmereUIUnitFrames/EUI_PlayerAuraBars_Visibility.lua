@@ -173,7 +173,7 @@ local function ApplyBar(bar)
     -- (That pass ends in SyncVisibility, which finds the parent hidden.)
     if gate and not InCombatLockdown() then
         local up = parent:IsShown()
-        if not issecretvalue(up) and up then I.ApplyDefaultBarShown(bar.isBuff) end
+        if up then I.ApplyDefaultBarShown(bar.isBuff) end
     end
     return true
 end

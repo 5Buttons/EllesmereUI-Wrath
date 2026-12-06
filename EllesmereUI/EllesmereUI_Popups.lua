@@ -691,12 +691,9 @@ function EllesmereUI:ShowConfirmPopup(opts)
     -- The base height affords roughly three message lines; a longer message or a
     -- disclaimer grows the popup by the measured overflow, so no text runs under
     -- the buttons. A secret metric (tainted M+ execution) counts as no overflow.
-    local isv = issecretvalue
     local textH = popup._msg:GetStringHeight() or 0
-    if isv and isv(textH) then textH = 0 end
     if opts.disclaimer then
         local discH = popup._disclaimer:GetStringHeight() or 0
-        if isv and isv(discH) then discH = 0 end
         textH = textH + discH + 8
     end
     local overflowH = math.max(0, textH - 44)

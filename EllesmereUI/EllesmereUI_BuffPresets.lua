@@ -697,7 +697,7 @@ function EllesmereUI.ForeverFamilyAura(unit, fam)
     local byName = C_UnitAuras.GetAuraDataBySpellName
     for n = 1, #names do
         local ok, aura = pcall(byName, unit, names[n], "HELPFUL")
-        if not ok or issecretvalue(aura) then return nil end
+        if not ok then return nil end
         if aura then return aura end
     end
     if not names.done then return nil end
@@ -708,7 +708,7 @@ function EllesmereUI.ForeverFamilyAura(unit, fam)
         for id, amount in pairs(stronger) do
             if amount > best then
                 local ok, aura = pcall(byID, unit, id)
-                if ok and aura and not issecretvalue(aura) then return aura end
+                if ok and aura then return aura end
             end
         end
     end
@@ -761,7 +761,7 @@ do
     end
     EllesmereUI.ForeverNextSwingNames = Names
     function EllesmereUI.ForeverNextSwingOf(sid)
-        if type(sid) ~= "number" or issecretvalue(sid) or sid <= 0 then return false end
+        if type(sid) ~= "number" or sid <= 0 then return false end
         local s = bySid[sid]
         if s ~= nil then return s end
         local list = Names()

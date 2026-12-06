@@ -90,7 +90,7 @@ end
 local RankSlot = {}
 
 local function RankSlotID(id)
-    return type(id) == "number" and not (issecretvalue and issecretvalue(id)) and id > 0
+    return type(id) == "number" and id > 0
 end
 
 -- True when the linked list holds id.

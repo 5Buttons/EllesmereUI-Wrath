@@ -17,20 +17,16 @@ local memoPre, memoPost, memoN = {}, {}, 0
 local function Build(calc, link, fallback, data)
     if fallback then
         if not calc:GetAscendantBonus(link) then return false end
-        if not canaccessallvalues(data.lines) or not data.lines then return nil end
+        if not data.lines then return nil end
         for _, line in ipairs(data.lines) do
-            if not canaccessallvalues(line) or not canaccessallvalues(line.type) then return nil end
             if line.type == Enum.TooltipDataLineType.ItemUpgradeLevel then return false end
         end
     end
     local info = C_Item.GetItemUpgradeInfo(link)
-    if not canaccessallvalues(info) then return nil end
     local rank, maxRank, cap, name
     if info then rank, maxRank, cap, name = info.currentLevel, info.maxLevel, info.maxItemLevel, info.trackString end
-    if not canaccessallvalues(rank, maxRank, cap, name) then return nil end
 
     local level = C_Item.GetDetailedItemLevelInfo(link)
-    if not canaccessallvalues(level) then return nil end
 
     local key = EUI.UPGRADE_TRACK_KEYS[name or ""]
     -- shortcut: leave unmatched seasons/tracks unchanged; update shared calculator data for new seasons.
@@ -46,8 +42,7 @@ local function Build(calc, link, fallback, data)
     local crest
     if displayRank < displayMax then
         local currency = C_CurrencyInfo.GetCurrencyInfo(calc.Data.tracks[key].currID)
-        if not canaccessallvalues(currency) then return nil end
-        if currency and canaccessallvalues(currency.name, currency.iconFileID) and currency.name then
+        if currency and currency.name then
             crest = currency.name
             if currency.iconFileID then
                 crest = CreateSimpleTextureMarkup(currency.iconFileID, 14, 14) .. " " .. crest
@@ -60,17 +55,16 @@ end
 local function OnUpgradeLine(tooltip, fallback)
     if not enabled or tooltip:IsForbidden() or tooltip:IsProtected() then return end
     local processing = tooltip:GetProcessingTooltipInfo()
-    if not canaccessallvalues(processing) or not processing then return end
+    if not processing then return end
     local data = processing.tooltipData
-    if not canaccessallvalues(data) or not data then return end
+    if not data then return end
     -- Appended item data must not annotate the primary item's tooltip twice.
     if tooltip:GetPrimaryTooltipData() ~= data then return end
-    if not canaccessallvalues(data.guid, data.hyperlink, data.overrideItemLevel) then return end
     -- Preview overrides can differ from the hyperlink's actual item level.
     if data.overrideItemLevel and data.overrideItemLevel > 0 then return end
     local link = data.hyperlink
     if data.guid and data.guid ~= "" then link = C_Item.GetItemLinkByGUID(data.guid) end
-    if not canaccessallvalues(link) or type(link) ~= "string" or link == "" then return end
+    if type(link) ~= "string" or link == "" then return end
 
     local calc = EUIUpgCalc
     if not calc or not calc.GetItemUpgradeRange then return end

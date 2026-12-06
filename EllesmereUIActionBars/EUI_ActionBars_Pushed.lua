@@ -237,7 +237,6 @@ end
 -- value is skipped without a retry; the next SetChecked samples again.
 ns._ixSampleChecked = function(btn, fd)
     local c = btn:GetChecked()
-    if issecretvalue and issecretvalue(c) then return end
     c = c and true or nil
     if fd.ixChecked ~= c then
         fd.ixChecked = c

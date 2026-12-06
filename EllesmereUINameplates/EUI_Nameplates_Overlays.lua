@@ -674,8 +674,7 @@ do
 
     function ns.NP_PaintThreatGap(fs)
         local isTanking, _, _, rawPct, raw = UnitDetailedThreatSituation("player", "target")
-        if issecretvalue(isTanking) or issecretvalue(rawPct) or issecretvalue(raw)
-           or type(raw) ~= "number" then
+        if type(raw) ~= "number" then
             return false
         end
         local inRaid = IsInRaid()
@@ -691,10 +690,8 @@ do
                 local u = list[i]
                 if UnitExists(u) then
                     local me = UnitIsUnit(u, "player")
-                    if issecretvalue(me) then return false end
                     if not me then
                         local _, _, _, _, r = UnitDetailedThreatSituation(u, "target")
-                        if issecretvalue(r) then return false end
                         if r and r > other then other = r end
                     end
                 end
@@ -702,7 +699,6 @@ do
         else
             if holderTok then
                 local t, _, _, _, r = UnitDetailedThreatSituation(holderTok, "target")
-                if issecretvalue(t) or issecretvalue(r) then return false end
                 if t then other = r end
             end
             if not other then
@@ -711,7 +707,6 @@ do
                     local u = list[i]
                     if UnitExists(u) then
                         local t, _, _, _, r = UnitDetailedThreatSituation(u, "target")
-                        if issecretvalue(t) or issecretvalue(r) then return false end
                         if t then
                             holderTok, other = u, r
                             break

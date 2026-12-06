@@ -152,7 +152,7 @@ end
 -- needs every ID read, and an ID the client refuses to answer for is passed over. False
 -- when it cannot say: the last answer stays.
 local function FvReadFury()
-    local check = C_Secrets and C_Secrets.ShouldSpellAuraBeSecret
+    local check = true
     local read, blind = false, false
     for i = 1, #FV_FURY_IDS do
         local id = FV_FURY_IDS[i]
@@ -160,15 +160,13 @@ local function FvReadFury()
         if check then ok, secret = pcall(check, id) end
         if not ok then
             -- no answer for this ID: it tells nothing either way
-        elseif issecretvalue(secret) or secret ~= false then
+        elseif secret ~= false then
             blind = true
         else
             local aura = C_UnitAuras.GetPlayerAuraBySpellID(id)
-            if issecretvalue(aura) then
-                blind = true
-            elseif aura then
+            if aura then
                 local inst = aura.auraInstanceID
-                fvFury, fvFuryInst = true, (not issecretvalue(inst)) and inst or nil
+                fvFury, fvFuryInst = true, inst
                 return true
             else
                 read = true
@@ -186,26 +184,24 @@ end
 -- and indexing one is an error, so every layer is tested). A refresh, or another aura
 -- coming or going, changes nothing.
 local function FvFuryMatters(info)
-    if info == nil or issecretvalue(info) then return true end
+    if info == nil then return true end
     local full = info.isFullUpdate
-    if issecretvalue(full) or full then return true end
+    if full then return true end
     local added = info.addedAuras
     if added ~= nil then
-        if issecretvalue(added) then return true end
         for i = 1, #added do
             local aura = added[i]
-            if aura == nil or issecretvalue(aura) then return true end
+            if aura == nil then return true end
             local id = aura.spellId
-            if issecretvalue(id) or (id and FV_FURY_IDS[id]) then return true end
+            if (id and FV_FURY_IDS[id]) then return true end
         end
     end
     if fvFury then
         local removed = info.removedAuraInstanceIDs
         if removed ~= nil then
-            if issecretvalue(removed) then return true end
             for i = 1, #removed do
                 local inst = removed[i]
-                if not fvFuryInst or issecretvalue(inst) or inst == fvFuryInst then return true end
+                if not fvFuryInst or inst == fvFuryInst then return true end
             end
         end
     end
@@ -364,8 +360,6 @@ local questObjectiveTypeCache = {}
 ns._questObjText = ns._questObjText or {}
 ns._questObjType = ns._questObjType or {}
 local function ResolveQuestObjectiveType(questID, tooltipText, isOnQuest)
-    if not issecretvalue then return nil end
-    if issecretvalue(questID) or issecretvalue(isOnQuest) or issecretvalue(tooltipText) then return nil end
     if type(questID) ~= "number" or questID <= 0 or questID % 1 ~= 0
         or isOnQuest ~= true or type(tooltipText) ~= "string"
         or not (C_QuestLog and C_QuestLog.GetQuestObjectives) then
@@ -375,17 +369,15 @@ local function ResolveQuestObjectiveType(questID, tooltipText, isOnQuest)
     local objectives = questObjectiveTypeCache[questID]
     if objectives == nil then
         local result = C_QuestLog.GetQuestObjectives(questID)
-        if issecretvalue(result) or type(result) ~= "table" then
+        if type(result) ~= "table" then
             questObjectiveTypeCache[questID] = false
             return nil
         end
         objectives = {}
         for index, objective in ipairs(result) do
             local text, objectiveType
-            if not issecretvalue(objective) and objective then
+            if objective then
                 text, objectiveType = objective.text, objective.type
-                if issecretvalue(text) then text = nil end
-                if issecretvalue(objectiveType) then objectiveType = nil end
                 if type(text) ~= "string" then text = nil end
                 if type(objectiveType) ~= "string" then objectiveType = nil end
             end
@@ -475,7 +467,7 @@ do
             local kind = line.type
             if kind == LT.QuestTitle then
                 local id = line.id
-                if id and not (issecretvalue and issecretvalue(id)) then
+                if id then
                     questID = id
                 else
                     questID = nil
@@ -485,15 +477,14 @@ do
                 -- An incomplete objective the player is actually on: their quest log scopes out
                 -- a group member's objectives. Fail open when the id is unreadable so a real
                 -- quest mob is never silently skipped.
-                if not (issecretvalue and issecretvalue(done)) and done == false then
+                if done == false then
                     local onQuestResult = true
                     if questID and onQuest then onQuestResult = onQuest(questID) end
                     if onQuestResult then
                         isQuest = true
                         if wantText then
                             local have, need = line.numFulfilled, line.numRequired
-                            if have and need
-                               and not (issecretvalue and (issecretvalue(have) or issecretvalue(need))) then
+                            if have and need then
                                 -- Percent-style objectives (area progress bars)
                                 -- degenerate to 0/1 in the structured fields; the
                                 -- real progress lives only in the line text. Show
@@ -501,13 +492,12 @@ do
                                 -- count (real 0/1 kill objectives keep their count).
                                 local lt = line.leftText
                                 local pct
-                                if lt and not (issecretvalue and issecretvalue(lt))
+                                if lt
                                    and type(lt) == "string" then
                                     pct = lt:match("(%d+)%s*%%")
                                 end
                                 objText = pct and (pct .. "%") or (have .. "/" .. need)
-                                if wantType and objText and questID and onQuest and issecretvalue
-                                    and not issecretvalue(onQuestResult) and onQuestResult == true then
+                                if wantType and objText and questID and onQuest and onQuestResult == true then
                                     ns._questObjType[unit] = ResolveQuestObjectiveType(questID, lt, onQuestResult)
                                 end
                             end
@@ -761,7 +751,7 @@ function ns.NP_PaintSlotClassColors(plate, unit, skipName)
             local tok = false
             if UnitIsPlayer(unit) then
                 local _, t = UnitClass(unit)
-                if issecretvalue(t) then tok = true elseif t then tok = t end
+                if t then tok = t end
             end
             plate._scTok = tok
         end
@@ -932,8 +922,7 @@ function ns.ResolveThreatColor(unit, status)
     local unitTarget = unit .. "target"
     if UnitExists(unitTarget) then
         local r = UnitGroupRolesAssigned(unitTarget)
-        if issecretvalue(r) then roleSecret = true
-        elseif r then targetRole = r end
+        if r then targetRole = r end
     end
     if otE and roleSecret then
         local otc = _C("offTankAggro")
@@ -942,7 +931,7 @@ function ns.ResolveThreatColor(unit, status)
         -- plain fold goes through the caller's memos like any other color.
         if folded then
             ns._threatOkA = fa
-            return fr, fg, fb, (issecretvalue(fr) or issecretvalue(fg) or issecretvalue(fb))
+            return fr, fg, fb, false
         end
         ns._threatOkA = 0
         return base.r, base.g, base.b, false
@@ -1064,8 +1053,7 @@ local function GetReactionColor(unit, castSeen)
                     local roleSecret = false
                     if UnitExists(unitTarget) then
                         local r = UnitGroupRolesAssigned(unitTarget)
-                        if issecretvalue(r) then roleSecret = true
-                        elseif r then targetRole = r end
+                        if r then targetRole = r end
                     end
                     -- Role unreadable (identity restriction): the plain path
                     -- below lands on tankNoAggro, but mark the frame so
@@ -1143,16 +1131,6 @@ local function GetReactionColor(unit, castSeen)
             return MaybeDarken(c.r, c.g, c.b, UnitAffectingCombat(unit))
         end
         local _, class = UnitClass(unit)
-        -- A secret class token (identity-restricted, i.e. instanced PvP) cannot key a
-        -- plain color table, but C_ClassColor accepts it and returns a color that may only
-        -- reach setters. Flag the plate so UpdateHealthColor paints the bar that way. We
-        -- still fall through to the reaction color so every plain-number consumer
-        -- downstream (the skip-if-unchanged compare, the No Tint overlay tints) keeps
-        -- plain numbers.
-        if issecretvalue(class) then
-            ns._reactionMirrorClass = true
-            class = nil
-        end
         local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
         if c then
             return c.r, c.g, c.b
@@ -1186,10 +1164,10 @@ local function GetReactionColor(unit, castSeen)
         -- Effective level (handles scaling / Chromie time), not raw level, so
         -- the tier tracks how the game ranks the mob against the player.
         local level = UnitEffectiveLevel(unit)
-        local lvlClean = level and not (issecretvalue and issecretvalue(level))
+        local lvlClean = level
         local isSkull = lvlClean and level == -1
         local playerLevel = UnitEffectiveLevel("player")
-        local plvlClean = playerLevel and not (issecretvalue and issecretvalue(playerLevel))
+        local plvlClean = playerLevel
         -- A skull, or an elite ranked at least one effective level above the
         -- player, gets a tier; ordinary same/lower-level elites are left alone.
         local aboveOne = plvlClean and lvlClean and level >= playerLevel + 1
@@ -1227,7 +1205,7 @@ local function GetReactionColor(unit, castSeen)
         elseif classification == "elite" or classification == "rareelite"
             or classification == "worldboss" then ns._reactionCastTier = "Elite"
         else ns._reactionCastTier = "Normal" end
-        ns._reactionCastLit = not (issecretvalue and issecretvalue(inCombat)) and inCombat == true
+        ns._reactionCastLit = inCombat == true
     end
     -- DPS/healer No Aggro override state (mirrors tank has-aggro overrides at 6b). Each
     -- override independently promotes the No Aggro color above one mob-type step (mini-boss 7,

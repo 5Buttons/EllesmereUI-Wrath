@@ -817,7 +817,7 @@ initFrame:SetScript("OnEvent", function(self)
         -- update resolves, against the player's real maximum (value-mode hash
         -- lines and bands); 500K health / 100 power when it reads secret or 0.
         local mx = isHealth and UnitHealthMax("player") or (ptype and UnitPowerMax("player", ptype))
-        if not mx or (issecretvalue and issecretvalue(mx)) or mx <= 0 then mx = isHealth and 500000 or 100 end
+        if not mx or mx <= 0 then mx = isHealth and 500000 or 100 end
         local tsEntry = _G._ERB_ResolveThresholdSpecEntry and _G._ERB_ResolveThresholdSpecEntry(c) or nil
         local bandOn, bands, bandMode, bandRev
         if _G._ERB_ResolveBandConfig then bandOn, bands, bandMode, bandRev = _G._ERB_ResolveBandConfig(c, tsEntry) end

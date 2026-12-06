@@ -13,7 +13,6 @@ local _, ns = ...
 local POOL = EllesmereUI._Pool
 
 local math_max = math.max
-local issecretvalue = issecretvalue
 local PP = EllesmereUI.PP
 
 local I = ns._internals
@@ -26,11 +25,11 @@ I.dbSetters[#I.dbSetters + 1] = function(v) db = v end
 -- unit that is neither player-controlled nor in the group). A model refuses
 -- such a unit (PlayerModel:SetUnit needs the identity), so the 3D lanes
 -- stand down for it. An answer that cannot be read counts as withheld.
-local ShouldUnitIdentityBeSecret = C_Secrets and C_Secrets.ShouldUnitIdentityBeSecret
+local ShouldUnitIdentityBeSecret = true
 local function IdentityHidden(unit)
     if not ShouldUnitIdentityBeSecret then return false end
     local hidden = ShouldUnitIdentityBeSecret(unit)
-    return issecretvalue(hidden) or hidden == true
+    return hidden == true
 end
 
 local UF_ICONS_PATH = "Interface\\AddOns\\EllesmereUI\\media\\icons\\"
@@ -63,15 +62,6 @@ end
 -- is the flipped one, and the sprite cell's left/right coords swap.
 function ns.UF_PaintClassIcon(tex, unit, style, mirror)
     local _, ct = UnitClass(unit)
-    if issecretvalue(ct) then
-        if mirror then
-            tex:SetTexCoord(1, 0, 0, 1)
-        else
-            tex:SetTexCoord(0, 1, 0, 1)
-        end
-        tex:SetAtlas("classicon-" .. ct)
-        return true
-    end
     if not ct then return false end
     return ApplyClassIconTexture(tex, ct, style, mirror)
 end
@@ -127,7 +117,7 @@ end
 do
     local mirrorAngles -- Built only when portrait mirroring first needs a model ID.
     local function GetMirrorAngle(id)
-        if issecretvalue(id) or type(id) ~= "number" or id <= 0 then return end
+        if type(id) ~= "number" or id <= 0 then return end
         if not mirrorAngles then
             mirrorAngles = {
                 -- Playable-race model IDs.
@@ -199,7 +189,7 @@ do
         if IdentityHidden(unit) then return false end
         -- IDs may be secret: only type() and issecretvalue() ever test them.
         local guid = UnitGUID(unit)
-        local key = (not issecretvalue(guid)) and guid or nil
+        local key = guid
         if key then
             local v = verdict[key]
             if v ~= nil then return v end
@@ -230,7 +220,7 @@ do
     end
     function ns.UF_ForgetPortraitMirror(unit)
         local guid = UnitGUID(unit)
-        if not issecretvalue(guid) and guid and verdict[guid] ~= nil then
+        if guid and verdict[guid] ~= nil then
             verdict[guid] = nil
             verdictCount = verdictCount - 1
         end
@@ -357,11 +347,7 @@ function PortraitOverride(self, event, evtUnit, fallback)
     local isAvailable = UnitIsConnected(u) and UnitIsVisible(u)
     local guid = UnitGUID(u)
     local changed
-    if issecretvalue(guid) or issecretvalue(element.guid) then
-        changed = true
-    else
-        changed = element.guid ~= guid
-    end
+    changed = element.guid ~= guid
     local isModel = element:IsObjectType("PlayerModel")
     local hasStateChanged = changed
         or element.state ~= isAvailable
@@ -411,7 +397,7 @@ function PortraitOverride(self, event, evtUnit, fallback)
     -- blank model without reloading one that is already populated.
     if not hasStateChanged and event == "PORTRAITS_UPDATED" and isModel and element.GetModelFileID then
         local modelFileID = element:GetModelFileID()
-        hasStateChanged = not issecretvalue(modelFileID) and modelFileID == nil
+        hasStateChanged = modelFileID == nil
     end
     if hasStateChanged then
         if isModel then
@@ -870,7 +856,7 @@ function ns.UF_PaintPortraitDragon(holder)
     if holder._inst or not IsInInstance() then
         -- Secrecy check before any use of the classification.
         local c = UnitClassification(holder._unitKey)
-        atlas = not issecretvalue(c) and ns.UF_WINGLESS_ATLAS[c]
+        atlas = ns.UF_WINGLESS_ATLAS[c]
     end
     if atlas and ns.UF_WinglessArt(tex, atlas, holder._mirrored) then
         tex:Show()
@@ -1225,7 +1211,7 @@ local function ApplyDetachedPortraitShape(backdrop, uSettings, unitToken)
             -- Non-dark: the unit's health bar color (class for players, reaction
             -- for NPCs, tapped grey).
             local _, classToken = UnitClass(unitToken)
-            if UnitIsPlayer(unitToken) and not issecretvalue(classToken) and classToken then
+            if UnitIsPlayer(unitToken) and classToken then
                 local c = EllesmereUI.GetClassColor(classToken)
                 if c then bR, bG, bB = c.r, c.g, c.b end
             elseif UnitIsTapDenied and UnitIsTapDenied(unitToken) then
@@ -1588,7 +1574,7 @@ local function CreatePortrait(frame, side, frameHeight, unit)
         local u = frame._euiUnit
         if not (u and UnitIsConnected(u) and UnitIsVisible(u)) then return end
         local g = UnitGUID(u)
-        if issecretvalue(g) or g ~= guid then return end
+        if g ~= guid then return end
         tex2D:PostUpdate(u)
     end
 

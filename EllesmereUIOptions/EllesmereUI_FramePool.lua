@@ -924,12 +924,10 @@ local depBudget = 0
 local function PlacedByMoved(f, serial)
     local isv = _G.issecretvalue
     local restricted = f.IsAnchoringRestricted and f:IsAnchoringRestricted()
-    if isv and isv(restricted) then return false end
     if restricted then return false end
     local last
     for i = 1, f:GetNumPoints() do
         local _, rel = f:GetPoint(i)
-        if isv and isv(rel) then return false end
         if rel ~= nil and rel ~= last then
             last = rel
             if MovedBy(rel, serial) then return true end
@@ -945,7 +943,6 @@ local function PlacedBy(h)
     local isv = _G.issecretvalue
     for i = 1, h:GetNumPoints() do
         local _, rel = h:GetPoint(i)
-        if isv and isv(rel) then break end
         if rel ~= nil then return rel end
     end
     return _G.UIParent
@@ -957,12 +954,11 @@ end
 local function FreezeTo(f, ref)
     local isv = _G.issecretvalue
     local l, b, w, h = f:GetRect()
-    if isv and (isv(l) or isv(b) or isv(w) or isv(h)) then return end
     if not (l and b and w and h) then return end
     local UIParent = _G.UIParent
     if ref ~= UIParent and ref ~= f then
         local rl, rb, rw, rh = ref:GetRect()
-        if not (isv and (isv(rl) or isv(rb) or isv(rw) or isv(rh))) and rl and rb and rw and rh then
+        if rl and rb and rw and rh then
             -- ref's corner in f's own units (each scales its own offsets)
             local k = ref:GetEffectiveScale() / f:GetEffectiveScale()
             f:ClearAllPoints()

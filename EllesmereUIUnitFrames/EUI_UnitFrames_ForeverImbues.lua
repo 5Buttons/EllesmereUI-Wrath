@@ -60,7 +60,7 @@ local cells = {}       -- cell index -> { f, d, dur, binding, inv }
 local events
 
 local function Readable(v)
-    return v ~= nil and not issecretvalue(v)
+    return v ~= nil
 end
 
 local function Active(e)

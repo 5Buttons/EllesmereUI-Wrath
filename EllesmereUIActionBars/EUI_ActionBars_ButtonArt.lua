@@ -530,7 +530,7 @@ local function MakeButtonSquare(btn)
         if not fd.slotBgHooked then
             fd.slotBgHooked = true
             hooksecurefunc(btn.SlotBackground, "SetAlpha", function(self, a)
-                if (issecretvalue and issecretvalue(a)) or a ~= 0 then self:SetAlpha(0) end
+                if a ~= 0 then self:SetAlpha(0) end
             end)
         end
     end
@@ -548,7 +548,7 @@ local function MakeButtonSquare(btn)
         if not fd.slotArtHooked then
             fd.slotArtHooked = true
             hooksecurefunc(btn.SlotArt, "SetAlpha", function(self, a)
-                if (issecretvalue and issecretvalue(a)) or a ~= 0 then self:SetAlpha(0) end
+                if a ~= 0 then self:SetAlpha(0) end
             end)
         end
     end

@@ -25,7 +25,6 @@ if EllesmereUI and EllesmereUI.IS_FOREVER then return end -- no dungeon teleport
 -------------------------------------------------------------------------------
 local EUI = EllesmereUI
 local PP  = EUI and EUI.PP
-local issecretvalue = issecretvalue or function() return false end
 
 -- Settings live on the shared EllesmereUIDB (lazy-init, never re-init at scope).
 local function TeleCfg()
@@ -291,13 +290,12 @@ end
 --  Resolve a known LFG activity -> teleport spell via a CLEAN string chain.
 -------------------------------------------------------------------------------
 ResolveActivity = function(activityID)
-    if not (C_LFGList and C_LFGList.GetActivityInfoTable)
-        or issecretvalue(activityID) or type(activityID) ~= "number" then return end
+    if not (C_LFGList and C_LFGList.GetActivityInfoTable) or type(activityID) ~= "number" then return end
     pcall(function()
         local act = C_LFGList.GetActivityInfoTable(activityID)
         if type(act) ~= "table" then return end
         local fullName = act.fullName
-        if type(fullName) ~= "string" or issecretvalue(fullName) then return end
+        if type(fullName) ~= "string" then return end
         local spellID = EUI and EUI.ResolveTeleportSpellByName and EUI.ResolveTeleportSpellByName(fullName)
         if spellID then
             pendingSpellID = spellID
@@ -316,7 +314,7 @@ ResolveDungeon = function(resultID)
         local info = C_LFGList.GetSearchResultInfo(resultID)
         if type(info) ~= "table" then return end
         local activityID = info.activityID
-        if activityID == nil and info.activityIDs and not issecretvalue(info.activityIDs) then
+        if activityID == nil and info.activityIDs then
             activityID = info.activityIDs[1]
         end
         ResolveActivity(activityID)
@@ -329,7 +327,7 @@ ResolveActiveEntry = function()
     if not (C_LFGList and C_LFGList.GetActiveEntryInfo) then return end
     pcall(function()
         local entry = C_LFGList.GetActiveEntryInfo()
-        if type(entry) ~= "table" or issecretvalue(entry.activityIDs) then return end
+        if type(entry) ~= "table" then return end
         ResolveActivity(entry.activityIDs[1])
     end)
 end
@@ -531,8 +529,8 @@ ev:SetScript("OnEvent", function(self, event, arg1, arg2)
             -- The dungeon you stand in counts as shown: re-listing it from inside
             -- (a replacement search) must not offer a teleport to it.
             local instName = GetInstanceInfo()
-            shownSpellID = (type(instName) == "string" and not issecretvalue(instName)
-                and EUI and EUI.ResolveTeleportSpellByName and EUI.ResolveTeleportSpellByName(instName)) or nil
+            shownSpellID = (type(instName) == "string"
+                and EUI and EUI.ResolveTeleportSpellByName and EUI.ResolveTeleportSpellByName(instName))
         end
     end
 end)

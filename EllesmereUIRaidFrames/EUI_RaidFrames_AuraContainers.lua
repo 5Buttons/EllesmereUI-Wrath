@@ -3382,7 +3382,7 @@ local function AssistProbe(unit)
         -- filtered displays for the transition; unreadable answers stay
         -- fail-open (the historical self-exemption).
         local okSelf, canSelf = pcall(UnitCanAssist, "player", "player")
-        if okSelf and not (issecretvalue and issecretvalue(canSelf)) and canSelf == false then
+        if okSelf and canSelf == false then
             return false
         end
         return true

@@ -1265,7 +1265,7 @@ function ECHAT._PositionChatPanelNow(cf)
             -- so place the panel from the pinned corner plus the live size.
             local w, h = cf:GetWidth(), cf:GetHeight()
             local issec = _G.issecretvalue
-            if w and h and not (issec and (issec(w) or issec(h))) then
+            if w and h then
                 l, t, r, cb = l0, t0, l0 + w, t0 - h
             end
         elseif cf ~= _G.ChatFrame1 and not cf.isDocked and cf:IsShown()
@@ -1273,8 +1273,7 @@ function ECHAT._PositionChatPanelNow(cf)
             local cx, cy = GetCursorPosition()
             local es = cf:GetEffectiveScale()
             local issec = _G.issecretvalue
-            if cx and cy and es and es > 0
-                and not (issec and (issec(cx) or issec(cy))) then
+            if cx and cy and es and es > 0 then
                 pcall(function()
                     cf:SetPoint("CENTER", UIParent, "BOTTOMLEFT", cx / es, cy / es)
                 end)
@@ -1293,31 +1292,6 @@ function ECHAT._PositionChatPanelNow(cf)
     -- the panel until the drop, follow by cursor delta from the last healthy
     -- corners -- no secret value is ever read, and the panel+text ride the
     -- drag like the Blizzard-owned art does.
-    local issecret = _G.issecretvalue
-    if issecret and (issecret(l) or issecret(t) or issecret(r) or issecret(cb)) then
-        if _G.MOVING_CHATFRAME == cf and d._bgL then
-            local mx, my = GetCursorPosition()
-            if mx and my and not (issecret(mx) or issecret(my)) then
-                local ui2 = UIParent:GetEffectiveScale()
-                if ui2 and ui2 > 0 then
-                    mx, my = mx / ui2, my / ui2
-                    local base = d._dragCursorBase
-                    if not base then
-                        base = { x = mx, y = my,
-                                 l = d._bgL, t = d._bgT, r = d._bgR, b = d._bgB }
-                        d._dragCursorBase = base
-                    end
-                    local dx, dy = mx - base.x, my - base.y
-                    d._bgL, d._bgT = base.l + dx, base.t + dy
-                    d._bgR, d._bgB = base.r + dx, base.b + dy
-                    bg:ClearAllPoints()
-                    bg:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", d._bgL, d._bgT)
-                    bg:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMLEFT", d._bgR, d._bgB)
-                end
-            end
-        end
-        return
-    end
     d._dragCursorBase = nil
     -- Rest-rect cache (frame-local space) for the tab-drag ownership lane:
     -- the broken StartMoving capture scrambles the rect before any post-hook
@@ -1387,7 +1361,6 @@ function ECHAT.PanelRect()
         if needShown and not f:IsShown() then return end
         local ok, l, b, w, h = pcall(f.GetRect, f)
         if not ok or not (l and b and w and h) then return end
-        if issec and (issec(l) or issec(b) or issec(w) or issec(h)) then return end
         if w < 1 or h < 1 then return end
         local k = f:GetEffectiveScale() / ui
         l, b, w, h = l * k, b * k, w * k, h * k
@@ -1530,11 +1503,10 @@ ECHAT._stockBgPts = {}
 -- (nothing to seat, or seated), false when a secret anchor held it off.
 function ECHAT._SeatStockX(r, lx, rx)
     if not (r and r.GetNumPoints) then return true end
-    local sec = _G.issecretvalue
     local pts, c, differs = ECHAT._stockBgPts, 0, false
     for i = 1, r:GetNumPoints() do
         local p, rel, rp, x, y = r:GetPoint(i)
-        if not p or (sec and (sec(x) or sec(y))) then
+        if not p then
             for j = 1, c do pts[j] = nil end
             return false
         end
@@ -1608,9 +1580,8 @@ function ECHAT.SyncChatFrameState()
         if d1 and d1.anchorGuarded then
             local w = cf1s:GetWidth()
             local h = cf1s:GetHeight()
-            local isec = _G.issecretvalue
             local drift = false
-            if w and h and not (isec and (isec(w) or isec(h)))
+            if w and h
                 and (math.abs(w - sz.w) > 1.5 or math.abs(h - sz.h) > 1.5) then
                 drift = true
             end
@@ -1634,7 +1605,7 @@ function ECHAT.SyncChatFrameState()
                         ty = math.max(-ib, math.min(ty, sh - it - sz.h))
                     end
                 end
-                if l and b and not (isec and (isec(l) or isec(b)))
+                if l and b
                     and (math.abs(l - tx) > 1.5 or math.abs(b - ty) > 1.5) then
                     drift = true
                 end
@@ -1665,10 +1636,10 @@ function ECHAT.SyncChatFrameState()
                 -- lockdown; a secret skips the compare and re-asserts.
                 local bf = cf.isDocked and _G["ChatFrame" .. i .. "ButtonFrame"]
                 local bfA = bf and bf:GetAlpha()
-                if bfA and ((issecretvalue and issecretvalue(bfA)) or bfA ~= 0) then bf:SetAlpha(0) end
+                if bfA and (bfA ~= 0) then bf:SetAlpha(0) end
                 local sb = cf.ScrollToBottomButton
                 local sbA = sb and sb:GetAlpha()
-                if sbA and ((issecretvalue and issecretvalue(sbA)) or sbA ~= 0) then sb:SetAlpha(0) end
+                if sbA and (sbA ~= 0) then sb:SetAlpha(0) end
             end
             -- Stock styles: each permanent window's art seated once (stamped).
             if stockLvl then ECHAT.SeatStockBackground(cf) end

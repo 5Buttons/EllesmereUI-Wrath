@@ -9,7 +9,6 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 -------------------------------------------------------------------------------
 local _, ns = ...
 
-local issecretvalue = issecretvalue
 local PP = EllesmereUI.PP
 
 local I = ns._internals
@@ -1351,7 +1350,7 @@ local function CreateAbsorbBar(frame, unit, settings)
                 self._absPaintAt = GetTime()
                 local a = shieldAmt or (UnitGetTotalAbsorbs and UnitGetTotalAbsorbs(updUnit)) or 0
                 local h = healAmt or (UnitGetTotalHealAbsorbs and UnitGetTotalHealAbsorbs(updUnit)) or 0
-                if (issecretvalue and (issecretvalue(a) or issecretvalue(h))) or (a or 0) > 0 or (h or 0) > 0 then
+                if (a or 0) > 0 or (h or 0) > 0 then
                     if not self._absActive then ns.UF_AbArm(self) end
                 else
                     ns.UF_AbDisarm(self)
@@ -1372,9 +1371,7 @@ local function CreateAbsorbBar(frame, unit, settings)
             -- keep it armed (fail-open to today's always-paint in combat).
             self._absPaintAt = GetTime()
             local haAmtD = healAmt or (UnitGetTotalHealAbsorbs and UnitGetTotalHealAbsorbs(updUnit)) or 0
-            local isSecD = issecretvalue
-            if (isSecD and (isSecD(absorbAmt) or isSecD(haAmtD)))
-               or (absorbAmt or 0) > 0 or (haAmtD or 0) > 0 then
+            if (absorbAmt or 0) > 0 or (haAmtD or 0) > 0 then
                 if not self._absActive then ns.UF_AbArm(self) end
             else
                 ns.UF_AbDisarm(self)
@@ -1390,9 +1387,7 @@ local function CreateAbsorbBar(frame, unit, settings)
             -- that edge reads a CHANGED amount (memo miss) -- the arm/disarm
             -- derivation and the paint stamp above already ran, so a belt
             -- pass over unchanged plain values has nothing left to move.
-            if isSecD and (isSecD(absorbAmt) or isSecD(maxHealth) or isSecD(haAmtD)) then
-                ab._mAbs = nil
-            elseif event ~= "ForceUpdate" and event ~= "Resettle"
+            if event ~= "ForceUpdate" and event ~= "Resettle"
                and ab._mAbs == absorbAmt and ab._mHeal == haAmtD
                and ab._mMax == maxHealth and ab._mW == hpW and ab._mH == hpH then
                 return

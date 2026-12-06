@@ -22,7 +22,6 @@ local IsInRaid              = IsInRaid
 local InCombatLockdown      = InCombatLockdown
 local GetNumGroupMembers    = GetNumGroupMembers
 local C_Timer               = C_Timer
-local issecretvalue         = issecretvalue
 local CreateFrame           = CreateFrame
 
 local GetFFD, PixelSnap = I.GetFFD, I.PixelSnap
@@ -67,7 +66,6 @@ end
 FB.tgt = setmetatable({}, { __mode = "k" })
 FB.ReadTarget = function(b, unit)
     local t = unit and UnitIsUnit(unit, "target")
-    if issecretvalue(t) then t = false end
     t = t and true or nil
     if FB.tgt[b] == t then return false end
     FB.tgt[b] = t
@@ -116,7 +114,7 @@ FB.ApplyRange = function(b)
     if not FB.rangeSpell then return end
     local s = ns._scaledProfile or db.profile
     local inRange = C_Spell.IsSpellInRange(FB.rangeSpell, FB.UnitOf(b))
-    if issecretvalue(inRange) or inRange ~= nil then
+    if inRange ~= nil then
         b:SetAlphaFromBoolean(inRange, 1, s.oorAlpha or 0.4)
     else
         b:SetAlpha(1)
@@ -714,9 +712,7 @@ end
 FB.Pin = function(c, point, rel, relPoint, x, y)
     if c:GetNumPoints() == 1 then
         local p, r, rp, px, py = c:GetPoint(1)
-        if not (issecretvalue(p) or issecretvalue(r) or issecretvalue(rp)
-                or issecretvalue(px) or issecretvalue(py))
-           and p == point and r == rel and rp == relPoint and px == x and py == y then
+        if p == point and r == rel and rp == relPoint and px == x and py == y then
             return
         end
     end
@@ -736,8 +732,6 @@ FB.FreePin = function(c, point, x, y)
         if point == "CENTER" then
             -- A secret size falls back to the even (whole-pixel) centre.
             local w, h = c:GetWidth(), c:GetHeight()
-            if issecretvalue(w) then w = nil end
-            if issecretvalue(h) then h = nil end
             x = P.SnapCenterForDim(ux + x, w, es) - ux
             y = P.SnapCenterForDim(uy + y, h, es) - uy
         else

@@ -558,7 +558,7 @@ function ns.BarGlowPreviewIconSize(icons, previewParent)
         local f = icons[i]
         if f and f.GetWidth then
             local w = f:GetWidth()
-            if w and not (issecretvalue and issecretvalue(w)) and w > 1 then
+            if w and w > 1 then
                 local es = f:GetEffectiveScale()
                 if es and ps and ps > 0 then w = w * es / ps end
                 return math.floor(w + 0.5)

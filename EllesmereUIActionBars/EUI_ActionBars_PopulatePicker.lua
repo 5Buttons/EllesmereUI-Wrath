@@ -29,7 +29,6 @@ local max, min = math.max, math.min
 local sort, concat = table.sort, table.concat
 local wipe = wipe
 local InCombatLockdown, GetCursorInfo = InCombatLockdown, GetCursorInfo
-local issecretvalue = issecretvalue
 
 local EAB, EAB_VTABLE = ns.EAB, ns.EAB_VTABLE
 local I = ns._internals
@@ -381,9 +380,6 @@ end
 local function ReadRect(frame, dES, W, H, h)
     local l, r, t, b = frame:GetLeft(), frame:GetRight(), frame:GetTop(), frame:GetBottom()
     if type(l) ~= "number" or type(r) ~= "number" or type(t) ~= "number" or type(b) ~= "number" then
-        return false
-    end
-    if issecretvalue(l) or issecretvalue(r) or issecretvalue(t) or issecretvalue(b) then
         return false
     end
     local k = frame:GetEffectiveScale() / dES

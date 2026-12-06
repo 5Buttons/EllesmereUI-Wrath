@@ -26,7 +26,6 @@ local UnitIsConnected       = UnitIsConnected
 local UnitIsDeadOrGhost     = UnitIsDeadOrGhost
 local UnitGetTotalHealAbsorbs = UnitGetTotalHealAbsorbs
 local InCombatLockdown      = InCombatLockdown
-local issecretvalue         = issecretvalue
 
 local ApplyFont, defaults = I.ApplyFont, I.defaults
 local DISPEL_COLORS, GetFFD, PixelSnap = I.DISPEL_COLORS, I.GetFFD, I.PixelSnap
@@ -582,7 +581,7 @@ local function GetHealthColor(unit, s)
         -- unit takes damage (fully reactive by 40%); engine-evaluated per-class
         -- curve, so secret health never touches Lua.
         local _, classToken = UnitClass(unit)
-        if classToken and not issecretvalue(classToken) then
+        if classToken then
             local color = UnitHealthPercent(unit, true, ns.GetClassReactiveCurve(s, classToken))
             if color and color.GetRGB then
                 return color:GetRGB()
@@ -595,7 +594,7 @@ local function GetHealthColor(unit, s)
     else -- "class"
         local _, classToken = UnitClass(unit)
         -- Secret-safe: a secret classToken would throw on GetClassColor's table index.
-        if classToken and not issecretvalue(classToken) then
+        if classToken then
             local cc = EllesmereUI.GetClassColor(classToken)
             if cc then return cc.r, cc.g, cc.b end
         end
@@ -644,7 +643,7 @@ function ns.RF_EndClassToken(d, unit)
     if tok then return tok end
     if not unit then return false end
     local _, ct = UnitClass(unit)
-    if ct and not issecretvalue(ct) then
+    if ct then
         if d then d._clsTok = ct end
         return ct
     end
@@ -658,7 +657,6 @@ end
 -- Takes the caller's settings table `s` so a party override applies correctly.
 function ns.CapName(display, s)
     if type(display) ~= "string" then return display end
-    if issecretvalue and issecretvalue(display) then return display end
     if display == "" then return display end
     s = s or (db and db.profile)
     local maxLen = s and s.nameMaxLength or 15
@@ -698,8 +696,7 @@ local function ResolveDisplayName(unit, applyCap, s, fmt)
     local display
     if NSAPI and NSAPI.GetName then
         local ok, dn = pcall(NSAPI.GetName, NSAPI, name, "EUI")
-        if ok and type(dn) == "string"
-           and not (issecretvalue and issecretvalue(dn)) and dn ~= "" and dn ~= name then
+        if ok and type(dn) == "string" and dn ~= "" and dn ~= name then
             display = dn
         end
     end
@@ -708,8 +705,7 @@ local function ResolveDisplayName(unit, applyCap, s, fmt)
         local ok, dn, handled = pcall(
             EasyNicknameAPI.GetNicknameForUnitForSurface, unit, "raidFrames")
         if ok and handled == true then
-            if type(dn) == "string"
-               and not (issecretvalue and issecretvalue(dn)) and dn ~= "" then
+            if type(dn) == "string" and dn ~= "" then
                 display = dn
             else
                 display = ns.RF_FormatName(EllesmereUI.WithSurname(name, surname), s, fmt, unit)
@@ -726,8 +722,7 @@ local function ResolveDisplayName(unit, applyCap, s, fmt)
                 local okHas, has = pcall(TR.HasNickname, TR, unit)
                 if okHas and has then
                     local ok, dn = pcall(TR.GetNickname, TR, unit)
-                    if ok and type(dn) == "string"
-                       and not (issecretvalue and issecretvalue(dn)) and dn ~= "" then
+                    if ok and type(dn) == "string" and dn ~= "" then
                         display = dn
                     end
                 end
@@ -739,8 +734,7 @@ local function ResolveDisplayName(unit, applyCap, s, fmt)
     -- (dot call, single arg, not a method); result re-checked as a clean non-empty string.
     if not display and LiquidAPI and LiquidAPI.GetNicknameForEllesmereUI then
         local ok, dn = pcall(LiquidAPI.GetNicknameForEllesmereUI, name)
-        if ok and type(dn) == "string"
-           and not (issecretvalue and issecretvalue(dn)) and dn ~= "" then
+        if ok and type(dn) == "string" and dn ~= "" then
             display = dn
         end
     end
@@ -750,18 +744,16 @@ local function ResolveDisplayName(unit, applyCap, s, fmt)
     -- RGA's settings shape. dn ~= name keeps the Ambiguate path for unaliased units.
     if not display and ns._rgaNick then
         local ok, dn = pcall(RG_UnitName, unit)
-        if ok and type(dn) == "string"
-           and not (issecretvalue and issecretvalue(dn)) and dn ~= "" and dn ~= name then
+        if ok and type(dn) == "string" and dn ~= "" and dn ~= name then
             display = dn
         end
     end
     -- CustomNames (LibStub library), set by RegisterCustomNames once it has loaded.
     -- UnitName returns the raw name when none is set, so dn ~= name keeps the
     -- Ambiguate path; a secret name is never compared.
-    if not display and ns._customNames and not (issecretvalue and issecretvalue(name)) then
+    if not display and ns._customNames then
         local ok, dn = pcall(ns._customNames.UnitName, unit)
-        if ok and type(dn) == "string"
-           and not (issecretvalue and issecretvalue(dn)) and dn ~= "" and dn ~= name then
+        if ok and type(dn) == "string" and dn ~= "" and dn ~= name then
             display = dn
         end
     end
@@ -783,7 +775,7 @@ function ns.GetBgColor(unit, s)
         local _, classToken = UnitClass(unit)
         -- classToken can be secret (out-of-range/uninspectable units) and indexing GetClassColor's
         -- tables with one throws "table index is secret"; fall back to custom bg when secret/nil.
-        if classToken and not issecretvalue(classToken) then
+        if classToken then
             local cc = EllesmereUI.GetClassColor(classToken)
             if cc then return cc.r, cc.g, cc.b, a end
         end
@@ -801,7 +793,7 @@ local function GetTopNameBarColor(unit, s)
         return c.r, c.g, c.b
     end
     local _, classToken = UnitClass(unit)
-    if classToken and not issecretvalue(classToken) then
+    if classToken then
         local cc = EllesmereUI.GetClassColor(classToken)
         if cc then return cc.r, cc.g, cc.b end
     end
@@ -1125,7 +1117,6 @@ do
             if not UnitExists(tunit) then return "" end
             if fmt == "last" and EllesmereUI.OwnSurnameHidden(tunit) then return "" end
             local name = UnitName(tunit)
-            if issecretvalue(name) then return name end
             return ResolveDisplayName(tunit, false, s, fmt)
         end
     end
@@ -1133,7 +1124,7 @@ do
         if not unit then return SCHEMA.group.sample end
         if not IsInRaid() then return "" end
         local idx = UnitInRaid(unit)
-        if idx and not issecretvalue(idx) then
+        if idx then
             local _, _, subgroup = GetRaidRosterInfo(idx)
             return subgroup or ""
         end
@@ -1398,9 +1389,7 @@ ns.RF_LEVEL_ATTACH = {
 -- "??" for a unit too far above to read, blank while it is not known yet.
 ns._RFLevelInto = function(fs, unit)
     local lvl = UnitEffectiveLevel(unit)
-    if issecretvalue(lvl) then
-        fs:SetFormattedText("%d", lvl)
-    elseif not lvl or lvl == 0 then
+    if not lvl or lvl == 0 then
         fs:SetText("")
     elseif lvl < 0 then
         fs:SetText("??")
@@ -1412,7 +1401,7 @@ end
 -- The level the previews show on every sample member: the player's own.
 ns._RFPreviewLevel = function()
     local lvl = UnitEffectiveLevel("player")
-    if issecretvalue(lvl) or not lvl or lvl <= 0 then return 60 end
+    if not lvl or lvl <= 0 then return 60 end
     return lvl
 end
 
@@ -1422,11 +1411,9 @@ end
 -- name alone.
 ns._RFNameWithLevel = function(fs, name, unit, fmt)
     local lvl = UnitEffectiveLevel(unit)
-    local nameKnown = issecretvalue(name) or (name ~= nil and name ~= "")
+    local nameKnown = (name ~= nil and name ~= "")
     if not nameKnown then
         fs:SetText(name)
-    elseif issecretvalue(lvl) then
-        fs:SetFormattedText(fmt[1], lvl, name)
     elseif not lvl or lvl == 0 then
         fs:SetText(name)
     elseif lvl < 0 then

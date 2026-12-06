@@ -81,8 +81,7 @@ local function SkinChatFrame(cf)
             local mx, my = GetCursorPosition()
             local es = f:GetEffectiveScale()
             local w, h = f:GetWidth() or 430, f:GetHeight() or 120
-            if mx and my and es and es > 0
-                and not (issec and (issec(mx) or issec(my) or issec(w) or issec(h))) then
+            if mx and my and es and es > 0 then
                 f:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT",
                     mx / es - w / 2, my / es + h / 2)
             else
@@ -131,7 +130,6 @@ local function SkinChatFrame(cf)
             local es = cf:GetEffectiveScale()
             local issec = _G.issecretvalue
             if not (l and t and mx and my and es and es > 0) then return end
-            if issec and (issec(l) or issec(t) or issec(mx) or issec(my)) then return end
             pcall(function()
                 cf:ClearAllPoints()
                 cf:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", l, t)
@@ -150,9 +148,7 @@ local function SkinChatFrame(cf)
                     end
                     local cx, cy = GetCursorPosition()
                     local es2 = cf:GetEffectiveScale()
-                    local isec2 = _G.issecretvalue
                     if not (cx and cy and es2 and es2 > 0) then return end
-                    if isec2 and (isec2(cx) or isec2(cy)) then return end
                     cf:ClearAllPoints()
                     cf:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT",
                         cx / es2 + dcf._tabDragOffX, cy / es2 + dcf._tabDragOffY)
@@ -260,7 +256,6 @@ local function SkinChatFrame(cf)
             if cfg.sidebarVisibility == "mouseover" then
                 C_Timer.After(0, function()
                     local over = sidebar:IsMouseOver()
-                    if issecretvalue and issecretvalue(over) then over = false end
                     if not over then
                         SetSidebarFadeTarget(0)
                         if _sidebarFadeFrame then _sidebarFadeFrame:Show() end

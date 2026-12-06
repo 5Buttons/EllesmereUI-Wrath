@@ -2018,7 +2018,7 @@ EllesmereUI.UF_CastbarBelowFrame = CastbarBelowFrame
 -- A frame edge read as a plain number, or nil when it is unset or secret, so the
 -- reserve below degrades to 0 instead of erroring on arithmetic.
 local function secretNum(v)
-    if v == nil or issecretvalue(v) then return nil end
+    if v == nil then return nil end
     return v
 end
 
@@ -2371,7 +2371,7 @@ local IncGate = { state = {}, hooked = setmetatable({}, { __mode = "k" }) }
 
 function IncGate.Assistable(unit)
     local ok, can = pcall(UnitCanAssist, "player", unit, true, true)
-    if ok and not (issecretvalue and issecretvalue(can)) and can == true then return true end
+    if ok and can == true then return true end
     return false
 end
 

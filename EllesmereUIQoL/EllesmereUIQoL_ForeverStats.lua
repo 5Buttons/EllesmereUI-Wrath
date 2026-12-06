@@ -19,7 +19,6 @@ local function Sum(...)
     local total = 0
     for i = 1, select("#", ...) do
         local v = select(i, ...)
-        if issecretvalue(v) then return nil end
         total = total + (v or 0)
     end
     return total
@@ -60,7 +59,6 @@ local GROUPS = {
             local best = 0
             for i = 2, 7 do
                 local v = GetSpellBonusDamage(i)
-                if issecretvalue(v) then return nil end
                 if v > best then best = v end
             end
             return best
@@ -100,18 +98,15 @@ local GROUPS = {
     { title = "Regen & Utility", stats = {
         S("mp5", "Mana Regen", "MP5", HUE.mp5, NUM, function()
             local regen = GetManaRegen()
-            if issecretvalue(regen) then return nil end
             return floor(regen * 5)
         end, true),
         S("hp5", "Health Regen", "HP5", HUE.hp5, NUM, function()
             local regen = GetHealthRegen()
-            if issecretvalue(regen) then return nil end
             return floor(regen * 5)
         end, true),
         -- Run speed against the base 7 yards a second.
         S("movespeed", "Movement Speed", "MS", HUE.speed, "%.0f%%", function()
             local run = select(2, GetUnitSpeed("player"))
-            if issecretvalue(run) then return nil end
             return floor(run / 7 * 100 + 0.5)
         end, true),
     } },
@@ -130,10 +125,10 @@ local function KeepLastClean(key, get)
     return function()
         local v = get()
         if v == nil then
-            if not C_Secrets.ShouldUnitStatsBeSecret() then FvStats.missing = true end
+            FvStats.missing = true
             return lastClean[key]
         end
-        if not issecretvalue(v) then lastClean[key] = v end
+        lastClean[key] = v
         return v
     end
 end

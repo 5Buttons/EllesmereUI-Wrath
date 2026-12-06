@@ -130,7 +130,7 @@ local function ForeverFormClauses(pagingConfig, useDefaults)
     local out
     for i = 1, GetNumShapeshiftForms() do
         local _, _, _, spellID = GetShapeshiftFormInfo(i)
-        local state = spellID and not issecretvalue(spellID) and FOREVER_FORM_STATE[spellID]
+        local state = spellID and FOREVER_FORM_STATE[spellID]
         local page = state and ((pagingConfig and pagingConfig[state]) or (useDefaults and FOREVER_FORM_PAGE[state]))
         if page then
             local clause = (state == "cat" and "[form:%d,nostealth] %s" or "[form:%d] %s"):format(i, tostring(page))

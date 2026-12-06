@@ -203,7 +203,7 @@ local function PabAssistProbe()
     local probe = UnitUsingVehicle or UnitInVehicle
     if probe("player") then return false end
     local ok, canSelf = pcall(UnitCanAssist, "player", "player")
-    if ok and not (issecretvalue and issecretvalue(canSelf)) and canSelf == false then
+    if ok and canSelf == false then
         return false
     end
     return true

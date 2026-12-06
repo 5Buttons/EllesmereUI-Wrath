@@ -1214,9 +1214,6 @@ function EllesmereUI.NotifyElementResized(key)
     local bar = UM.GetBarFrame(key)
     local curW = bar and bar:GetWidth()
     local curH = bar and bar:GetHeight()
-    -- A secret size (a frame riding an engine aura container under aura
-    -- restriction) can't be compared; the next plain resize converges.
-    if issecretvalue and (issecretvalue(curW) or issecretvalue(curH)) then return end
     curW = curW or 0
     curH = curH or 0
     local prev = _resizeLastSize[key]
@@ -1567,11 +1564,6 @@ local function NotifyElementMoved(key)
         local bar = UM.GetBarFrame(key)
         if not bar then return end
         local l, t = bar:GetLeft(), bar:GetTop()
-        -- A frame riding an engine aura container (a Blizzard Style cast bar
-        -- under its frame's aura stack) reports a secret position: nothing to
-        -- compare, and its children cannot follow it anyway (they re-anchor on
-        -- the next plain apply).
-        if issecretvalue and (issecretvalue(l) or issecretvalue(t)) then return end
         if not l or not t then return end
         local prev = _lastScreenPos[key]
         if prev and math.abs(l - prev.l) < 0.5 and math.abs(t - prev.t) < 0.5 then
@@ -1969,9 +1961,6 @@ do
             bCenterY = PPa.SnapCenterForDim(bCenterY, childBar:GetHeight() or 0, cS)
         end
         local okPt, point, relTo, relPoint, curX, curY = pcall(childBar.GetPoint, childBar, 1)
-        -- A child still on a followed edge reads its anchor back secret: never compared.
-        if okPt and issecretvalue and (issecretvalue(point) or issecretvalue(relPoint)
-           or issecretvalue(curX) or issecretvalue(curY)) then okPt = false end
         if okPt and point == "CENTER" and relPoint == "CENTER" and relTo == UIParent then
             local onePx = ((PPa and PPa.perfect) or 1) / cS
             local tol = onePx * 0.5

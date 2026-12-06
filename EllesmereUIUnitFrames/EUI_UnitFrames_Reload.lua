@@ -9,7 +9,6 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 -------------------------------------------------------------------------------
 local _, ns = ...
 
-local issecretvalue = issecretvalue
 local PP = EllesmereUI.PP
 local GetMiniDonorSettings = ns.GetMiniDonorSettings
 
@@ -1586,7 +1585,7 @@ ReloadFramesBody = function()
                     else
                         if s2.powerClassColored then
                             haveBase, bR, bG, bB = ns.UF_PowerClassColor(unit)
-                            baseSecret = haveBase and issecretvalue(bR)
+                            baseSecret = false
                         end
                         if not haveBase then
                             -- Secret-safe per-unit power color (player via token,
@@ -1666,7 +1665,7 @@ ReloadFramesBody = function()
                 if unit == "player" and EllesmereUI.ManaRegenSpark then
                     if settings.manaRegenSpark and ns.UF_PowerBarDraws(settings) then
                         local pt = EllesmereUI.GetPlayerPowerOverride() or UnitPowerType("player")
-                        EllesmereUI.ManaRegenSpark.SetMana("uf", not issecretvalue(pt) and pt == Enum.PowerType.Mana)
+                        EllesmereUI.ManaRegenSpark.SetMana("uf", pt == Enum.PowerType.Mana)
                         EllesmereUI.ManaRegenSpark.Attach("uf", frame.Power,
                             settings.manaRegenSparkMode == "ticks")
                         frame.Power._manaRegenSpark = true
@@ -1713,7 +1712,7 @@ ReloadFramesBody = function()
             -- so this repaints the same normal color unless the user enabled one).
             if unit:match("^boss%d$") then
                 local isT = UnitIsUnit(unit, "target")
-                frame._isTarget = (not issecretvalue(isT) and isT) and true or false
+                frame._isTarget = isT
                 ns.ApplyBossBorderState(frame)
             end
 

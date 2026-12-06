@@ -191,7 +191,7 @@ local function TextColor(e, unit, s, pr, pg, pb)
         if r then return r, g, b end
     elseif mode == "class" then
         local _, tok = UnitClass(unit)
-        if tok and not issecretvalue(tok) then
+        if tok then
             local cc = ns.EllesmereUI.GetClassColor(tok)
             if cc then return cc.r, cc.g, cc.b end
         end

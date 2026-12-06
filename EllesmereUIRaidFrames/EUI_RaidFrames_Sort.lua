@@ -24,7 +24,6 @@ local IsInRaid              = IsInRaid
 local IsInGroup             = IsInGroup
 local InCombatLockdown      = InCombatLockdown
 local GetNumGroupMembers    = GetNumGroupMembers
-local issecretvalue         = issecretvalue
 
 local separatedHdrs = I.separatedHdrs
 
@@ -535,8 +534,7 @@ function ns._BuildFrameSortPartyNameList(rank, includePlayer)
         local unit = (i == 0) and "player" or ("party" .. i)
         if UnitExists(unit) then
             local name, server = UnitName(unit)
-            if (issecretvalue and (issecretvalue(name) or issecretvalue(server)))
-                or type(name) ~= "string" then
+            if type(name) ~= "string" then
                 return nil
             end
             if name ~= UNKNOWNOBJECT then

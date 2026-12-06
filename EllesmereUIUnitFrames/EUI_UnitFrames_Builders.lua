@@ -50,7 +50,6 @@ end
 function ns.UF_ClassificationBorderColor(settings, unit, unitKey)
     if not ns.UF_ClassificationBorderEnabled(settings, unitKey) or not unit or ns.UF_Blizz() then return end
     local classification = UnitClassification(unit)
-    if issecretvalue(classification) then return end
     local colorKey
     if settings.borderRareColored and (classification == "rare" or classification == "rareelite") then
         colorKey = "borderRareColor"
@@ -60,7 +59,7 @@ function ns.UF_ClassificationBorderColor(settings, unit, unitKey)
     if not colorKey then return end
     if settings.borderExcludeFriendly then
         local reaction = UnitReaction(unit, "player")
-        if not issecretvalue(reaction) and reaction and reaction >= 5 then return end
+        if reaction and reaction >= 5 then return end
     end
     return ns.UF_ClassificationBorderRGB(settings, colorKey)
 end
@@ -110,7 +109,6 @@ end
 -- unit / previewKey: read only while an End mode (borderGradientEndMode) is
 -- set, the unit its end follows; an active Elite / Rare override stays the end color.
 local function PaintGradient(paint, border, settings, r, g, b, a, endR, endG, endB, unit, previewKey)
-    if issecretvalue(r) or issecretvalue(g) or issecretvalue(b) then return end
     if not endR then
         endR, endG, endB = ns.UF_BorderGradientRGB(settings)
         local endMode = settings.borderGradientEndMode

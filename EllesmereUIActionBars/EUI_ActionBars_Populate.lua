@@ -49,7 +49,6 @@ local floor = math.floor
 local sort, wipe = table.sort, wipe
 local InCombatLockdown, GetCursorInfo, ClearCursor = InCombatLockdown, GetCursorInfo, ClearCursor
 local C_ActionBar, C_Spell, C_SpellBook = C_ActionBar, C_Spell, C_SpellBook
-local issecretvalue = issecretvalue
 
 local EAB, EAB_VTABLE = ns.EAB, ns.EAB_VTABLE
 local I = ns._internals
@@ -100,12 +99,12 @@ end
 --  Reading the profile
 -------------------------------------------------------------------------------
 local function Plain(v, kind)
-    if not issecretvalue(v) and type(v) == (kind or "number") then return v end
+    if type(v) == (kind or "number") then return v end
 end
 
 -- A positive whole spell ID from a number or a numeric string; nil otherwise.
 local function SpellIDOf(v)
-    if v == nil or issecretvalue(v) then return nil end
+    if v == nil then return nil end
     local t = type(v)
     if t ~= "number" and t ~= "string" then return nil end
     local id = tonumber(v)
@@ -452,10 +451,8 @@ end
 -- "secret" (unreadable: left alone).
 local function ReadSlot(slot)
     local has = C_ActionBar.HasAction(slot)
-    if issecretvalue(has) then return "secret" end
     if not has then return "empty" end
     local kind, id, sub = GetActionInfo(slot)
-    if issecretvalue(kind) or issecretvalue(id) or issecretvalue(sub) then return "secret" end
     if kind == "spell" and type(id) == "number" then return "spell", id end
     return "other"
 end
@@ -977,7 +974,7 @@ OnEvent = function(event, a, b)
     elseif event == "CURSOR_CHANGED" then
         if not ns._eabScriptedPickup and not GetCursorInfo() then P.RequestCheck() end
     elseif event == "ACTIONBAR_SLOT_CHANGED" then
-        if not issecretvalue(a) and a ~= nil and pushedSpell[a] ~= nil then P.RequestCheck() end
+        if a ~= nil and pushedSpell[a] ~= nil then P.RequestCheck() end
     elseif event == "PLAYER_SPECIALIZATION_CHANGED" then
         P.Sync()
     end

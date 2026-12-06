@@ -524,7 +524,6 @@ local function BoxUp(box)
     if not box:IsShown() then return false end
     if GetCVar("chatStyle") ~= "im" then return true end
     local focused = box:HasFocus()
-    if issecretvalue and issecretvalue(focused) then focused = focusEdge[box] end
     if focused then return true end
     return box == ChatFrameUtil.GetActiveWindow() and not box:ShouldDeactivateChatOnEditFocusLost()
 end
@@ -593,7 +592,7 @@ function ECHAT.ApplyInputTopStrip(cf)
         if idle and not ed.mouseOff then
             -- Chat lockdown can make this secret too; read that as enabled.
             local on = eb:IsMouseEnabled()
-            if (issecretvalue and issecretvalue(on)) or on then
+            if on then
                 eb:EnableMouse(false)
                 ed.mouseOff = true
             end

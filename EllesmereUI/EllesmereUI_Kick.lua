@@ -187,7 +187,6 @@ local function InstallMenuClassifierFix()
         local isRaidToken = lu:match("^raid[0-9]+$") ~= nil
         if not isRaidToken and not lu:match("^party[0-9]+$") then return end
         local guid = UnitGUID(unit)
-        if issecretvalue and issecretvalue(guid) then return end
         if type(guid) ~= "string" or not guid:find("^Player%-") then return end
         reopening = true
         -- Menu.ModifyMenu callbacks run synchronously inside this call; the

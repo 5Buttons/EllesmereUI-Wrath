@@ -1207,9 +1207,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                 if sp.cdID and C_CooldownViewer and C_CooldownViewer.GetCooldownViewerCooldownInfo then
                     local info = C_CooldownViewer.GetCooldownViewerCooldownInfo(sp.cdID)
                     local RTB_BASE_SPELL_ID = 1214909
-                    local isSec = issecretvalue
                     local baseSID = info and info.spellID
-                    if baseSID and (isSec and isSec(baseSID)) then baseSID = nil end
                     if baseSID and baseSID > 0 and baseSID ~= sp.spellID then
                         barCfg.baseSpellID = baseSID
                     end
@@ -1222,7 +1220,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                         local ids = {}
                         for i = 1, #info.linkedSpellIDs do
                             local lid = info.linkedSpellIDs[i]
-                            if type(lid) == "number" and not (isSec and isSec(lid)) and lid > 0 then
+                            if type(lid) == "number" and lid > 0 then
                                 ids[#ids + 1] = lid
                             end
                         end

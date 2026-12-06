@@ -216,7 +216,7 @@ ev:SetScript("OnEvent", function(_, event, dur, swing)
         QueueScan()
         return
     end
-    if issecretvalue(dur) or issecretvalue(swing) or swing == nil then return end
+    if swing == nil then return end
     if type(dur) ~= "number" or dur ~= dur or dur <= 0 or dur == math.huge then return end
     local now = GetTime()
     swingStart[swing], swingDur[swing] = now, dur

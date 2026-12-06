@@ -1208,7 +1208,6 @@ function EAB:FinishSetup()
             -- survives only for the cold start (nil signature: reload/profile
             -- flip/Never-set change), where "everything changed" is true.
             local sig = {}
-            local isSecQ = issecretvalue
             local coldStart = ns._eabSpellsSig == nil
             local changed, changedBars
             for _, info in ipairs(BAR_CONFIG) do
@@ -1222,11 +1221,7 @@ function EAB:FinishSetup()
                                 local t2, id, st
                                 if a then t2, id, st = GetActionInfo(a) end
                                 local tok
-                                if isSecQ and (isSecQ(t2) or isSecQ(id) or isSecQ(st)) then
-                                    tok = "?"
-                                else
-                                    tok = (t2 or "-") .. (id or 0) .. (st or "")
-                                end
+                                tok = (t2 or "-") .. (id or 0) .. (st or "")
                                 sig[#sig + 1] = tok
                                 local fd = EFD(btn)
                                 if fd.spellsTok ~= tok then
@@ -1602,7 +1597,7 @@ function EAB:FinishSetup()
                 local icon = paintIcons and btn.icon
                 if icon then
                     icon:SetTexture(texture)
-                    if not (issecretvalue and issecretvalue(isCastable)) then
+                    do
                         local c = isCastable and 1 or 0.4
                         icon:SetVertexColor(c, c, c)
                     end
@@ -1610,11 +1605,7 @@ function EAB:FinishSetup()
             end
             if btn and btn.cooldown then
                 local start, duration, enable = GetShapeshiftFormCooldown(i)
-                if issecretvalue and (issecretvalue(start) or issecretvalue(duration)
-                                      or issecretvalue(enable)) then
-                    stanceLast[i] = nil
-                    CooldownFrame_Set(btn.cooldown, start, duration, enable)
-                else
+                do
                     local m = stanceLast[i]
                     if not m or m[1] ~= start or m[2] ~= duration or m[3] ~= enable then
                         if not m then m = {}; stanceLast[i] = m end

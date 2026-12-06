@@ -26,7 +26,6 @@ local UnitInRaid            = UnitInRaid
 local GetRaidRosterInfo     = GetRaidRosterInfo
 local InCombatLockdown      = InCombatLockdown
 local C_Timer               = C_Timer
-local issecretvalue         = issecretvalue
 local CreateFrame           = CreateFrame
 local RAID_CLASS_COLORS     = RAID_CLASS_COLORS
 
@@ -153,7 +152,6 @@ do
                     local token = fakeClass
                     if not token and unit then
                         token = select(2, UnitClass(unit))
-                        if issecretvalue and issecretvalue(token) then token = nil end
                     end
                     local col = token and ((EllesmereUI.GetClassColor(token))
                         or (RAID_CLASS_COLORS and RAID_CLASS_COLORS[token]))
@@ -176,7 +174,7 @@ do
                 end
                 nameFS:Show()
                 local w = nameFS:GetStringWidth()
-                if w and not (issecretvalue and issecretvalue(w)) then
+                if w then
                     nameW = w
                 else
                     nameW = size * 5  -- secret name: estimated width
@@ -377,10 +375,7 @@ do
             group = 3
         end
         -- A secret subgroup goes straight into the text sink, never compared.
-        if issecretvalue and issecretvalue(group) then
-            frame.text:SetFormattedText(fmt, group)
-            shown = nil
-        elseif group ~= shown then
+        if group ~= shown then
             frame.text:SetFormattedText(fmt, group)
             shown = group
         end
@@ -517,7 +512,7 @@ function EllesmereUI.GetUnitFrame(unit)
                 -- type() reports a secret's underlying type, so a secret
                 -- attribute would pass as a string and the compare would throw:
                 -- probe for secrecy first, never compare a secret.
-                if type(u) == "string" and not (issecretvalue and issecretvalue(u)) then
+                if type(u) == "string" then
                     if u == unit then return btn end
                     -- The header gives the player's own button a raidN token, so
                     -- a literal compare never finds "player". UnitIsUnit answers
@@ -526,7 +521,7 @@ function EllesmereUI.GetUnitFrame(unit)
                     -- is never looked at.
                     if unit == "player" then
                         local ok, same = pcall(UnitIsUnit, u, "player")
-                        if ok and not (issecretvalue and issecretvalue(same)) and same == true then
+                        if ok and same == true then
                             return btn
                         end
                     end

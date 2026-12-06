@@ -143,9 +143,6 @@ local function TravelGetRemainingCooldown(id, isSpell)
             startTime, duration = C_Container.GetItemCooldown(id)
         end
     end
-    if issecretvalue(startTime) or issecretvalue(duration) then
-        return 0, false
-    end
     -- 2s or less is the global cooldown, which these APIs also report on travel items: read as ready.
     if type(startTime) == "number" and type(duration) == "number" and duration > 2 then
         return max(0, startTime + duration - GetTime()), true
@@ -232,7 +229,6 @@ end
 
 local function TravelUsableHouse(h)
     return h and h.houseGUID and h.neighborhoodGUID and h.plotID
-        and not issecretvalue(h.houseGUID) and not issecretvalue(h.neighborhoodGUID)
 end
 
 local function TravelFindHouse(choice)
@@ -247,7 +243,7 @@ end
 -- Skips the opaque placeholder name some clients report.
 local function TravelHouseName(h)
     local n = h and h.houseName
-    if n and not issecretvalue(n) and n ~= "" and not n:match("^Home%-opaque%-%d+$") then return n end
+    if n and n ~= "" and not n:match("^Home%-opaque%-%d+$") then return n end
     return L["HOME"]
 end
 
@@ -262,7 +258,6 @@ end
 local function TravelHouseCooldown()
     local info = C_Housing and C_Housing.GetVisitCooldownInfo and C_Housing.GetVisitCooldownInfo()
     if not info or not info.isEnabled then return 0, true end
-    if issecretvalue(info.startTime) or issecretvalue(info.duration) then return 0, false end
     local rem = 0
     if (info.duration or 0) > 2 and (info.startTime or 0) > 0 then
         rem = max(0, info.startTime + info.duration - GetTime())

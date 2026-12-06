@@ -40,10 +40,10 @@ ns.unlockParts.PointPicker = function(UM)
         if depth > 30 then return true end
         seen[frame] = true
         local ok, count = pcall(frame.GetNumPoints, frame)
-        if not ok or (issecretvalue and issecretvalue(count)) or type(count) ~= "number" then return true end
+        if not ok or type(count) ~= "number" then return true end
         for i = 1, count do
             local plain, _, relative = pcall(frame.GetPoint, frame, i)
-            if not plain or (issecretvalue and issecretvalue(relative)) then return true end
+            if not plain then return true end
             if relative and FrameDependsOn(relative, wanted, seen, depth + 1) then return true end
         end
         return false

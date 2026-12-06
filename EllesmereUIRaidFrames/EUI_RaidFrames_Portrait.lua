@@ -416,12 +416,12 @@ local function TintBorder(bd, unit, ctOverride)
     elseif unit and UnitExists(unit) then
         local _, ct = UnitClass(unit)
         local isPl = UnitIsPlayer(unit)
-        if not issecretvalue(ct) and not issecretvalue(isPl) and isPl and ct then
+        if isPl and ct then
             local c = EllesmereUI.GetClassColor(ct)
             if c then r, g, b = c.r, c.g, c.b end
         else
             local re = UnitReaction(unit, "player")
-            local c = (not issecretvalue(re)) and re and FACTION_BAR_COLORS and FACTION_BAR_COLORS[re]
+            local c = re and FACTION_BAR_COLORS and FACTION_BAR_COLORS[re]
             if c then r, g, b = c.r, c.g, c.b end
         end
     end
@@ -461,15 +461,10 @@ function ns.RF_PtPaint(st, unit, event)
     local mode = bd._mode
     local guid = UnitGUID(unit)
     local changed
-    if issecretvalue(guid) or issecretvalue(bd._guid) then
-        changed = true
-    else
-        changed = bd._guid ~= guid
-    end
+    changed = bd._guid ~= guid
     local repainted = false
     if mode == "class" then
         local _, ct = UnitClass(unit)
-        if issecretvalue(ct) then ct = nil end
         ct = ct or "WARRIOR"
         -- (A change of art set clears _ct at its write in RF_PtApply.)
         if bd._ct ~= ct or event == "Force" then
@@ -477,11 +472,11 @@ function ns.RF_PtPaint(st, unit, event)
             ns.RF_PtClassArt(bd._class, ct, bd._style)
             repainted = true
         end
-        if not issecretvalue(guid) then bd._guid = guid end
+        bd._guid = guid
     elseif mode == "3d" then
         local c, v = UnitIsConnected(unit), UnitIsVisible(unit)
         local avail = true
-        if not (issecretvalue(c) or issecretvalue(v)) then avail = (c and v) and true or false end
+        avail = (c and v) and true or false
         local m = bd._3d
         if m and (changed or bd._state ~= avail or event == "Force" or event == "UNIT_MODEL_CHANGED"
             or event == "UNIT_PORTRAIT_UPDATE" or event == "Show" or event == "PLAYER_ENTERING_WORLD"
@@ -517,7 +512,7 @@ function ns.RF_PtPaint(st, unit, event)
                 bd._camZ = nil
                 bd._state = false
             end
-            bd._guid = (avail and not issecretvalue(guid)) and guid or nil
+            bd._guid = avail and guid
             -- The question mark takes the box's size: a scaled model re-seats
             -- when availability flips.
             local reseat = (bd._charK or 1) ~= 1
@@ -533,7 +528,7 @@ function ns.RF_PtPaint(st, unit, event)
             SetPortraitTexture(t, unit)
             SeatArt2D(bd)
             t:SetDesaturated(bd._desat or false)
-            if not issecretvalue(guid) then bd._guid = guid end
+            bd._guid = guid
             repainted = true
         end
     end

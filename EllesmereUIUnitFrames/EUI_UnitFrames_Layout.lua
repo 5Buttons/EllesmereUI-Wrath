@@ -9,7 +9,6 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 -------------------------------------------------------------------------------
 local _, ns = ...
 
-local issecretvalue = issecretvalue
 local PP = EllesmereUI.PP
 
 local I = ns._internals
@@ -246,7 +245,7 @@ local function ApplyClassColor(fs, unit, useClassColor, customR, customG, custom
     if useClassColor and unit then
         if unit == "pet" then
             local _, ct = UnitClass("player")
-            if ct and not issecretvalue(ct) then
+            if ct then
                 local cc = EllesmereUI.GetClassColor(ct)
                 if cc then fs:SetTextColor(cc.r, cc.g, cc.b); return end
             end
@@ -264,10 +263,6 @@ local function ApplyClassColor(fs, unit, useClassColor, customR, customG, custom
         -- the user's custom color when the unit matches a group member, else Blizzard's.
         if UnitIsPlayer(unit) or (UnitInPartyIsAI and UnitInPartyIsAI(unit)) then
             local _, class = UnitClass(unit)
-            if issecretvalue(class) then
-                local ok, sr, sg, sb = ResolveRestrictedClassColor(unit, class)
-                if ok then fs:SetTextColor(sr, sg, sb); return end
-            end
         end
     end
     fs:SetTextColor(customR or 1, customG or 1, customB or 1)
@@ -478,7 +473,7 @@ local function CreateBottomTextBar(frame, unit, settings, anchorFrame, xOffset, 
             classIconTex:Hide(); return
         end
         local _, classToken = UnitClass(unit)
-        if issecretvalue(classToken) or not classToken then classIconTex:Hide(); return end
+        if not classToken then classIconTex:Hide(); return end
         if not ApplyClassIconTexture(classIconTex, classToken, style) then classIconTex:Hide(); return end
         local sz = s.btbClassIconSize or 14
         PP.Size(classIconTex, sz, sz)
@@ -759,7 +754,7 @@ local function UpdateBordersForScale(frame, unit)
             local cbW = castbarBg:GetWidth()
             local hasCustomW = (settings.castbarWidth or 0) > 0
             -- (A holder on the Blizzard Style aura block reads back secret: no trim.)
-            if not hasCustomW and not issecretvalue(cbW) and cbW > snappedFrameW + 0.01 then
+            if not hasCustomW and cbW > snappedFrameW + 0.01 then
                 PP.Width(castbarBg, snappedFrameW)
             end
             -- Re-snap border textures.

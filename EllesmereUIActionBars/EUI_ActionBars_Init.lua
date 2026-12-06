@@ -274,7 +274,7 @@ function EAB:OnInitialize()
         -- One slot. Slot 0, no slot or a secret one (Blizzard's own buttons
         -- pass a secret action to the tooltip) means every slot.
         local function QueueSlotQualityScan(slot)
-            if type(slot) == "number" and not issecretvalue(slot) and slot > 0 then
+            if type(slot) == "number" and slot > 0 then
                 _qSlots[slot] = true
             else
                 _qFull = true

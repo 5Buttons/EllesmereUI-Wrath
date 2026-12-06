@@ -296,7 +296,7 @@ local function IsParked(frame)
     -- All five returns read secret while the frame's anchoring is: the offsets
     -- are tested before anything else is.
     if type(x) ~= "number" or type(y) ~= "number" then return false end
-    if issecretvalue(x) or issecretvalue(y) or not p then return false end
+    if not p then return false end
     if x >= PARK_LIMIT or x <= -PARK_LIMIT or y >= PARK_LIMIT or y <= -PARK_LIMIT then
         return true
     end
@@ -1369,9 +1369,9 @@ local function TopBarFrame()
     local frame = _G[TOPBAR_NAME]
     if type(frame) ~= "table" or not frame.IsForbidden then return nil end
     local v = frame:IsForbidden()
-    if issecretvalue(v) or v then return nil end
+    if v then return nil end
     v = frame:IsProtected()
-    if issecretvalue(v) or v then return nil end
+    if v then return nil end
     return frame
 end
 
@@ -1546,7 +1546,7 @@ function CARRIER.Frame()
     local frame = _G[CARRIER.name]
     if type(frame) ~= "table" or not frame.IsForbidden then return nil end
     local v = frame:IsForbidden()
-    if issecretvalue(v) or v then return nil end
+    if v then return nil end
     return frame
 end
 
