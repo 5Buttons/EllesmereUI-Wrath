@@ -1963,8 +1963,7 @@ initFrame:SetScript("OnEvent", function(self)
         );  y = y - h
 
         -- (blank) | Auto Open Containers
-        local autoOpenContainerRow
-        autoOpenContainerRow, h = W:DualRow(parent, y,
+        _, h = W:DualRow(parent, y,
             EllesmereUI.BlankRowCfg(),
             { type="toggle", text="Auto Open Containers",
               tooltip="Automatically opens bags, boxes and parcels in your inventory when they are added to your bags.\n\nContainers received from the mailbox are held until you close the mailbox, so opening them cannot collide with mail still delivering items.",
@@ -1981,43 +1980,6 @@ initFrame:SetScript("OnEvent", function(self)
                   EllesmereUI:RefreshPage()
               end }
         );  y = y - h
-
-        -- Cog on Auto Open Containers (right region)
-        if not EllesmereUI._prebuilding then
-            local rightRgn = autoOpenContainerRow._rightRegion
-            local function autoOpenContainerOff()
-                return not (EllesmereUIDB and EllesmereUIDB.autoOpenContainers == true)
-            end
-
-            EllesmereUI.BuildInlineCog(rightRgn, {
-                title = "Auto Open Containers Settings",
-                rows = {
-                    { type="toggle", label="Exclude Warbound Containers",
-                      get=function()
-                          if not EllesmereUIDB then return true end
-                          return EllesmereUIDB.autoOpenContainersExcludeWarbound ~= false
-                      end,
-                      set=function(v)
-                          if not EllesmereUIDB then EllesmereUIDB = {} end
-                          EllesmereUIDB.autoOpenContainersExcludeWarbound = v
-                      end },
-                    { type="toggle", label="Hold Capped Artisan Payouts",
-                      tooltip="Keeps Artisan's Consortium Payouts closed while Shard of Dundun is at its maximum, then resumes automatic opening after you spend shards.",
-                      get=function()
-                          return EllesmereUIDB
-                              and EllesmereUIDB.autoOpenContainersHoldCappedArtisanPayouts == true
-                      end,
-                      set=function(v)
-                          if not EllesmereUIDB then EllesmereUIDB = {} end
-                          EllesmereUIDB.autoOpenContainersHoldCappedArtisanPayouts = v
-                          if EllesmereUI._applyAutoOpenContainers then
-                              EllesmereUI._applyAutoOpenContainers()
-                          end
-                      end },
-                },
-                gap = 9, disabled = autoOpenContainerOff, disabledTooltip = "Auto Open Containers",
-            })
-        end
 
         -- Keys, Logs & Brez sections live at the bottom of this page (the
         -- separate tab was retired to keep the tab bar at five pages).
@@ -2081,8 +2043,6 @@ initFrame:SetScript("OnEvent", function(self)
                 EllesmereUIDB.hideScreenshotStatus = false
                 EllesmereUIDB.trainAllButton = false
                 EllesmereUIDB.autoOpenContainers = false
-                EllesmereUIDB.autoOpenContainersExcludeWarbound = true
-                EllesmereUIDB.autoOpenContainersHoldCappedArtisanPayouts = false
                 EllesmereUIDB.autoRepairGuild = false
                 EllesmereUIDB.shifterEnabled = false
                 EllesmereUIDB.shifterPositions = nil

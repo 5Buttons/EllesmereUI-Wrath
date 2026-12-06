@@ -13,6 +13,12 @@ local ADDON_NAME = ...
 --  Page / section names
 -------------------------------------------------------------------------------
 local PAGE_GENERAL      = "General"
+
+-- Language picker: each entry in the plain font its own script needs.
+local function LP_FontFor(locale)
+    local fn = EllesmereUI.LocaleGlyphFont
+    return (fn and fn(locale)) or (EllesmereUI.MEDIA_PATH .. "fonts\\Expressway.TTF")
+end
 local PAGE_FONTS       = "Fonts"     -- centralized fonts page; body lives in EUI_Fonts_Options.lua
 local PAGE_TEXTURES    = "Textures"  -- centralized textures page; body lives in EUI_Textures_Options.lua
 local PAGE_GLOWS       = "Glows"     -- centralized glow page; body lives in EUI_Glows_Options.lua

@@ -514,7 +514,7 @@ do
         -- Clean old children/regions (recycled frame)
         for _, c in ipairs({f:GetChildren()}) do c:Hide(); c:SetParent(nil) end
         for _, r in ipairs({f:GetRegions()}) do
-            if r ~= f._bg then r:Hide(); r:SetParent(nil) end
+            if r ~= f._bg then r:Hide(); r:SetParent(EllesmereUI.RegionTrash) end
         end
 
         local function MakeFont(parent, size, r, g, b, a)
@@ -702,7 +702,7 @@ do
         -- Clean old children
         for _, c in ipairs({popup:GetChildren()}) do c:Hide(); c:SetParent(nil) end
         for _, r in ipairs({popup:GetRegions()}) do
-            if r ~= popup._bg then r:Hide(); r:SetParent(nil) end
+            if r ~= popup._bg then r:Hide(); r:SetParent(EllesmereUI.RegionTrash) end
         end
 
         popup:SetSize(POPUP_W, popupH)

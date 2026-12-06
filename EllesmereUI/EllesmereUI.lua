@@ -37,6 +37,9 @@ local THEME_PRESETS = {
 local THEME_ORDER = { "EllesmereUI", "EllesmereUI Original", "EllesmereUI Forever", "Horde", "Alliance", "Faction (Auto)", "Midnight", "Dark", "Pixels", "Class Colored", "Custom Color" }
 -- The theme in force when none was chosen: the Forever client opens on its own
 -- backdrop, every other client on the house one. A chosen theme always wins.
+-- 3.3.5: a texture or font string cannot take a nil parent; discarded regions go here.
+EllesmereUI.RegionTrash = CreateFrame("Frame")
+EllesmereUI.RegionTrash:Hide()
 EllesmereUI.DEFAULT_THEME = (EUI_CLIENT_FOREVER == true) and "EllesmereUI Forever" or "EllesmereUI"
 -- Background file paths per theme (relative to MEDIA_PATH, in backgrounds/ subfolder)
 local THEME_BG_FILES = {
