@@ -2442,27 +2442,8 @@ local function BuildBarAppearance(parent, y, ctx)
               SSet("cooldownFontSize", v, function(k) EAB:ApplyCooldownFontsForBar(k) end)
               SUpdatePreview()
           end });  y = y - h
-    -- Inline cog: Cooldown Numbers (left). Holds the charge-spell recharge toggle
-    -- (our feature, DB-saved); dimmed when the CVar is off, since no numbers show then.
-    do
-        local rgn = cdTextRow._leftRegion
-        EllesmereUI.BuildInlineCog(rgn, {
-            title = "Cooldown Numbers",
-            anchorTo = rgn._control,
-            disabled = TextOff.cooldown,
-            disabledTooltip = "Cooldown Numbers",
-            rows = {
-                { type="toggle", label="Charge Recharge Numbers",
-                  tooltip="Also shows the recharge timer while a charge is banked.",
-                  get=function() return EAB.db.profile.showChargeRechargeNumbers ~= false end,
-                  set=function(v)
-                      EAB.db.profile.showChargeRechargeNumbers = v
-                      EAB:RefreshChargeRechargeNumbers()
-                  end },
-            },
-        })
-    end
-
+    -- No cog on Cooldown Numbers: its only row (charge recharge numbers) is
+    -- retail spell charges, which 3.3.5 does not have.
     do
         local rgn = cdTextRow._rightRegion
         EllesmereUI.BuildSyncIcon({
