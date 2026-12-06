@@ -197,6 +197,10 @@ local minimapDecorations = {
     "MinimapNorthTag",
     "MinimapCompassTexture",
     "TimeManagerClockButton",
+    -- 3.3.5 extras with no EUI counterpart.
+    "MiniMapWorldMapButton",
+    "MiniMapVoiceChatFrame",
+    "MinimapToggleButton",
 }
 
 local minimapButtonMap = {
@@ -738,7 +742,7 @@ local function CreateFlyoutToggle()
 
     local norm = btn:CreateTexture(nil, "ARTWORK")
     norm:SetAllPoints()
-    norm:SetAtlas("Map-Filter-Button")
+    norm:SetTexture(EllesmereUI.MEDIA_PATH .. "icons\\grid.tga")
     norm:SetDesaturated(true)
     norm:SetVertexColor(EG.r, EG.g, EG.b, 1)
     btn:SetNormalTexture(norm)
@@ -746,7 +750,7 @@ local function CreateFlyoutToggle()
 
     local pushed = btn:CreateTexture(nil, "ARTWORK")
     pushed:SetAllPoints()
-    pushed:SetAtlas("Map-Filter-Button-down")
+    pushed:SetTexture(EllesmereUI.MEDIA_PATH .. "icons\\grid.tga")
     pushed:SetDesaturated(true)
     pushed:SetVertexColor(EG.r, EG.g, EG.b, 1)
     btn:SetPushedTexture(pushed)
@@ -754,7 +758,7 @@ local function CreateFlyoutToggle()
 
     local hl = btn:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
-    hl:SetAtlas("Map-Filter-Button")
+    hl:SetTexture(EllesmereUI.MEDIA_PATH .. "icons\\grid.tga")
     hl:SetDesaturated(true)
     hl:SetVertexColor(EG.r, EG.g, EG.b, 1)
     hl:SetAlpha(0.3)
@@ -1133,6 +1137,9 @@ local flyoutBlacklist = {
     MinimapZoomOut   = true,
     MinimapBackdrop  = true,
     GameTimeFrame    = true,
+    -- 3.3.5 queue eyes: Blizzard shows them while queued, on the map edge.
+    MiniMapBattlefieldFrame = true,
+    MiniMapLFGFrame  = true,
 }
 
 
@@ -1314,30 +1321,25 @@ end
 local indicatorBg = nil  -- combined bg strip for square mode (legacy, still used when free move is off)
 local _customIndicators = {}  -- { tracking, calendar, mail, friends }
 
--- Native atlas aspect ratios (width / height) and per-icon scale multipliers
-local INDICATOR_ATLAS_RATIO = {
-    ["UI-HUD-Minimap-Tracking-Up"]           = 15 / 14,
-    ["UI-HUD-Minimap-Tracking-Mouseover"]    = 15 / 14,
-    ["UI-HUD-Minimap-Tracking-Down"]         = 16 / 15,
-    ["UI-HUD-Minimap-Mail-Up"]               = 19.5 / 15,
-    ["UI-HUD-Minimap-Mail-Mouseover"]        = 19.5 / 15,
+-- 3.3.5 indicator art (no atlases): { file, left, right, top, bottom }, keyed by
+-- the art names the buttons store in _upAtlas/_overAtlas/_downAtlas.
+local INDICATOR_ART = {
+    tracking     = { "Interface\\Minimap\\Tracking\\None" },
+    calendar     = { "Interface\\Calendar\\UI-Calendar-Button", 0, 0.390625, 0, 0.78125 },
+    calendarDown = { "Interface\\Calendar\\UI-Calendar-Button", 0.5, 0.890625, 0, 0.78125 },
+    mail         = { "Interface\\Minimap\\Tracking\\Mailbox" },
+    friends      = { EllesmereUI.MEDIA_PATH .. "micromenu\\menu-friends.tga" },
 }
-local INDICATOR_ATLAS_SCALE = {}
--- Calendar atlases: all 31 days share the same ratio/scale
-for day = 1, 31 do
-    local prefix = "UI-HUD-Calendar-" .. day
-    INDICATOR_ATLAS_RATIO[prefix .. "-Up"]        = 21 / 19
-    INDICATOR_ATLAS_RATIO[prefix .. "-Mouseover"] = 21 / 19
-    INDICATOR_ATLAS_RATIO[prefix .. "-Down"]      = 21 / 19
-    INDICATOR_ATLAS_SCALE[prefix .. "-Up"]        = 1.25
-    INDICATOR_ATLAS_SCALE[prefix .. "-Mouseover"] = 1.25
-    INDICATOR_ATLAS_SCALE[prefix .. "-Down"]      = 1.25
+local function SetIndicatorArt(tex, key)
+    local a = INDICATOR_ART[key]
+    if not a then return end
+    tex:SetTexture(a[1])
+    tex:SetTexCoord(a[2] or 0, a[3] or 1, a[4] or 0, a[5] or 1)
 end
--- Per-icon pixel offset from center { x, y }
-local INDICATOR_ATLAS_OFFSET = {
-    _gameTime = { 2, -2 },
-    _mail     = { 1, -1 },
-}
+-- Aspect ratios (width / height) and per-icon scale multipliers
+local INDICATOR_ATLAS_RATIO = { tracking = 1, calendar = 1, calendarDown = 1, mail = 1 }
+local INDICATOR_ATLAS_SCALE = { calendar = 1.2, calendarDown = 1.2 }
+local INDICATOR_ATLAS_OFFSET = {}
 
 local function CreateIndicatorBtn(name, parent, upAtlas, overAtlas, downAtlas, onClick)
     local btn = CreateFrame("Button", nil, parent)
@@ -1375,7 +1377,7 @@ local function CreateIndicatorBtn(name, parent, upAtlas, overAtlas, downAtlas, o
         icon:SetPoint("TOPLEFT", btn, "TOPLEFT", inset, -inset)
         icon:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -inset, inset)
     end
-    if upAtlas then icon:SetAtlas(upAtlas) end
+    if upAtlas then SetIndicatorArt(icon, upAtlas) end
     btn._icon = icon
     btn._upAtlas = upAtlas
     btn._overAtlas = overAtlas
@@ -1383,18 +1385,18 @@ local function CreateIndicatorBtn(name, parent, upAtlas, overAtlas, downAtlas, o
     btn._indicatorKey = name
 
     btn:SetScript("OnEnter", function(self)
-        if self._overAtlas and self._icon then self._icon:SetAtlas(self._overAtlas) end
+        if self._overAtlas and self._icon then SetIndicatorArt(self._icon, self._overAtlas) end
     end)
     btn:SetScript("OnLeave", function(self)
-        if self._upAtlas and self._icon then self._icon:SetAtlas(self._upAtlas) end
+        if self._upAtlas and self._icon then SetIndicatorArt(self._icon, self._upAtlas) end
     end)
     btn:SetScript("OnMouseDown", function(self)
-        if self._downAtlas and self._icon then self._icon:SetAtlas(self._downAtlas) end
+        if self._downAtlas and self._icon then SetIndicatorArt(self._icon, self._downAtlas) end
     end)
     btn:SetScript("OnMouseUp", function(self)
         local over = self:IsMouseOver()
         local atlas = over and self._overAtlas or self._upAtlas
-        if atlas and self._icon then self._icon:SetAtlas(atlas) end
+        if atlas and self._icon then SetIndicatorArt(self._icon, atlas) end
     end)
 
     if onClick then
@@ -1411,7 +1413,6 @@ end
 --  Friends Online indicator: guild, BNet favorites and BNet/character friends on
 --  hover. Zero background work -- all data is read live when the tooltip opens.
 -------------------------------------------------------------------------------
-local FRIENDS_ATLAS = "housefinder_neighborhood-friends-icon"
 
 local function GatherOnlineFriends()
     local guild, favorites, friends = {}, {}, {}
@@ -2230,28 +2231,13 @@ local function BuildCustomIndicators(minimap)
     end
 
     -- Tracking
+    -- 3.3.5: the tracking menu is MiniMapTracking's dropdown, opened at our button.
     _customIndicators.tracking = CreateIndicatorBtn("_tracking", minimap,
-        "UI-HUD-Minimap-Tracking-Up", "UI-HUD-Minimap-Tracking-Mouseover", "UI-HUD-Minimap-Tracking-Down",
+        "tracking", nil, nil,
         function(self)
-            local blizBtn = MinimapCluster and MinimapCluster.Tracking and MinimapCluster.Tracking.Button
-            if not blizBtn or not blizBtn.OpenMenu then return end
-
-            if blizBtn.menu and blizBtn.menu:IsShown() then
-                blizBtn.menu:Hide()
-                return
-            end
-
-            -- Position hidden Blizzard button at our custom button
-            blizBtn:ClearAllPoints()
-            blizBtn:SetPoint("CENTER", self, "CENTER", 0, 0)
-            blizBtn:SetAlpha(0)
-            blizBtn:EnableMouse(false)
-            blizBtn:OpenMenu()
-
-            if blizBtn.menu then
-                blizBtn.menu:ClearAllPoints()
-                blizBtn.menu:SetPoint("TOPRIGHT", self, "TOPLEFT", -4, 0)
-            end
+            local dd = _G.MiniMapTrackingDropDown
+            if not dd then return end
+            ToggleDropDownMenu(1, nil, dd, self, 0, 0)
         end)
     local trackBaseEnter = _customIndicators.tracking:GetScript("OnEnter")
     local trackBaseLeave = _customIndicators.tracking:GetScript("OnLeave")
@@ -2266,14 +2252,21 @@ local function BuildCustomIndicators(minimap)
         EllesmereUI.HideWidgetTooltip()
     end)
 
-    -- Calendar (day-of-month atlas)
+    -- Calendar: the 3.3.5 calendar-button page with today's day printed on it.
     local calDay = tonumber(date("%d")) or 1
-    local calPrefix = "UI-HUD-Calendar-" .. calDay
     _customIndicators.calendar = CreateIndicatorBtn("_gameTime", minimap,
-        calPrefix .. "-Up", calPrefix .. "-Mouseover", calPrefix .. "-Down",
+        "calendar", nil, "calendarDown",
         function()
             if ToggleCalendar then ToggleCalendar() end
         end)
+    do
+        local dayText = _customIndicators.calendar:CreateFontString(nil, "OVERLAY")
+        dayText:SetFont(STANDARD_TEXT_FONT, 9, "")
+        dayText:SetTextColor(0, 0, 0, 1)
+        dayText:SetPoint("CENTER", _customIndicators.calendar._icon, "CENTER", 0, -1)
+        dayText:SetText(calDay)
+        _customIndicators.calendar._dayText = dayText
+    end
     _customIndicators.calendar._calDay = calDay
     local calBaseEnter = _customIndicators.calendar:GetScript("OnEnter")
     local calBaseLeave = _customIndicators.calendar:GetScript("OnLeave")
@@ -2298,7 +2291,7 @@ local function BuildCustomIndicators(minimap)
 
     -- Mail (informational: tooltip + hover atlas only)
     _customIndicators.mail = CreateIndicatorBtn("_mail", minimap,
-        "UI-HUD-Minimap-Mail-Up", "UI-HUD-Minimap-Mail-Mouseover", nil, nil)
+        "mail", nil, nil, nil)
     local mailBaseEnter = _customIndicators.mail:GetScript("OnEnter")
     local mailBaseLeave = _customIndicators.mail:GetScript("OnLeave")
     _customIndicators.mail:SetScript("OnEnter", function(self)
@@ -2315,7 +2308,7 @@ local function BuildCustomIndicators(minimap)
 
     -- Friends Online button
     _customIndicators.friends = CreateIndicatorBtn("_friends", minimap,
-        FRIENDS_ATLAS, FRIENDS_ATLAS, nil,
+        "friends", nil, nil,
         function()
             if InCombatLockdown() then
                 UIErrorsFrame:AddMessage(ERR_NOT_IN_COMBAT, 1.0, 0.3, 0.3, 1.0)
@@ -2352,20 +2345,11 @@ end
 
 -- Hide the Blizzard originals so they never render or intercept clicks
 local function HideBlizzardIndicators()
-    local tracking = MinimapCluster and MinimapCluster.Tracking
-    if tracking then
-        tracking:SetAlpha(0); tracking:EnableMouse(false)
-        -- The click and tooltip scripts live on the child button, and a
-        -- parent's mouse state does not reach it: left enabled it is an
-        -- invisible hotspot at the cluster's corner.
-        if tracking.Button then tracking.Button:EnableMouse(false) end
+    for _, name in ipairs({ "MiniMapTracking", "GameTimeFrame", "MiniMapMailFrame" }) do
+        local f = _G[name]
+        if f then f:SetAlpha(0); f:EnableMouse(false) end
     end
-    local gameTime = _G.GameTimeFrame
-    if gameTime then gameTime:SetAlpha(0); gameTime:EnableMouse(false) end
-    local indicator = MinimapCluster and MinimapCluster.IndicatorFrame
-    if indicator then
-        if indicator.MailFrame then indicator.MailFrame:SetAlpha(0); indicator.MailFrame:EnableMouse(false) end
-    end
+    if _G.MiniMapTrackingButton then _G.MiniMapTrackingButton:EnableMouse(false) end
 end
 
 local function SyncIndicatorVisibility()
@@ -2615,11 +2599,7 @@ local function LayoutIndicatorFrames(minimap, p, circleMode)
         local today = tonumber(date("%d")) or 1
         if ci.calendar._calDay ~= today then
             ci.calendar._calDay = today
-            local prefix = "UI-HUD-Calendar-" .. today
-            ci.calendar._upAtlas = prefix .. "-Up"
-            ci.calendar._overAtlas = prefix .. "-Mouseover"
-            ci.calendar._downAtlas = prefix .. "-Down"
-            if ci.calendar._icon then ci.calendar._icon:SetAtlas(ci.calendar._upAtlas) end
+            if ci.calendar._dayText then ci.calendar._dayText:SetText(today) end
         end
     end
     ResizeIndicator(ci.calendar)
@@ -3079,7 +3059,7 @@ function EBS._HVHideNow()
         ffd.hvWatcher:Cancel()
         ffd.hvWatcher = nil
     end
-    local zi, zo = minimap.ZoomIn, minimap.ZoomOut
+    local zi, zo = _G.MinimapZoomIn, _G.MinimapZoomOut
     if zi then zi:Hide() end
     if zo then zo:Hide() end
     local m2 = EBS.db and EBS.db.profile.minimap
@@ -3135,7 +3115,7 @@ function EBS._HVRevealMapHover()
     local mp = EBS.db and EBS.db.profile.minimap
     if not mp then return end
     local function raiseZoom()
-        local zi, zo = minimap.ZoomIn, minimap.ZoomOut
+        local zi, zo = _G.MinimapZoomIn, _G.MinimapZoomOut
         if UIFrameFadeRemoveFrame then
             if zi then UIFrameFadeRemoveFrame(zi) end
             if zo then UIFrameFadeRemoveFrame(zo) end
@@ -3824,124 +3804,6 @@ local function ApplyMinimap()
         EllesmereUI.RegAccent({ type = "callback", fn = GetFFD(minimap).accentBorderCB })
     end
 
-    -- Custom housing overlay: our own texture behind the minimap showing the housing indoor map when Blizzard hides the real content. No Blizzard frame manipulation.
-    if not GetFFD(minimap).housingTex then
-        local frame = CreateFrame("Frame", nil, minimap)
-        frame:SetAllPoints(GetFFD(minimap).layoutFrame or minimap)
-        frame:SetFrameLevel(minimap:GetFrameLevel() + 1)
-        local tex = frame:CreateTexture(nil, "ARTWORK")
-        if isCircle then
-            local inset = -mapSize * 0.10
-            tex:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -inset)
-            tex:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, inset)
-        elseif isRectangular then
-            tex:SetSize(mapSize, mapSize)
-            tex:SetPoint("CENTER", frame, "CENTER")
-        else
-            tex:SetAllPoints(frame)
-        end
-        if isCircle or isRectangular then
-            local mask = frame:CreateMaskTexture()
-            mask:SetAllPoints(frame)
-            -- The housing frame already has the visible 4:3 dimensions. It uses
-            -- the full rectangular mask, while the square Blizzard canvas uses
-            -- the centered crop mask above.
-            mask:SetTexture(isRectangular
-                and "Interface\\AddOns\\EllesmereUIMinimap\\Media\\minimap_rectangular-mask.blp"
-                or maskID)
-            frame._mask = mask
-            frame._maskAttached = true
-        end
-        frame._isCircle = isCircle
-        frame._tex = tex
-        frame:Hide()
-        GetFFD(minimap).housingFrame = frame
-        GetFFD(minimap).housingTex = tex
-        -- Watch for MinimapBackdrop atlas changes to detect housing
-        local backdrop = _G.MinimapBackdrop
-        if backdrop then
-            local function CheckHousing()
-                local housingAtlas
-                local regions = { backdrop:GetRegions() }
-                for ri = 1, #regions do
-                    local rgn = regions[ri]
-                    if rgn and rgn.GetAtlas then
-                        local atlas = rgn:GetAtlas()
-                        if atlas and atlas:find("housing") then
-                            housingAtlas = atlas
-                            break
-                        end
-                    end
-                end
-                if housingAtlas then
-                    if frame._isCircle then
-                        tex:SetAtlas(housingAtlas)
-                    else
-                        tex:SetTexture("Interface\\AddOns\\EllesmereUIMinimap\\Media\\housing-minimap.tga")
-                    end
-                    frame:Show()
-                else
-                    frame:Hide()
-                end
-            end
-            GetFFD(minimap).checkHousing = CheckHousing
-            -- Check on zone transitions
-            if not GetFFD(minimap).housingZoneHook then
-                GetFFD(minimap).housingZoneHook = true
-                local zf = CreateFrame("Frame")
-                zf:RegisterEvent("PLAYER_ENTERING_WORLD")
-                zf:RegisterEvent("ZONE_CHANGED_NEW_AREA")
-                zf:RegisterEvent("ZONE_CHANGED_INDOORS")
-                zf:SetScript("OnEvent", function()
-                    C_Timer.After(0.5, CheckHousing)
-                end)
-            end
-        end
-    else
-        -- Update existing housing frame on reapply (shape/mask can change live).
-        local frame = GetFFD(minimap).housingFrame
-        if frame then
-            frame:ClearAllPoints()
-            frame:SetAllPoints(GetFFD(minimap).layoutFrame or minimap)
-            frame:SetFrameLevel(minimap:GetFrameLevel() + 1)
-            frame._isCircle = isCircle
-            if frame._tex then
-                frame._tex:ClearAllPoints()
-                if isCircle then
-                    local inset = -mapSize * 0.10
-                    frame._tex:SetPoint("TOPLEFT", frame, "TOPLEFT", inset, -inset)
-                    frame._tex:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -inset, inset)
-                elseif isRectangular then
-                    frame._tex:SetSize(mapSize, mapSize)
-                    frame._tex:SetPoint("CENTER", frame, "CENTER")
-                else
-                    frame._tex:SetAllPoints(frame)
-                end
-            end
-            if isCircle or isRectangular then
-                if not frame._mask then
-                    local mask = frame:CreateMaskTexture()
-                    mask:SetAllPoints(frame)
-                    frame._mask = mask
-                end
-                if frame._tex and not frame._maskAttached then
-                    frame._maskAttached = true
-                end
-                frame._mask:SetTexture(isRectangular
-                    and "Interface\\AddOns\\EllesmereUIMinimap\\Media\\minimap_rectangular-mask.blp"
-                    or maskID)
-                frame._mask:Show()
-            elseif frame._mask then
-                if frame._tex and frame._maskAttached then
-                    frame._maskAttached = false
-                end
-                frame._mask:Hide()
-            end
-        end
-    end
-    -- Shape changes do not fire a zone event. Reuse the existing housing detector
-    -- so atlas/texture selection follows the new shape immediately.
-    if GetFFD(minimap).checkHousing then GetFFD(minimap).checkHousing() end
     -- Clamp to the visible shape. Rectangular mode keeps a square native canvas,
     -- so allow only its hidden top/bottom strips beyond the screen bounds.
     minimap:SetClampedToScreen(true)
@@ -4083,8 +3945,8 @@ local function ApplyMinimap()
     -- Hide Blizzard zone text (we use our own location bar)
     local zoneBtn = MinimapZoneTextButton
     if zoneBtn then zoneBtn:Hide() end
-    if MinimapCluster and MinimapCluster.ZoneTextButton then
-        MinimapCluster.ZoneTextButton:Hide()
+    if _G.MinimapZoneTextButton then
+        _G.MinimapZoneTextButton:Hide()
     end
     if MinimapZoneText then MinimapZoneText:Hide() end
 
@@ -4183,8 +4045,7 @@ local function ApplyMinimap()
     LayoutIndicatorFrames(minimap, p, isCircle)
 
     -- Hook Blizzard mail Show/Hide to sync our custom indicator visibility
-    local indicator = MinimapCluster and MinimapCluster.IndicatorFrame
-    local mailFrame = indicator and indicator.MailFrame
+    local mailFrame = _G.MiniMapMailFrame
     if mailFrame and not GetFFD(mailFrame).visHooked then
         GetFFD(mailFrame).visHooked = true
         local function onMailChange()
@@ -4768,22 +4629,19 @@ do
 
     local menuItems = {
         { text = "Character",       microButton = "CharacterMicroButton" },
-        { text = "Talents",         microButton = "PlayerSpellsMicroButton" },
-        { text = "Professions",     microButton = "ProfessionMicroButton" },
+        { text = "Spellbook",       microButton = "SpellbookMicroButton" },
+        { text = "Talents",         microButton = "TalentMicroButton" },
         { divider = true },
-        { text = "Group Finder",    microButton = "LFDMicroButton" },
-        { text = "Adventure Guide", microButton = "EJMicroButton" },
+        { text = "Dungeon Finder",  microButton = "LFDMicroButton" },
+        { text = "PvP",             microButton = "PVPMicroButton" },
         { text = "Achievements",    microButton = "AchievementMicroButton" },
-        { text = "Collections",     microButton = "CollectionsMicroButton" },
         { text = "Quest Log",       microButton = "QuestLogMicroButton" },
         { divider = true },
-        { text = "Friends",         microButton = "QuickJoinToastButton" },
-        { text = "Guild",           microButton = "GuildMicroButton" },
-        { text = "Housing",         microButton = "HousingMicroButton" },
+        { text = "Social",          microButton = "SocialsMicroButton" },
+        { text = "Guild",           fn = function() ToggleFriendsFrame(3) end },
         { text = "Calendar",        fn = function() if ToggleCalendar then ToggleCalendar() end end },
         { divider = true },
         { text = "Game Menu",       fn = function() ToggleFrame(GameMenuFrame) end },
-        { text = "Shop",            microButton = "StoreMicroButton" },
         { text = "Support",         microButton = "HelpMicroButton" },
     }
 
