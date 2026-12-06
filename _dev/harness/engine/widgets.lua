@@ -1,0 +1,560 @@
+-- Widget model for the headless 3.3.5a harness.
+-- Every widget type gets ONE shared metatable whose __index is a method table
+-- holding exactly the methods the 12340 client registers for it (from
+-- api335.json). A method the client lacks is simply absent, so calling it
+-- fails the same way it does in game. Methods without a hand-written body
+-- below get a generic one: Set*/Enable*/... store their arguments, the
+-- matching Get*/Is* returns them (or a neutral default).
+local H = ...
+local API = H.api
+
+local S = setmetatable({}, { __mode = "k" })   -- widget -> private state
+H.state = S
+local MT = {}          -- type -> metatable
+H.metatables = MT
+local CLASS_OF = API.types
+
+local function methodsOf(class, out, seen)
+    out = out or {}; seen = seen or {}
+    if seen[class] or not API.classes[class] then return out end
+    seen[class] = true
+    for _, m in ipairs(API.classes[class].methods) do out[m] = true end
+    for _, p in ipairs(API.classes[class].parents) do methodsOf(p, out, seen) end
+    return out
+end
+local function scriptsOf(class, out, seen)
+    out = out or {}; seen = seen or {}
+    if seen[class] or not API.classes[class] then return out end
+    seen[class] = true
+    for _, m in ipairs(API.classes[class].scripts) do out[m:lower()] = m end
+    for _, p in ipairs(API.classes[class].parents) do scriptsOf(p, out, seen) end
+    return out
+end
+
+-- Type families --------------------------------------------------------------
+local FRAME_TYPES, REGION_TYPES, ANIM_TYPES = {}, { Texture = true, FontString = true }, {
+    Animation = true, Alpha = true, Translation = true, Scale = true, Rotation = true, Path = true,
+}
+for t in pairs(CLASS_OF) do
+    if not REGION_TYPES[t] and not ANIM_TYPES[t] and t ~= "Font" and t ~= "AnimationGroup" and t ~= "ControlPoint" then
+        FRAME_TYPES[t] = true
+    end
+end
+H.FRAME_TYPES = FRAME_TYPES
+local IS_A = {   -- IsObjectType ancestry
+    Button = { Frame = true }, CheckButton = { Button = true, Frame = true },
+    Texture = { Region = true }, FontString = { Region = true, FontInstance = true },
+    Font = { FontInstance = true }, PlayerModel = { Model = true, Frame = true },
+    DressUpModel = { PlayerModel = true, Model = true, Frame = true },
+    TabardModel = { PlayerModel = true, Model = true, Frame = true },
+}
+for t in pairs(FRAME_TYPES) do IS_A[t] = IS_A[t] or { Frame = true }; IS_A[t].Region = true end
+for t in pairs(ANIM_TYPES) do IS_A[t] = IS_A[t] or {}; IS_A[t].Animation = true end
+
+-- Defaults for generic getters --------------------------------------------------
+local GET_DEFAULT = {
+    GetWidth = 0, GetHeight = 0, GetAlpha = 1, GetScale = 1, GetEffectiveScale = 1,
+    GetEffectiveAlpha = 1, GetFrameStrata = "MEDIUM", GetDrawLayer = "ARTWORK",
+    GetLeft = 0, GetRight = 0, GetTop = 0, GetBottom = 0, GetCenter = 0,
+    GetNumPoints = 0, GetID = 0, GetMinMaxValues = 0, GetValue = 0, GetValueStep = 0,
+    GetStringWidth = 0, GetStringHeight = 12, GetTextWidth = 0, GetTextHeight = 12,
+    GetDuration = 0, GetProgress = 0, GetElapsed = 0, GetStartDelay = 0, GetEndDelay = 0,
+    GetMaxLetters = 0, GetNumLetters = 0, GetCursorPosition = 0, GetHitRectInsets = 0,
+    GetVerticalScroll = 0, GetHorizontalScroll = 0, GetVerticalScrollRange = 0,
+    GetHorizontalScrollRange = 0, GetSpacing = 0, GetJustifyH = "CENTER", GetJustifyV = "MIDDLE",
+    GetOrientation = "HORIZONTAL", GetButtonState = "NORMAL", GetBlendMode = "BLEND",
+    NumLines = 0, GetNumRegions = 0, GetNumChildren = 0, GetMaxLines = 0, GetFadeDuration = 0,
+    GetTimeVisible = 0, GetNumMessages = 0, GetCurrentScroll = 0, GetMaxResize = 0,
+    GetMinResize = 0, GetZoom = 0, GetZoomLevels = 5, GetDepth = 0, GetFacing = 0,
+    GetModelScale = 1, GetLoopState = "NONE", GetMaxFramerate = 0, GetPingPosition = 0,
+    GetTextColor = 1, GetShadowColor = 0, GetVertexColor = 1, GetShadowOffset = 0,
+    GetTexCoord = 0, GetFont = nil, IsEnabled = 1, IsMouseEnabled = nil,
+}
+
+local function stash(self, key, ...)
+    local st = S[self]
+    st.kv[key] = { n = select("#", ...), ... }
+end
+local function unstash(self, key)
+    local v = S[self].kv[key]
+    if v then return unpack(v, 1, v.n) end
+    return GET_DEFAULT[key]
+end
+
+local function genericMethod(name)
+    local set = name:match("^Set(.+)") or name:match("^Enable(.+)")
+    if set then
+        return function(self, ...) stash(self, "Get" .. set, ...); stash(self, "Is" .. set, ...) end
+    end
+    if name:match("^Get") or name:match("^Is") or name:match("^Can") or name:match("^Has") then
+        return function(self) return unstash(self, name) end
+    end
+    return function() end
+end
+
+-- Hand-written behavior ----------------------------------------------------------
+local M = {}   -- name -> function shared by every type that has the method
+
+local function nameOf(self) return S[self].name end
+local function display(self) return S[self].name or "<unnamed>" end
+
+function M.GetName(self) return S[self].name end
+function M.GetObjectType(self) return S[self].type end
+function M.IsObjectType(self, t)
+    local own = S[self].type
+    return (t == own or (IS_A[own] and IS_A[own][t])) and 1 or nil
+end
+function M.GetParent(self) return S[self].parent end
+function M.IsForbidden() return nil end
+function M.IsProtected() return nil, nil end
+
+-- visibility
+local function visible(self)
+    local st = S[self]
+    while st do
+        if not st.shown then return false end
+        local p = st.parent
+        if not p then return true end
+        st = S[p]
+    end
+    return true
+end
+H.visible = visible
+local function fireShowHide(self, was)
+    local now = visible(self)
+    if now == was then return end
+    H.fire(self, now and "OnShow" or "OnHide")
+    for _, c in ipairs(S[self].children) do
+        if S[c].shown then fireShowHide(c, was) end
+    end
+end
+function M.Show(self)
+    local st = S[self]
+    if st.shown then return end
+    local was = visible(self)
+    st.shown = true
+    fireShowHide(self, was)
+end
+function M.Hide(self)
+    local st = S[self]
+    if not st.shown then return end
+    local was = visible(self)
+    st.shown = false
+    fireShowHide(self, was)
+end
+function M.IsShown(self) return S[self].shown and 1 or nil end
+function M.IsVisible(self) return visible(self) and 1 or nil end
+
+-- geometry
+function M.SetWidth(self, w) S[self].w = tonumber(w) or 0 end
+function M.SetHeight(self, h) S[self].h = tonumber(h) or 0 end
+function M.SetSize(self, w, h) S[self].w = tonumber(w) or 0; S[self].h = tonumber(h) or 0 end
+function M.GetWidth(self) return S[self].w or 0 end
+function M.GetHeight(self) return S[self].h or 0 end
+function M.GetSize(self) return S[self].w or 0, S[self].h or 0 end
+function M.SetPoint(self, point, rel, relPoint, x, y)
+    if type(point) ~= "string" then error("Usage: " .. display(self) .. ":SetPoint(\"point\" [, region or nil] [, \"relativePoint\"] [, offsetX, offsetY])", 2) end
+    if type(rel) == "number" then rel, relPoint, x, y = nil, nil, rel, relPoint end
+    if type(rel) == "string" then rel = H.G[rel] end
+    if type(relPoint) == "number" then relPoint, x, y = nil, relPoint, x end
+    local pts = S[self].points
+    for i = #pts, 1, -1 do if pts[i][1] == point then table.remove(pts, i) end end
+    pts[#pts + 1] = { point, rel or S[self].parent, relPoint or point, x or 0, y or 0 }
+end
+function M.SetAllPoints(self, rel)
+    S[self].points = { { "TOPLEFT", rel or S[self].parent, "TOPLEFT", 0, 0 },
+                       { "BOTTOMRIGHT", rel or S[self].parent, "BOTTOMRIGHT", 0, 0 } }
+end
+function M.ClearAllPoints(self) S[self].points = {} end
+function M.GetNumPoints(self) return #S[self].points end
+function M.GetPoint(self, i)
+    local p = S[self].points[i or 1]
+    if p then return p[1], p[2], p[3], p[4], p[5] end
+end
+local function edge(self, k)
+    return function(s)
+        local st = S[s]
+        if #st.points == 0 and st.type ~= "Frame" and not st.isUIParent then return nil end
+        return k(st)
+    end
+end
+M.GetLeft = edge(nil, function(st) return 0 end)
+M.GetBottom = edge(nil, function(st) return 0 end)
+M.GetRight = edge(nil, function(st) return st.w or 0 end)
+M.GetTop = edge(nil, function(st) return st.h or 0 end)
+function M.GetCenter(self) local st = S[self]; return (st.w or 0) / 2, (st.h or 0) / 2 end
+function M.GetRect(self) local st = S[self]; return 0, 0, st.w or 0, st.h or 0 end
+function M.SetScale(self, s) S[self].scale = s end
+function M.GetScale(self) return S[self].scale or 1 end
+function M.GetEffectiveScale(self)
+    local s, st = 1, S[self]
+    while st do s = s * (st.scale or 1); st = st.parent and S[st.parent] end
+    return s
+end
+function M.SetAlpha(self, a) S[self].alpha = a end
+function M.GetAlpha(self) return S[self].alpha or 1 end
+function M.SetParent(self, p)
+    if type(p) == "string" then p = H.G[p] end
+    local st = S[self]
+    if st.parent then
+        local list = S[st.parent][st.region and "regions" or "children"]
+        for i = #list, 1, -1 do if list[i] == self then table.remove(list, i) end end
+    end
+    st.parent = p
+    if p then local ps = S[p]; local list = ps[st.region and "regions" or "children"]; list[#list + 1] = self end
+end
+function M.GetChildren(self) return unpack(S[self].children) end
+function M.GetNumChildren(self) return #S[self].children end
+function M.GetRegions(self) return unpack(S[self].regions) end
+function M.GetNumRegions(self) return #S[self].regions end
+function M.SetFrameLevel(self, l) S[self].level = l end
+function M.GetFrameLevel(self)
+    local st = S[self]
+    if st.level then return st.level end
+    return st.parent and (M.GetFrameLevel(st.parent) + 1) or 0
+end
+function M.SetFrameStrata(self, s) S[self].strata = s end
+function M.GetFrameStrata(self) return S[self].strata or "MEDIUM" end
+function M.SetID(self, id) S[self].id = id end
+function M.GetID(self) return S[self].id or 0 end
+function M.IsMouseOver() return nil end
+
+-- scripts
+local function checkScript(self, script, method)
+    local st = S[self]
+    local canon = st.scripts[tostring(script):lower()]
+    if not canon then
+        error(display(self) .. " doesn't have a \"" .. tostring(script) .. "\" script", 3)
+    end
+    return canon
+end
+function M.SetScript(self, script, fn)
+    local canon = checkScript(self, script)
+    if fn ~= nil and type(fn) ~= "function" then error("Usage: " .. display(self) .. ":SetScript(\"type\", function)", 2) end
+    S[self].handlers[canon] = fn
+    if canon == "OnUpdate" then H.trackUpdate(self, fn ~= nil) end
+end
+function M.GetScript(self, script)
+    return S[self].handlers[checkScript(self, script)]
+end
+function M.HookScript(self, script, fn)
+    local canon = checkScript(self, script)
+    local old = S[self].handlers[canon]
+    if old then
+        S[self].handlers[canon] = function(...) old(...); return fn(...) end
+    else
+        S[self].handlers[canon] = fn
+    end
+    if canon == "OnUpdate" then H.trackUpdate(self, true) end
+end
+function M.HasScript(self, script)
+    return S[self].scripts[tostring(script):lower()] and 1 or nil
+end
+
+-- events
+function M.RegisterEvent(self, ev)
+    if type(ev) ~= "string" then error("Usage: " .. display(self) .. ":RegisterEvent(\"event\")", 2) end
+    if not H.KNOWN_EVENTS[ev] then
+        -- the client ignores unknown events silently (CSimpleFrame::RegisterScriptEvent)
+        H.warn("event " .. ev .. " is not in the client's event list (ignored); registered by " .. display(self), H.stack(3))
+        return
+    end
+    H.events[ev] = H.events[ev] or {}
+    H.events[ev][self] = true
+end
+function M.UnregisterEvent(self, ev) if H.events[ev] then H.events[ev][self] = nil end end
+function M.UnregisterAllEvents(self) for _, set in pairs(H.events) do set[self] = nil end end
+function M.IsEventRegistered(self, ev) return H.events[ev] and H.events[ev][self] and 1 or nil end
+function M.RegisterAllEvents() end
+
+-- children
+local function createRegion(self, kind, name, layer, inherits)
+    local r = H.newWidget(kind, name, self)
+    S[r].layer = layer
+    if inherits and kind == "FontString" then
+        local fo = H.G[inherits]
+        if type(fo) == "table" and S[fo] then S[r].fontObject = fo end
+    elseif inherits then
+        H.applyTemplate(r, inherits)
+    end
+    return r
+end
+function M.CreateTexture(self, name, layer, inherits) return createRegion(self, "Texture", name, layer, inherits) end
+function M.CreateFontString(self, name, layer, inherits) return createRegion(self, "FontString", name, layer, inherits) end
+function M.CreateTitleRegion(self) return createRegion(self, "Texture") end
+function M.CreateAnimationGroup(self, name, inherits)
+    local g = H.newWidget("AnimationGroup", name, self)
+    S[g].anims = {}
+    return g
+end
+function M.CreateAnimation(self, kind, name)
+    kind = kind or "Animation"
+    if not ANIM_TYPES[kind] then error("CreateAnimation: unknown animation type " .. tostring(kind), 2) end
+    local a = H.newWidget(kind, name, self)
+    local list = S[self].anims
+    list[#list + 1] = a
+    return a
+end
+function M.GetAnimations(self) return unpack(S[self].anims or {}) end
+function M.Play(self)
+    local st = S[self]
+    st.playing = true
+    st.playEnd = H.now + 0.01
+    for _, a in ipairs(st.anims or {}) do st.playEnd = math.max(st.playEnd, H.now + (S[a].kv.GetDuration and S[a].kv.GetDuration[1] or 0)) end
+    H.fire(self, "OnPlay")
+    H.playing[self] = true
+end
+function M.Stop(self)
+    local st = S[self]
+    if st.playing then st.playing = false; H.playing[self] = nil; H.fire(self, "OnStop") end
+end
+function M.Finish(self) M.Stop(self) end
+function M.Pause(self) S[self].playing = false; H.playing[self] = nil end
+function M.IsPlaying(self) return S[self].playing and 1 or nil end
+function M.IsDone(self) return (not S[self].playing) and 1 or nil end
+function M.GetRegionParent(self)
+    local p = S[self].parent
+    while p and S[p].type ~= "AnimationGroup" and not FRAME_TYPES[S[p].type] and not REGION_TYPES[S[p].type] do p = S[p].parent end
+    if p and S[p].type == "AnimationGroup" then return S[p].parent end
+    return p
+end
+function M.SetDuration(self, d) S[self].kv.GetDuration = { n = 1, tonumber(d) or 0 } end
+
+-- text
+function M.SetText(self, t)
+    local st = S[self]
+    st.text = t ~= nil and tostring(t) or nil
+    if st.fontString then M.SetText(st.fontString, t) end
+    if st.type == "EditBox" then H.fire(self, "OnTextChanged", false) end
+end
+function M.SetFormattedText(self, fmt, ...) M.SetText(self, string.format(fmt, ...)) end
+function M.GetText(self)
+    local st = S[self]
+    if st.type == "EditBox" then return st.text or "" end
+    return st.text
+end
+function M.GetStringWidth(self) return #(S[self].text or "") * 6 end
+function M.GetTextWidth(self) return #(S[self].text or "") * 6 end
+function M.GetNumLetters(self) return #(S[self].text or "") end
+function M.SetFont(self, path, size, flags)
+    if type(path) ~= "string" then error("Usage: " .. display(self) .. ":SetFont(\"font\", fontHeight [, flags])", 2) end
+    S[self].font = { path, size, flags }
+    return 1
+end
+function M.GetFont(self)
+    local st = S[self]
+    if st.font then return st.font[1], st.font[2], st.font[3] end
+    if st.fontObject and S[st.fontObject] then return M.GetFont(st.fontObject) end
+    return "Fonts\\FRIZQT__.TTF", 12, ""
+end
+function M.SetFontObject(self, fo)
+    if type(fo) == "string" then fo = H.G[fo] end
+    S[self].fontObject = fo
+end
+function M.GetFontObject(self) return S[self].fontObject end
+function M.CopyFontObject(self, fo)
+    if type(fo) == "string" then fo = H.G[fo] end
+    if fo and S[fo] and S[fo].font then S[self].font = { unpack(S[fo].font) } end
+end
+
+-- textures
+function M.SetTexture(self, a, ...)
+    local st = S[self]
+    if type(a) == "number" then st.color = { a, ... }; st.texture = nil
+    else st.texture = a end
+    return 1
+end
+function M.GetTexture(self) local st = S[self]; return st.texture or (st.color and "Solid Texture") end
+function M.SetTexCoord(self, ...) S[self].texcoord = { ... } end
+function M.GetTexCoord(self)
+    local t = S[self].texcoord
+    if t and #t == 4 then return t[1], t[3], t[1], t[4], t[2], t[3], t[2], t[4] end
+    if t and #t == 8 then return unpack(t) end
+    return 0, 0, 0, 1, 1, 0, 1, 1
+end
+function M.SetVertexColor(self, r, g, b, a) S[self].vertex = { r, g, b, a or 1 } end
+function M.GetVertexColor(self) local v = S[self].vertex; if v then return unpack(v) end return 1, 1, 1, 1 end
+function M.SetTextColor(self, r, g, b, a) S[self].textColor = { r, g, b, a or 1 } end
+function M.GetTextColor(self) local v = S[self].textColor; if v then return unpack(v) end return 1, 1, 1, 1 end
+function M.SetDrawLayer(self, l, sub) S[self].layer = l; S[self].sublayer = sub end
+function M.GetDrawLayer(self) return S[self].layer or "ARTWORK", S[self].sublayer or 0 end
+
+-- button parts
+local function partTexture(field)
+    return function(self, tex, ...)
+        local st = S[self]
+        if type(tex) == "table" then st[field] = tex
+        else
+            local t = st[field] or createRegion(self, "Texture", nil, "ARTWORK")
+            st[field] = t
+            if tex ~= nil then M.SetTexture(t, tex) end
+        end
+    end
+end
+local function getPart(field) return function(self) return S[self][field] end end
+M.SetNormalTexture, M.GetNormalTexture = partTexture("normalTex"), getPart("normalTex")
+M.SetPushedTexture, M.GetPushedTexture = partTexture("pushedTex"), getPart("pushedTex")
+M.SetHighlightTexture, M.GetHighlightTexture = partTexture("highlightTex"), getPart("highlightTex")
+M.SetDisabledTexture, M.GetDisabledTexture = partTexture("disabledTex"), getPart("disabledTex")
+M.SetCheckedTexture, M.GetCheckedTexture = partTexture("checkedTex"), getPart("checkedTex")
+M.SetDisabledCheckedTexture, M.GetDisabledCheckedTexture = partTexture("disCheckedTex"), getPart("disCheckedTex")
+M.SetThumbTexture, M.GetThumbTexture = partTexture("thumbTex"), getPart("thumbTex")
+function M.SetFontString(self, fs) S[self].fontString = fs end
+function M.GetFontString(self)
+    local st = S[self]
+    if not st.fontString and st.type ~= "EditBox" then
+        st.fontString = createRegion(self, "FontString", nil, "OVERLAY")
+    end
+    return st.fontString
+end
+function M.SetChecked(self, v) S[self].checked = v and true or false end
+function M.GetChecked(self) return S[self].checked and 1 or nil end
+function M.Enable(self) S[self].disabled = false end
+function M.Disable(self) S[self].disabled = true end
+function M.IsEnabled(self) return (not S[self].disabled) and 1 or nil end
+function M.Click(self, button) H.fire(self, "PreClick", button or "LeftButton", false); H.fire(self, "OnClick", button or "LeftButton", false); H.fire(self, "PostClick", button or "LeftButton", false) end
+
+-- bars / sliders
+function M.SetMinMaxValues(self, lo, hi)
+    lo, hi = tonumber(lo), tonumber(hi)   -- lua_isnumber: numeric strings pass
+    if not lo or not hi then error("Usage: " .. display(self) .. ":SetMinMaxValues(min, max)", 2) end
+    S[self].min, S[self].max = lo, hi
+end
+function M.GetMinMaxValues(self) return S[self].min or 0, S[self].max or 1 end
+function M.SetValue(self, v)
+    v = tonumber(v)
+    if not v then error("Usage: " .. display(self) .. ":SetValue(value)", 2) end
+    local st = S[self]
+    local old = st.value
+    st.value = v
+    if old ~= v then H.fire(self, "OnValueChanged", v) end
+end
+function M.GetValue(self) return S[self].value or 0 end
+function M.SetStatusBarTexture(self, tex, layer)
+    local st = S[self]
+    if type(tex) == "table" then st.barTex = tex; return end
+    st.barTex = st.barTex or createRegion(self, "Texture", nil, layer or "ARTWORK")
+    if tex then M.SetTexture(st.barTex, tex) end
+end
+function M.GetStatusBarTexture(self) return S[self].barTex end
+function M.SetStatusBarColor(self, r, g, b, a) S[self].barColor = { r, g, b, a } end
+function M.GetStatusBarColor(self) local c = S[self].barColor; if c then return unpack(c) end return 1, 1, 1, 1 end
+
+-- scroll frames
+function M.SetScrollChild(self, c) S[self].scrollChild = c; if c then M.SetParent(c, self) end end
+function M.GetScrollChild(self) return S[self].scrollChild end
+function M.SetVerticalScroll(self, v) S[self].vscroll = v end
+function M.GetVerticalScroll(self) return S[self].vscroll or 0 end
+function M.SetHorizontalScroll(self, v) S[self].hscroll = v end
+function M.GetHorizontalScroll(self) return S[self].hscroll or 0 end
+function M.GetVerticalScrollRange(self) return 0 end
+function M.GetHorizontalScrollRange(self) return 0 end
+function M.UpdateScrollChildRect() end
+
+-- edit boxes
+function M.SetFocus(self) H.focus = self; H.fire(self, "OnEditFocusGained") end
+function M.ClearFocus(self) if H.focus == self then H.focus = nil; H.fire(self, "OnEditFocusLost") end end
+function M.HasFocus(self) return H.focus == self and 1 or nil end
+function M.SetNumber(self, n) M.SetText(self, tostring(n)) end
+function M.GetNumber(self) return tonumber(S[self].text) or 0 end
+function M.HighlightText() end
+function M.Insert(self, t) M.SetText(self, (S[self].text or "") .. tostring(t)) end
+function M.AddHistoryLine() end
+
+-- message frames / tooltips
+function M.AddMessage(self, text, ...)
+    local st = S[self]
+    st.messages = st.messages or {}
+    st.messages[#st.messages + 1] = tostring(text)
+    if H.echo then H.echo(display(self), tostring(text)) end
+end
+function M.GetNumMessages(self) return #(S[self].messages or {}) end
+function M.AddLine(self, text) local st = S[self]; st.lines = (st.lines or 0) + 1 end
+function M.AddDoubleLine(self) local st = S[self]; st.lines = (st.lines or 0) + 1 end
+function M.ClearLines(self) S[self].lines = 0 end
+function M.NumLines(self) return S[self].lines or 0 end
+function M.SetOwner(self, owner, anchor) S[self].owner = owner end
+function M.GetOwner(self) return S[self].owner end
+function M.IsOwned(self, f) return S[self].owner == f and 1 or nil end
+
+-- attributes
+function M.SetAttribute(self, k, v)
+    S[self].attrs[k] = v
+    H.fire(self, "OnAttributeChanged", k, v)
+end
+function M.GetAttribute(self, k) return S[self].attrs[k] end
+
+-- Font objects (CreateFont)
+function M.SetFontObjectGeneric() end
+
+-- Metatables -------------------------------------------------------------------------------------
+local function buildMT(t)
+    local class = CLASS_OF[t]
+    local methods = {}
+    for name in pairs(methodsOf(class)) do
+        methods[name] = M[name] or genericMethod(name)
+    end
+    MT[t] = { __index = methods, __tostring = function(self) return t .. ":" .. display(self) end }
+    return MT[t]
+end
+for t in pairs(CLASS_OF) do buildMT(t) end
+
+local SCRIPTS = {}
+for t, class in pairs(CLASS_OF) do SCRIPTS[t] = scriptsOf(class) end
+-- Animation groups and animations have their own handlers (not in GetScriptByName tables).
+for _, t in ipairs({ "AnimationGroup", "Animation", "Alpha", "Translation", "Scale", "Rotation", "Path" }) do
+    local s = SCRIPTS[t]
+    for _, n in ipairs({ "OnLoad", "OnPlay", "OnPause", "OnStop", "OnFinished", "OnUpdate", "OnLoop" }) do s[n:lower()] = n end
+end
+for _, t in ipairs({ "Button", "CheckButton" }) do
+    for _, n in ipairs({ "PreClick", "PostClick", "OnClick", "OnDoubleClick" }) do SCRIPTS[t][n:lower()] = n end
+end
+
+local nextId = 0
+function H.newWidget(t, name, parent)
+    if not MT[t] then error("CreateFrame: Unknown frame type '" .. tostring(t) .. "'", 3) end
+    if type(parent) == "string" then parent = H.G[parent] end
+    if name and parent then
+        -- $parent of an animation inside an unnamed group is the animated region
+        local p = parent
+        if ANIM_TYPES[t] and S[p] and not S[p].name and S[p].parent then p = S[p].parent end
+        name = name:gsub("%$[Pp]arent", S[p] and S[p].name or "")
+    end
+    local w = setmetatable({ [0] = newproxy and newproxy() or {} }, MT[t])
+    nextId = nextId + 1
+    S[w] = {
+        type = t, name = name, id0 = nextId, shown = not REGION_TYPES[t] or true, points = {},
+        children = {}, regions = {}, handlers = {}, kv = {}, attrs = {},
+        scripts = SCRIPTS[t] or {}, region = REGION_TYPES[t] or ANIM_TYPES[t] or t == "AnimationGroup",
+    }
+    if t == "AnimationGroup" or ANIM_TYPES[t] then S[w].shown = true end
+    if parent then M.SetParent(w, parent) end
+    if name then H.G[name] = w end
+    return w
+end
+
+function H.fire(w, script, ...)
+    local st = S[w]
+    if not st then return end
+    local fn = st.handlers[script]
+    if not fn then return end
+    return H.call(fn, w, ...)
+end
+
+-- Frames with an OnUpdate run every tick while visible.
+H.updaters = setmetatable({}, { __mode = "k" })
+function H.trackUpdate(w, on) H.updaters[w] = on or nil end
+H.playing = setmetatable({}, { __mode = "k" })
+
+-- Templates applied to frames made in Lua (CreateFrame / CreateFontString with inherits).
+function H.applyTemplate(w, inherits)
+    if not inherits or inherits == "" then return end
+    for tname in tostring(inherits):gmatch("[^,%s]+") do
+        local def = H.templates[tname]
+        if not def then
+            H.report("xml", "Unknown template \"" .. tname .. "\"", H.stack(3))
+        else
+            H.buildFromXML(def, w, true)
+        end
+    end
+end

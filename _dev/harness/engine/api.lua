@@ -1,0 +1,427 @@
+-- Global environment of the 3.3.5a client for the headless harness.
+-- Lua 5.1 base library as the client ships it, the client's string/table/
+-- math aliases, the bit library, then every C function the client registers
+-- in game (api335.json "globals"): hand-written where addons depend on the
+-- result, a neutral stub (returns nothing) otherwise. Anything not registered
+-- by the client stays nil, so calling it fails as in game.
+local H = ...
+local G = H.G
+local cfg = H.config
+
+-- Lua base, exactly as Engine/Source/lua-5.1 opens it -------------------------------
+-- lbaselib (without print/dofile/loadfile/require), string, table, math, bit.
+-- The host runtime is dedicated to the harness, so its library tables are
+-- trimmed in place to the client's set (the string metatable shares them).
+local KEEP = {
+    base = { "assert", "collectgarbage", "error", "gcinfo", "getfenv", "getmetatable", "loadstring",
+        "next", "pcall", "rawequal", "rawget", "rawset", "select", "setfenv", "setmetatable",
+        "tonumber", "tostring", "type", "unpack", "xpcall", "ipairs", "pairs", "newproxy", "coroutine",
+        "string", "table", "math" },
+    string = { "byte", "char", "dump", "find", "format", "gfind", "gmatch", "gsub", "len", "lower",
+        "match", "rep", "reverse", "sub", "upper" },
+    table = { "concat", "foreach", "foreachi", "getn", "maxn", "insert", "remove", "removemulti",
+        "setn", "sort", "wipe" },
+    math = { "abs", "acos", "asin", "atan2", "atan", "ceil", "cosh", "cos", "deg", "exp", "floor",
+        "fmod", "frexp", "ldexp", "log10", "log", "max", "min", "modf", "pow", "rad", "random", "sinh",
+        "sin", "sqrt", "tanh", "tan", "pi", "huge", "mod" },
+}
+-- client-only additions (ltablib.c / lmathlib.c of the client)
+table.wipe = table.wipe or function(t) for k in pairs(t) do t[k] = nil end return t end
+table.removemulti = table.removemulti or function(t, pos, n)
+    n = n or 1
+    for _ = 1, n do table.remove(t, pos) end
+end
+math.mod = math.mod or math.fmod
+-- lstrlib.c str_format of the client: positional "%2$s" and "%F" items.
+do
+    local hostformat = string.format
+    local NUM = { c = true, d = true, i = true, o = true, u = true, x = true, X = true, e = true, E = true, f = true, g = true, G = true, F = true }
+    local function clientFormat(fmt, ...)
+        if type(fmt) == "string" and not fmt:find("%d%$") and not fmt:find("F", 1, true) then
+            return hostformat(fmt, ...)
+        end
+        if type(fmt) == "number" then fmt = tostring(fmt) end
+        if type(fmt) ~= "string" then error("bad argument #1 to 'format' (string expected, got " .. type(fmt) .. ")", 2) end
+        local n, args = select("#", ...), { ... }
+        local out, i, len, arg = {}, 1, #fmt, 1
+        while i <= len do
+            local j = fmt:find("%", i, true)
+            if not j then out[#out + 1] = fmt:sub(i); break end
+            out[#out + 1] = fmt:sub(i, j - 1)
+            if fmt:sub(j + 1, j + 1) == "%" then
+                out[#out + 1] = "%"; i = j + 2
+            else
+                local p = j + 1
+                local d1, d2, d3 = fmt:sub(p, p), fmt:sub(p + 1, p + 1), fmt:sub(p + 2, p + 2)
+                if d1:match("%d") then
+                    if d2 == "$" then arg = tonumber(d1); p = p + 2
+                    elseif d2:match("%d") and d3 == "$" then arg = tonumber(d1 .. d2); p = p + 3 end
+                end
+                arg = arg + 1
+                local spec = fmt:match("^[-+ #0]*%d*%.?%d*", p)
+                local opt = fmt:sub(p + #spec, p + #spec)
+                local v, vt = args[arg - 1], (arg - 1 > n) and "no value" or type(args[arg - 1])
+                if NUM[opt] then
+                    if tonumber(v) == nil then error(("bad argument #%d to 'format' (number expected, got %s)"):format(arg, vt), 2) end
+                    out[#out + 1] = hostformat("%" .. spec .. (opt == "F" and "f" or opt), tonumber(v))
+                elseif opt == "s" then
+                    if type(v) ~= "string" and type(v) ~= "number" then error(("bad argument #%d to 'format' (string expected, got %s)"):format(arg, vt), 2) end
+                    out[#out + 1] = hostformat("%" .. spec .. "s", v)
+                elseif opt == "q" then
+                    out[#out + 1] = hostformat("%q", v)
+                else
+                    error("invalid option in `format'", 2)
+                end
+                i = p + #spec + 1
+            end
+        end
+        return table.concat(out)
+    end
+    string.format = clientFormat
+end
+local function trim(lib, names)
+    local keep = {}
+    for _, n in ipairs(names) do keep[n] = true end
+    for k in pairs(lib) do if not keep[k] then lib[k] = nil end end
+end
+H.hostlib = { os = os, debug = debug, io = io, print = print }  -- for the engine only
+trim(string, KEEP.string); trim(table, KEEP.table); trim(math, KEEP.math)
+for _, k in ipairs(KEEP.base) do G[k] = _G[k] end
+G._G = G
+G._VERSION = _VERSION
+
+-- bit (lbitlib.c: bnot band bor bxor lshift rshift arshift mod)
+local function tobit(x) x = math.floor(tonumber(x) or 0) % 4294967296; if x >= 2147483648 then x = x - 4294967296 end return x end
+local function u(x) return math.floor(tonumber(x) or 0) % 4294967296 end
+local function bitop(a, b, f)
+    a, b = u(a), u(b)
+    local r, p = 0, 1
+    for _ = 1, 32 do
+        local ra, rb = a % 2, b % 2
+        if f(ra, rb) then r = r + p end
+        a, b, p = (a - ra) / 2, (b - rb) / 2, p * 2
+    end
+    return tobit(r)
+end
+G.bit = {}
+local function variadic(f)
+    return function(a, ...)
+        local r = tobit(a)
+        for i = 1, select("#", ...) do r = bitop(r, (select(i, ...)), f) end
+        return r
+    end
+end
+G.bit.band = variadic(function(x, y) return x == 1 and y == 1 end)
+G.bit.bor = variadic(function(x, y) return x == 1 or y == 1 end)
+G.bit.bxor = variadic(function(x, y) return x ~= y end)
+G.bit.bnot = function(a) return tobit(4294967295 - u(a)) end
+G.bit.lshift = function(a, n) return tobit(u(a) * 2 ^ (n % 32)) end
+G.bit.rshift = function(a, n) return tobit(math.floor(u(a) / 2 ^ (n % 32))) end
+G.bit.arshift = function(a, n) return tobit(math.floor(tobit(a) / 2 ^ (n % 32))) end
+G.bit.mod = function(a, b) return tobit(math.fmod(tobit(a), tobit(b))) end
+
+-- s_extraFuncs (FrameScript.cpp) and other C functions the Lua layer needs --------
+local os_ = H.hostlib.os
+function G.strtrim(str, chars)
+    chars = chars and ("[" .. chars:gsub("[%]%^%-%%]", "%%%0") .. "]") or "[ \t\r\n]"
+    return (str:gsub("^" .. chars .. "+", ""):gsub(chars .. "+$", ""))
+end
+function G.strsplit(sep, str, limit)
+    if type(sep) ~= "string" or type(str) ~= "string" then error("Usage: strsplit(\"separator\", \"string\")", 2) end
+    local set = "[" .. sep:gsub("[%]%^%-%%]", "%%%0") .. "]"
+    local out, pos = {}, 1
+    while true do
+        if limit and #out + 1 >= limit then out[#out + 1] = str:sub(pos); break end
+        local a = str:find(set, pos)
+        if not a then out[#out + 1] = str:sub(pos); break end
+        out[#out + 1] = str:sub(pos, a - 1)
+        pos = a + 1
+    end
+    return unpack(out)
+end
+function G.strjoin(sep, ...) return table.concat({ ... }, sep) end
+function G.strconcat(...) return table.concat({ ... }) end
+function G.strreplace(s, a, b) return (s:gsub(a:gsub("%p", "%%%0"), (b:gsub("%%", "%%%%")))) end
+function G.strlenutf8(s) local _, n = s:gsub("[^\128-\191]", ""); return n end
+function G.getglobal(k) return G[k] end
+function G.setglobal(k, v) G[k] = v end
+function G.issecure() return nil end
+function G.issecurevariable() return nil, "harness" end
+function G.forceinsecure() end
+function G.scrub(...) return ... end
+function G.securecall(fn, ...) if type(fn) == "string" then fn = G[fn] end return H.call(fn, ...) end
+-- FrameScript_Scripts.cpp Script_hooksecurefunc
+function G.hooksecurefunc(tbl, name, fn)
+    if type(tbl) ~= "table" then tbl, name, fn = G, tbl, name end
+    if (type(name) ~= "string" and type(name) ~= "number") or type(fn) ~= "function" then
+        error("Usage: hooksecurefunc([table,] \"function\", hookfunc)", 2)
+    end
+    local orig = tbl[name]
+    if type(orig) ~= "function" then error("hooksecurefunc(): " .. tostring(name) .. " is not a function", 2) end
+    rawset(tbl, name, function(...)
+        local r = { n = select("#", ...), orig(...) }
+        fn(...)
+        return unpack(r, 1, r.n)
+    end)
+end
+-- debugstack: client format "Interface\AddOns\X\f.lua:12: in function `name'"
+function G.debugstack(start, top, bottom)
+    local tb = H.hostlib.debug.traceback("", (start or 1) + 1)
+    local lines = {}
+    for line in tb:gmatch("[^\n]+") do
+        if not line:match("^stack traceback") then lines[#lines + 1] = (line:gsub("^%s+", "")) end
+    end
+    local n = (top or 12) + (bottom or 10)
+    local out = {}
+    for i = 1, math.min(#lines, n) do out[i] = lines[i] end
+    return table.concat(out, "\n") .. "\n"
+end
+function G.debuglocals() return "" end
+function G.geterrorhandler() return H.errorHandler end
+function G.seterrorhandler(fn)
+    if type(fn) ~= "function" then error("Usage: seterrorhandler(errfunc)", 2) end
+    H.errorHandler = fn
+end
+function G.debugprofilestop() return os_.clock() * 1000 end
+function G.debugprofilestart() end
+function G.date(...) return os_.date(...) end
+function G.time(...) return os_.time(...) end
+function G.difftime(...) return os_.difftime(...) end
+function G.GetTime() return H.now end
+function G.GetFramerate() return 60 end
+
+-- compat.lua, verbatim from FrameScript.cpp (aliases tinsert, strfind, sin ...)
+do
+    local f = assert(loadstring(H.api.compatLua, "=compat.lua"))
+    setfenv(f, G)
+    f()
+end
+
+-- getfenv(0) / getfenv(level) must see the game globals, not the host's.
+do
+    local getfenv_, setfenv_, hostG = getfenv, setfenv, _G
+    G.getfenv = function(f)
+        if f == nil then f = 1 end
+        if f == 0 then return G end
+        local e = getfenv_(type(f) == "number" and f + 1 or f)
+        if e == hostG then return G end
+        return e
+    end
+    G.setfenv = function(f, t)
+        if f == 0 then return end
+        return setfenv_(type(f) == "number" and f + 1 or f, t)
+    end
+end
+
+-- Everything above is the client's Lua layer; remember it before the C API.
+local BASE = {}
+for k in pairs(G) do BASE[k] = true end
+
+-- A stub returns what the client returns for "nothing there": 0 for counts,
+-- nil otherwise. Override any stub in H.config.stubs = { Name = function ... }.
+function H.stubFor(name)
+    if name:match("^GetNum") or name:match("Count$") or name:match("^GetMax") then
+        return function() return 0 end
+    end
+    return function() end
+end
+
+-- C functions: neutral stubs for every registered name -------------------------------
+local STUBBED = {}
+for _, name in ipairs(H.api.globals) do
+    if G[name] == nil then
+        G[name] = H.stubFor(name)
+        STUBBED[name] = true
+    end
+end
+H.stubbed = STUBBED
+
+-- Hand-written C functions ------------------------------------------------------------
+local P = cfg.player or {}
+local player = {
+    name = P.name or "Tester", class = P.class or "Warrior", classFile = P.classFile or "WARRIOR",
+    classId = P.classId or 1, race = P.race or "Orc", raceFile = P.raceFile or "Orc",
+    level = P.level or 80, realm = P.realm or "TestRealm", faction = P.faction or "Horde",
+    guid = "0x0000000000000001",
+}
+H.player = player
+local function isPlayer(u) return u == "player" or u == player.name end
+local function unitExists(u) return isPlayer(u) end
+function G.CreateFrame(t, name, parent, template)
+    if type(t) ~= "string" then error("Usage: CreateFrame(\"frameType\" [, \"name\"] [, parent] [, \"template\"])", 2) end
+    local canon
+    for k in pairs(H.FRAME_TYPES) do if k:lower() == t:lower() then canon = k end end
+    if not canon then error("CreateFrame: Unknown frame type '" .. t .. "'", 2) end
+    local f = H.newWidget(canon, name, parent)
+    if template then H.applyTemplate(f, template) end
+    H.fire(f, "OnLoad")
+    return f
+end
+function G.CreateFont(name)
+    local f = H.newWidget("Font", name)
+    return f
+end
+function G.GetBuildInfo() return "3.3.5", "12340", "Jun 24 2010", 30300 end
+function G.GetLocale() return cfg.locale or "enUS" end
+function G.GetRealmName() return player.realm end
+function G.UnitName(u) if unitExists(u) then return player.name, nil end end
+function G.UnitClass(u) if unitExists(u) then return player.class, player.classFile, player.classId end end
+function G.UnitClassBase(u) if unitExists(u) then return player.classFile, player.classId end end
+function G.UnitRace(u) if unitExists(u) then return player.race, player.raceFile end end
+function G.UnitLevel(u) if unitExists(u) then return player.level end return 0 end
+function G.UnitGUID(u) if unitExists(u) then return player.guid end end
+function G.UnitExists(u) return unitExists(u) and 1 or nil end
+function G.UnitIsUnit(a, b) return (unitExists(a) and unitExists(b)) and 1 or nil end
+function G.UnitFactionGroup(u) if unitExists(u) then return player.faction, player.faction end end
+function G.UnitHealth(u) return unitExists(u) and 10000 or 0 end
+function G.UnitHealthMax(u) return unitExists(u) and 10000 or 0 end
+function G.UnitPower(u) return unitExists(u) and 100 or 0 end
+function G.UnitPowerMax(u) return unitExists(u) and 100 or 0 end
+function G.UnitMana(u) return G.UnitPower(u) end
+function G.UnitManaMax(u) return G.UnitPowerMax(u) end
+function G.UnitPowerType(u) if unitExists(u) then return 1, "RAGE" end return 0, "MANA" end
+function G.UnitIsDeadOrGhost() return nil end
+function G.UnitIsConnected(u) return unitExists(u) and 1 or nil end
+function G.UnitAffectingCombat() return nil end
+function G.UnitSex(u) return 2 end
+function G.UnitAura() return nil end
+function G.UnitBuff() return nil end
+function G.UnitDebuff() return nil end
+function G.InCombatLockdown() return nil end
+function G.IsLoggedIn() return H.loggedIn and 1 or nil end
+function G.GetNumRaidMembers() return 0 end
+function G.GetNumPartyMembers() return 0 end
+function G.IsInInstance() return nil, "none" end
+function G.GetInstanceInfo() return "Durotar", "none", 0, "", 5, 0, false, 1 end
+function G.GetZoneText() return "Orgrimmar" end
+function G.GetRealZoneText() return "Orgrimmar" end
+function G.GetSubZoneText() return "" end
+function G.GetMinimapZoneText() return "Orgrimmar" end
+function G.GetZonePVPInfo() return "sanctuary" end
+function G.GetPlayerMapPosition() return 0.5, 0.5 end
+function G.GetCurrentMapAreaID() return 321 end
+function G.GetMoney() return 123456 end
+function G.GetGameTime() return 12, 0 end
+function G.GetActiveTalentGroup() return 1 end
+function G.GetNumTalentGroups() return 2 end
+function G.GetNumTalentTabs() return 3 end
+function G.GetTalentTabInfo(i) return ({ "Arms", "Fury", "Protection" })[i] or "Tab", "Interface\\Icons\\INV_Misc_QuestionMark", i == 1 and 51 or 0, "Tab" .. tostring(i) end
+function G.GetSpellInfo(id)
+    if id == nil then return nil end
+    return "Spell " .. tostring(id), "", "Interface\\Icons\\INV_Misc_QuestionMark", 0, false, 0, 0, 0, 0
+end
+function G.GetItemInfo() return nil end
+function G.GetScreenWidth() return 1920 * 768 / 1080 end
+function G.GetScreenHeight() return 768 end
+function G.GetScreenResolutions() return "1920x1080" end
+function G.GetCurrentResolution() return 1 end
+function G.GetCursorPosition() return 0, 0 end
+function G.GetMouseFocus() return nil end
+function G.IsShiftKeyDown() return nil end
+function G.IsControlKeyDown() return nil end
+function G.IsAltKeyDown() return nil end
+function G.IsModifierKeyDown() return nil end
+function G.GetNetStats() return 0, 0, 20 end
+function G.GetAddOnMemoryUsage() return 1024 end
+function G.GetAddOnCPUUsage() return 0 end
+function G.GetNumShapeshiftForms() return 0 end
+function G.GetBindingKey() return nil end
+function G.GetNumMacros() return 0, 0 end
+function G.PlaySound() end
+function G.PlaySoundFile() end
+function G.RequestTimePlayed() end
+
+-- CVars
+H.cvars = {
+    uiScale = "1", useUiScale = "0", gxResolution = "1920x1080", gxWindow = "1", gxMaximize = "0",
+    scriptErrors = "1", Sound_EnableAllSound = "1", nameplateShowEnemies = "1", autoLootDefault = "0",
+    cameraDistanceMax = "15", chatStyle = "im", showTargetOfTarget = "1", lockActionBars = "1",
+    alwaysShowActionBars = "0", rotateMinimap = "0", showTimestamps = "none", ShowClassColorInNameplate = "1",
+}
+for k, v in pairs(cfg.cvars or {}) do H.cvars[k] = v end
+-- The client registers every CVar FrameXML reads; unknown ones answer "0".
+function G.GetCVar(k) local v = H.cvars[k]; if v == nil then H.unknownCVars[k] = true; v = "0" end return v end
+H.unknownCVars = {}
+function G.GetCVarBool(k) local v = G.GetCVar(k); return (v and v ~= "0") and 1 or nil end
+function G.GetCVarDefault(k) return G.GetCVar(k) end
+function G.SetCVar(k, v) H.cvars[k] = v ~= nil and tostring(v) or nil end
+function G.RegisterCVar(k, v) if H.cvars[k] == nil then H.cvars[k] = v ~= nil and tostring(v) or "" end end
+
+-- AddOns (the harness registry)
+local function addonIndex(n)
+    if type(n) == "number" then return H.addons[n] end
+    for _, a in ipairs(H.addons) do if a.name:lower() == tostring(n):lower() then return a end end
+end
+function G.GetNumAddOns() return #H.addons end
+function G.GetAddOnInfo(n)
+    local a = addonIndex(n)
+    if not a then return nil end
+    return a.name, a.meta.Title or a.name, a.meta.Notes, a.enabled and 1 or nil, a.loadable and 1 or nil, (not a.loadable) and "DEMAND_LOADED" or nil, nil
+end
+function G.GetAddOnMetadata(n, key)
+    local a = addonIndex(n)
+    return a and a.meta[key]
+end
+function G.IsAddOnLoaded(n) local a = addonIndex(n); return (a and a.loaded) and 1 or nil end
+function G.IsAddOnLoadOnDemand(n) local a = addonIndex(n); return (a and a.lod) and 1 or nil end
+function G.EnableAddOn(n) local a = addonIndex(n); if a then a.enabled = true end end
+function G.DisableAddOn(n) local a = addonIndex(n); if a then a.enabled = false end end
+function G.LoadAddOn(n)
+    local a = addonIndex(n)
+    if not a then return nil, "MISSING" end
+    if not a.enabled then return nil, "DISABLED" end
+    if a.loaded then return 1 end
+    H.loadAddon(a)
+    return 1
+end
+function G.GetAddOnDependencies(n) local a = addonIndex(n); if a then return unpack(a.deps) end end
+function G.UpdateAddOnMemoryUsage() end
+function G.UpdateAddOnCPUUsage() end
+
+-- Chat / slash
+function G.SendChatMessage() end
+function G.SendAddonMessage() end
+
+function G.GetActionBarPage() return 1 end
+function G.GetBonusBarOffset() return 0 end
+function G.UnitXP() return 0 end
+function G.UnitXPMax() return 1 end
+function G.GetCurrentResolution() return 1 end
+
+-- Scenario overrides: H.config.stubs = { GetMoney = function() return 5 end }
+for k, fn in pairs(cfg.stubs or {}) do G[k] = fn end
+
+-- Only names the client really registers survive: a hand-written function the
+-- 12340 client lacks would hide exactly the bugs this harness is for.
+do
+    local known = {}
+    for _, n in ipairs(H.api.globals) do known[n] = true end
+    for k in pairs(H.extraGlobals or {}) do known[k] = true end
+    local dropped = {}
+    for k, v in pairs(G) do
+        if type(v) == "function" and not BASE[k] and not known[k] and k ~= "CreateFrame" then
+            G[k] = nil
+            dropped[#dropped + 1] = k
+        end
+    end
+    table.sort(dropped)
+    H.droppedHandWritten = dropped
+end
+
+-- Frames the C side or FrameXML normally provides; made here only when
+-- FrameXML was not loaded (or failed to make them).
+function H.ensureCoreFrames()
+    if not G.WorldFrame then G.CreateFrame("Frame", "WorldFrame") end
+    if not G.UIParent then
+        local u = G.CreateFrame("Frame", "UIParent")
+        H.state[u].isUIParent = true
+    end
+    for _, n in ipairs({ "WorldFrame", "UIParent" }) do
+        local st = H.state[G[n]]
+        st.isUIParent = true
+        st.w, st.h = G.GetScreenWidth(), G.GetScreenHeight()
+    end
+    if not G.ChatFrame1 then G.CreateFrame("ScrollingMessageFrame", "ChatFrame1", G.UIParent) end
+    G.DEFAULT_CHAT_FRAME = G.DEFAULT_CHAT_FRAME or G.ChatFrame1
+    if not G.SlashCmdList then G.SlashCmdList = {} end
+end
