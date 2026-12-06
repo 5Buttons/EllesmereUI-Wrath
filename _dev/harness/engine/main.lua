@@ -92,5 +92,8 @@ section("errors in harness (missing API emulation?)", byOrigin.harness, true)
 section("FrameXML errors (harness fidelity, not the port)", byOrigin.framexml, c.verbose)
 section("other warnings", byOrigin["warn:harness"], c.verbose)
 local n = byOrigin.addon and #byOrigin.addon or 0
-H.out(("RESULT: %d error(s) in tested addons"):format(n))
-return n
+-- A scenario that errors stops checking: count it, or its later expects pass silently.
+local ns = byOrigin.scenario and #byOrigin.scenario or 0
+H.out(("RESULT: %d error(s) in tested addons%s"):format(n,
+    ns > 0 and (", %d in the scenario script"):format(ns) or ""))
+return n + ns

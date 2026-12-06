@@ -157,7 +157,8 @@ Scenario helpers:
 
 Set `H.phase = "..."` to label which step an error came from.
 
-The exit code is the number of errors in the tested addons, so 0 means clean.
+The exit code is the number of errors in the tested addons plus errors in the
+scenario script itself (a scenario that errors stops checking), so 0 means clean.
 `-v` lists everything with stacks. `--chat` echoes chat-frame output.
 
 ## Workflow in a backport

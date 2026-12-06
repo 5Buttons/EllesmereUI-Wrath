@@ -62,18 +62,45 @@ return {
         -- Range: the compat poll turns IsActionInRange changes into
         -- ACTION_RANGE_CHECK_UPDATE (3.3.5 has no range event).
         local seen = {}
-        local rf = G.CreateFrame("Frame")
+        local rf = G.EUI_ENV.CreateFrame("Frame")  -- synthetic events reach env frames
         rf:RegisterEvent("ACTION_RANGE_CHECK_UPDATE")
         rf:SetScript("OnEvent", function(_, _, slot, inRange, checks) seen[#seen + 1] = { slot, inRange, checks } end)
+        local CAB = G.EUI_ENV.C_ActionBar  -- the port's compat env, not _G
         local realRange = G.IsActionInRange
         G.IsActionInRange = function(slot) if slot == 133 then return 0 end return realRange(slot) end
-        G.C_ActionBar.EnableActionRangeCheck(133, true)
+        CAB.EnableActionRangeCheck(133, true)
         H.run(0.5)
         local hit = seen[#seen]
         H.expect(hit and hit[1] == 133 and hit[2] == false and hit[3] == true,
             "no ACTION_RANGE_CHECK_UPDATE(133, false, true) from the range poll")
-        G.C_ActionBar.EnableActionRangeCheck(133, false)
+        CAB.EnableActionRangeCheck(133, false)
         G.IsActionInRange = realRange
+
+        -- Sheet glows (GCD, Modern, Classic): no FlipBook type on 3.3.5; the
+        -- bundled sheets play through a SetTexCoord stepper on a plain Animation.
+        local Glows = G.EllesmereUI.Glows
+        local host = G.CreateFrame("Frame", nil, G.UIParent)
+        host:SetSize(36, 36)
+        for idx = 5, 7 do
+            local entry = Glows.STYLES[idx]
+            H.call(Glows.StartFlipBookGlow, host, 36, entry, 1, 0, 0, 36)
+            local d = host._euiFlipData
+            local tex = d and d.tex:GetTexture()
+            H.expect(tex and tex:find("EllesmereUI\\media\\glow\\", 1, true) and tex:find("_desaturated", 1, true),
+                entry.name .. ": tinted glow not on the bundled desaturated sheet: " .. tostring(tex))
+            local file = tex and ("EllesmereUI/Media/glow/" .. tex:match("([^\\]+)$") .. ".blp")
+            local fh = file and io.open(file, "rb")
+            H.expect(fh ~= nil, entry.name .. ": sheet file missing: " .. tostring(file))
+            if fh then fh:close() end
+            if d then
+                local c0 = table.concat({ d.tex:GetTexCoord() }, ",")
+                d.anim.GetProgress = function() return 0.5 end
+                d.anim:GetScript("OnUpdate")(d.anim, 0.016)
+                local c1 = table.concat({ d.tex:GetTexCoord() }, ",")
+                H.expect(c1 ~= c0, entry.name .. ": stepper did not advance the cell")
+            end
+            H.call(Glows.StopFlipBookGlow, host)
+        end
 
         -- Options: every Action Bars page
         H.phase = "options"

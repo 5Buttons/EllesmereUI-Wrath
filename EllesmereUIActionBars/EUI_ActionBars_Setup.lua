@@ -279,10 +279,6 @@ function EAB:FinishSetup()
             end
             ApplyKeyDownCVar()
             self:SyncEditModeIcons()
-            self:HookProcGlow()
-            self:ScanExistingProcs()
-            -- Re-scan after a delay to catch procs that Blizzard populates late
-            C_Timer_After(2, function() self:ScanExistingProcs() end)
             -- Clear stale count text when a slot becomes empty. The central
             -- dispatcher's ACTIONBAR_SLOT_CHANGED branch handles this for our
             -- fresh EABButton frames; the UpdateCount hook covers Blizzard
