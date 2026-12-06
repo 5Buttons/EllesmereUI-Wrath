@@ -338,14 +338,35 @@ for _, role in ipairs({ "TANK", "HEALER", "DPS" }) do
     ATLAS["roleicon-tiny-" .. low]                       = { PORTRAIT, s[1], s[2], s[3], s[4] }
     ATLAS["GM-icon-role-" .. low]                        = { PORTRAIT, s[1], s[2], s[3], s[4] }
 end
+-- Retail atlases cut from their sheets by _dev/atlas335.py (Compat_AtlasData.lua,
+-- loaded before this file): { file, l, r, t, b, width, height }.
+local RETAIL = C.ATLAS_RETAIL or {}
+for name, e in pairs(RETAIL) do ATLAS[name] = e end
 C.ATLAS_335 = ATLAS
 
+-- C_Texture.GetAtlasInfo inside the env answers for those (callers size and
+-- feature-check with it); anything else goes to the client / ClassicAPI one.
+do
+    local CT = C.NS("C_Texture")
+    local real = CT.GetAtlasInfo
+    rawset(CT, "GetAtlasInfo", function(name)
+        local e = name and RETAIL[name]
+        if e then
+            return { width = e[6], height = e[7], file = e[1], filename = e[1],
+                leftTexCoord = e[2], rightTexCoord = e[3], topTexCoord = e[4], bottomTexCoord = e[5],
+                tilesHorizontally = false, tilesVertically = false }
+        end
+        if real then return real(name) end
+    end)
+end
+
 if type(texMT.SetAtlas) == "function" then
-    hooksecurefunc(texMT, "SetAtlas", function(self, name)
+    hooksecurefunc(texMT, "SetAtlas", function(self, name, useAtlasSize)
         local e = name and ATLAS[name]
         if e then
             self:SetTexture(e[1])
             self:SetTexCoord(e[2], e[3], e[4], e[5])
+            if useAtlasSize and e[6] then self:SetSize(e[6], e[7]) end
             return
         end
         local CT = _G.C_Texture

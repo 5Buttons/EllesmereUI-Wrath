@@ -1,0 +1,20 @@
+# Retail atlases the 3.3.5 port draws from cut-out copies (see _dev/atlas335.py).
+# One atlas name per line; run "python _dev/atlas335.py" after editing.
+
+# Action bars (Blizzard Style buttons, live preview paging arrows)
+UI-HUD-ActionBar-IconFrame
+UI-HUD-ActionBar-IconFrame-Down
+UI-HUD-ActionBar-IconFrame-Slot
+UI-HUD-ActionBar-PageUpArrow-Up
+UI-HUD-ActionBar-PageDownArrow-Up
+
+# XP bar
+UI-HUD-ExperienceBar-Background
+
+# Minimap
+Map-Filter-Button
+Map-Filter-Button-down
+wowlabs_minimapvoid-ring-single
+
+# QoL: tracked-target arrow
+Navigation-Tracked-Arrow

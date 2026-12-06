@@ -101,6 +101,23 @@ return {
             end
             H.call(Glows.StopFlipBookGlow, host)
         end
+        -- Retail atlases cut by _dev/atlas335.py: GetAtlasInfo (env) gives the
+        -- 1x size, SetAtlas / StockAtlas draw the cut-out file at that size.
+        local info = G.EUI_ENV.C_Texture.GetAtlasInfo("UI-HUD-ActionBar-IconFrame")
+        H.expect(info and info.width == 46 and info.height == 45, "GetAtlasInfo(IconFrame) not 46x45: "
+            .. tostring(info and info.width) .. "x" .. tostring(info and info.height))
+        local at = host:CreateTexture()
+        H.call(G.EllesmereUI.StockAtlas, at, "UI-HUD-ActionBar-IconFrame-Slot", true)
+        local atex = at:GetTexture()
+        H.expect(atex and atex:find("media\\atlas\\ui-hud-actionbar-iconframe-slot", 1, true),
+            "StockAtlas(IconFrame-Slot) did not draw the cut-out: " .. tostring(atex))
+        H.expect(at:GetWidth() == 64 and at:GetHeight() == 62, "SetAtlas useAtlasSize not 64x62")
+        for name, e in pairs(G.EUI_COMPAT.ATLAS_RETAIL) do
+            local f = io.open("EllesmereUI/media/atlas/" .. e[1]:match("([^\\]+)$") .. ".tga", "rb")
+            H.expect(f ~= nil, "atlas file missing for " .. name)
+            if f then f:close() end
+        end
+
         -- Pandemic border: the retail atlas maps to the bundled export.
         H.call(Glows.ShowPandemicBorder, host, 36, 36)
         local pan = host._euiPanTex and host._euiPanTex:GetTexture()
