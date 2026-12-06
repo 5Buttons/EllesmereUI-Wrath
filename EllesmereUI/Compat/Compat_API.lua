@@ -1002,6 +1002,47 @@ Stub("C_CurrencyInfo", "GetCurrencyListInfo", function(i)
     return { name = name, isHeader = isHeader, isHeaderExpanded = isExpanded, isTypeUnused = isUnused,
         isShowInBackpack = isWatched, quantity = count or 0, iconFileID = icon, itemID = itemID }
 end)
+-- 3.3.5 currencies are token items: the currency id is the token itemID.
+-- Arena and honor points have no item and use -1 / -2.
+local function CurrencyKey(itemID, extra)
+    if extra == 1 then return -1 elseif extra == 2 then return -2 end
+    return itemID
+end
+local function CurrencyIcon(extra, icon, itemID)
+    if extra == 1 then return "Interface\\PVPFrame\\PVP-ArenaPoints-Icon" end
+    if extra == 2 then return "Interface\\TargetingFrame\\UI-PVP-" .. (UnitFactionGroup("player") or "Alliance") end
+    if icon and icon ~= "" then return icon end
+    return itemID and GetItemIcon(itemID)
+end
+Stub("C_CurrencyInfo", "ExpandCurrencyList", function(i, expand) ExpandCurrencyList(i, expand and 1 or 0) end)
+Stub("C_CurrencyInfo", "GetCurrencyListLink", function(i)
+    local _, isHeader, _, _, _, _, extra, _, itemID = GetCurrencyListInfo(i)
+    if isHeader then return nil end
+    local key = CurrencyKey(itemID, extra)
+    return key and ("currency:" .. key) or nil
+end)
+Stub("C_CurrencyInfo", "GetCurrencyIDFromLink", function(link)
+    return link and tonumber(link:match("currency:(%-?%d+)"))
+end)
+Stub("C_CurrencyInfo", "GetCurrencyInfo", function(id)
+    if not id then return nil end
+    for i = 1, GetCurrencyListSize() do
+        local name, isHeader, _, _, _, count, extra, icon, itemID = GetCurrencyListInfo(i)
+        if not isHeader and CurrencyKey(itemID, extra) == id then
+            return { name = name, quantity = count or 0, iconFileID = CurrencyIcon(extra, icon, itemID),
+                discovered = true, maxQuantity = 0 }
+        end
+    end
+    -- Not in the (possibly collapsed) list: fall back to the token item itself.
+    if id > 0 then
+        local name = GetItemInfo(id)
+        if name then
+            return { name = name, quantity = GetItemCount(id) or 0, iconFileID = GetItemIcon(id),
+                discovered = true, maxQuantity = 0 }
+        end
+    end
+    return nil
+end)
 Stub("C_CurrencyInfo", "GetBackpackCurrencyInfo", function(i)
     local name, count, extra, icon, itemID = GetBackpackCurrencyInfo(i)
     if not name then return nil end

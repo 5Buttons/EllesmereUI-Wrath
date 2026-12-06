@@ -74,7 +74,7 @@ ns.BlockFactories.currency = function(blockCfg, slot, content, barCtx)
         local text
         if not s.currencyId then
             -- Bar text goes straight through SetText, which does not route through the
-            -- locale like the Tip_* helpers, so translate by hand (as the Great Vault block does for its own label).
+            -- locale like the Tip_* helpers, so translate by hand.
             text = EllesmereUI.L(L["SELECT_CURRENCY"])
         elseif info then
             if BreakUpLargeNumbers then
@@ -193,14 +193,7 @@ ns.BlockFactories.currency = function(blockCfg, slot, content, barCtx)
         local qty = Num(info.quantity)
         local cap = info.maxQuantity
         if cap and cap > 0 then
-            -- useTotalEarnedForMaxQty currencies (crests) cap what you EARNED this
-            -- season, not what you hold, so the wallet total is the wrong numerator.
-            if info.useTotalEarnedForMaxQty then
-                ns.Tip_AddDouble(L["TOTAL"], qty .. " |cffaaaaaa(" .. Num(info.totalEarned) .. "/" .. Num(cap) .. ")|r",
-                    0.6, 0.6, 0.6, 1, 1, 1)
-            else
-                ns.Tip_AddDouble(L["TOTAL"], qty .. " / " .. Num(cap), 0.6, 0.6, 0.6, 1, 1, 1)
-            end
+            ns.Tip_AddDouble(L["TOTAL"], qty .. " / " .. Num(cap), 0.6, 0.6, 0.6, 1, 1, 1)
         else
             ns.Tip_AddDouble(L["TOTAL"], qty, 0.6, 0.6, 0.6, 1, 1, 1)
         end
@@ -230,11 +223,7 @@ ns.BlockFactories.currency = function(blockCfg, slot, content, barCtx)
                 end
                 return
             end
-            if C_CurrencyInfo and C_CurrencyInfo.OpenCurrencyPanel then
-                C_CurrencyInfo.OpenCurrencyPanel()
-            elseif ToggleCharacter then
-                ToggleCharacter("TokenFrame")
-            end
+            ToggleCharacter("TokenFrame")
         end
     end)
 
