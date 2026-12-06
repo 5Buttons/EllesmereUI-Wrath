@@ -427,7 +427,7 @@ local COMPACT_CLEAR_TIP_ROWS = {
     { "Left Click",  "Clear target marker" },
 }
 -- One slice of the shared EllesmereUIQoLDB profile, the same arrangement
--- BattleRes and Bloodlust use: each QoL feature merges its own defaults into
+-- Bloodlust uses: each QoL feature merges its own defaults into
 -- the SAME profile table under its own key.
 local DB_DEFAULTS = {
   profile = {
@@ -465,7 +465,7 @@ local DB_DEFAULTS = {
 }
 
 -- Our slice of the shared QoL profile, re-derived on every read -- the same accessor
--- BattleRes and MovementAlert use. Deliberately NOT cached: a profile switch replaces
+-- Bloodlust uses. Deliberately NOT cached: a profile switch replaces
 -- the whole profile table, and a cached pointer would leave the event handler, the
 -- slash command and the unlock callbacks writing into an orphaned table.
 --

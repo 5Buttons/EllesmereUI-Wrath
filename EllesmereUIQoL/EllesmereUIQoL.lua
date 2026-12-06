@@ -11,7 +11,7 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --  value yet (new profile/sync gap); writes always go per-profile. Mirrors the
 --  crosshair read/fallback pattern; EllesmereUI_Migration.lua seeds every
 --  existing profile from the old account-wide values. EUIQoLDB is
---  shared with Cursor/BattleRes/Bloodlust: each NewDB merges its own defaults
+--  shared with Cursor/Bloodlust: each NewDB merges its own defaults
 --  into the SAME profile table, repointed by the profile system on swap.
 -------------------------------------------------------------------------------
 if not (EllesmereUI and EllesmereUI._ModuleNS and EllesmereUI.NewCombatQueue) then EUI_CLIENT_BLOCKED = true; return end -- stale-parent guard: a partially updated install (old parent, new child) goes dormant via the line-1 failsafe instead of erroring

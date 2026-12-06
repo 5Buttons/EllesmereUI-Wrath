@@ -324,33 +324,15 @@ local function TileQoL(parent, y, W, tile)
                 if fn then fn() end
             end }
     end
-    local function brDB()
-        local d = _G._EUI_BattleRes_DB and _G._EUI_BattleRes_DB()
-        return d and d.profile and d.profile.battleRes
-    end
-    local function brSize(label, key, minV, maxV, def)
-        return { type = "slider", text = label, min = minV, max = maxV, step = 1,
-            getValue = function()
-                local p = brDB()
-                return (p and p[key]) or def
-            end,
-            setValue = function(v)
-                local p = brDB(); if not p then return end
-                p[key] = v
-                if _G._EUI_BattleRes_Apply then _G._EUI_BattleRes_Apply() end
-            end }
-    end
     local function blDB()
-        local d = _G._EUI_BattleRes_DB and _G._EUI_BattleRes_DB()
+        local d = _G._EUI_Bloodlust_DB and _G._EUI_Bloodlust_DB()
         return d and d.profile and d.profile.bloodlust
     end
-    -- Bloodlust writes its own key but reads through the Battle Res value,
-    -- exactly like the module's own sliders.
     local function blSize(label, key, minV, maxV, def)
         return { type = "slider", text = label, min = minV, max = maxV, step = 1,
             getValue = function()
-                local bl, br = blDB(), brDB()
-                return (bl and bl[key]) or (br and br[key]) or def
+                local bl = blDB()
+                return (bl and bl[key]) or def
             end,
             setValue = function(v)
                 local bl = blDB(); if not bl then return end
@@ -358,9 +340,7 @@ local function TileQoL(parent, y, W, tile)
                 if _G._EUI_Bloodlust_Apply then _G._EUI_Bloodlust_Apply() end
             end }
     end
-    -- Slots fill left to right, top to bottom. WoW Forever has no keystone
-    -- popup, no Battle Res indicator and no Bloodlust Tracker, so their slots
-    -- are left out there and the rest close up, with a blank only in an odd
+    -- Slots fill left to right, top to bottom, with a blank only in an odd
     -- last slot.
     local FOREVER = EllesmereUI.IS_FOREVER
     local slots = {}
@@ -396,36 +376,6 @@ local function TileQoL(parent, y, W, tile)
               end })
     end
     if not FOREVER then
-        add(brSize("Battle Res Duration Size", "durationSize", 8, 30, 12))
-        add(brSize("Battle Res Count Size", "countSize", 8, 20, 11))
-        add(brSize("Battle Res Text Size", "textSize", 8, 40, 14))
-        local brFontValues, brFontOrder = EllesmereUI.BuildFontDropdownData()
-        add({ type = "dropdown", text = "Battle Res Font",
-              values = brFontValues, order = brFontOrder,
-              getValue = function()
-                  local p = brDB()
-                  return (p and p.font) or "__global"
-              end,
-              setValue = function(v)
-                  local p = brDB(); if not p then return end
-                  p.font = v
-                  if _G._EUI_BattleRes_Apply then _G._EUI_BattleRes_Apply() end
-              end })
-        add({ type = "dropdown", text = "Battle Res Outline",
-              values = { ["__global"] = { text = "EUI Global Default" },
-                         ["none"]     = { text = "Drop Shadow" },
-                         ["outline"]  = { text = "Outline" },
-                         ["thick"]    = { text = "Thick Outline" } },
-              order = { "__global", "none", "outline", "thick" },
-              getValue = function()
-                  local p = brDB()
-                  return (p and p.outlineMode) or "__global"
-              end,
-              setValue = function(v)
-                  local p = brDB(); if not p then return end
-                  p.outlineMode = v
-                  if _G._EUI_BattleRes_Apply then _G._EUI_BattleRes_Apply() end
-              end })
         add(blSize("Bloodlust Duration Size", "durationSize", 8, 30, 12))
         add(blSize("Bloodlust Count Size", "countSize", 8, 20, 11))
     end
