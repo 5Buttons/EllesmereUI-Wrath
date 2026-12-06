@@ -697,7 +697,7 @@ qolFrame:SetScript("OnEvent", function(self)
         return out
     end
 
-    -- Junk sweep. SellAllJunkItems() is fire-and-forget: the server drops sell
+    -- Junk sweep. Selling is fire-and-forget: the server drops sell
     -- requests past its rate limit, and uncached item data at MERCHANT_SHOW is
     -- skipped, so one call routinely strands grays -- re-count after each pass and
     -- fire again while still falling. Gated on MERCHANT_SHOW/CLOSED, not
@@ -728,6 +728,18 @@ qolFrame:SetScript("OnEvent", function(self)
                 end
             end
             return junk, unknown
+        end
+
+        -- 3.3.5 has no SellAllJunkItems: right-click every sellable grey at the merchant.
+        local function SellAllJunkItems()
+            for bag = BACKPACK_CONTAINER, NUM_BAG_SLOTS do
+                for slot = 1, C_Container.GetContainerNumSlots(bag) do
+                    local info = C_Container.GetContainerItemInfo(bag, slot)
+                    if info and info.quality == Enum.ItemQuality.Poor and not info.hasNoValue then
+                        C_Container.UseContainerItem(bag, slot)
+                    end
+                end
+            end
         end
 
         StopJunkSweep = function()
@@ -783,7 +795,7 @@ qolFrame:SetScript("OnEvent", function(self)
 
             lastCount = junk
             -- Only round-trip when there's something to sell; junk-free is just waiting on item data to cache.
-            if junk > 0 then C_MerchantFrame.SellAllJunkItems() end
+            if junk > 0 then SellAllJunkItems() end
             if passes >= MAX_PASSES then
                 -- Cap hit while still moving; bailing silently is the exact failure this sweep fixes, so hand off one verification pass.
                 pending = C_Timer.NewTimer(delay, Report)
@@ -793,7 +805,6 @@ qolFrame:SetScript("OnEvent", function(self)
         end
 
         SellJunk = function()
-            if not (C_MerchantFrame and C_MerchantFrame.SellAllJunkItems) then return end
             StopJunkSweep()
             passes, lastCount, stalls, warned = 0, math.huge, 0, false
             delay = BASE_DELAY
@@ -1002,7 +1013,7 @@ qolFrame:SetScript("OnEvent", function(self)
     end)
 
     ---------------------------------------------------------------------------
-    --  Quick Loot -- frame created lazily on first enable; LOOT_READY
+    --  Quick Loot -- frame created lazily on first enable; LOOT_OPENED
     --  registers/unregisters with the toggle so it applies live and costs zero when off.
     ---------------------------------------------------------------------------
     do
@@ -1021,9 +1032,9 @@ qolFrame:SetScript("OnEvent", function(self)
                         end
                     end)
                 end
-                lootFrame:RegisterEvent("LOOT_READY")
+                lootFrame:RegisterEvent("LOOT_OPENED")
             elseif lootFrame then
-                lootFrame:UnregisterEvent("LOOT_READY")
+                lootFrame:UnregisterEvent("LOOT_OPENED")
             end
         end
         EllesmereUI._applyQuickLoot()
