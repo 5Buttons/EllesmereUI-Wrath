@@ -52,29 +52,23 @@ local MM_ICON_FILE = {
     quest   = "menu-quests",
     lfg     = "menu-group",
     pvp     = "menu-pvp",
-    housing = "menu-housing",
-    journal = "menu-adventure",
-    pet     = "menu-collections",
-    shop    = "menu-shop",
     help    = "menu-cs",
 }
 
+-- 3.3.5: spellbook and talents are two micro buttons; the guild lives on the
+-- Social frame's guild tab (no micro button of its own).
 local mmButtonDefs = {
     { key = 'menu',    binding = 'TOGGLEGAMEMENU',    label = MAINMENU_BUTTON,                  special = true },
-    { key = 'guild',   binding = 'TOGGLEGUILD',       label = GUILD,                            info = true },
+    { key = 'guild',   binding = 'TOGGLEGUILDTAB',    label = GUILD,                            info = true, special = true },
     { key = 'social',  binding = 'TOGGLESOCIAL',      label = SOCIAL_LABEL or SOCIAL_BUTTON,    info = true },
     { key = 'char',    binding = 'TOGGLECHARACTER0',  label = CHARACTER_BUTTON },
-    -- Single combined button: PlayerSpellsMicroButton opens the merged
-    -- Spec / Talents / Spellbook (and professions) frame.
-    { key = 'spell',   binding = 'TOGGLESPELLBOOK',   label = 'Spec / Talents / Spellbook', special = true },
+    { key = 'spell',   binding = 'TOGGLESPELLBOOK',   label = SPELLBOOK },
+    -- Full icon path: the shared micromenu art holds glyphs this strip's own set lacks.
+    { key = 'talent',  binding = 'TOGGLETALENTS',     label = TALENTS, onWhenUnset = true, icon = MM_MEDIA .. "menu-vault.tga" },
     { key = 'ach',     binding = 'TOGGLEACHIEVEMENT', label = ACHIEVEMENTS },
     { key = 'quest',   binding = 'TOGGLEQUESTLOG',    label = QUEST_LOG },
-    { key = 'lfg',     binding = 'TOGGLEGROUPFINDER', label = DUNGEONS_BUTTON },
-    { key = 'pvp',     binding = 'TOGGLECHARACTER4',  label = PLAYER_V_PLAYER or PVP_OPTIONS or 'PvP', special = true },
-    { key = 'housing', binding = 'TOGGLEHOUSINGDASHBOARD', label = HOUSING_MICRO_BUTTON or 'Housing' },
-    { key = 'journal', binding = 'TOGGLEENCOUNTERJOURNAL', label = ADVENTURE_JOURNAL,            special = true },
-    { key = 'pet',     binding = 'TOGGLECOLLECTIONS', label = COLLECTIONS },
-    { key = 'shop',    binding = false,               label = BLIZZARD_STORE },
+    { key = 'lfg',     binding = 'TOGGLELFGPARENT',   label = DUNGEONS_BUTTON },
+    { key = 'pvp',     binding = 'TOGGLECHARACTER4',  label = PLAYER_V_PLAYER },
     { key = 'help',    binding = false,               label = HELP_BUTTON },
 }
 local mmButtonOrder = {}
@@ -84,44 +78,18 @@ for _, def in ipairs(mmButtonDefs) do
     mmButtonDefsByKey[def.key] = def
 end
 
--- String names for Blizzard MicroButtons, resolved via _G at creation (first existing
--- global wins). Spellbook/talents/journal MUST open via a secure click on the micro
--- button -- addon-Lua opening taints the frame, and SetCooldown then rejects secrets inside Blizzard_SpellBookItem.
+-- Blizzard micro buttons the secure buttons click through to.
 local MM_MICRO_BUTTON_NAMES = {
-    guild   = "GuildMicroButton",
-    social  = "QuickJoinToastButton",
+    social  = "SocialsMicroButton",
     char    = "CharacterMicroButton",
-    spell   = { "PlayerSpellsMicroButton", "SpellbookMicroButton" },
-    journal = { "EJMicroButton" },
+    spell   = "SpellbookMicroButton",
+    talent  = "TalentMicroButton",
     ach     = "AchievementMicroButton",
     quest   = "QuestLogMicroButton",
     lfg     = "LFDMicroButton",
-    housing = "HousingMicroButton",
-    pet     = "CollectionsMicroButton",
-    shop    = "StoreMicroButton",
+    pvp     = "PVPMicroButton",
     help    = "HelpMicroButton",
 }
-
--- WoW Forever splits the spellbook and the talents into two micro buttons. Its
--- PlayerSpellsMicroButton still exists but opens the frame on whichever tab was last
--- shown, so there the spell entry clicks the spellbook's own button and a Talents entry follows it.
-if EllesmereUI.IS_FOREVER then
-    MM_MICRO_BUTTON_NAMES.spell  = "SpellbookMicroButton"
-    MM_MICRO_BUTTON_NAMES.talent = "TalentMicroButton"
-    for i, def in ipairs(mmButtonDefs) do
-        if def.key == 'spell' then
-            def.label = SPELLBOOK or 'Spellbook'
-            -- Full icon path: the shared micromenu art holds glyphs this strip's own set lacks,
-            -- so Talents does not repeat the Achievements glyph right beside it.
-            local talent = { key = 'talent', binding = 'TOGGLETALENTS', label = TALENTS or 'Talents', onWhenUnset = true,
-                icon = MM_MEDIA .. "menu-vault.tga" }
-            tinsert(mmButtonDefs, i + 1, talent)
-            tinsert(mmButtonOrder, i + 1, 'talent')
-            mmButtonDefsByKey.talent = talent
-            break
-        end
-    end
-end
 
 -- Whether a block shows one button. A button added after blocks were saved
 -- (onWhenUnset) reads a missing setting as on, as the options checklist does.
@@ -141,52 +109,15 @@ mmClickFunctions.menu = function(_, button)
         if not InCombatLockdown() then ToggleFrame(GameMenuFrame) end
     elseif button == "RightButton" then
         if IsShiftKeyDown() then EllesmereUI.RequestReload(EllesmereUI.L("Reload UI"), EllesmereUI.L("Reload the UI now?"))
-        elseif not InCombatLockdown() then ToggleFrame(AddonList) end
+        elseif _G.AddonList and not InCombatLockdown() then ToggleFrame(_G.AddonList) end
     end
 end
 local function MMBlockedInCombat(button)
     return button ~= "LeftButton" or InCombatLockdown()
 end
-mmClickFunctions.spell = function(_, button)
+mmClickFunctions.guild = function(_, button)
     if MMBlockedInCombat(button) then return end
-    if PlayerSpellsUtil and PlayerSpellsUtil.ToggleSpellBookFrame then
-        PlayerSpellsUtil.ToggleSpellBookFrame()
-    elseif _G.SpellBookFrame then ToggleFrame(_G.SpellBookFrame) end
-end
-mmClickFunctions.pvp = function(_, button)
-    if MMBlockedInCombat(button) then return end
-    if _G.TogglePVPUI then
-        _G.TogglePVPUI()
-    elseif _G.PVEFrame and _G.PVEFrame:IsShown() then
-        -- Behave as a toggle: close when already on the PvP tab, otherwise switch to it.
-        if PanelTemplates_GetSelectedTab and PanelTemplates_GetSelectedTab(_G.PVEFrame) == 2 then
-            HideUIPanel(_G.PVEFrame)
-        elseif PanelTemplates_SetTab then
-            PanelTemplates_SetTab(_G.PVEFrame, 2)
-        else
-            HideUIPanel(_G.PVEFrame)
-        end
-    elseif _G.LFDMicroButton and _G.LFDMicroButton.Click then
-        _G.LFDMicroButton:Click()
-        C_Timer.After(0, function()
-            if _G.PVEFrame and _G.PVEFrame:IsShown() and PanelTemplates_SetTab then
-                PanelTemplates_SetTab(_G.PVEFrame, 2)
-            end
-        end)
-    end
-end
-mmClickFunctions.journal = function(_, button)
-    if MMBlockedInCombat(button) then return end
-    -- Go through Blizzard's toggle so the frame is placed by the UI panel system; ej:Show() directly would bypass ShowUIPanel.
-    if _G.ToggleEncounterJournal then
-        _G.ToggleEncounterJournal()
-    else
-        if _G.EncounterJournal_LoadUI then _G.EncounterJournal_LoadUI() end
-        local ej = _G.EncounterJournal
-        if ej then
-            if ej:IsShown() then HideUIPanel(ej) else ShowUIPanel(ej) end
-        end
-    end
+    ToggleFriendsFrame(3)
 end
 
 -- Blizzard micro menu hider. Calling frame:Hide() from addon Lua on Edit Mode managed
@@ -241,10 +172,9 @@ function ns.RefreshMicroMenuHider(force)
     mmLastApplied = want
     ns.DeferUntilOOC("edb_mm_blizz", function()
         -- Build the target list without array holes (any of these globals may be absent on a given client).
+        -- 3.3.5: Action Bars docks the micro buttons into its own EABMicroBar.
         local targets = {}
-        if _G.MicroMenuContainer then targets[#targets + 1] = _G.MicroMenuContainer end
-        if _G.MainMenuBarMicroButtons then targets[#targets + 1] = _G.MainMenuBarMicroButtons end
-        if _G.MicroButtonAndBagsBar then targets[#targets + 1] = _G.MicroButtonAndBagsBar end
+        if _G.EABMicroBar then targets[1] = _G.EABMicroBar end
         for i = 1, #targets do
             local hider = MMGetHider(targets[i])
             if hider then
@@ -265,14 +195,15 @@ end
 -- can return a secret value under tainted execution (arithmetic on it errors), so drop the line instead.
 local CS_DIM = "|cffaaaaaa"
 
+-- No specs on 3.3.5: the highest of Strength, Agility and Intellect.
+local MM_PRIMARY = { { 1, SPELL_STAT1_NAME }, { 2, SPELL_STAT2_NAME }, { 4, SPELL_STAT4_NAME } }
 local function MMPrimaryStat()
-    local specIndex = C_SpecializationInfo.GetSpecialization()
-    if not specIndex or specIndex <= 0 then return nil end
-    local _, _, _, _, _, statID = C_SpecializationInfo.GetSpecializationInfo(specIndex)
-    if statID == LE_UNIT_STAT_STRENGTH  then return SPELL_STAT1_NAME or "Strength",  1 end
-    if statID == LE_UNIT_STAT_AGILITY   then return SPELL_STAT2_NAME or "Agility",   2 end
-    if statID == LE_UNIT_STAT_INTELLECT then return SPELL_STAT4_NAME or "Intellect", 4 end
-    return nil
+    local bestLabel, bestIdx, best = nil, nil, -1
+    for _, p in ipairs(MM_PRIMARY) do
+        local _, eff = UnitStat("player", p[1])
+        if (eff or 0) > best then best, bestLabel, bestIdx = eff, p[2], p[1] end
+    end
+    return bestLabel, bestIdx
 end
 
 local function MMAddCharStats()
@@ -308,41 +239,21 @@ local function MMAddCharStats()
         end
     end
 
-    -- WoW Forever has no Mastery or Versatility.
-    if EllesmereUI.IS_FOREVER then
-        local crit, critCR = EllesmereUI.ForeverCritChance()
-        local haste, hasteCR = EllesmereUI.ForeverHaste()
-        pctRating(STAT_CRITICAL_STRIKE or "Critical Strike", crit,  GetCombatRating(critCR))
-        pctRating(STAT_HASTE or "Haste",                     haste, GetCombatRating(hasteCR))
-        return
-    end
-
-    local crit, critCR = EllesmereUI.PlayerCritChance()
-    pctRating(STAT_CRITICAL_STRIKE or "Critical Strike", crit,               GetCombatRating(critCR))
-    pctRating(STAT_HASTE or "Haste",                     GetHaste(),         GetCombatRating(CR_HASTE_MELEE))
-    pctRating(STAT_MASTERY or "Mastery",                 GetMasteryEffect(), GetCombatRating(CR_MASTERY))
-
-    -- Versatility: secret-value-safe (see block comment above).
-    local ok, dmg, rating = pcall(function()
-        local d = (GetCombatRatingBonus(CR_VERSATILITY_DAMAGE_DONE) or 0)
-                + (GetVersatilityBonus(CR_VERSATILITY_DAMAGE_DONE)  or 0)
-        return d, GetCombatRating(CR_VERSATILITY_DAMAGE_DONE) or 0
-    end)
-    if ok then
-        pctRating(STAT_VERSATILITY or "Versatility", dmg, rating)
-    end
+    -- 3.3.5 has no Mastery or Versatility.
+    local crit, critCR = EllesmereUI.ForeverCritChance()
+    local haste, hasteCR = EllesmereUI.ForeverHaste()
+    pctRating(STAT_CRITICAL_STRIKE or "Critical Strike", crit,  GetCombatRating(critCR))
+    pctRating(STAT_HASTE or "Haste",                     haste, GetCombatRating(hasteCR))
 end
 
 -- Interactive Social / Guild tooltips (always on): online member lists
 -- built on the owned Tip system's insecure clickable-row primitive (Tip_AddClickable).
--- Every action (whisper/invite/BNet whisper) is UNPROTECTED, so rows stay clickable in and out of combat. Shift is the fixed invite modifier.
+-- Every action (whisper/invite) is UNPROTECTED, so rows stay clickable in and out of combat. Shift is the fixed invite modifier.
 
--- Taint-safe whisper (mirrors the minimap friends tooltip): BNet friends by
--- Battle.net account name (any character/faction/realm), everyone else by character
--- name. Explicit DEFAULT_CHAT_FRAME skips ChatFrame_SendTell's FCF_OpenTemporaryWindow
+-- Whisper by character name. Explicit DEFAULT_CHAT_FRAME skips ChatFrame_SendTell's FCF_OpenTemporaryWindow
 -- path, which drives the secret window list and taints all of chat. Whispers are
 -- suppressed in protected content (Mythic+/raid); invites are unaffected (InviteUnit opens no window).
-local function MMOpenWhisper(charName, bnetName)
+local function MMOpenWhisper(charName)
     -- Suppress whispers wherever chat is taint-sensitive: (1) protected content, (2)
     -- while /euidev is on -- it forces the same secret-value restricted environment
     -- as a real Mythic+. InProtectedInstance() itself reports true in dev mode; the
@@ -357,12 +268,8 @@ local function MMOpenWhisper(charName, bnetName)
         if UIErrorsFrame then UIErrorsFrame:AddMessage(blocked, 1.0, 0.3, 0.3, 1.0) end
         return
     end
-    if bnetName and bnetName ~= "" then
-        local sendBN = (ChatFrameUtil and ChatFrameUtil.SendBNetTell) or ChatFrame_SendBNetTell
-        if sendBN then sendBN(bnetName, DEFAULT_CHAT_FRAME); return end
-    end
     if charName and charName ~= "" then
-        local sendTell = (ChatFrameUtil and ChatFrameUtil.SendTell) or ChatFrame_SendTell
+        local sendTell = ChatFrame_SendTell
         -- Fix "Name-Realm-Realm" to "Name-Realm"
         local target = EllesmereUI.BuildFullName(charName) or charName
         if sendTell then sendTell(target, DEFAULT_CHAT_FRAME) end
@@ -378,71 +285,12 @@ local MM_TIP_MAX_ROWS = 30
 
 local function MMBuildSocialTip()
     local ar, ag, ab = ns.GetAccent()
-    local totalBN = BNGetNumFriends() or 0
-    local totalWoW = C_FriendList.GetNumOnlineFriends() or 0
-    local playerFaction = UnitFactionGroup("player")
 
     ns.Tip_AddLine(" ")
 
-    -- Only people actually in WoW: app / other-game friends add nothing here. Same filter as the minimap tooltip (gameAccountInfo.clientProgram=="WoW").
     local shown, hidden = 0, 0
 
-    -- BNet friends in WoW. Indices are unsorted, so iterate all and filter.
-    for i = 1, totalBN do
-        local acc = C_BattleNet.GetFriendAccountInfo(i)
-        local ga  = acc and acc.gameAccountInfo
-        local inWoW = ga and ga.isOnline and ga.clientProgram == BNET_CLIENT_WOW
-        if inWoW and shown >= MM_TIP_MAX_ROWS then
-            hidden = hidden + 1
-        elseif inWoW then
-            local charName, realmName = ga.characterName, ga.realmName
-            local faction = ga.factionName
-            local icon    = FRIENDS_TEXTURE_ONLINE
-            if acc.isAFK or ga.isGameAFK  then icon = FRIENDS_TEXTURE_AFK end
-            if acc.isDND or ga.isGameBusy then icon = FRIENDS_TEXTURE_DND end
-            -- Left text carries NO |c codes so hover recolor (Tip_Show) shows; its blue rides the left-color args. Right column keeps its codes.
-            local left  = format("|T%s:16|t %s", icon, acc.accountName or "?")
-            -- A cross-faction BNet friend's characterName can be secret; format("%s", ...)
-            -- rejects it outright, so display text uses a nil'd-out copy. The real
-            -- charName below is kept whole for BuildFullName (invite/whisper). The
-            -- area name rides the same format call and the faction feeds a compare,
-            -- so a secret in either is dropped the same way: no area shown, and a
-            -- friend whose faction cannot be read is treated as not ours to invite.
-            local displayCharName, displayArea = charName, ga.areaName
-            local secretFaction = false
-            -- Character name in its class colour when the class reads plain, else gold.
-            local nameText
-            local classID = ga.classID
-            local ci = displayCharName and classID
-                and C_CreatureInfo.GetClassInfo(classID)
-            if ci and ci.classFile then
-                local cc = EllesmereUI.GetClassColor(ci.classFile)
-                nameText = EllesmereUI.ColorText(displayCharName, cc.r, cc.g, cc.b)
-            else
-                nameText = format("|cffecd672%s|r", displayCharName or "?")
-            end
-            local right = format("%s %s", nameText, displayArea or "")
-            local bnetName   = acc.accountName
-            local sameFaction = (not secretFaction) and ((not faction) or (faction == playerFaction))
-            -- Fix "Name-Realm-Realm" to "Name-Realm"
-            local inviteName  = EllesmereUI.BuildFullName(charName, realmName)
-            ns.Tip_AddClickable(left, right, function(mouseButton)
-                if mouseButton == "LeftButton" then
-                    if IsShiftKeyDown() and sameFaction and inviteName then
-                        C_PartyInfo.InviteUnit(inviteName)
-                    else
-                        MMOpenWhisper(nil, bnetName)
-                    end
-                elseif mouseButton == "RightButton" and sameFaction and inviteName then
-                    MMOpenWhisper(inviteName, nil)
-                end
-            end, 0.51, 0.77, 1, 1, 1, 1)
-            shown = shown + 1
-        end
-    end
-
-    -- WoW (non-BNet) friends.
-    if totalWoW > 0 then
+    if (C_FriendList.GetNumOnlineFriends() or 0) > 0 then
         for i = 1, C_FriendList.GetNumFriends() do
             local fi = C_FriendList.GetFriendInfoByIndex(i)
             local online = fi and fi.connected
@@ -465,9 +313,8 @@ local function MMBuildSocialTip()
                 ns.Tip_AddClickable(left, fi.area or "", function(mouseButton)
                     local n = fname
                     if not n then return end
-                    if not n:find("%-") then n = n .. "-" .. GetRealmName():gsub("%s+", "") end
                     if mouseButton == "RightButton" then
-                        MMOpenWhisper(n, nil)
+                        MMOpenWhisper(n)
                     elseif mouseButton == "LeftButton" and IsShiftKeyDown() then
                         C_PartyInfo.InviteUnit(n)
                     end
@@ -483,9 +330,7 @@ local function MMBuildSocialTip()
     end
     if hidden > 0 then ns.Tip_AddLine(format("...and %d more", hidden), 0.53, 0.53, 0.53) end
 
-    -- Left-click BNet-whispers (reaches them cross-realm/faction), right-click whispers the character directly: distinct actions, distinct labels.
     ns.Tip_AddLine(" ")
-    ns.Tip_AddDouble(L["LEFT_CLICK"],       L["WHISPER_BNET"], 1, 1, 1, ar, ag, ab)
     ns.Tip_AddDouble(L["SHIFT_LEFT_CLICK"], L["INVITE"],       1, 1, 1, ar, ag, ab)
     ns.Tip_AddDouble(L["RIGHT_CLICK"],      L["WHISPER"],      1, 1, 1, ar, ag, ab)
 end
@@ -528,7 +373,7 @@ local function MMBuildGuildTip()
                 if not fname then return end
                 if mouseButton == "LeftButton" then
                     if IsShiftKeyDown() then C_PartyInfo.InviteUnit(EllesmereUI.BuildFullName(fname) or fname)
-                    else MMOpenWhisper(fname, nil) end
+                    else MMOpenWhisper(fname) end
                 end
             end, clr, clg, clb, 1, 1, 1)
         end
@@ -544,15 +389,8 @@ ns.BlockFactories.micromenu = function(blockCfg, slot, content, barCtx)
     local inst = { cfg = blockCfg, slot = slot, content = content, ctx = barCtx }
     inst.key = InstKey(barCtx, blockCfg)
     inst.events = {
-        "GUILD_ROSTER_UPDATE", "BN_FRIEND_ACCOUNT_ONLINE", "BN_FRIEND_ACCOUNT_OFFLINE",
-        "FRIENDLIST_UPDATE",
+        "GUILD_ROSTER_UPDATE", "FRIENDLIST_UPDATE",
         "PLAYER_REGEN_ENABLED", "PLAYER_REGEN_DISABLED", "PLAYER_ENTERING_WORLD",
-        -- A pet battle hides this block's buttons and, with Disable Blizzard Micro
-        -- Menu on, Blizzard's container; neither returns on its own. BOTH end events
-        -- are registered: OVER fires while the result panel is up, CLOSE when the world
-        -- UI returns, and which lands last differs per win/forfeit/flee (handler is
-        -- idempotent). OPENING_START is NOT registered: refreshing into the takeover restores nothing.
-        "PET_BATTLE_OVER", "PET_BATTLE_CLOSE",
     }
 
     -- Per-instance button sets (unique global names per instance).
@@ -600,40 +438,6 @@ ns.BlockFactories.micromenu = function(blockCfg, slot, content, barCtx)
             ns.Tip_AddDouble('|cFFFFFFFF' .. L["ACH_POINTS"] .. '|r', '|cFF' .. hexAccent .. pts .. '|r', 1, 1, 1, r, g, b)
         end
 
-        -- Delve Journey and Companion Level rows: WoW Forever has no Delves.
-        if name == 'journal' and not EllesmereUI.IS_FOREVER then
-            local hexAccent = format('%02x%02x%02x', floor(r * 255), floor(g * 255), floor(b * 255))
-            ns.Tip_AddLine(" ")
-            local delveRank, delveMax = 0, '?'
-            if C_DelvesUI and C_DelvesUI.GetDelvesFactionForSeason
-               and C_MajorFactions and C_MajorFactions.GetCurrentRenownLevel then
-                local fid = C_DelvesUI.GetDelvesFactionForSeason()
-                if fid then
-                    delveRank = C_MajorFactions.GetCurrentRenownLevel(fid) or 0
-                    if C_MajorFactions.GetRenownLevels then
-                        local levels = C_MajorFactions.GetRenownLevels(fid)
-                        if type(levels) == 'table' and #levels > 0 then
-                            delveMax = tostring(#levels)
-                        end
-                    end
-                end
-            end
-            ns.Tip_AddDouble('|cFFFFFFFF' .. L["DELVE_JOURNEY"] .. '|r',
-                '|cFF' .. hexAccent .. delveRank .. '|r |cFFAAAAAA/ ' .. delveMax .. '|r', 1, 1, 1, r, g, b)
-            local companionLvl = 0
-            if C_DelvesUI and C_DelvesUI.GetFactionForCompanion and C_GossipInfo and C_GossipInfo.GetFriendshipReputation then
-                local cfid = C_DelvesUI.GetFactionForCompanion()
-                if cfid then
-                    local fi = C_GossipInfo.GetFriendshipReputation(cfid)
-                    if fi and fi.reaction then
-                        companionLvl = tonumber(fi.reaction:match("%d+")) or 0
-                    end
-                end
-            end
-            ns.Tip_AddDouble('|cFFFFFFFF' .. L["COMPANION_LEVEL"] .. '|r',
-                '|cFF' .. hexAccent .. companionLvl .. '|r', 1, 1, 1, r, g, b)
-        end
-
         if name == 'char' then
             -- Secret handling lives inside (every stat value is issecretvalue-checked);
             -- pcall is only a last resort so an API surprise never kills the rest of the tooltip.
@@ -650,8 +454,7 @@ ns.BlockFactories.micromenu = function(blockCfg, slot, content, barCtx)
     local function SetupButtonScripts(name, frame)
         local isSecure = frame:GetAttribute("*clickbutton1") ~= nil
         if not isSecure then
-            -- Plain button (special actions with no Blizzard micro button: menu, pvp;
-            -- plus spell/journal on clients missing the global). Safe to call EnableMouse/SetScript freely.
+            -- Plain button (special actions with no Blizzard micro button: menu, guild). Safe to call EnableMouse/SetScript freely.
             frame:EnableMouse(true)
             frame:RegisterForClicks("AnyUp")
             local fn = mmClickFunctions[name]
@@ -716,10 +519,6 @@ ns.BlockFactories.micromenu = function(blockCfg, slot, content, barCtx)
         elseif microBtnName then
             microRef = _G[microBtnName]
         end
-        if (key == 'housing' or key == 'talent') and not microRef then
-            -- Skip housing and talents if the Blizzard micro button does not exist.
-            return nil
-        end
         local frame
         local gname = "EWB_MM_" .. inst.key .. "_" .. key
         if microRef then
@@ -727,8 +526,6 @@ ns.BlockFactories.micromenu = function(blockCfg, slot, content, barCtx)
             frame = CreateFrame("Button", gname, content,
                 "SecureActionButtonTemplate,SecureHandlerStateTemplate")
             frame:SetAttribute("*clickbutton1", microRef)
-            -- Without this, the ActionButtonUseKeyDown CVar makes the secure handler act on key-down only, discarding our "AnyUp" clicks.
-            frame:SetAttribute("useOnKeyDown", false)
             frame:SetAttribute("*type1", "click")
             frame:EnableMouse(true)
             frame:RegisterForClicks("AnyUp")
@@ -765,7 +562,7 @@ ns.BlockFactories.micromenu = function(blockCfg, slot, content, barCtx)
         for _, def in ipairs(mmButtonDefs) do
             if MMButtonOn(mm, def.key) then EnsureButtonFrame(def) end
         end
-        -- A full out-of-combat pass clears the deferred marker (buttons that cannot exist, e.g. housing without its micro button, do not count).
+        -- A full out-of-combat pass clears the deferred marker .
         if not InCombatLockdown() then inst._mmDeferred = nil end
     end
 
@@ -817,8 +614,7 @@ ns.BlockFactories.micromenu = function(blockCfg, slot, content, barCtx)
     local function UpdateFriendText()
         local mm = D()
         if mm.hideSocialText or not mm.social or not textFS.social then return end
-        local _, bnOnline = BNGetNumFriends()
-        local total = (bnOnline or 0) + (C_FriendList.GetNumOnlineFriends() or 0)
+        local total = C_FriendList.GetNumOnlineFriends() or 0
         ns.SetFont(textFS.social, SocialFontSize(), BC())
         -- Keep the hover tint if a roster event repaints mid-hover.
         if frames.social and frames.social:IsMouseOver() then
@@ -904,20 +700,8 @@ ns.BlockFactories.micromenu = function(blockCfg, slot, content, barCtx)
     inst.eventFrame = MakeEventFrame(inst, function(self, event)
         if event == 'GUILD_ROSTER_UPDATE' then
             UpdateGuildText()
-        elseif event == 'BN_FRIEND_ACCOUNT_ONLINE'
-            or event == 'BN_FRIEND_ACCOUNT_OFFLINE'
-            or event == 'FRIENDLIST_UPDATE' then
+        elseif event == 'FRIENDLIST_UPDATE' then
             UpdateFriendText()
-        elseif event == 'PET_BATTLE_OVER' or event == 'PET_BATTLE_CLOSE' then
-            -- A pet battle hides two things, neither self-restoring: this block's
-            -- buttons (rebuilt by the same ApplyCombatState+Refresh pair REGEN uses),
-            -- and Blizzard's micro menu container if a block opted into hiding it --
-            -- its hider runs off a CONSTANT state driver, so the snippet fires once and
-            -- nothing re-asserts it; force makes the refresh re-push and re-register it.
-            -- Both safe here: REGEN already calls Refresh in combat, and the hider defers its driver work until OOC.
-            ApplyCombatState()
-            self:Refresh()
-            ns.RefreshMicroMenuHider(true)
         else
             -- REGEN x2 / PLAYER_ENTERING_WORLD: retry deferred button creation and re-apply the combat state.
             ApplyCombatState()
