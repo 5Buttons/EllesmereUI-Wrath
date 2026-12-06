@@ -20,6 +20,38 @@ EllesmereUI.IS_FOREVER = (EUI_CLIENT_FOREVER == true)
 -- Classic's 29515.
 EllesmereUI.GCD_SPELL = EllesmereUI.IS_FOREVER and 29515 or 61304
 
+-- 3.3.5 addon-list helpers (the in-game API has no GetAddOnEnableState or
+-- IsAddOnLoadable). GetAddOnInfo: name, title, notes, enabled (this
+-- character), loadable, reason ("MISSING", "DISABLED", ...).
+function EllesmereUI.AddOnEnabled(name)
+    local n, _, _, enabled = GetAddOnInfo(name)
+    return n ~= nil and enabled and true or false
+end
+
+function EllesmereUI.AddOnExists(name)
+    local n, _, _, _, _, reason = GetAddOnInfo(name)
+    return n ~= nil and reason ~= "MISSING"
+end
+
+-- Retail shape: 0 = disabled, 2 = enabled (the character argument is ignored).
+function EllesmereUI.AddOnEnableState(name)
+    return EllesmereUI.AddOnEnabled(name) and 2 or 0
+end
+
+function EllesmereUI.AddOnLoadable(name)
+    local n, _, _, _, loadable = GetAddOnInfo(name)
+    return n ~= nil and loadable and true or false
+end
+
+-- Physical screen size in pixels. 3.3.5 has no GetPhysicalScreenSize; the
+-- render resolution lives in the gxResolution CVar ("1920x1080").
+function EllesmereUI.GetScreenSize()
+    local w, h = strmatch(GetCVar("gxResolution") or "", "(%d+)x(%d+)")
+    w, h = tonumber(w), tonumber(h)
+    if not w or not h or h == 0 then return 1920, 1080 end
+    return w, h
+end
+
 -- The options-panel scale moves in 5% steps from 75% to 200% (the Window Scale
 -- slider in the panel header). Every seeder rounds onto those steps, so the
 -- slider always reads exactly what the panel renders at.

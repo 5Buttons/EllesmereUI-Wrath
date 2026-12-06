@@ -827,7 +827,7 @@ do
     -- CustomNames fires one callback per character, so a BattleTag rename or an
     -- import arrives as a burst: repaint once on the next frame. Nothing waits for
     -- it unless it is installed and enabled for this character.
-    if C_AddOns.IsAddOnLoaded("CustomNames") or C_AddOns.IsAddOnLoadable("CustomNames") then
+    if IsAddOnLoaded("CustomNames") or EllesmereUI.AddOnLoadable("CustomNames") then
         EventUtil.ContinueOnAddOnLoaded("CustomNames", function()
             local CN = LibStub("CustomNames", true)
             if not (CN and CN.UnitName and CN.RegisterCallback) or ns._customNames then return end

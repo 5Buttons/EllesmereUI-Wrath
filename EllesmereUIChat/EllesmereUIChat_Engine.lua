@@ -409,7 +409,7 @@ local CJK_SPACING = { korean = 3 }
 -- Blizzard frame and our view share that scale, which their hit-zone
 -- congruence already depends on.
 local function PixelSize(id)
-    local _, physH = GetPhysicalScreenSize()
+    local _, physH = EllesmereUI.GetScreenSize()
     local cf = _G["ChatFrame" .. id]
     local scale = (cf and cf.GetEffectiveScale and cf:GetEffectiveScale())
         or (UIParent and UIParent:GetEffectiveScale())

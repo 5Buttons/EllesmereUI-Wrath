@@ -1427,7 +1427,7 @@ initFrame:SetScript("OnEvent", function(self)
 
         -- Red "!" warning left of the Reskin Queue Popup toggle while a mover addon
         -- that conflicts with the reskin is loaded
-        local _eqolLoaded = C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("EnhanceQoL")
+        local _eqolLoaded = IsAddOnLoaded and IsAddOnLoaded("EnhanceQoL")
         if _eqolLoaded and queueRgn and not EllesmereUI._prebuilding then
             local rgn = queueRgn
             local toggle = rgn._control

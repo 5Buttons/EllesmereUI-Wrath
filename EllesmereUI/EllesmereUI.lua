@@ -408,8 +408,8 @@ EllesmereUI.SEASON_PORTALS = {
 -- so opening it closes no other panel (the UIPanel fit check would close the
 -- character sheet). Escape still closes it (RegisterEscapeClose, notOwned).
 function EllesmereUI.ToggleGreatVault()
-    if not C_AddOns.IsAddOnLoaded("Blizzard_WeeklyRewards") then
-        C_AddOns.LoadAddOn("Blizzard_WeeklyRewards")
+    if not IsAddOnLoaded("Blizzard_WeeklyRewards") then
+        LoadAddOn("Blizzard_WeeklyRewards")
     end
     local vault = _G.WeeklyRewardsFrame
     if vault then vault:SetShown(not vault:IsShown()) end
@@ -982,7 +982,7 @@ do
     -- addon until just after PLAYER_LOGIN (its files register from their
     -- PLAYER_LOGIN handlers in that case).
     local regDepth, loginWindow = 0, false
-    local IsAddOnLoaded = C_AddOns.IsAddOnLoaded
+    local IsAddOnLoaded = IsAddOnLoaded
     function EUI_NS.CoreRegistrationOpen()
         if regDepth > 0 or loginWindow then return true end
         local loadedOrLoading, loaded = IsAddOnLoaded("EllesmereUIOptions")
@@ -1031,7 +1031,7 @@ do
     end)
 end
 
-local IsAddonLoaded = C_AddOns.IsAddOnLoaded
+local IsAddonLoaded = IsAddOnLoaded
 
 -------------------------------------------------------------------------------
 --  Forward declarations
@@ -1998,7 +1998,7 @@ end
 -- Upgrade track color data (shared by BlizzardSkin character/inspect sheets + Bags); only
 -- initialized when a consumer feature is enabled.
 do
-    local en = C_AddOns and C_AddOns.GetAddOnEnableState
+    local en = EllesmereUI.AddOnEnableState
     local need = en and (
         (en("EllesmereUIBags") or 0) > 0
         or ((en("EllesmereUIBlizzardSkin") or 0) > 0
@@ -2528,7 +2528,7 @@ function EllesmereUI.FindPlayerPartyFrame()
     _cachedRosterToken = RosterToken()
 
     for _, src in ipairs(PARTY_FRAME_SOURCES) do
-        if not src.addon or C_AddOns.IsAddOnLoaded(src.addon) then
+        if not src.addon or IsAddOnLoaded(src.addon) then
             for i = 1, src.count do
                 local frame = _G[src.prefix .. i]
                 if frame and frame.GetAttribute and frame:GetAttribute("unit") == "player"
@@ -2540,7 +2540,7 @@ function EllesmereUI.FindPlayerPartyFrame()
         end
     end
 
-    if C_AddOns.IsAddOnLoaded("DandersFrames") then
+    if IsAddOnLoaded("DandersFrames") then
         local container = _G["DandersPartyContainer"]
         if container and container.IsVisible and container:IsVisible() then
             _cachedPartyFrame = container
@@ -2562,7 +2562,7 @@ function EllesmereUI.FindPlayerUnitFrame()
     _cachedRosterToken = RosterToken()
 
     for _, src in ipairs(PLAYER_FRAME_SOURCES) do
-        if C_AddOns.IsAddOnLoaded(src.addon) then
+        if IsAddOnLoaded(src.addon) then
             local frame = _G[src.global]
             if frame and frame.IsVisible and frame:IsVisible() then
                 _cachedPlayerFrame = frame
@@ -2571,7 +2571,7 @@ function EllesmereUI.FindPlayerUnitFrame()
         end
     end
 
-    if C_AddOns.IsAddOnLoaded("DandersFrames") then
+    if IsAddOnLoaded("DandersFrames") then
         local header = _G["DandersPartyHeader"]
         if header then
             for i = 1, 5 do
@@ -3504,10 +3504,10 @@ function EllesmereUI.EnsureOptionsLoaded()
     -- options open). Loaded is simply true; EnsureLoaded's deferred-init drain
     -- does the rest, exactly like the pre-split resident options.
     if IS_STANDALONE then return true end
-    if C_AddOns.IsAddOnLoaded("EllesmereUIOptions") then return true end
+    if IsAddOnLoaded("EllesmereUIOptions") then return true end
     -- Inside the suite registration window: the options files register the
     -- suite's module pages while they load (see RegisterModule).
-    local ok, reason = EUI_NS.RunCoreRegistration(C_AddOns.LoadAddOn, "EllesmereUIOptions")
+    local ok, reason = EUI_NS.RunCoreRegistration(LoadAddOn, "EllesmereUIOptions")
     if not ok then
         EllesmereUI.PrintError("Options could not load (" .. tostring(reason) .. "). Enable the \"EllesmereUI Options\" addon in the AddOn List.")
     end
@@ -3671,7 +3671,7 @@ EllesmereUI._RunConflictCheck = function()
     if _G._EUI_ConflictCheckRan then return end
     _G._EUI_ConflictCheckRan = true
     do
-        local IsLoaded = C_AddOns and C_AddOns.IsAddOnLoaded
+        local IsLoaded = IsAddOnLoaded
         if not IsLoaded then return end
 
         -- conflict list: { addon, label, targets, message, moduleCheck }

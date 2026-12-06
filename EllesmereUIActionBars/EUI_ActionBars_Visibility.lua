@@ -620,8 +620,8 @@ do
     -- settings are swapped. The OnInitialize restore runs regardless, so a
     -- leftover backup from when it was enabled always self-heals.
     local function MyslotEnabled()
-        if C_AddOns and C_AddOns.GetAddOnEnableState then
-            return C_AddOns.GetAddOnEnableState("Myslot") > 0
+        if EllesmereUI.AddOnEnableState then
+            return EllesmereUI.AddOnEnableState("Myslot") > 0
         end
         return true
     end

@@ -69,7 +69,7 @@ end
 -- loaded with its profile ready (it publishes the namespace at its own load and
 -- its settings at its initialize, both before PLAYER_LOGIN), else nil.
 local function KickTracker()
-    if not C_AddOns.IsAddOnLoaded(MT_FOLDER) then return nil end
+    if not IsAddOnLoaded(MT_FOLDER) then return nil end
     local mt = EllesmereUI._ModuleNS[MT_FOLDER]
     local db = _G._EMT_AceDB
     local cfg = db and db.profile and db.profile.kickTracker

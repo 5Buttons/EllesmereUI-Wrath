@@ -34,7 +34,7 @@ local CLASS_ART_MAP       = EllesmereUI.CLASS_ART_MAP
 local playerClass         = EllesmereUI._playerClass
 local modules             = EUI_NS.modules
 local _widgetRefreshList  = EllesmereUI._widgetRefreshList
-local IsAddonLoaded       = C_AddOns.IsAddOnLoaded
+local IsAddonLoaded       = IsAddOnLoaded
 
 -- Relaxed Animations (EllesmereUI_Motion.lua); nil while the feature is off. The
 -- setter also puts it on the namespace for the popups (EllesmereUI_Popups.lua).
@@ -222,7 +222,7 @@ local function BuildFrame()
     mainFrame:SetMovable(true)
     mainFrame:SetScript("OnShow", function()
         -- Recalculate pixel-perfect base scale on every open so resolution / UIParent scale changes apply
-        local physW2 = (GetPhysicalScreenSize())
+        local physW2 = (EllesmereUI.GetScreenSize())
         local baseScale2 = GetScreenWidth() / physW2
         local userScale2 = (EllesmereUIDB and EllesmereUIDB.panelScale) or 1.0
         mainFrame:SetScale(baseScale2 * userScale2)
@@ -260,7 +260,7 @@ local function BuildFrame()
     end)
 
     -- Pixel-perfect scale: make 1 WoW unit = 1 screen pixel
-    local physW = (GetPhysicalScreenSize())
+    local physW = (EllesmereUI.GetScreenSize())
     local baseScale = GetScreenWidth() / physW
     local userScale = (EllesmereUIDB and EllesmereUIDB.panelScale) or 1.0
     mainFrame:SetScale(baseScale * userScale)
@@ -1690,8 +1690,8 @@ local function BuildSidebar()
     if not EllesmereUI._addonToggleInit then
         EllesmereUI._addonToggleInit = true
         EllesmereUI.IsAddonEnabled = function(name)
-            if C_AddOns and C_AddOns.GetAddOnEnableState then
-                return C_AddOns.GetAddOnEnableState(name) > 0
+            if EllesmereUI.AddOnEnableState then
+                return EllesmereUI.AddOnEnableState(name) > 0
             end
             return true
         end
@@ -1834,9 +1834,9 @@ local function BuildSidebar()
                             EllesmereUIDB.bagsUserChosen = true
                         end
                         if enabled then
-                            C_AddOns.DisableAddOn(folder)
+                            DisableAddOn(folder)
                         else
-                            C_AddOns.EnableAddOn(folder)
+                            EnableAddOn(folder)
                         end
                     end,
                 })
@@ -5289,7 +5289,7 @@ function EllesmereUI:SelectPage(pageName)
         if EllesmereUI._mainFrame then EllesmereUI._mainFrame:Hide() end
         C_Timer.After(0, function()
             if not AddonList then
-                C_AddOns.LoadAddOn("Blizzard_AddonList")
+                LoadAddOn("Blizzard_AddonList")
             end
             if AddonList then ShowUIPanel(AddonList) end
         end)
@@ -6160,7 +6160,7 @@ do
 
     function EllesmereUI:SetPanelScale(userScale, pin)
         if not mainFrame then return end
-        local physW = (GetPhysicalScreenSize())
+        local physW = (EllesmereUI.GetScreenSize())
         local baseScale = GetScreenWidth() / physW
         local targetScale = baseScale * (userScale or 1.0)
         if EllesmereUIDB then EllesmereUIDB.panelScale = userScale end
@@ -6571,7 +6571,7 @@ do
 
     -- An addon's TOC title as plain text (nil if it has none).
     local function AddonTitle(folder)
-        local ok, title = pcall(C_AddOns.GetAddOnMetadata, folder, "Title")
+        local ok, title = pcall(GetAddOnMetadata, folder, "Title")
         return ok and PlainText(title, MAX_LABEL_CHARS) or nil
     end
 

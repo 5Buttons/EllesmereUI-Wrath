@@ -29,7 +29,7 @@ local PP
 --    PP.DisablePixelSnap(texture), PP.Scale(x) -> snapped value
 -------------------------------------------------------------------------------
 do
-    local GetPhysicalScreenSize = GetPhysicalScreenSize
+    local GetPhysicalScreenSize = EllesmereUI.GetScreenSize
     local InCombatLockdown = InCombatLockdown
     local type = type
 

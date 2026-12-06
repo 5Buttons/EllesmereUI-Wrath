@@ -313,8 +313,8 @@ ns.BlockFactories.fps = function(blockCfg, slot, content, barCtx)
             sysLastMemScanTime = now
             UpdateAddOnMemoryUsage()
             local count = 0
-            for i = 1, C_AddOns.GetNumAddOns() do
-                local _, name = C_AddOns.GetAddOnInfo(i)
+            for i = 1, GetNumAddOns() do
+                local _, name = GetAddOnInfo(i)
                 local mem = GetAddOnMemoryUsage(i)
                 if mem > 0 then
                     count = count + 1

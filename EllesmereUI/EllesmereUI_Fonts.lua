@@ -1124,7 +1124,7 @@ end
 -- and uses that module's font key (per-module override, else global). Typeface + outline only,
 -- native size preserved (tooltips keep their font-scale). Taint-safe like ApplyGlobalFontToGameText: SetFont on font objects only, never a write onto a Blizzard frame table; runs after the global pass so module wins.
 function EllesmereUI.ApplyModuleFontFailsafe()
-    local IsLoaded = C_AddOns and C_AddOns.IsAddOnLoaded
+    local IsLoaded = IsAddOnLoaded
     local GetPath = EllesmereUI.GetFontPath
     local GetOutline = EllesmereUI.GetFontOutlineFlag
     if not IsLoaded or not GetPath then return end

@@ -685,7 +685,7 @@ function ERF:OnEnable()
         CN.RegisterCallback("EllesmereUI", "Name_Removed", onChange)
         if ns.RefreshAllNames then ns.RefreshAllNames() end
     end
-    if C_AddOns.IsAddOnLoaded("CustomNames") or C_AddOns.IsAddOnLoadable("CustomNames") then
+    if IsAddOnLoaded("CustomNames") or EllesmereUI.AddOnLoadable("CustomNames") then
         EventUtil.ContinueOnAddOnLoaded("CustomNames", RegisterCustomNames)
     end
 

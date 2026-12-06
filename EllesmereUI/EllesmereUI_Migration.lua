@@ -259,11 +259,11 @@ EllesmereUI.RegisterMigration({
 --  Position snap helpers
 --  Used by position_snap_v3 and exposed as EllesmereUI.SnapProfilePositions for
 --  profile import. MakeSnappers reads EllesmereUIDB.ppUIScale and
---  GetPhysicalScreenSize() at CALL time (once SavedVariables + screen API are up).
+--  EllesmereUI.GetScreenSize() at CALL time (once SavedVariables + screen API are up).
 --------------------------------------------------------------------------------
 
 local function MakeSnappers()
-    local physH = select(2, GetPhysicalScreenSize())
+    local physH = select(2, EllesmereUI.GetScreenSize())
     local perfect = physH and physH > 0 and (768 / physH) or 1
     local uiScale = EllesmereUIDB and EllesmereUIDB.ppUIScale or perfect
     if uiScale <= 0 then uiScale = perfect end
@@ -4387,7 +4387,7 @@ EllesmereUI.RegisterMigration({
     body        = function(ctx)
         local db = ctx.db
         if not db then return end
-        local _, physH = GetPhysicalScreenSize()
+        local _, physH = EllesmereUI.GetScreenSize()
         if type(physH) ~= "number" or physH <= 0 then return end
         -- Snap BEFORE the reset test: the Window Scale slider moves in 5% steps,
         -- so an off-step seed (1600p lands on 1.111) would read differently from
@@ -4754,7 +4754,7 @@ EllesmereUI.RegisterMigration({
         if not db or type(db.profiles) ~= "table" then return end
         -- No stamp without the real factor: an error retries next session
         -- (Startup seeds ppUIScale at login).
-        local _, physH = GetPhysicalScreenSize()
+        local _, physH = EllesmereUI.GetScreenSize()
         if type(physH) ~= "number" or physH <= 0 then error("physical screen size not available") end
         local uiScale = db.ppUIScale
         if type(uiScale) ~= "number" or uiScale <= 0 then error("ppUIScale not set yet") end

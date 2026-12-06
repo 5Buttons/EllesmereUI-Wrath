@@ -3383,7 +3383,7 @@ end
 -- Re-sweep after NamePlateDriverFrame.UpdateNamePlateOptions fires.
 -- TRP3 hooks this and calls UpdateAllNamePlates which can reset our
 -- suppression on friendly plates. Debounced to batch multiple calls.
-if C_AddOns.IsAddOnLoaded("totalRP3") or C_AddOns.DoesAddOnExist("totalRP3") then
+if IsAddOnLoaded("totalRP3") or EllesmereUI.AddOnExists("totalRP3") then
     local _npOptsPending = false
     hooksecurefunc(NamePlateDriverFrame, "UpdateNamePlateOptions", function()
         if _npOptsPending then return end
