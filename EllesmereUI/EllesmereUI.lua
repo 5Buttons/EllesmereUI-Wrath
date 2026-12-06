@@ -1508,6 +1508,7 @@ local PanelPP = EllesmereUI.PanelPP
 do
     local FOREVER_CASTER = { MAGE = true, PRIEST = true, WARLOCK = true }
     local statPick = {}
+    EllesmereUI._statPick = statPick
     local foreverRangedHaste
 
     local function ForeverFallbackPick(kind)
