@@ -98,6 +98,9 @@ return {
                           health = 6000, healthMax = 12000, cast = { name = "Fireball", duration = 3 } } },
                -- Unit* APIs incl. UnitCastingInfo/UnitChannelInfo; "player" comes from `player`;
                -- H.units is live: set H.units.target at run time, then fire PLAYER_TARGET_CHANGED
+               -- groups: party1..N / raid1..N (no gaps; the player among the raid entries) with
+               -- leader, rank, subgroup, role, readyCheck, outOfRange; then fire
+               -- PARTY_MEMBERS_CHANGED / RAID_ROSTER_UPDATE
     locale = "enUS",
     loginEvents = nil,                          -- default: SPELLS_CHANGED, PLAYER_LOGIN, PLAYER_ENTERING_WORLD, ...
     run = function(H)                           -- runs after login, outside the game env
