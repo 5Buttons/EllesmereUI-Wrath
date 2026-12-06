@@ -61,7 +61,7 @@ local function gameLines(stack, max)
     local out = {}
     for line in stack:gmatch("[^\n]+") do
         line = line:gsub("^%s+", "")
-        if (line:find("AddOns\\", 1, true) or line:find("FrameXML\\", 1, true)) and #out < max then out[#out + 1] = "      " .. line end
+        if line:find("%.[lx][um][al]:%d+") and not line:find("^harness/") and #out < max then out[#out + 1] = "      " .. line end
     end
     return table.concat(out, "\n")
 end
@@ -87,6 +87,7 @@ end
 section("ERRORS in tested addons", byOrigin.addon, true)
 section("warnings in tested addons", byOrigin["warn:addon"], true)
 section("errors in other addons", byOrigin["other-addon"], c.verbose)
+section("errors in the scenario script", byOrigin.scenario, true)
 section("errors in harness (missing API emulation?)", byOrigin.harness, true)
 section("FrameXML errors (harness fidelity, not the port)", byOrigin.framexml, c.verbose)
 section("other warnings", byOrigin["warn:harness"], c.verbose)

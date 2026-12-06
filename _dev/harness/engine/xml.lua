@@ -390,6 +390,7 @@ function H.loadXML(path, ctx)
         H.report("load", "Couldn't open " .. path, "", ctx)
         return
     end
+    H.fileOrigin[H.gamePath(path)] = { origin = ctx and ctx.kind or "harness", addon = ctx and ctx.addon }
     local ok, doc = pcall(parseXML, src, H.gamePath(path))
     if not ok then H.report("xml", doc, "", ctx); return end
     local dir = path:match("^(.*[/\\])") or ""

@@ -111,6 +111,7 @@ def main():
     H["readFile"] = read_file
     H["listDir"] = list_dir
     H["out"] = out
+    H["scenarioFile"] = os.path.basename(scenario)
     H["engineDir"] = HERE.replace("\\", "/") + "/engine/"
     main_lua = loader(read_file(os.path.join(HERE, "engine", "main.lua")), "@harness/main.lua")
     n = main_lua(H)

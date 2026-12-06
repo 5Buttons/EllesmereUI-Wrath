@@ -14,9 +14,32 @@ for _, e in ipairs(H.api.events) do H.KNOWN_EVENTS[e] = true end
 -- ("framexml"), or the harness itself ("harness").
 H.problems, H.problemIndex = {}, {}
 function H.stack(level)
-    return debug.traceback("", (level or 1) + 1):gsub("^\nstack traceback:\n", "")
+    return (debug.traceback("", (level or 1) + 1):gsub("^\nstack traceback:\n", ""))
+end
+-- Every file the harness ran, by game path -> { origin, addon }. Lua cuts
+-- chunk names to 60 chars ("...rface\AddOns\X.lua"), so a location is
+-- matched by its tail against this table.
+H.fileOrigin = {}
+local tailCache = {}
+local function fileOf(path)
+    local o = H.fileOrigin[path]
+    if o then return o end
+    if path:sub(1, 3) == "..." then
+        local tail = path:sub(4)
+        if tailCache[tail] ~= nil then return tailCache[tail] or nil end
+        for full, info in pairs(H.fileOrigin) do
+            if full:sub(-#tail) == tail then tailCache[tail] = info; return info end
+        end
+        tailCache[tail] = false
+    end
 end
 local function originOf(text)
+    -- "path:line:" locations, first one wins
+    for path in text:gmatch("([^%s:<>]+%.[lx][um][al]):%d+") do
+        local o = fileOf(path)
+        if o then return o.origin, o.addon end
+        if H.scenarioFile and path:find(H.scenarioFile, 1, true) then return "scenario" end
+    end
     for _, name in ipairs(H.testedAddons or {}) do
         if text:find("AddOns\\" .. name .. "\\", 1, true) then return "addon", name end
     end
@@ -89,6 +112,8 @@ function H.runLua(src, chunkname, ctx)
         return
     end
     setfenv(f, H.G)
+    local gp = chunkname:match("^@(.*)")
+    if gp and ctx then H.fileOrigin[gp] = { origin = ctx.kind or "harness", addon = ctx.addon } end
     if ctx and ctx.addon then
         return H.call(f, ctx.addon, ctx.ns)
     end

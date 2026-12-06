@@ -34,11 +34,11 @@ end
 math.mod = math.mod or math.fmod
 -- lstrlib.c str_format of the client: positional "%2$s" and "%F" items.
 do
-    local hostformat = string.format
+    local format = string.format
     local NUM = { c = true, d = true, i = true, o = true, u = true, x = true, X = true, e = true, E = true, f = true, g = true, G = true, F = true }
     local function clientFormat(fmt, ...)
         if type(fmt) == "string" and not fmt:find("%d%$") and not fmt:find("F", 1, true) then
-            return hostformat(fmt, ...)
+            return format(fmt, ...)
         end
         if type(fmt) == "number" then fmt = tostring(fmt) end
         if type(fmt) ~= "string" then error("bad argument #1 to 'format' (string expected, got " .. type(fmt) .. ")", 2) end
@@ -63,12 +63,12 @@ do
                 local v, vt = args[arg - 1], (arg - 1 > n) and "no value" or type(args[arg - 1])
                 if NUM[opt] then
                     if tonumber(v) == nil then error(("bad argument #%d to 'format' (number expected, got %s)"):format(arg, vt), 2) end
-                    out[#out + 1] = hostformat("%" .. spec .. (opt == "F" and "f" or opt), tonumber(v))
+                    out[#out + 1] = format("%" .. spec .. (opt == "F" and "f" or opt), tonumber(v))
                 elseif opt == "s" then
                     if type(v) ~= "string" and type(v) ~= "number" then error(("bad argument #%d to 'format' (string expected, got %s)"):format(arg, vt), 2) end
-                    out[#out + 1] = hostformat("%" .. spec .. "s", v)
+                    out[#out + 1] = format("%" .. spec .. "s", v)
                 elseif opt == "q" then
-                    out[#out + 1] = hostformat("%q", v)
+                    out[#out + 1] = format("%q", v)
                 else
                     error("invalid option in `format'", 2)
                 end
@@ -382,6 +382,34 @@ function G.UpdateAddOnCPUUsage() end
 function G.SendChatMessage() end
 function G.SendAddonMessage() end
 
+-- Player stats: plausible level-80 numbers (base, plus, minus where the client returns three)
+function G.UnitAttackPower(u) if unitExists(u) then return 3000, 500, 0 end return 0, 0, 0 end
+function G.UnitRangedAttackPower(u) if unitExists(u) then return 300, 0, 0 end return 0, 0, 0 end
+function G.UnitStat(u, i) if unitExists(u) then return 200, 250, 50, 0 end return 0, 0, 0, 0 end
+function G.UnitArmor(u) if unitExists(u) then return 10000, 12000, 12000, 2000, 0 end return 0, 0, 0, 0, 0 end
+function G.UnitDefense(u) if unitExists(u) then return 400, 0 end return 0, 0 end
+function G.UnitAttackSpeed(u) return 2.0, nil end
+function G.UnitDamage(u) return 1000, 1500, 0, 0, 0, 0, 1 end
+function G.UnitResistance(u) return 0, 0, 0, 0 end
+function G.GetSpellBonusHealing() return 1500 end
+function G.GetSpellBonusDamage() return 1200 end
+function G.GetCritChance() return 10 end
+function G.GetRangedCritChance() return 5 end
+function G.GetSpellCritChance() return 12 end
+function G.GetHaste() return 0 end
+function G.GetCombatRating() return 0 end
+function G.GetCombatRatingBonus() return 0 end
+function G.GetDodgeChance() return 5 end
+function G.GetParryChance() return 5 end
+function G.GetBlockChance() return 5 end
+function G.GetManaRegen() return 10, 50 end
+-- Talents: 3 tabs x 25 talents, none learned (name, icon, tier, column, rank, maxRank, isExceptional, meetsPrereq)
+function G.GetNumTalents(tab) return 25 end
+function G.GetTalentInfo(tab, i)
+    if tab and i and tab >= 1 and tab <= 3 and i >= 1 and i <= 25 then
+        return "Talent " .. tab .. "-" .. i, "Interface\\Icons\\INV_Misc_QuestionMark", math.floor((i - 1) / 4) + 1, (i - 1) % 4 + 1, 0, 5, nil, 1
+    end
+end
 function G.GetActionBarPage() return 1 end
 function G.GetBonusBarOffset() return 0 end
 function G.UnitXP() return 0 end
