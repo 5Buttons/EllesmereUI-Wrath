@@ -2445,8 +2445,9 @@ UM.GetBarFrame = function(barKey)
         return f
     end
     -- Extra bars (MicroBar, BagBar -- not in BAR_LOOKUP)
-    if barKey == "MicroBar"   then return _G["MicroMenuContainer"] or _G["MicroMenu"] end
-    if barKey == "BagBar"     then return _G["BagsBar"] end
+    -- 3.3.5a: our containers (EllesmereUIActionBars\EUI_ActionBars_MicroBags.lua)
+    if barKey == "MicroBar"   then return _G["EABMicroBar"] end
+    if barKey == "BagBar"     then return _G["EABBagBar"] end
     return nil
 end
 

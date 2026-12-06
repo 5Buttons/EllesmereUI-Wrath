@@ -369,22 +369,14 @@ for _, info in ipairs(BAR_CONFIG) do
 end
 
 local EXTRA_BARS = {
-    { key = "MicroBar", label = "Micro Menu Bar", frameName = "MicroMenuContainer", hoverFrame = "MicroMenu", visibilityOnly = true, blizzOwnedVisibility = true },
-    { key = "BagBar",   label = "Bag Bar",        frameName = "BagsBar", visibilityOnly = true, blizzOwnedVisibility = true },
-    { key = "QueueStatus", label = "Queue Status", frameName = "QueueStatusButton", visibilityOnly = true, blizzOwnedVisibility = true, noManagedVisibility = true },
+    -- 3.3.5a: our own containers (EUI_ActionBars_MicroBags.lua) hold the micro
+    -- buttons and bag slots; no queue eye button, house favor bar, extra
+    -- action button or encounter bar on this client.
+    { key = "MicroBar", label = "Micro Menu Bar", frameName = "EABMicroBar", visibilityOnly = true, blizzOwnedVisibility = true },
+    { key = "BagBar",   label = "Bag Bar",        frameName = "EABBagBar", visibilityOnly = true, blizzOwnedVisibility = true },
     { key = "XPBar",    label = "XP Bar",         visibilityOnly = true, isDataBar = true },
     { key = "RepBar",   label = "Reputation Bar",  visibilityOnly = true, isDataBar = true },
-    { key = "FavorBar", label = "House Favor Bar", visibilityOnly = true, isDataBar = true },
-    { key = "ExtraActionButton", label = "Extra Action Button", visibilityOnly = true, isBlizzardMovable = true },
-    { key = "EncounterBar",      label = "Encounter Bar",         visibilityOnly = true, isBlizzardMovable = true },
 }
--- WoW Forever has no extra action bar (no binding, no Edit Mode system for
--- it): no holder, mover or visibility row there, and its container is left
--- to Blizzard.
-for i = #EXTRA_BARS, 1, -1 do
-    if EXTRA_BARS[i].key == "ExtraActionButton" then table.remove(EXTRA_BARS, i) end
-end
-
 local ALL_BARS = {}
 for _, info in ipairs(BAR_CONFIG) do ALL_BARS[#ALL_BARS + 1] = info end
 for _, info in ipairs(EXTRA_BARS) do ALL_BARS[#ALL_BARS + 1] = info end

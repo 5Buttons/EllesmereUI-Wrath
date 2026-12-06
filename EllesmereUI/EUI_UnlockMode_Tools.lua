@@ -1231,8 +1231,7 @@ local BLIZZ_OWNED_OVERLAY_DEFS = {
     -- Chat is NOT here anymore: it is a REAL unlock element registered by
     -- EllesmereUIChat (position genesis-captured from Edit Mode's last spot,
     -- then enforced against Edit Mode via the chat module's anchor guard).
-    { label = "Micro Menu",    frame = function() return _G.MicroMenuContainer end },
-    { label = "Bags",          frame = function() return _G.BagsBar end },
+    -- 3.3.5a: the micro menu and bags are movable elements of the action bars.
     -- On WoW Forever only while the bar itself shows: no stand-in box over an
     -- empty spot.
     { label = "Encounter Bar", frame = function() return _G.PlayerPowerBarAlt end, showAlways = false, fallbackW = 240, fallbackH = 36, yOffset = 44 },
