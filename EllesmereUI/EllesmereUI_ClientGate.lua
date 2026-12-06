@@ -11,12 +11,18 @@
 -- On 3.3.5a this file sets EUI_CLIENT_335. The compat environment
 -- (Compat\Compat_Env.lua, loaded right after the libraries) is built only
 -- when that flag is set.
+--
+-- It also sets EUI_CLIENT_FOREVER: the port runs on the suite's WoW Forever
+-- branches (vanilla-era content: no specs, classic class resources, spell
+-- ranks, no M+/vault/housing), the closest match to WotLK
+-- (EllesmereUI.IS_FOREVER, EllesmereUI_Lite.lua).
 
 local iface = select(4, GetBuildInfo())
 iface = tonumber(iface)
 
 if iface and iface >= 30300 and iface < 30400 then
     EUI_CLIENT_335 = true
+    EUI_CLIENT_FOREVER = true
     return
 end
 
