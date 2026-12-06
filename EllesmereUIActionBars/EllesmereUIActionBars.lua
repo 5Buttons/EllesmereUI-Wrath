@@ -664,9 +664,6 @@ for _, info in ipairs(EXTRA_BARS) do
     end
 end
 
--- Stock vehicle / override bar suppression. Opt-in, and inert until switched
--- on: no frame, no events and no hook exist while it is false.
-defaults.profile.hideBlizzardVehicleBar = false
 
 ns.defaults = defaults
 
@@ -880,10 +877,8 @@ local function ButtonHasAction(btn, prefix)
 end
 ns.ButtonHasAction = ButtonHasAction
 
--- Stock bar frames to disable. Each entry carries flags for how to handle it:
---   retainEvents  = true  -> do NOT unregister events (needed for override state)
+-- Stock bar frames to disable.
 local STOCK_BAR_DISPOSAL = {
-    { name = "MainActionBar",       retainEvents = true },
     { name = "MainMenuBar" },
     { name = "MultiBarBottomLeft" },
     { name = "MultiBarBottomRight" },
@@ -937,118 +932,16 @@ end
 --  tainting Blizzard's ActionBarController call chain.
 -------------------------------------------------------------------------------
 do
-    -- Make Blizzard's action bar pager unclickable. MainActionBar stays in
-    -- Blizzard's parent chain and is alpha-hidden, so its children stay live
-    -- -- ActionBarPageNumber (frameLevel 100, above our buttons) holds
-    -- UpButton/DownButton that page the main bar on click: invisible but
-    -- fully clickable. Reached by parentKey (no global name for the modern
-    -- frame), every step guarded so a rename degrades to a no-op. Mouse state
-    -- only, never Hide(): the parent has taint history around its protected
-    -- shown state, and these are ordinary QuickKeybindButtonTemplate buttons,
-    -- so disabling mouse is unprotected, combat-safe, and enough. Nothing of
-    -- ours clicks them -- EUI's paging arrows drive their own secure buttons.
-    local function KillPagerMouse(bar)
-        local pager = bar and bar.ActionBarPageNumber
-        if not pager then return end
-        local function killOne(f)
-            if not f or type(f.IsMouseEnabled) ~= "function" then return end
-            if not f:IsMouseEnabled() then return end -- no-op after first pass
-            f:EnableMouse(false)
-            if f.EnableMouseClicks then f:EnableMouseClicks(false) end
-            if f.EnableMouseMotion then f:EnableMouseMotion(false) end
-        end
-        killOne(pager)
-        killOne(pager.UpButton)
-        killOne(pager.DownButton)
-        -- Cover anything else Blizzard parents in here later (ResizeLayoutFrame).
-        -- Runs on every MainActionBar Show (form, stance and page flips), so
-        -- it reads the live list instead of building a table.
-        if type(pager.GetChildren) == "function" then
-            for i = 1, pager:GetNumChildren() do
-                killOne((select(i, pager:GetChildren())))
-            end
-        end
-    end
-
-    local framesToHide = {
-        "MainActionBar",
-        "MultiBarBottomLeft",
-        "MultiBarBottomRight",
-        "MultiBarLeft",
-        "MultiBarRight",
-    }
-
-    local keepEvents = {
-        MainActionBar = true,
-    }
-
-    for _, frameName in ipairs(framesToHide) do
+    -- No Hide()/HideBase(): reparenting to hiddenParent (kept permanently
+    -- Hidden) makes a bar effectively invisible regardless of its own Shown
+    -- state -- see ReassertHiddenOnShow's note above hiddenParent's creation.
+    for _, frameName in ipairs({ "MultiBarBottomLeft", "MultiBarBottomRight",
+                                 "MultiBarLeft", "MultiBarRight" }) do
         local frame = _G[frameName]
         if frame then
-            if not keepEvents[frameName] then
-                frame:UnregisterAllEvents()
-            end
-
-            -- MainActionBar stays in Blizzard's parent chain so pet battle
-            -- restoration of MicroMenu works; all others safely reparent.
-            if frameName == "MainActionBar" then
-                (frame.HideBase or frame.Hide)(frame)
-                -- Keep MainActionBar invisible when Blizzard re-shows it on
-                -- spec/zone/vehicle/bonus-bar transitions WITHOUT touching its
-                -- protected shown state: Hide() from this insecure hook taints the
-                -- frame, and ValidateActionBarTransition then hits ADDON_ACTION_BLOCKED
-                -- on the next combat SetShownBase. SetAlpha is unprotected, inherits to
-                -- children, and works in combat, so the bar stays hidden taint-free.
-                hooksecurefunc(frame, "Show", function(self)
-                    self:SetAlpha(0)
-                    KillPagerMouse(self) -- re-assert: layout apply can re-enable pager mouse
-                end)
-                -- Disable mouse on MainActionBar: Blizzard can Show() it in
-                -- combat (mount/dismount), and at alpha 0 / level 50 it would
-                -- invisibly intercept clicks above our EABButtons.
-                frame:EnableMouse(false)
-                if frame.EnableMouseClicks then frame:EnableMouseClicks(false) end
-                if frame.EnableMouseMotion then frame:EnableMouseMotion(false) end
-                -- EnableMouse(false) on a parent does NOT disable children, so
-                -- the pager's invisible arrows would still eat clicks.
-                KillPagerMouse(frame)
-                if frame.Selection then frame.Selection:Hide(); frame.Selection:SetAlpha(0) end -- Edit Mode selection/mover
-                local caps = frame.EndCaps
-                if caps then
-                    caps:Hide() -- artwork (gryphons/endcaps/border)
-                    -- WoW Forever: each end cap is an Edit Mode system of its own that
-                    -- shows itself and its selection overlay whenever Edit Mode opens
-                    -- (the overlay ignores the bar's alpha). Silence both overlays like
-                    -- the bar's own; Edit Mode's Show never resets alpha or mouse.
-                    local l, r = caps.LeftEndCap, caps.RightEndCap
-                    if l and l.Selection then l.Selection:SetAlpha(0); l.Selection:EnableMouse(false) end
-                    if r and r.Selection then r.Selection:SetAlpha(0); r.Selection:EnableMouse(false) end
-                end
-                if frame.BorderArt then frame.BorderArt:Hide() end
-                frame:SetAlpha(0)
-            else
-                -- No Hide()/HideBase() here: reparenting to hiddenParent (kept
-                -- permanently Hidden) makes the bar effectively invisible
-                -- regardless of its own Shown state -- see ReassertHiddenOnShow's
-                -- note above hiddenParent's creation for the taint this avoids.
-                frame:SetParent(hiddenParent)
-            end
-
-            if frame.actionButtons and type(frame.actionButtons) == "table" then
-                for _, button in pairs(frame.actionButtons) do
-                    ns.QuietlyHideBlizzButton(button)
-                end
-            end
+            frame:UnregisterAllEvents()
+            frame:SetParent(hiddenParent)
         end
-    end
-
-    -- Hide ActionBarParent (stock bars' container) -- cosmetic only, the
-    -- individual bars are already reparented; OverrideActionBar hangs off
-    -- UIParent so it's unaffected. Done at file load rather than via
-    -- RegisterAttributeDriver to avoid tainting protected frame state.
-    if ActionBarParent then
-        ActionBarParent:Hide()
-        ActionBarParent:SetParent(hiddenParent)
     end
 end
 
@@ -1559,10 +1452,7 @@ local function HideBlizzardBars()
                     -- Blizzard's own ACTIONBAR_SLOT_CHANGED handler gates on
                     -- "arg1 == 0 or arg1 == tonumber(self.action)", so a button
                     -- with a stale cached slot can never match the slot that
-                    -- actually changed and simply stops updating. That is what
-                    -- left pressAndHoldAction unset on the natively-routed
-                    -- twins and killed Hold and Release on empower KEYBINDS,
-                    -- while mouse clicks (through our own buttons) were fine.
+                    -- actually changed and simply stops updating.
                     -- Leaving them under their real bar costs no visibility:
                     -- every stock bar is in STOCK_BAR_DISPOSAL, hidden with an
                     -- OnShow re-hide, so a child of one is never drawn.
@@ -1585,17 +1475,8 @@ local function HideBlizzardBars()
             -- Prevent Blizzard re-showing it (spell transforms like Ascendance
             -- can trigger ValidateActionBarTransition, creating invisible dead zones)
             ns.ReassertHiddenOnShow(bar)
-            if bar.actionButtons and type(bar.actionButtons) == "table" then
-                for _, child in pairs(bar.actionButtons) do
-                    ns.QuietlyHideBlizzButton(child)
-                end
-            end
         end
     end
-    -- ActionBarController retains all events so Blizzard's vehicle/override
-    -- transition (ValidateActionBarTransition) works. MainMenuBarPageNumber is
-    -- a legacy global absent on current clients; the live pager is
-    -- MainActionBar's ActionBarPageNumber child, neutralised by KillPagerMouse.
     if MainMenuBarPageNumber then MainMenuBarPageNumber:Hide() end
 
     -- Replace ActionBar_PageUp/Down with versions that compute the target page
@@ -1630,10 +1511,7 @@ local function HideBlizzardBars()
         ChangeActionBarPage(newPage)
     end
 
-    -- ActionBarParent is hidden at file load; OverrideActionBar visibility is fully
-    -- owned by Blizzard's ValidateActionBarTransition(). No RegisterAttributeDriver on
-    -- Blizzard-owned frames -- risks tainting protected state OverrideActionBar buttons
-    -- inherit. Force all Blizzard action bars "enabled" via CVars so buttons work.
+    -- Force all Blizzard action bars "enabled" via CVars so buttons work.
     C_CVar.SetCVar("SHOW_MULTI_ACTIONBAR_1", "1")
     C_CVar.SetCVar("SHOW_MULTI_ACTIONBAR_2", "1")
     C_CVar.SetCVar("SHOW_MULTI_ACTIONBAR_3", "1")
@@ -3338,14 +3216,6 @@ do
         -- vendoring -- none of which cast). Dirty-trigger via the infrequent
         -- branch; also forces the next walk's count pass.
         dispatcher:RegisterEvent("BAG_UPDATE_DELAYED")
-        -- Viewer DATA events (talent/hotfix/override re-curation): pure data signals,
-        -- no dependency on CDM or the Blizzard viewer UI. Land in the infrequent
-        -- branch, retiring button lists via ns._cdFilledDirty; the curated-set memo
-        -- retires separately (ns._cdCuratedDirty) -- these three plus SPELLS_CHANGED
-        -- and PEW are the ONLY edges that can change what the viewer curates.
-        dispatcher:RegisterEvent("COOLDOWN_VIEWER_DATA_LOADED")
-        dispatcher:RegisterEvent("COOLDOWN_VIEWER_TABLE_HOTFIXED")
-        dispatcher:RegisterEvent("COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED")
         -- Per-button content refresh for a changed slot. Shared by the
         -- dispatcher's SLOT_CHANGED full walk (arg1 == 0) and the
         -- slot->buttons fast path; on ns because this chunk is at the 200-local cap.
@@ -3553,60 +3423,14 @@ do
                     -- SPELL-KEYED CLASSIFICATION for the targeted cooldown
                     -- passes. Slots dedup to unique spells (pages duplicate
                     -- heavily), split into two cadence tiers:
-                    --   fast = viewer-CURATED rotation kit (pure DATA api,
-                    --          zero dependency on CDM or the viewer being
-                    --          shown; talent-aware). No curated data at all
-                    --          (client variance) = every spell is fast.
-                    --   slow = every other spell slot (utilities).
+                    --   fast = every spell slot (3.3.5 has no cooldown-viewer
+                    --          curation, so nothing is demoted to slow).
+                    --   slow = kept empty; the slow cadence walks it anyway.
                     --   residual = non-spell slots (items, macros -- whose
                     --          resolved spell shifts with modifier keys --
                     --          mounts): slot-polled at the slow cadence.
                     local fast, slow, residual = CdTakeTable(), CdTakeTable(), CdTakeTable()
                     ns._cdFastSpells, ns._cdSlowSpells, ns._cdResidual = fast, slow, residual
-                    -- curated[sid] = true (Essential rotation kit -> fast
-                    -- tier) or false (other curated category -> slow). The fast tier
-                    -- must stay LEAN: its per-pass fetch floor runs at the capped storm
-                    -- rate, and under combat secrecy every cast cycles every fast
-                    -- spell's readable state twice (GCD on/off); utilities' rare
-                    -- castless changes tolerate 0.5s. Memoized separately from the list
-                    -- rebuild: curated data only changes on COOLDOWN_VIEWER_* /
-                    -- SPELLS_CHANGED / spec edges, but LISTS retire on every content
-                    -- edge (~1 rebuild/sec across a fight) -- the pcall-per-category
-                    -- viewer walk ran ~90x/fight for data that changed maybe twice.
-                    local curated = ns._cdCuratedMemo
-                    if not curated or ns._cdCuratedDirty then
-                        ns._cdCuratedDirty = nil
-                        curated = {}
-                        ns._cdCuratedMemo = curated
-                        if C_CooldownViewer and C_CooldownViewer.GetCooldownViewerCategorySet
-                            and C_CooldownViewer.GetCooldownViewerCooldownInfo and Enum.CooldownViewerCategory then
-                            local essential = Enum.CooldownViewerCategory.Essential
-                            for _, cat in pairs(Enum.CooldownViewerCategory) do
-                                local isEss = (cat == essential)
-                                local okS, set = pcall(C_CooldownViewer.GetCooldownViewerCategorySet, cat)
-                                if okS and type(set) == "table" then
-                                    for _, cdID in ipairs(set) do
-                                        local okI, ci = pcall(C_CooldownViewer.GetCooldownViewerCooldownInfo, cdID)
-                                        if okI and ci and ci.spellID then
-                                            local function mark(id)
-                                                if not id or id <= 0 then return end
-                                                if isEss or curated[id] == nil then curated[id] = isEss end
-                                            end
-                                            mark(ci.spellID)
-                                            mark(ci.overrideSpellID)
-                                            if type(ci.linkedSpellIDs) == "table" then
-                                                for _, lid in ipairs(ci.linkedSpellIDs) do mark(lid) end
-                                            end
-                                            if C_Spell and C_Spell.GetBaseSpell then
-                                                mark(C_Spell.GetBaseSpell(ci.spellID))
-                                            end
-                                        end
-                                    end
-                                end
-                            end
-                        end
-                    end
-                    local haveCurated = next(curated) ~= nil
                     for _, info in ipairs(BAR_CONFIG) do
                         if not info.isStance and not info.isPetBar then
                             -- Dormant (driver-hidden) bars are excluded from lists
@@ -3628,19 +3452,7 @@ do
                                         local aType = GetActionInfo(a)
                                         local sid = C_ActionBar.GetSpell and C_ActionBar.GetSpell(a)
                                         if aType == "spell" and sid and sid > 0 then
-                                            local base = C_Spell and C_Spell.GetBaseSpell and C_Spell.GetBaseSpell(sid)
-                                            -- Essential (true) -> fast; any other
-                                            -- curated (false) or uncurated (nil)
-                                            -- -> slow. No curated data at all ->
-                                            -- everything fast (degraded client).
-                                            local tier
-                                            if not haveCurated then
-                                                tier = fast
-                                            elseif curated[sid] or (base and base > 0 and curated[base]) then
-                                                tier = fast
-                                            else
-                                                tier = slow
-                                            end
+                                            local tier = fast
                                             local g = tier[sid]
                                             if not g then g = CdTakeTable(); tier[sid] = g end
                                             g[#g + 1] = btn
@@ -4098,32 +3910,6 @@ do
                         or event == "SPELL_UPDATE_ICON")
                     if _contentEdge then
                         ns._cdFilledDirty = true
-                    end
-                    -- The curated-set memo only retires on edges that can
-                    -- actually re-curate (viewer data events, PEW; plus
-                    -- SPELLS_CHANGED in the controller sweep and ApplyAll).
-                    -- Every OTHER content edge reuses the memo -- measured:
-                    -- the viewer walk ran ~90x/fight for data that changed at
-                    -- most twice.
-                    if event == "COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED" then
-                        -- Payload names the delta (baseSpellID,
-                        -- overrideSpellID|nil), so a transform patches the
-                        -- curated memo in place instead of retiring it (the full
-                        -- pcall category walk rebuilds an IDENTICAL set, since the
-                        -- build already marks every base/override/linked id). The
-                        -- override inherits the base's curated class; an override
-                        -- REMOVAL needs nothing (extra marked ids are harmless).
-                        -- Secret payload fails open to the retire. The filled-list
-                        -- dirty above still runs: tier groups key on the RESOLVED
-                        -- spell, which this event flips.
-                        local cur = ns._cdCuratedMemo
-                        if cur and arg1 and arg2 and cur[arg1] ~= nil and cur[arg2] == nil then
-                            cur[arg2] = cur[arg1]
-                        end
-                    elseif event == "COOLDOWN_VIEWER_DATA_LOADED"
-                        or event == "COOLDOWN_VIEWER_TABLE_HOTFIXED"
-                        or event == "PLAYER_ENTERING_WORLD" then
-                        ns._cdCuratedDirty = true
                     end
                     -- The slot->buttons map tracks which button HOSTS a slot,
                     -- only changing when paging re-maps action attributes
@@ -10403,10 +10189,10 @@ _G._EAB_UpdateKeybinds = UpdateKeybinds
 
 
 -------------------------------------------------------------------------------
---  Vehicle Exit Button: reparent to UIParent so it stays visible when
---  ActionBarParent is hidden. Position and visibility are fully
---  Blizzard-owned (no unlock mode, no SetPoint hook). ActionBarController is
---  disabled above, so Blizzard's transition system won't reposition it.
+--  Vehicle Exit Button: reparent to UIParent so it stays visible while its
+--  MainMenuBar parent is hidden. MainMenuBar's events are unregistered, so
+--  3.3.5's vehicle art (VehicleMenuBar) never shows: Bar 1 pages to the
+--  vehicle actions and this button is the way out.
 -------------------------------------------------------------------------------
 do
     local btn = MainMenuBarVehicleLeaveButton
@@ -10447,74 +10233,6 @@ do
             end
         end)
     end
-end
-
--------------------------------------------------------------------------------
---  Hide Blizzard's Vehicle / Override Bar  (opt-in)
---
---  Bar 1 already pages to [vehicleui][possessbar] and the leave button is
---  reparented to UIParent above, so nothing is lost while hidden.
---
---  Suppression is alpha + mouse on the TOP-LEVEL bar only, never SetParent,
---  never Hide, never recursion into descendants: OverrideActionBar is a
---  protected, EditMode-managed frame (reparenting taints the transition
---  code), while SetAlpha is unprotected and combat-legal. Only mouse state
---  we disabled ourselves is ever restored.
--------------------------------------------------------------------------------
-
-function EAB:ApplyVehicleBarVisibility()
-    local bar = OverrideActionBar
-    if not bar then return end
-    local hide = self.db and self.db.profile and self.db.profile.hideBlizzardVehicleBar
-    if hide then
-        bar:SetAlpha(0)
-        -- Guarded: the restore below may only undo OUR disable, never switch
-        -- on mouse Blizzard had off for its own reasons.
-        if not self._eabVehMouseOff then
-            self._eabVehMouseOff = true
-            SafeEnableMouse(bar, false)
-        end
-    else
-        bar:SetAlpha(1)
-        if self._eabVehMouseOff then
-            self._eabVehMouseOff = nil
-            SafeEnableMouse(bar, true)
-        end
-    end
-end
-
--- Arm or disarm the watch. Everything is created on first enable: never
--- enabled = no event frame, no registrations, no hook. HookScript cannot be
--- undone, so the hook installs at most once and gates on the setting inside;
--- disabling unregisters the events.
-function EAB:UpdateVehicleBarWatch()
-    local on = self.db and self.db.profile and self.db.profile.hideBlizzardVehicleBar
-    local f = self._eabVehWatch
-    if not on then
-        if f then f:UnregisterAllEvents() end
-        self:ApplyVehicleBarVisibility()
-        return
-    end
-    if not f then
-        f = ns.TakeShell()
-        f:SetScript("OnEvent", function()
-            EAB:ApplyVehicleBarVisibility()
-        end)
-        self._eabVehWatch = f
-    end
-    f:RegisterEvent("PLAYER_ENTERING_WORLD")
-    -- The bar's own OnShow is the deterministic edge; one deferred re-assert
-    -- follows because the micro menu dock can land later in the same frame.
-    if not self._eabVehShowHooked and OverrideActionBar then
-        self._eabVehShowHooked = true
-        OverrideActionBar:HookScript("OnShow", function()
-            if not (EAB.db and EAB.db.profile
-                    and EAB.db.profile.hideBlizzardVehicleBar) then return end
-            EAB:ApplyVehicleBarVisibility()
-            C_Timer_After(0, function() EAB:ApplyVehicleBarVisibility() end)
-        end)
-    end
-    self:ApplyVehicleBarVisibility()
 end
 
 -------------------------------------------------------------------------------
@@ -10808,10 +10526,8 @@ end
 local function ApplyAll()
     _isApplyingAll = true
     -- Full applies can create/enable bars and reassign slots without any
-    -- dispatcher content event: retire the filled-slot fast lists, and the
-    -- curated memo with them (profile swaps can land mid-session).
+    -- dispatcher content event: retire the filled-slot fast lists.
     ns._cdFilledDirty = true
-    ns._cdCuratedDirty = true
 
     -- Restore any strata raised during a drag that wasn't cleaned up
     if _dragState.visible then
@@ -11974,10 +11690,8 @@ function EAB:FinishSetup()
         elseif event == "PLAYER_ENTERING_WORLD" or event == "SPELLS_CHANGED" then
             if event == "PLAYER_ENTERING_WORLD" then ns.EABSyncBarsLocked() end
             -- Spec/talent swaps refill slots: retire the filled-slot fast
-            -- lists (see the dispatcher's repaint walks) AND the curated-set
-            -- memo (talents change what the viewer curates).
+            -- lists (see the dispatcher's repaint walks).
             ns._cdFilledDirty = true
-            ns._cdCuratedDirty = true
             -- Force visibility update on all managed buttons
             if not InCombatLockdown() then
                 for btn in pairs(_controllerButtons) do
@@ -12933,7 +12647,6 @@ function EAB:FinishSetup()
     -- pass is a no-op for these. Extra bars (built on a later timer) are nil-skipped
     -- here, exactly as on a normal login.
     self:ApplyCombatVisibility()
-    self:UpdateVehicleBarWatch()
 
     -- Dormancy initial sync: bars that START hidden never fire an OnHide
     -- edge, and the creation-time OnHide fired before buttons existed. Runs
