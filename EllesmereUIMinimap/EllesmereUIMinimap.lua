@@ -3020,11 +3020,11 @@ local function CaptureBlizzardMinimap()
         }
     end
 
-    -- WoW Forever: a new profile starts with our button, then the error-list
-    -- addon's (its LibDBIcon name; an absent button costs nothing), on the
-    -- button row out of the group. A first-capture seed, not a default: a
+    -- A new profile starts with our button, then the error-list addon's (its
+    -- LibDBIcon name; an absent button costs nothing), on the button row out of
+    -- the group (as WoW Forever). A first-capture seed, not a default: a
     -- player's regroup clears the entry for good.
-    if EllesmereUI.IS_FOREVER == true then
+    do
         local ug = p.ungroupedButtons
         if type(ug) ~= "table" then ug = {}; p.ungroupedButtons = ug end
         if next(ug) == nil then
