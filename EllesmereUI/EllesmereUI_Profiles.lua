@@ -2886,7 +2886,7 @@ function EllesmereUI.ImportProfile(importStr, profileName)
             -- Stamp the one-shot capture flags so a capture that has not
             -- fired yet cannot overwrite this stored profile's layout data
             -- once a later session activates it.
-            db._layout335c_EAB = true
+            db._layout335d_EAB = true
             db._capturedOnce_CDM = true
             db._capturedOnce_RF = true
             return true, nil, "spec_locked"
@@ -2951,7 +2951,7 @@ function EllesmereUI.ImportProfile(importStr, profileName)
         -- re-check them at fire time) so a capture that has not fired yet -- deferred
         -- past login, spec-gated, or armed by a module first enabled in a later session
         -- -- can never overwrite the imported data with live-captured layout state.
-        db._layout335c_EAB = true
+        db._layout335d_EAB = true
         db._capturedOnce_CDM = true
         db._capturedOnce_RF = true
         -- The minimap capture flag is per-profile. Stamp the imported profile's minimap

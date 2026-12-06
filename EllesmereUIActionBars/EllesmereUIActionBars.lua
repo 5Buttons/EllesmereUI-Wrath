@@ -283,140 +283,45 @@ local EXTRA_BARS = {
 
 -- 3.3.5: the micro buttons and bag slots are children of MainMenuBarArtFrame,
 -- which goes to the hidden parent with the stock bar. Two plain containers of
--- ours take them over (the retail MicroMenuContainer / BagsBar roles); the
--- extra-bar holders position these like any other element. Flat EUI look:
--- the micro buttons drop their WotLK art for the suite's micromenu glyphs,
--- the bag slots get the square action-button treatment. Blizzard hands the
+-- ours take them over (the retail MicroMenuContainer / BagsBar roles) and keep
+-- Blizzard's own art and spacing, as WoW Forever's stock bar does; the
+-- extra-bar holders position these like any other element. Blizzard hands the
 -- micro buttons back to MainMenuBarArtFrame on vehicle exit
 -- (VehicleMenuBar_MoveMicroButtons), so that hook docks them again.
 do
-    local MEDIA = "Interface\AddOns\EllesmereUI\media\micromenu\\"
-    local MICRO = {
-        { "CharacterMicroButton",   "menu-character" },
-        { "SpellbookMicroButton",   "menu-spellbook" },
-        { "TalentMicroButton",      "menu-vault" },
-        { "AchievementMicroButton", "menu-achievements" },
-        { "QuestLogMicroButton",    "menu-quests" },
-        { "SocialsMicroButton",     "menu-friends" },
-        { "PVPMicroButton",         "menu-pvp" },
-        { "LFDMicroButton",         "menu-group" },
-        { "MainMenuMicroButton",    "menu-options" },
-        { "HelpMicroButton",        "menu-cs" },
-    }
+    local MICRO = { "CharacterMicroButton", "SpellbookMicroButton", "TalentMicroButton",
+        "AchievementMicroButton", "QuestLogMicroButton", "SocialsMicroButton",
+        "PVPMicroButton", "LFDMicroButton", "MainMenuMicroButton", "HelpMicroButton" }
     local BAGS = { "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot",
-        "CharacterBag2Slot", "CharacterBag3Slot" }
-    local MBTN, MGAP, BBTN, BGAP = 26, 2, 30, 2
+        "CharacterBag2Slot", "CharacterBag3Slot", "KeyRingButton" }
 
+    -- 28 + 9 x 25 wide (Blizzard's -3 overlap); the art is the lower 40px of
+    -- the 58px buttons (their hit rect skips the top 18).
     local micro = CreateFrame("Frame", "EABMicroBar", UIParent)
-    micro:SetSize(#MICRO * (MBTN + MGAP) - MGAP, MBTN)
-    micro:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -180, 4)
+    micro:SetSize(253, 40)
+    micro:SetPoint("BOTTOM", UIParent, "BOTTOM", -93, 4)
+    -- Backpack 37 + 4 bags of 30 with Blizzard's 5/4/4/4 gaps.
     local bags = CreateFrame("Frame", "EABBagBar", UIParent)
-    bags:SetSize(#BAGS * (BBTN + BGAP) - BGAP, BBTN)
-    bags:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -4, 4)
-
-    local function Hide(t) if t then t:SetAlpha(0) end end
-    local function Backdrop(b)
-        local bg = b:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints()
-        bg:SetTexture(0.05, 0.05, 0.05, 0.6)
-        if EllesmereUI.PP and EllesmereUI.PP.CreateBorder then
-            EllesmereUI.PP.CreateBorder(b, 0, 0, 0, 1, 1, "OVERLAY", 7)
-        end
-    end
-
-    local function GlyphColor(b)
-        local g = b._euiGlyph
-        if not g then return end
-        if not b:IsEnabled() then
-            g:SetVertexColor(0.35, 0.35, 0.35)
-        elseif b:GetButtonState() == "PUSHED" or b:IsMouseOver() then
-            local EG = EllesmereUI.ELLESMERE_GREEN
-            if b:GetButtonState() == "PUSHED" and EG then
-                g:SetVertexColor(EG.r, EG.g, EG.b)
-            else
-                g:SetVertexColor(1, 1, 1)
-            end
-        else
-            g:SetVertexColor(0.75, 0.75, 0.75)
-        end
-    end
-
-    local function StyleMicro(b, file)
-        if b._euiGlyph then return end
-        Hide(b:GetNormalTexture()); Hide(b:GetPushedTexture())
-        Hide(b:GetDisabledTexture()); Hide(b:GetHighlightTexture())
-        b:SetHitRectInsets(0, 0, 0, 0)
-        Backdrop(b)
-        local g = b:CreateTexture(nil, "ARTWORK")
-        g:SetPoint("TOPLEFT", 4, -4)
-        g:SetPoint("BOTTOMRIGHT", -4, 4)
-        g:SetTexture(MEDIA .. file .. ".tga")
-        b._euiGlyph = g
-        b:HookScript("OnEnter", GlyphColor)
-        b:HookScript("OnLeave", GlyphColor)
-        hooksecurefunc(b, "SetButtonState", GlyphColor)
-        hooksecurefunc(b, "Enable", GlyphColor)
-        hooksecurefunc(b, "Disable", GlyphColor)
-        GlyphColor(b)
-    end
-    Hide(_G.MicroButtonPortrait); Hide(_G.PVPMicroButtonTexture); Hide(_G.MainMenuBarPerformanceBar)
-
-    local function StyleBag(b)
-        if b._euiStyled then return end
-        b._euiStyled = true
-        Hide(b:GetNormalTexture())
-        local ico = _G[b:GetName() .. "IconTexture"]
-        if ico then
-            ico:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-            ico:ClearAllPoints()
-            ico:SetPoint("TOPLEFT", 1, -1)
-            ico:SetPoint("BOTTOMRIGHT", -1, 1)
-        end
-        Backdrop(b)
-    end
+    bags:SetSize(174, 37)
+    bags:SetPoint("BOTTOM", UIParent, "BOTTOM", 132, 4)
 
     local function DockMicro()
-        local prev
         for i = 1, #MICRO do
-            local b = _G[MICRO[i][1]]
-            if b then
-                b:SetParent(micro)
-                StyleMicro(b, MICRO[i][2])
-                b:SetSize(MBTN, MBTN)
-                b:ClearAllPoints()
-                if prev then
-                    b:SetPoint("LEFT", prev, "RIGHT", MGAP, 0)
-                else
-                    b:SetPoint("LEFT", micro, "LEFT", 0, 0)
-                end
-                prev = b
-            end
+            local b = _G[MICRO[i]]
+            if b then b:SetParent(micro) end
         end
+        CharacterMicroButton:ClearAllPoints()
+        CharacterMicroButton:SetPoint("BOTTOMLEFT", micro, "BOTTOMLEFT", 0, 0)
+        SocialsMicroButton:ClearAllPoints()
+        SocialsMicroButton:SetPoint("BOTTOMLEFT", QuestLogMicroButton, "BOTTOMRIGHT", -3, 0)
     end
     local function DockBags()
-        local prev
         for i = 1, #BAGS do
             local b = _G[BAGS[i]]
-            if b then
-                b:SetParent(bags)
-                StyleBag(b)
-                b:SetSize(BBTN, BBTN)
-                b:ClearAllPoints()
-                if prev then
-                    b:SetPoint("RIGHT", prev, "LEFT", -BGAP, 0)
-                else
-                    b:SetPoint("RIGHT", bags, "RIGHT", 0, 0)
-                end
-                prev = b
-            end
+            if b then b:SetParent(bags) end
         end
-        -- The key ring stays Blizzard's (its art is the button); it only
-        -- shows with the showKeyring CVar, left of the last bag.
-        if KeyRingButton then
-            KeyRingButton:SetParent(bags)
-            KeyRingButton:ClearAllPoints()
-            KeyRingButton:SetPoint("RIGHT", prev, "LEFT", -BGAP, 0)
-        end
+        MainMenuBarBackpackButton:ClearAllPoints()
+        MainMenuBarBackpackButton:SetPoint("BOTTOMRIGHT", bags, "BOTTOMRIGHT", 0, 0)
     end
     DockMicro()
     DockBags()
@@ -13512,7 +13417,7 @@ function EAB:OnInitialize()
     -- itself is deferred to PLAYER_ENTERING_WORLD, when Edit Mode has fully applied bar
     -- positions/sizes. Per-install flag on the SV root, not per-profile.
     local sv = self.db.sv
-    self._needsCapture = not sv._layout335c_EAB
+    self._needsCapture = not sv._layout335d_EAB
 
     -- Expose apply hook for PP scale change re-apply
     _G._EAB_RecalcFlyouts = function()
@@ -13791,7 +13696,7 @@ function EAB:OnFirstLogin()
     -- A profile import can stamp the capture flag mid-session (imported data
     -- is a chosen layout). Honor the stamp here so a still-pending capture
     -- never overwrites the imported profile; just run the normal setup.
-    if self.db.sv._layout335c_EAB then
+    if self.db.sv._layout335d_EAB then
         self._needsCapture = false
         self:FinishSetup()
         return
@@ -13804,7 +13709,8 @@ function EAB:OnFirstLogin()
     do
         local W, H = UIParent:GetWidth(), UIParent:GetHeight()
         local ROW, BTN = 38, 36
-        local base = -H / 2 + 4 + BTN / 2
+        -- Bars start above the micro menu / bag row (40px + 4px gap).
+        local base = -H / 2 + 4 + 40 + 4 + BTN / 2
         local right = W / 2 - 4 - BTN / 2
         local LAYOUT = {
             MainBar   = { 0, base },
@@ -13815,9 +13721,9 @@ function EAB:OnFirstLogin()
             Bar9      = { 0, base + ROW * 5 },
             Bar4      = { right, 0, true },
             Bar5      = { right - ROW, 0, true },
-            -- Bottom right, bags in the corner and the micro menu left of them.
-            BagBar    = { W / 2 - 4 - 79, base },
-            MicroBar  = { W / 2 - 4 - 158 - 8 - 139, base },
+            -- One row centered under bar 1: micro menu, then the bags.
+            MicroBar  = { -93, -H / 2 + 4 + 20 },
+            BagBar    = { 132, -H / 2 + 4 + 18.5 },
         }
         local p = self.db.profile
         for barKey, l in pairs(LAYOUT) do
@@ -13828,7 +13734,7 @@ function EAB:OnFirstLogin()
     end
 
     -- Mark first-install layout as done (per-install flag)
-    self.db.sv._layout335c_EAB = true
+    self.db.sv._layout335d_EAB = true
     self._needsCapture = false
 
     -- Stance bar visibility must always be "Always" it manages its own
