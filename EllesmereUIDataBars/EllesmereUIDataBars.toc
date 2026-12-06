@@ -18,13 +18,8 @@ Blocks\Gold.lua
 Blocks\Bags.lua
 Blocks\XPRep.lua
 Blocks\Travel.lua
-Blocks\Spec.lua
-Blocks\Profession.lua
 Blocks\MicroMenu.lua
 Blocks\Currency.lua
-Blocks\Crests.lua
-Blocks\ItemLevel.lua
-Blocks\GreatVault.lua
 Blocks\Audio.lua
 Blocks\LDB.lua
 Blocks\Spacer.lua

@@ -11,8 +11,8 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 -- registration (one element per bar, key "EDB_<id>"); and the bar/block CRUD API on
 -- `ns` consumed by the options file.
 --
--- Block factories (clock, fps, ms, location, coords, gold, xprep, spec,
--- profession, travel, micromenu, currency, spacer) live in
+-- Block factories (clock, fps, ms, location, coords, gold, xprep,
+-- travel, micromenu, currency, spacer) live in
 -- Blocks\*.lua (one file per block, shared helpers in Blocks\Shared.lua) and
 -- attach themselves to ns.BlockFactories.
 --
@@ -215,15 +215,9 @@ ns.BLOCK_TYPES = {
     { key = "durability", label = "Durability" },
     { key = "combat",     label = "Combat Status" },
     { key = "xprep",      label = "XP / Reputation Bar" },
-    { key = "spec",       label = "Spec & Loot Spec" },
-    { key = "profession", label = "Professions" },
-    { key = "profession2", label = "Secondary Professions" },
     { key = "travel",     label = "Travel Cooldowns" },
     { key = "micromenu",  label = "Micro Menu" },
     { key = "currency",   label = "Currency" },
-    { key = "crests",     label = "Crests" },
-    { key = "ilvl",       label = "Item Level" },
-    { key = "greatvault", label = "Great Vault" },
     { key = "audio",      label = "Audio" },
     { key = "ldb",        label = "Broker Plugin" },
     { key = "spacer",     label = "Spacer" },
@@ -243,21 +237,11 @@ ns.BLOCK_DEFAULTS = {
     durability = { showIcon = true },
     combat     = { onlyInCombat = false },
     xprep      = { mode = "auto" },
-    spec       = { showLoadout = true, useUppercase = false },
-    profession = {},
-    profession2 = {},
     travel     = { randomizeHs = true },
     micromenu  = { disableBlizzardMicroMenu = false, hideSocialText = false, mainMenuSpacing = 4, iconSpacing = 2,
                    menu = true, guild = true, social = true, char = true, spell = true, ach = true, quest = true, lfg = true,
                    pvp = true, housing = true, journal = true, pet = true, shop = true, help = true },
     currency   = { currencyId = nil, showIcon = true, showDescription = true },
-    -- t1..t5 are TIER slots, not currency ids: a season swap replaces the ids
-    -- in Blocks\Shared.lua (CRESTS) and the player's checklist selection still applies.
-    crests     = { t1 = true, t2 = true, t3 = true, t4 = true, t5 = true,
-                   showIcons = true, separator = "slash", showSeasonProgress = false,
-                   hideEmpty = false, reverse = false },
-    ilvl       = { prefix = "short", value = "equipped", precision = 0 },
-    greatvault = {},
     audio      = { channel = "master" },
     -- Broker plugin: one block type for every LibDataBroker data source, picked
     -- by name (source). stripColors defaults ON -- broker text arrives full of
@@ -271,18 +255,6 @@ ns.BLOCK_DEFAULTS = {
 -- Factories are registered by Blocks\*.lua.
 ns.BlockFactories = {}
 
--- WoW Forever has no Great Vault, no season crests and one spec per class with
--- nothing to switch: those blocks leave the picker (BLOCK_TYPES), the add path
--- refuses them (no default, so the Bottom Info Bar template skips its spec
--- block) and their Blocks\*.lua files return before registering a factory, so
--- a bar saved with one shows an empty slot there instead of erroring.
-if EllesmereUI.IS_FOREVER then
-    local FOREVER_OFF = { greatvault = true, crests = true, spec = true }
-    for i = #ns.BLOCK_TYPES, 1, -1 do
-        if FOREVER_OFF[ns.BLOCK_TYPES[i].key] then table.remove(ns.BLOCK_TYPES, i) end
-    end
-    for key in pairs(FOREVER_OFF) do ns.BLOCK_DEFAULTS[key] = nil end
-end
 
 local DeepCopy = EllesmereUI.Lite.DeepCopy
 
@@ -2289,10 +2261,10 @@ function ns.ApplyBar(id)
 
     for i = 1, #cfg.blocks do
         local b = cfg.blocks[i]
-        -- WoW Forever: a saved block whose type has no factory there (a
-        -- retail-only block from an imported profile) builds no slot, so it
+        -- A saved block whose type has no factory (a retail-only block from
+        -- an imported profile) builds no slot, so it
         -- draws no background or hover region; the layout skips a missing slot.
-        if not (EllesmereUI.IS_FOREVER and not ns.BlockFactories[b.type]) then
+        if ns.BlockFactories[b.type] then
             local slot = EnsureSlot(rec, b)
             ApplyBlockDecor(slot, b, cfg)
             AnchorContent(slot, b, vertical, cfg)
@@ -2789,7 +2761,7 @@ end
 -------------------------------------------------------------------------------
 local TEMPLATES = {
     bottom = {
-        -- 40px gaps, coin-colored gold, accent professions (left-aligned), 90% clock
+        -- 40px gaps, coin-colored gold, 90% clock
         -- with 12-hour time, random-hearthstone travel block on the right edge.
         name = "Bottom Info Bar", orientation = "H", lengthMode = "full",
         length = 1200, thickness = 30, theme = "eui", snapEdge = "top",
@@ -2799,16 +2771,11 @@ local TEMPLATES = {
             { type = "micromenu", textYOff = 8, contentGapR = 40,
               settings = { help = false } },
             { type = "xprep", contentGapL = 40, contentGapR = 40 },
-            { type = "spec", contentGapL = 40, contentGapR = 40 },
             { type = "durability", contentGapL = 40, contentGapR = 40,
               useIconDefaultColor = true,
               iconColor = { r = 1, g = 0.62, b = 0.25 } },
             { type = "clock", scale = 90,
               settings = { twentyFour = false } },
-            { type = "profession", contentGapL = 40, contentGapR = 40,
-              align = "LEFT", textXOff = 0,
-              useIconAccentColor = true,
-              iconColor = { r = 1, g = 0.55, b = 0.25 } },
             { type = "gold", contentGapL = 40, contentGapR = 40,
               useCoinColor = true, coinForced = true,
               useIconDefaultColor = true,
