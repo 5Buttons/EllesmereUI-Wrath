@@ -287,9 +287,10 @@ function EllesmereUI.RoundedJoinCorners(corners)
     return bit.band(m, 3), bit.band(m, 12)
 end
 
--- Guarded: a texture takes at most 3 masks; a full one stays square.
+-- 3.3.5a has no mask textures: every caller takes its square path. (Another
+-- addon may add a do-nothing AddMaskTexture, so the method is not probed.)
 local function AddMask(tex, m)
-    return (pcall(tex.AddMaskTexture, tex, m))
+    return false
 end
 -- Guarded the same way: the texture may no longer carry the mask.
 local function RemoveMask(tex, m)

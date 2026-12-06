@@ -1560,7 +1560,7 @@ local function PaintHealthBg(bgTex, s, r, g, b, unit, unitKey)
         -- Textured Background: the swapped paint (PaintHealth) tints the texture
         -- layer over the background, and Solid's white left it white: the layer
         -- takes the Gradient too.
-        local layer = rawget(bgTex, "SetColorTexture") and bgTex._euiBgTex
+        local layer = rawget(bgTex, "SetTexture") and bgTex._euiBgTex
         if layer then EllesmereUI.Gradient.Repaint(layer, dir, r, g, b, 1, er, eg, eb, 1) end
         if health then
             health._bgR, health._bgG, health._bgB, health._bgTexA = r, g, b, 1
@@ -1788,9 +1788,15 @@ do
         return EllesmereUI.ResolveTexturePath(healthBarTextures, texKey or "none", nil)
     end
 
-    local function PaintTinted(self, r, g, b, a) self:SetVertexColor(r, g, b, a) end
+    -- 3.3.5: the paints call SetTexture(r, g, b, a) (no SetColorTexture), so the
+    -- swap hooks SetTexture: a color goes to the paint, a path to the real one.
+    local function PaintTinted(self, r, ...)
+        if type(r) ~= "number" then return TexM.SetTexture(self, r, ...) end
+        self:SetVertexColor(r, ...)
+    end
     local function PaintHealth(self, r, g, b, a)
-        TexM.SetColorTexture(self, r, g, b, a)
+        if type(r) ~= "number" then return TexM.SetTexture(self, r, g, b, a) end
+        TexM.SetTexture(self, r, g, b, a)
         self._euiBgTex:SetVertexColor(r, g, b, a)
     end
     local function AlphaHealth(self, a)
@@ -1802,15 +1808,15 @@ do
     -- flat color back at the next paint. Also the Forever form bar's.
     function ns.UF_TexBgTint(bg, path)
         if path then
-            TexM = TexM or { SetColorTexture = bg.SetColorTexture, SetAlpha = bg.SetAlpha }
+            TexM = TexM or { SetTexture = bg.SetTexture, SetAlpha = bg.SetAlpha }
             if bg._euiTexPath ~= path then
-                bg:SetTexture(path)
+                TexM.SetTexture(bg, path)
                 bg._euiTexPath = path
             end
-            bg.SetColorTexture = PaintTinted
+            bg.SetTexture = PaintTinted
         elseif bg._euiTexPath then
             bg._euiTexPath = nil
-            bg.SetColorTexture = nil
+            bg.SetTexture = nil
             bg:SetVertexColor(1, 1, 1, 1)
         end
     end
@@ -1852,7 +1858,7 @@ do
         local bg = health.bg
         if not bg then return end
         if path then
-            TexM = TexM or { SetColorTexture = bg.SetColorTexture, SetAlpha = bg.SetAlpha }
+            TexM = TexM or { SetTexture = bg.SetTexture, SetAlpha = bg.SetAlpha }
             local fill = health:GetStatusBarTexture()
             local tiled = fill and (fill:GetHorizTile() or fill:GetVertTile())
             local vert = s.healthVerticalFill and not ns.UF_Blizz() and not tiled
@@ -1860,14 +1866,14 @@ do
             health._euiBgTexPath = path
             health._euiBgTexVert = vert
             bg._euiBgTex = layer
-            bg.SetColorTexture, bg.SetAlpha = PaintHealth, AlphaHealth
+            bg.SetTexture, bg.SetAlpha = PaintHealth, AlphaHealth
             layer:SetAlpha(bg:GetAlpha())
             if health._portraitCover and health._portraitCover._active then
                 layer:Hide()
                 ns.UF_SyncPortraitCoverPaint(health)
             end
         elseif bg.SetAlpha == AlphaHealth then
-            bg.SetColorTexture, bg.SetAlpha = nil, nil
+            bg.SetTexture, bg.SetAlpha = nil, nil
             health._euiBgTexPath = nil
             health._euiBgTexVert = nil
             health._euiBgTex:Hide()
