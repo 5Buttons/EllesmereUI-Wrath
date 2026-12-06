@@ -7188,17 +7188,6 @@ end
 -------------------------------------------------------------------------------
 --  Visual Customization Button Appearance
 -------------------------------------------------------------------------------
-local function HideSelfDeferred(self)
-    -- Reuse a cached closure per frame to avoid allocation on every OnShow
-    local fd = EFD(self)
-    if not fd.hideFn then
-        fd.hideFn = function()
-            if self and not self:IsForbidden() then self:Hide() end
-        end
-    end
-    C_Timer_After(0, fd.hideFn)
-end
-
 local function HideBorder(button)
     if button.NormalTexture then
         button.NormalTexture:Hide()
@@ -7486,7 +7475,12 @@ local function MakeButtonSquare(btn)
     end
     local fd = EFD(btn)
     if btn.NormalTexture and not fd.ntHooked then
-        btn.NormalTexture:HookScript("OnShow", HideSelfDeferred)
+        -- 3.3.5: textures carry no scripts; ActionButton_Update re-skins the
+        -- ring through SetNormalTexture, so re-hide after each call.
+        hooksecurefunc(btn, "SetNormalTexture", function(self)
+            local nt = self:GetNormalTexture()
+            if nt then nt:SetAlpha(0) end
+        end)
         fd.ntHooked = true
     end
     if not fd.showHooked then
