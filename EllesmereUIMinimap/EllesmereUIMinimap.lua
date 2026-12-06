@@ -5724,10 +5724,8 @@ do
                 btn:SetAttribute("_onstate-combatlock", ([[
                     if newstate == 'combat' then
                         self:SetAttribute('*type1', nil)
-                        self:EnableMouse(false)
                     else
                         self:SetAttribute('*type1', '%s')
-                        self:EnableMouse(true)
                     end
                 ]]):format(secureType))
 
