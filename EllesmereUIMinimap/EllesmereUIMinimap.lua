@@ -3440,6 +3440,43 @@ EBS._ApplyForeverDiel = function(minimap, mapSize)
     orb:Show()
 end
 
+-- Non-classic styles: the retail HUD +/- (Media/indicators.tga) on a 17px
+-- button, as the retail Minimap.ZoomIn/ZoomOut. The 3.3.5 stock art is a
+-- 32px yellow disc that fits neither the EUI nor the stock-retail look.
+local ZOOM_ART = {
+    [true]  = { w = 13, h = 13, up = { 0, 0.101562, 0.78125, 0.984375 },
+        down = { 0.101562, 0.203125, 0.78125, 0.984375 }, over = { 0.203125, 0.304688, 0.78125, 0.984375 } },
+    [false] = { w = 13, h = 6, up = { 0.3125, 0.414062, 0.78125, 0.875 },
+        down = { 0.414062, 0.515625, 0.78125, 0.875 }, over = { 0.515625, 0.617188, 0.78125, 0.875 } },
+}
+EBS._HudZoomButton = function(btn, isIn)
+    btn:SetSize(17, 17)
+    local d = GetFFD(btn)
+    if d.hudSkin then return end
+    d.hudSkin = true
+    local art = ZOOM_ART[isIn]
+    local function Dress(tex, c)
+        if not tex then return end
+        tex:SetTexture(IND_SHEET)
+        tex:SetTexCoord(c[1], c[2], c[3], c[4])
+        tex:ClearAllPoints()
+        tex:SetSize(art.w, art.h)
+        tex:SetPoint("CENTER")
+    end
+    btn:SetNormalTexture(IND_SHEET)
+    btn:SetPushedTexture(IND_SHEET)
+    btn:SetDisabledTexture(IND_SHEET)
+    btn:SetHighlightTexture(IND_SHEET)
+    Dress(btn:GetNormalTexture(), art.up)
+    Dress(btn:GetPushedTexture(), art.down)
+    Dress(btn:GetDisabledTexture(), art.down)
+    local hl = btn:GetHighlightTexture()
+    Dress(hl, art.over)
+    if hl then hl:SetBlendMode("BLEND") end
+    local dis = btn:GetDisabledTexture()
+    if dis then dis:SetDesaturated(true) end
+end
+
 -- Classic WoW UI: the stock zoom button wearing the vanilla button files at
 -- the vanilla 32px size, scaled with the map. Texture setters and SetSize
 -- only on this Blizzard button; the one-time skin is memoized in its lookup
@@ -3903,7 +3940,8 @@ local function ApplyMinimap()
         zoomIn:SetParent(hideZoom and EBS._hiddenFrame or minimap)
         zoomIn:SetFrameLevel(minimap:GetFrameLevel() + 10)
         EBS._ZoomAnchor(zoomIn, true, minimap)
-        if EBS._MinimapClassic() then EBS._ClassicZoomButton(zoomIn, true, mapSize / 140) end
+        if EBS._MinimapClassic() then EBS._ClassicZoomButton(zoomIn, true, mapSize / 140)
+        else EBS._HudZoomButton(zoomIn, true) end
         zoomIn:EnableMouse(true)
         zoomIn:SetAlpha(1)
         -- Start in Blizzard's between-hovers state (hidden; hover handlers Show/Hide on map enter/leave) so it is not visible from /reload until hovered.
@@ -3922,7 +3960,8 @@ local function ApplyMinimap()
         zoomOut:SetParent(hideZoom and EBS._hiddenFrame or minimap)
         zoomOut:SetFrameLevel(minimap:GetFrameLevel() + 10)
         EBS._ZoomAnchor(zoomOut, false, minimap)
-        if EBS._MinimapClassic() then EBS._ClassicZoomButton(zoomOut, false, mapSize / 140) end
+        if EBS._MinimapClassic() then EBS._ClassicZoomButton(zoomOut, false, mapSize / 140)
+        else EBS._HudZoomButton(zoomOut, false) end
         zoomOut:EnableMouse(true)
         zoomOut:SetAlpha(1)
         -- Same between-hovers start as ZoomIn above

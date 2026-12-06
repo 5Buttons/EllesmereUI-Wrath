@@ -4723,6 +4723,12 @@ local function SkinChatFrame(cf)
     if btnFrame then
         btnFrame:SetAlpha(0)
         btnFrame:EnableMouse(false)
+        -- 3.3.5: its Up/Down/Bottom scroll buttons sit (invisible, alpha 0) right
+        -- over our sidebar and swallow its hover/clicks: park them in a hidden frame.
+        for _, suffix in ipairs({ "UpButton", "DownButton", "BottomButton" }) do
+            local b = _G[name .. "ButtonFrame" .. suffix]
+            if b then b:SetParent(EllesmereUI.RegionTrash) end
+        end
         -- Empty the border/background textures so btnFrame's own hover/undock
         -- alpha fades (0.2-1, never fully off) have nothing left to draw. The
         -- minimize button is left alone: a separate child object, Blizzard
