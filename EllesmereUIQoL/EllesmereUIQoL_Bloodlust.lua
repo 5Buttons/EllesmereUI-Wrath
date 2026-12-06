@@ -1,5 +1,4 @@
 if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
-if EllesmereUI and EllesmereUI.IS_FOREVER then return end -- no raid-wide lust on WoW Forever: no icon, no events, no unlock mover, even when a saved or imported profile has the tracker enabled; the options section is not built there and every reader of the _G._EUI_Bloodlust_* hooks nil-guards
 -------------------------------------------------------------------------------
 --  EllesmereUIQoL_Bloodlust.lua
 --  Runtime for the Bloodlust Tracker icon. Detects the player's Sated /
@@ -12,13 +11,7 @@ if EllesmereUI and EllesmereUI.IS_FOREVER then return end -- no raid-wide lust o
 --    * Pure event driven detection + a 0.5s text ticker that runs only while
 --      the icon is actually shown.
 --
---  Appearance proxy-reads through to the BattleRes icon: any appearance key the
---  user has NOT overridden on the Bloodlust Tracker uses the BattleRes value,
---  so the tracker "starts identical" to Brez and only diverges once a setting
---  is changed here (the same model used for raid/party frames). Only the Enable
---  dropdown and on-screen position are stored independently per icon. Both icons
---  live side by side in EllesmereUIQoLDB.profile (battleRes + bloodlust), so
---  existing BattleRes data is never touched.
+--  Settings live in EllesmereUIQoLDB.profile.bloodlust.
 -------------------------------------------------------------------------------
 
 -- Last-resort texture source for the active-aura path, used only if a lockout
@@ -33,9 +26,6 @@ local PREVIEW_SPELL_ID = 2825  -- Bloodlust
 local LUST_SPELLS = {
     2825,    -- Bloodlust (Shaman, Horde)
     32182,   -- Heroism (Shaman, Alliance)
-    80353,   -- Time Warp (Mage)
-    390386,  -- Fury of the Aspects (Evoker)
-    272678,  -- Primal Rage (Hunter)
 }
 
 -- Sated / Exhaustion debuff ids (every lust variant's lockout debuff). These
@@ -43,11 +33,6 @@ local LUST_SPELLS = {
 local SATED_DEBUFFS = {
     57723,   -- Exhaustion (Heroism)
     57724,   -- Sated (Bloodlust)
-    80354,   -- Temporal Displacement (Time Warp)
-    95809,   -- Insanity (Ancient Hysteria)
-    160455,  -- Fatigued (Netherwinds)
-    264689,  -- Fatigued (Primal Rage)
-    390435,  -- Exhaustion (Fury of the Aspects)
 }
 
 local SHAPE_MASKS = EllesmereUI.SHAPE_MASKS
@@ -55,66 +40,52 @@ local SHAPE_BORDERS = EllesmereUI.SHAPE_BORDERS
 local BORDER_PX = { none = 0, thin = 1, normal = 2, heavy = 3, strong = 4 }
 
 -------------------------------------------------------------------------------
---  DB access. We reuse the BattleRes DB handle (same SavedVariable) so we do
---  not create a second NewDB on the shared table.
+--  DB access (EllesmereUIQoLDB.profile.bloodlust)
 -------------------------------------------------------------------------------
+local defaults = {
+    profile = {
+        bloodlust = {
+            enabled        = true,
+            visibility     = "NEVER",  -- MPLUS_AND_RAID (dungeon+raid) | MPLUS (dungeon) | RAID | NEVER
+            pos            = nil,      -- { centerX, centerY } stored after first move
+            iconSize       = 40,
+            iconZoom       = 11,
+            shape          = "none",
+            borderSize     = "thin",
+            borderColor    = { r = 0, g = 0, b = 0, a = 1 },
+            borderUseClass = false,
+            durationSize   = 12,
+            durationOffsetX = 0,
+            durationOffsetY = 0,
+            countSize      = 11,
+            countOffsetX   = 0,
+            countOffsetY   = 0,
+            showSated    = true,
+            showReady    = false,
+            readySize    = 12,
+            readyColor   = { r = 1, g = 1, b = 1 },
+            readyOffsetX = 0,
+            readyOffsetY = 0,
+            desaturateSated = true,
+        },
+    },
+}
+local DEF = defaults.profile.bloodlust
+
 local db
-local function P()  -- our own profile slice
+local function P()
     return db and db.profile and db.profile.bloodlust
 end
-local function BR()  -- BattleRes profile slice (proxy fallback source)
-    return db and db.profile and db.profile.battleRes
-end
 
--- Per-key fallback defaults (mirror the battleRes appearance defaults). Used
--- only when neither the bloodlust override nor the battleRes value exists.
-local APP_DEFAULTS = {
-    iconSize        = 40,
-    iconZoom        = 11,
-    shape           = "none",
-    borderSize      = "thin",
-    borderUseClass  = false,
-    durationSize    = 12,
-    durationOffsetX = 0,
-    durationOffsetY = 0,
-    countSize       = 11,
-    countOffsetX    = 0,
-    countOffsetY    = 0,
-}
-
--- Effective (proxied) appearance value: bloodlust override -> battleRes -> default.
 local function EP(key)
     local bl = P()
     if bl and bl[key] ~= nil then return bl[key] end
-    local br = BR()
-    if br and br[key] ~= nil then return br[key] end
-    return APP_DEFAULTS[key]
+    return DEF[key]
 end
+local RP = EP
 
 local function EP_borderColor()
-    local bl = P()
-    if bl and bl.borderColor ~= nil then return bl.borderColor end
-    local br = BR()
-    if br and br.borderColor ~= nil then return br.borderColor end
-    return { r = 0, g = 0, b = 0, a = 1 }
-end
-
--- Ready-display keys and desaturateSated are OWN keys: they have no BattleRes
--- counterpart to follow, so they read straight from the bloodlust slice
--- instead of EP()'s proxy chain.
-local READY_DEFAULTS = {
-    showSated    = true,
-    showReady    = false,
-    readySize    = 12,
-    readyOffsetX = 0,
-    readyOffsetY = 0,
-    desaturateSated = true,
-}
-
-local function RP(key)
-    local bl = P()
-    if bl and bl[key] ~= nil then return bl[key] end
-    return READY_DEFAULTS[key]
+    return EP("borderColor")
 end
 
 local function RP_color()
@@ -150,7 +121,7 @@ local _ticker           -- 0.5s countdown ticker (PollSated cancels it directly,
 local FormatTime        -- forward declaration (shared by the debuff text and the buff overlay)
 
 -------------------------------------------------------------------------------
---  Shape / appearance application (mirrors the BattleRes icon)
+--  Shape / appearance application
 -------------------------------------------------------------------------------
 local function _resolveBorderColor()
     if EP("borderUseClass") then
@@ -289,7 +260,7 @@ local function ApplyShape()
 
     -- Duration text (centered) and count text (bottom-right). Sated debuffs
     -- have no stacks so the count string stays empty, but we keep the field for
-    -- 1:1 parity with the BattleRes icon layout.
+    -- Standard icon layout.
     durationFS:SetFont((EllesmereUI.GetFontPath("extras")) or STANDARD_TEXT_FONT, EP("durationSize") or 12, (EllesmereUI.SlugFlag("OUTLINE, SLUG")) or "OUTLINE, SLUG")
     durationFS:ClearAllPoints()
     durationFS:SetPoint("CENTER", frame, "CENTER",
@@ -365,20 +336,8 @@ local function ApplyShape()
 end
 
 -------------------------------------------------------------------------------
---  Position. Default starting position sits just to the LEFT of the BattleRes
---  icon, so the first time the tracker is enabled it appears next to Brez.
+--  Position (stored as a center offset; default 0, 200)
 -------------------------------------------------------------------------------
-local function _defaultLeftOfBrezCenter()
-    local br = BR()
-    local brCX, brCY = 0, 200
-    if br and br.pos and br.pos.centerX and br.pos.centerY then
-        brCX, brCY = br.pos.centerX, br.pos.centerY
-    end
-    local brSize = (br and br.iconSize) or 40
-    local myW = EP("iconSize") or 40
-    local gap = 6
-    return brCX - (brSize * 0.5 + gap + myW * 0.5), brCY
-end
 
 local function ApplyPosition()
     if not frame then return end
@@ -389,7 +348,7 @@ local function ApplyPosition()
     if p.pos and p.pos.centerX and p.pos.centerY then
         cx, cy = p.pos.centerX, p.pos.centerY
     else
-        cx, cy = _defaultLeftOfBrezCenter()
+        cx, cy = 0, 200
     end
     local PPp = EllesmereUI and EllesmereUI.PP
     if PPp and PPp.SnapCenterForDim then
@@ -414,16 +373,6 @@ local function SavePosition()
     local p = P(); if p then p.pos = { centerX = cx, centerY = cy } end
 end
 
--- Seed a concrete starting position (left of Brez) the first time the tracker
--- is switched away from "Never". Does nothing if a position already exists.
-local function SeedDefaultPos()
-    local p = P(); if not p then return end
-    if p.pos then return end
-    local cx, cy = _defaultLeftOfBrezCenter()
-    p.pos = { centerX = cx, centerY = cy }
-    ApplyPosition()
-end
-_G._EUI_Bloodlust_SeedPos = SeedDefaultPos
 
 -------------------------------------------------------------------------------
 --  Detection (player-only, secret-value safe)
@@ -444,13 +393,6 @@ local function _findSated()
     return nil
 end
 
--- 12.1: duration APIs (GetAuraDuration included) hard-error while aura
--- restrictions are active, even with a clean auraInstanceID.
-local function AurasRestricted()
-    local AK = EllesmereUI.AuraKit
-    if AK and AK.AurasRestricted then return AK.AurasRestricted() end
-    return false
-end
 
 -- Sync the expiry cache from the aura whenever the real value is readable
 -- (out of combat / unrestricted content).
@@ -475,24 +417,10 @@ local function _applyActiveAura(aura, sid)
     iconTex:SetTexture(tex or 136080)
 
     if cooldownFrame then
-        local iid = aura.auraInstanceID
-        if AurasRestricted() then
-            -- Swipe from the cached expiry; SetCooldown with the same start
-            -- and duration every pass is idempotent (no animation reset).
-            if _satedExpiryGuess > GetTime() then
-                cooldownFrame:SetCooldown(_satedExpiryGuess - 600, 600)
-            end
-        elseif iid and C_UnitAuras.GetAuraDuration then
-            local durObj = C_UnitAuras.GetAuraDuration("player", iid)
-            if durObj then
-                cooldownFrame:SetCooldownFromDurationObject(durObj)
-            end
-        else
-            local dur = aura.duration
-            local exp = aura.expirationTime
-            if dur and exp and dur > 0 then
-                cooldownFrame:SetCooldown(exp - dur, dur)
-            end
+        local dur = aura.duration
+        local exp = aura.expirationTime
+        if dur and exp and dur > 0 then
+            cooldownFrame:SetCooldown(exp - dur, dur)
         end
     end
 end
@@ -622,16 +550,8 @@ local function _hideBuffOverlay()
 end
 
 -------------------------------------------------------------------------------
---  Content state (mirrors the BattleRes icon so "M+"/"Raid" mean the same
---  thing: M+ = an active keystone run, Raid = a raid encounter in progress).
+--  Visibility helpers
 -------------------------------------------------------------------------------
--- Written by ns.RefreshInstanceState / ns.ApplyInstanceEvent (BattleRes file).
-local _state = {
-    inEncounter     = false,
-    encounterIsRaid = false,
-    inChallenge     = false,
-}
-local ns = select(2, ...)
 
 -------------------------------------------------------------------------------
 --  Visibility / text
@@ -664,14 +584,15 @@ local function ShouldShow()
     local _, instanceType = GetInstanceInfo()
     if instanceType ~= "party" and instanceType ~= "raid" then return false end
 
-    local wantMPlus = (v == "MPLUS_AND_RAID" or v == "MPLUS")
-    local wantRaid  = (v == "MPLUS_AND_RAID" or v == "RAID")
-    if wantMPlus and _state.inChallenge then return true end
-    if wantRaid and _state.inEncounter and _state.encounterIsRaid then return true end
-    return false
+    -- 3.3.5: MPLUS = dungeon, MPLUS_AND_RAID = dungeon or raid.
+    if instanceType == "party" then return v ~= "RAID" end
+    return v ~= "MPLUS"
 end
 
-FormatTime = ns.FormatTime
+function FormatTime(s)
+    if not s or s <= 0 then return "" end
+    return string.format("%d:%02d", math.floor(s / 60), math.floor(s % 60))
+end
 
 local _lastDurText
 local function _setDur(s)
@@ -804,9 +725,8 @@ end
 
 -------------------------------------------------------------------------------
 --  Events. The ONLY aura registration is UNIT_AURA filtered to the player unit
---  (never all units, never a global aura scan). The encounter / keystone events
---  mirror the BattleRes icon so the M+/Raid visibility modes match. Everything
---  is registered solely while the tracker is enabled.
+--  (never all units, never a global aura scan). Everything is registered
+--  solely while the tracker is enabled.
 -------------------------------------------------------------------------------
 local _eventFrame
 local function _onEvent(_, event, _, updateInfo)
@@ -838,7 +758,7 @@ local function _onEvent(_, event, _, updateInfo)
             if aura then _applyActiveAura(aura, sid) end
             _showBuffOverlay()
         end
-    elseif event == "PLAYER_SPECIALIZATION_CHANGED" then
+    elseif event == "ACTIVE_TALENT_GROUP_CHANGED" then
         -- A spec swap can add or remove this character's lust spell. Drop the cached
         -- icon and tear the ready label down properly -- clearing only the latch
         -- would leave the fontstring on screen with the old icon behind it.
@@ -857,9 +777,6 @@ local function _onEvent(_, event, _, updateInfo)
         -- suppress edges briefly while the zone's aura table settles.
         _satedWasPresent = _satedActive
         _buffZoneGuard = GetTime() + 1.5
-        ns.RefreshInstanceState(_state)
-    else
-        ns.ApplyInstanceEvent(_state, event)
     end
     UpdateVisibility()
 end
@@ -871,16 +788,9 @@ local function _ensureEvents(enabled)
     end
     if enabled then
         _eventFrame:RegisterUnitEvent("UNIT_AURA", "player")
-        _eventFrame:RegisterEvent("ENCOUNTER_START")
-        _eventFrame:RegisterEvent("ENCOUNTER_END")
-        _eventFrame:RegisterEvent("CHALLENGE_MODE_START")
-        _eventFrame:RegisterEvent("CHALLENGE_MODE_COMPLETED")
-        _eventFrame:RegisterEvent("CHALLENGE_MODE_RESET")
-        _eventFrame:RegisterEvent("WORLD_STATE_TIMER_START")
-        _eventFrame:RegisterEvent("WORLD_STATE_TIMER_STOP")
         _eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
         _eventFrame:RegisterEvent("PLAYER_DEAD")
-        _eventFrame:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
+        _eventFrame:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
     else
         _eventFrame:UnregisterAllEvents()
     end
@@ -987,20 +897,27 @@ local function Apply()
         -- Baseline so a debuff already present when the tracker is enabled does
         -- not retroactively pop the 40s buff overlay.
         _satedWasPresent = _satedActive
-        ns.RefreshInstanceState(_state)
     end
     UpdateVisibility()
 end
 _G._EUI_Bloodlust_Apply = Apply
 
 -------------------------------------------------------------------------------
---  Unlock mode registration (mirrors the BattleRes icon)
+--  Unlock mode registration
 -------------------------------------------------------------------------------
 local function RegisterUnlock()
     if not EllesmereUI or not EllesmereUI.RegisterUnlockElements then return end
     local MK = EllesmereUI.MakeUnlockElement
     if not MK then return end
-    local loadPos, clearPos = ns.CenterPosFns(P)
+    local function loadPos()
+        local p = P()
+        if p and p.pos then
+            return { point = "CENTER", relPoint = "CENTER", x = p.pos.centerX, y = p.pos.centerY }
+        end
+    end
+    local function clearPos()
+        local p = P(); if p then p.pos = nil end
+    end
 
     EllesmereUI:RegisterUnlockElements({
         MK({
@@ -1059,27 +976,16 @@ end
 _G._EUI_Bloodlust_RegisterUnlock = RegisterUnlock
 
 -------------------------------------------------------------------------------
---  Init. We reuse the BattleRes DB handle, so we wait until it exists (the
---  BattleRes runtime loads first via the TOC; the retry guard covers any
---  ordering surprise).
+--  Init
 -------------------------------------------------------------------------------
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:SetScript("OnEvent", function(self)
     self:UnregisterAllEvents()
-    local function init()
-        if not (EllesmereUI and EllesmereUI.Lite) then return end
-        local getDB = _G._EUI_BattleRes_DB
-        local d = getDB and getDB()
-        if not d then
-            C_Timer.After(0.2, init)  -- BattleRes DB not ready yet
-            return
-        end
-        db = d
-        _G._EUI_Bloodlust_DB = function() return db end
-        CreateBloodlustFrame()
-        Apply()
-        RegisterUnlock()
-    end
-    init()
+    if not (EllesmereUI and EllesmereUI.Lite and EllesmereUI.Lite.NewDB) then return end
+    db = EllesmereUI.Lite.NewDB("EllesmereUIQoLDB", defaults, true)
+    _G._EUI_Bloodlust_DB = function() return db end
+    CreateBloodlustFrame()
+    Apply()
+    RegisterUnlock()
 end)

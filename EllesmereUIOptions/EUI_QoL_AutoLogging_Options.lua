@@ -266,15 +266,6 @@ local function BuildAutoLoggingPage(pageName, parent, yOffset)
     _, h = W:Spacer(parent, y, 20); y = y - h
 
     ---------------------------------------------------------------------------
-    --  BATTLE RES (no shared battle res charges on WoW Forever: the indicator
-    --  runtime builds nothing there and the section is not built)
-    ---------------------------------------------------------------------------
-    if _G._EUI_BuildBattleResSection and not EllesmereUI.IS_FOREVER then
-        local brezH = _G._EUI_BuildBattleResSection(parent, y, W, EllesmereUI.PP)
-        y = y - brezH
-    end
-
-    ---------------------------------------------------------------------------
     --  BLOODLUST TRACKER (no raid-wide lust on WoW Forever: the tracker
     --  runtime returns at load there and the section is not built)
     ---------------------------------------------------------------------------

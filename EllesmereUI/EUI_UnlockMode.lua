@@ -618,8 +618,7 @@ EllesmereUI._ELEMENT_SETTINGS_MAP = {
     ["EUI_FPS"]            = { module = "EllesmereUIQoL", page = "QoL", sectionName = "EXTRAS", highlightText = "Show FPS Counter" },
     ["EUI_SecondaryStats"] = { module = "EllesmereUIQoL", page = "QoL", sectionName = "EXTRAS", highlightText = "Secondary Stat Display" },
 
-    -- Battle Res + Bloodlust (bottom of the Quality of Life page)
-    ["EUI_BattleRes"]      = { module = "EllesmereUIQoL",             page = "QoL",   sectionName = "BATTLE RES",        highlightText = "Enable BattleRes Icon" },
+    -- Bloodlust (bottom of the Quality of Life page)
     ["EUI_Bloodlust"]      = { module = "EllesmereUIQoL",             page = "QoL",   sectionName = "BLOODLUST TRACKER", highlightText = "Enable Bloodlust Icon" },
 
     -- Mythic+ Tools
@@ -1302,13 +1301,13 @@ local function ValidateStoredLinks()
     local function ufKey(key)
         return resolveFolder ~= nil and resolveFolder(key) == "EllesmereUIUnitFrames"
     end
-    -- WoW Forever never builds the Battle Res and
-    -- Bloodlust icons: a link whose CHILD is one of them stays for the other
+    -- WoW Forever never builds the
+    -- Bloodlust icon: a link whose CHILD is one of them stays for the other
     -- client on the same terms (its other end live, a unit frame key, or
     -- another such key).
     local function clientAbsent(key)
         return EllesmereUI.IS_FOREVER == true
-            and (key == "EUI_BattleRes" or key == "EUI_Bloodlust")
+            and key == "EUI_Bloodlust"
     end
     local function LinkGone(childKey, targetKey)
         local childGone, targetGone = MissingForGood(childKey), MissingForGood(targetKey)
