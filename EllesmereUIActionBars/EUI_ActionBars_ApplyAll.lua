@@ -116,12 +116,6 @@ local function ApplyAll()
         if f then ns.ApplyBarDormancy(info.key, not f:IsVisible()) end
     end
 
-    -- Party Mode orbit: claims the buttons this rebuild built or showed (Party
-    -- Mode may have started -- login, keybind, Bloodlust -- before they
-    -- existed); a button the rebuild re-anchored re-measures its rest through
-    -- the engine's SetPoint hook.
-    ns.PartySpin_Refresh()
-
     -- Paging drivers are built at setup and rebuilt by the options controls; a
     -- profile swap or spec override apply changes paging settings with neither,
     -- so re-check here. Unchanged bars are skipped (see RebuildBarPaging).

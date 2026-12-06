@@ -83,12 +83,12 @@ local function CreateBarFrame(info)
         -- -- Blizzard's ActionBarController drivers in the same pass inherit
         -- it and OverrideActionBar:Show() hits ADDON_ACTION_BLOCKED. Page
         -- sync instead rides ACTIONBAR_PAGE_CHANGED (paging frame OnEvent).
-        frame:SetFrameRef("blizzmainbar", MainActionBar)
+        -- 3.3.5: no MainActionBar to mirror onto (retail only); the bar's keys
+        -- click our buttons (SetOverrideBindingClick), which read this page.
         frame:SetAttributeNoHandler("_onstate-page", [[
             local page = tonumber(newstate) or 1
             self:SetAttribute("actionpage", page)
-            self:ChildUpdate("eab-page", page)
-            self:GetFrameRef("blizzmainbar"):SetAttribute("actionpage", page)
+            control:ChildUpdate("eab-page", page)
         ]] .. ns._eabDynBindSnippet)
         -- Driver registered by UpdateKeybinds only while the keys need it.
         frame:SetAttributeNoHandler("_onstate-eabnative", ns._eabDynBindSnippet)
@@ -115,7 +115,7 @@ local function CreateBarFrame(info)
             frame:SetAttributeNoHandler("_onstate-page", [[
                 local page = tonumber(newstate) or 1
                 self:SetAttribute("actionpage", page)
-                self:ChildUpdate("eab-page", page)
+                control:ChildUpdate("eab-page", page)
             ]])
             frame._eabPagingInstalled = true
             local conditions = EAB_VTABLE.BuildPagingConditions(key, customPaging, defaultPage)
@@ -135,7 +135,7 @@ local function CreateBarFrame(info)
     -- _onattributechanged path exists here (that's SecureHandlerAttributeTemplate,
     -- i.e. OverrideController); a plain-attribute trigger fires NOTHING.
     frame:SetAttributeNoHandler("_onstate-eabempower", [[
-        self:ChildUpdate("eab-empower", "")
+        control:ChildUpdate("eab-empower", "")
     ]])
 
     -- Secure visibility: show/hide even in combat by setting the state
@@ -238,7 +238,7 @@ function ns.RebuildBarPaging(barKey, onlyIfChanged)
                 frame:SetAttributeNoHandler("_onstate-page", [[
                     local page = tonumber(newstate) or 1
                     self:SetAttribute("actionpage", page)
-                    self:ChildUpdate("eab-page", page)
+                    control:ChildUpdate("eab-page", page)
                 ]])
                 frame._eabPagingInstalled = true
                 -- Must set the secure "action" attr (buttons are ID=0, so
@@ -334,6 +334,14 @@ ns.BuildBarButtons = function(info, frame, skipProtected)
         for i = 1, info.count do
             local btn = _G["PetActionButton" .. i]
             if btn then
+                -- 3.3.5: the pet button's parts are named globals and its
+                -- flash is a global function; expose them as the retail
+                -- fields/methods the rest of the bar code reads.
+                local n = btn:GetName()
+                btn.icon = btn.icon or _G[n .. "Icon"]
+                btn.cooldown = btn.cooldown or _G[n .. "Cooldown"]
+                btn.StartFlash = btn.StartFlash or PetActionButton_StartFlash
+                btn.StopFlash = btn.StopFlash or PetActionButton_StopFlash
                 if not skipProtected then
                     ApplyShapeHitRects(btn, buttonShape)
                     btn:SetAttributeNoHandler("statehidden", nil)

@@ -285,6 +285,7 @@ function build(w, node, isTemplate)
     if at.enableMouse and w.EnableMouse then w:EnableMouse(bool(at.enableMouse)) end
     if at.file and w.SetTexture then w:SetTexture(at.file) end
     local st = S[w]
+    if at.protected and bool(at.protected) then st.protected = true end  -- e.g. SecureFrameTemplate
     if st.type == "FontString" or st.type == "Font" or st.type == "EditBox" or st.type == "Button" then applyFontAttrs(w, node) end
     if st.type == "Texture" then
         local r, g, b, a = color(node)

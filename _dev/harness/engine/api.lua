@@ -145,7 +145,9 @@ function G.strreplace(s, a, b) return (s:gsub(a:gsub("%p", "%%%0"), (b:gsub("%%"
 function G.strlenutf8(s) local _, n = s:gsub("[^\128-\191]", ""); return n end
 function G.getglobal(k) return G[k] end
 function G.setglobal(k, v) G[k] = v end
-function G.issecure() return nil end
+-- No taint model: execution counts as secure (FrameXML gates frame handles and
+-- restricted environments on it; out of combat they work for addons in game).
+function G.issecure() return 1 end
 function G.issecurevariable() return nil, "harness" end
 function G.forceinsecure() end
 function G.scrub(...) return ... end

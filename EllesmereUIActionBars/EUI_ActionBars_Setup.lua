@@ -1341,13 +1341,22 @@ function EAB:FinishSetup()
             -- AutoCastShine API in modern WoW. SetShown controls the
             -- corner-ring frame; ShowAutoCastEnabled starts/stops the
             -- rotating shine animation.
-            if btn.AutoCastOverlay then
-                btn.AutoCastOverlay:SetShown(autoCastAllowed)
-                btn.AutoCastOverlay:ShowAutoCastEnabled(autoCastEnabled)
+            -- 3.3.5: AutoCastable corner texture + AutoCastShine frame.
+            local n = btn:GetName()
+            local castable, shine = _G[n .. "AutoCastable"], _G[n .. "Shine"]
+            if castable then
+                if autoCastAllowed then castable:Show() else castable:Hide() end
+            end
+            if shine then
+                if autoCastEnabled then AutoCastShine_AutoCastStart(shine)
+                else AutoCastShine_AutoCastStop(shine) end
             end
         else
             btn.icon:Hide()
-            if btn.AutoCastOverlay then btn.AutoCastOverlay:Hide() end
+            local n = btn:GetName()
+            local castable, shine = _G[n .. "AutoCastable"], _G[n .. "Shine"]
+            if castable then castable:Hide() end
+            if shine then AutoCastShine_AutoCastStop(shine) end
         end
         -- Reflect the active state so pet mode buttons (Passive /
         -- Assist / Defend) highlight the currently selected mode.

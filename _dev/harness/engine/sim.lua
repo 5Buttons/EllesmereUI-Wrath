@@ -59,6 +59,14 @@ function H.report(kind, msg, stack, ctx)
         end
     end
     if origin == "harness" and ctx and ctx.kind then origin, addon = ctx.kind, ctx.addon end
+    -- Raised inside FrameXML (an error() in SecureHandlers, a Usage: check) but
+    -- called by a tested addon: the addon's bug, don't bury it under FrameXML.
+    if origin == "framexml" then
+        for line in stack:gmatch("[^\n]+") do
+            local o, a = originOf(line)
+            if o == "addon" then origin, addon = o, a; break end
+        end
+    end
     if kind == "expect" then origin = "addon" end   -- a failed expectation is a finding about the tested addons
     local key = kind .. "|" .. msg
     local p = H.problemIndex[key]

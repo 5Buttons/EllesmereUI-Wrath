@@ -8,7 +8,15 @@
 local H = ...
 local API = H.api
 
-local S = setmetatable({}, { __mode = "k" })   -- widget -> private state
+-- widget -> private state. Like the client, a widget's identity is its [0]
+-- userdata: a "surrogate" table sharing [0] and the metatable (FrameXML's
+-- RestrictedFrames builds these for frame handles) reaches the same state.
+local BY_UD = setmetatable({}, { __mode = "kv" })  -- [0] userdata -> widget
+local S = setmetatable({}, { __mode = "k", __index = function(t, k)
+    local ud = type(k) == "table" and rawget(k, 0)
+    local w = ud and BY_UD[ud]
+    return w and w ~= k and rawget(t, w) or nil
+end })
 H.state = S
 local MT = {}          -- type -> metatable
 H.metatables = MT
@@ -106,7 +114,13 @@ function M.IsObjectType(self, t)
 end
 function M.GetParent(self) return S[self].parent end
 function M.IsForbidden() return nil end
-function M.IsProtected() return nil, nil end
+-- isProtected, isExplicit: explicit = built from a protected="true" template
+-- (SecureFrameTemplate and everything inheriting it).
+function M.IsProtected(self)
+    local st = S[self]
+    if st and st.protected then return 1, 1 end
+    return nil, nil
+end
 
 -- visibility
 local function visible(self)
@@ -555,6 +569,7 @@ function H.newWidget(t, name, parent)
         name = name:gsub("%$[Pp]arent", S[p] and S[p].name or "")
     end
     local w = setmetatable({ [0] = newproxy and newproxy() or {} }, MT[t])
+    BY_UD[w[0]] = w
     nextId = nextId + 1
     S[w] = {
         type = t, name = name, id0 = nextId, shown = not REGION_TYPES[t] or true, points = {},
@@ -568,6 +583,10 @@ function H.newWidget(t, name, parent)
 end
 
 function H.fire(w, script, ...)
+    -- The client calls handlers with the widget's own object, never a surrogate
+    -- (secure env lookups are keyed by it).
+    local ud = type(w) == "table" and rawget(w, 0)
+    w = ud and BY_UD[ud] or w
     local st = S[w]
     if not st then return end
     local fn = st.handlers[script]

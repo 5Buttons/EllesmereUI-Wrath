@@ -712,9 +712,6 @@ ns._eabEmpowerSnippet = [[
 ns._eabPageUnparkSnippet = [[
 if not self:IsShown() then
     self:SetAlpha(1)
-    if (self:GetAttribute('eab-click') or 1) ~= 0 then
-        self:EnableMouse(true)
-    end
 end
 ]]
 

@@ -1005,9 +1005,9 @@ function EAB:ApplyAlwaysShowButtons(barKey)
             end
             if not visible then
                 btn:SetAlpha(0)
-                -- Invisible empty slots must not catch mouse events; statehidden
-                -- makes the secure UpdateShown snippet keep them hidden.
-                SafeEnableMouse(btn, false)
+                -- statehidden makes the secure UpdateShown snippet keep them
+                -- hidden. 3.3.5: the mouse stays on (a hidden slot catches
+                -- nothing; restricted code has no EnableMouse to undo it).
                 if not InCombatLockdown() then
                     btn:SetAttributeNoHandler("statehidden", true)
                     btn:Hide()
@@ -1047,7 +1047,6 @@ function EAB:ApplyAlwaysShowButtons(barKey)
                 EAB_VTABLE.MainBarPageSync.SetButtonConfig(btn, false, showEmpty)
             end
             btn:SetAlpha(0)
-            SafeEnableMouse(btn, false)
             if not InCombatLockdown() then
                 -- Cutoff buttons are excluded from the secure drag reveal:
                 -- revealing them would paint slots the user configured away.

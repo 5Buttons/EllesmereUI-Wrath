@@ -475,6 +475,15 @@ end
 local function OnMixinStopFlash(btn)
     ns.AB_SyncAttackState(btn, btn:GetAttribute("action"), true)
 end
+-- 3.3.5: the flash lives in the globals ActionButton_StartFlash/StopFlash
+-- (no button methods); hooked once, acting only on our buttons.
+local _flashButtons = setmetatable({}, { __mode = "k" })
+hooksecurefunc("ActionButton_StartFlash", function(btn)
+    if _flashButtons[btn] then OnMixinStartFlash(btn) end
+end)
+hooksecurefunc("ActionButton_StopFlash", function(btn)
+    if _flashButtons[btn] then OnMixinStopFlash(btn) end
+end)
 
 -- Get or create an action button for a slot. Action bars (1-8) always create
 -- our own buttons, eliminating the taint surface: Blizzard's protected
@@ -603,13 +612,8 @@ local function GetOrCreateButton(slot, parent, info, index, skipProtected)
                 EAB:QueueHotkeyColorReassert()
             end)
         end
-        -- The mixin's own flash hands over to ours (OnMixinStartFlash above).
-        -- Guarded as above.
-        if not EFD(btn).flashHooked then
-            EFD(btn).flashHooked = true
-            hooksecurefunc(btn, "StartFlash", OnMixinStartFlash)
-            hooksecurefunc(btn, "StopFlash", OnMixinStopFlash)
-        end
+        -- Blizzard's flash hands over to ours (OnMixinStartFlash above).
+        _flashButtons[btn] = true
         -- Physical-press GCD paint: keybinds arrive as clicks too
         -- (SetOverrideBindingClick), so PostClick fires at the actual press
         -- before any server round-trip; pushes the predicted cooldown and
