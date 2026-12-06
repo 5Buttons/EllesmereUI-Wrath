@@ -2119,7 +2119,8 @@ local function GetOrCreateButton(slot, parent, info, index, skipProtected)
         -- from live data so a GCD completing on a banked-charge spell is a no-op.
         -- HookScript, never SetScript (template's charge/LoC handling may own the
         -- slot); guarded because bar rebuilds reuse these frames and HookScript stacks.
-        if btn.cooldown and not EFD(btn).cdDoneHooked then
+        -- 3.3.5 cooldowns have no OnCooldownDone script (HasScript guards it).
+        if btn.cooldown and btn.cooldown:HasScript("OnCooldownDone") and not EFD(btn).cdDoneHooked then
             EFD(btn).cdDoneHooked = true
             btn.cooldown:HookScript("OnCooldownDone", function(cd)
                 local b = cd:GetParent()
