@@ -32,6 +32,22 @@ return {
         for _, k in ipairs({ "Bar6", "Bar7", "Bar8", "Bar10" }) do
             H.expect(I.barFrames[k] == nil, "retail-only bar " .. k .. " exists")
         end
+        -- Micro menu and bags: our containers hold Blizzard's buttons (the stock
+        -- bar is hidden), at Blizzard's spot, and take them back after a vehicle.
+        local mb, bb = G.EABMicroBar, G.EABBagBar
+        H.expect(mb and G.CharacterMicroButton:GetParent() == mb, "micro buttons not in EABMicroBar")
+        H.expect(bb and G.MainMenuBarBackpackButton:GetParent() == bb, "bag slots not in EABBagBar")
+        if mb and bb then
+            local W = G.UIParent:GetWidth()
+            H.expect(math.abs(mb:GetLeft() - (W / 2 + 40)) < 1.5 and math.abs(mb:GetBottom() - 2) < 1.5,
+                ("micro bar not at Blizzard's spot: %.1f, %.1f"):format(mb:GetLeft() - W / 2, mb:GetBottom()))
+            H.expect(math.abs(bb:GetRight() - (W / 2 + 506)) < 1.5,
+                ("bag bar not at Blizzard's spot: right %.1f"):format(bb:GetRight() - W / 2))
+            H.expect(G.EllesmereEAB_MicroBar and G.EllesmereEAB_BagBar, "no unlock holders for micro/bags")
+        end
+        H.call(G.VehicleMenuBar_MoveMicroButtons)
+        H.expect(G.CharacterMicroButton:GetParent() == mb, "micro buttons not re-docked after vehicle exit")
+
         -- First-install capture reads the stock 3.3.5 layout.
         local cap = H.call(I.CaptureBlizzardDefaults)
         H.expect(cap and cap.MainBar and cap.MainBar.orientation == "horizontal"

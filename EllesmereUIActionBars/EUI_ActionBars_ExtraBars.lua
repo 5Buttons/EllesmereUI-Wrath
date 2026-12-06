@@ -479,40 +479,6 @@ local function SetupExtraBarHolder(barKey, frameName, barInfo)
         holder:SetSize(200, 40)
     end
 
-    -- MicroBar/BagBar: position fully owned by Blizzard Edit Mode.
-    -- Don't save or restore positions -- passive-follow handles it.
-    -- Early return skips all position capture/restore code below.
-    if barKey == "MicroBar" or barKey == "BagBar" then
-        EAB.db.profile.barPositions[barKey] = nil
-        local function SyncFollow()
-            local fw, fh = blizzFrame:GetWidth(), blizzFrame:GetHeight()
-            if fw and fw > 1 and fh and fh > 1 then
-                -- In our own units: Edit Mode's Size setting scales the frame.
-                local k = blizzFrame:GetEffectiveScale() / holder:GetEffectiveScale()
-                holder:SetSize(fw * k, fh * k)
-            end
-            holder:ClearAllPoints()
-            holder:SetPoint("CENTER", blizzFrame, "CENTER", 0, 0)
-            -- The bar's end caps follow the frame's size and orientation.
-            ns.AB_ExtraCaps(barKey)
-            FadeForeverBarArt(barKey)
-        end
-        SyncFollow()
-        blizzFrame:HookScript("OnSizeChanged", function() SyncFollow() end)
-        if blizzFrame.ApplySystemAnchor then
-            hooksecurefunc(blizzFrame, "ApplySystemAnchor", function()
-                C_Timer_After(0, SyncFollow)
-            end)
-        end
-        -- A Size change only rescales the frame (no size event).
-        if blizzFrame.UpdateSystemSettingSize then
-            hooksecurefunc(blizzFrame, "UpdateSystemSettingSize", function()
-                C_Timer_After(0, SyncFollow)
-            end)
-        end
-        return holder
-    end
-
     -- Restore saved position or capture current Blizzard position
     local pos = EAB.db.profile.barPositions[barKey]
     if barKey == "QueueStatus" and ns.AB_ForeverEyePark(holder) then
@@ -561,6 +527,14 @@ local function SetupExtraBarHolder(barKey, frameName, barInfo)
                 end
             end)
         end
+    end
+
+    -- 3.3.5a: the micro menu and bag containers are ours (EUI_ActionBars_
+    -- MicroBags.lua): they ride the holder, which unlock mode positions.
+    if barKey == "MicroBar" or barKey == "BagBar" then
+        blizzFrame:ClearAllPoints()
+        blizzFrame:SetPoint("CENTER", holder, "CENTER", 0, 0)
+        return holder
     end
 
     -- QueueStatusButton: reparent to UIParent so micro menu visibility
@@ -682,11 +656,6 @@ local function RegisterExtraBarsWithUnlockMode()
     for idx, info in ipairs(EXTRA_BARS) do
         if not info.isDataBar and not info.isBlizzardMovable and info.frameName then
             local bk = info.key
-            -- MicroBar, BagBar: position fully owned by Blizzard Edit Mode.
-            -- Skip unlock registration entirely.
-            if bk == "MicroBar" or bk == "BagBar" then
-                -- no-op: visibility-only holder, no unlock mover
-            else
             local isBlizzOwned = (bk == "QueueStatus")
             elements[#elements + 1] = MK({
                 key   = bk,
@@ -735,8 +704,6 @@ local function RegisterExtraBarsWithUnlockMode()
                     local pos = EAB.db.profile.barPositions[bk]
                     local holder = extraBarHolders[bk]
                     if not holder then return end
-                    -- MicroBar/BagBar: Blizzard owns position, never move
-                    if bk == "MicroBar" or bk == "BagBar" then return end
                     holder:ClearAllPoints()
                     if pos and pos.point then
                         holder:SetPoint(pos.point, UIParent, pos.relPoint or pos.point, pos.x, pos.y)
@@ -745,7 +712,6 @@ local function RegisterExtraBarsWithUnlockMode()
                     end
                 end,
             })
-            end -- else (not MicroBar/BagBar)
         end
     end
     EllesmereUI:RegisterUnlockElements(elements, "EllesmereUIActionBars")
