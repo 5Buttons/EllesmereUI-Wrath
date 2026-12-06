@@ -477,12 +477,7 @@ FB.EnsureBuilt = function()
         b:SetAttribute("unit", b._fbUnit)
         ns.EllesmereUI.SetLeftClickTarget(b)
         b:RegisterForClicks("AnyUp")
-        -- The engine gates SecureUnitButton's togglemenu; route right-click through a SecureActionButton proxy so the menu works without taint.
-        if EllesmereUI.AttachSecureUnitMenu then
-            EllesmereUI.AttachSecureUnitMenu(b)
-        else
-            b:SetAttribute("*type2", "togglemenu")
-        end
+        EllesmereUI.AttachSecureUnitMenu(b)
         b:Hide()
         FB.BuildVisuals(b, true)
 

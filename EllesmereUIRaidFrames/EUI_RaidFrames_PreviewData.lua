@@ -1157,11 +1157,11 @@ local function ApplyPreviewData(f, index, roles, classTokens)
                 f._readyCheck:SetPoint("CENTER", rcHost, "CENTER", ox, oy)
             end
             if indicator == "rc_ready" then
-                f._readyCheck:SetAtlas("UI-LFG-ReadyMark-Raid")
+                f._readyCheck:SetTexture("Interface\\RaidFrame\\ReadyCheck-Ready")
             elseif indicator == "rc_notready" then
-                f._readyCheck:SetAtlas("UI-LFG-DeclineMark-Raid")
+                f._readyCheck:SetTexture("Interface\\RaidFrame\\ReadyCheck-NotReady")
             elseif indicator == "rc_pending" then
-                f._readyCheck:SetAtlas("UI-LFG-PendingMark-Raid")
+                f._readyCheck:SetTexture("Interface\\RaidFrame\\ReadyCheck-Waiting")
             elseif indicator == "summon_pending" then
                 f._readyCheck:SetAtlas("RaidFrame-Icon-SummonPending")
             elseif indicator == "summon_accepted" then

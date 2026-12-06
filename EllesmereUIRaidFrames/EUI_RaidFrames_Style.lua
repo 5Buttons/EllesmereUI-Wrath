@@ -953,7 +953,7 @@ local function StyleButton(button)
             readyCheck.mouseHandlersEnabled = true
             readyCheck:SetScript("OnEnter", function(self)
                 if ns.RaidFrameTooltipAllowed(button) and self.tooltip then
-                    local tooltip = GetAppropriateTooltip()
+                    local tooltip = GameTooltip
                     tooltip:SetOwner(self, "ANCHOR_RIGHT")
                     tooltip:SetText(self.tooltip, nil, nil, nil, nil, true)
                     tooltip:Show()
@@ -961,7 +961,7 @@ local function StyleButton(button)
             end)
             readyCheck:SetScript("OnLeave", function(self)
                 if ns.RaidFrameTooltipAllowed(button) and self.tooltip then
-                    GetAppropriateTooltip():Hide()
+                    GameTooltip:Hide()
                     if button:IsMouseOver() then ShowUnitTooltip(button) end
                 end
             end)
@@ -1364,27 +1364,7 @@ ns._StyleButtonSecure = function(button)
     button:RegisterForClicks("AnyUp")
     -- Left-click target, a held modifier included (the wildcard survives a click-cast type1 clear).
     EllesmereUI.SetLeftClickTarget(button)
-    -- The engine gates SecureUnitButton's togglemenu; route right-click through a SecureActionButton
-    -- proxy so the menu (and protected items like Set Focus) works without taint (*type2 = "click").
-    if EllesmereUI.AttachSecureUnitMenu then
-        EllesmereUI.AttachSecureUnitMenu(button)
-    else
-        button:SetAttribute("type2", "togglemenu")
-        button:SetAttribute("*type2", "togglemenu")
-    end
-
-    -- Hover ping support, MIXIN-PURE: Blizzard's mixin methods run untouched
-    -- (its GetTargetInfo resolves the unit from our "unit" attribute, which
-    -- tracks the current occupant across sorts). Never override
-    -- GetIsPingable/GetTargetInfo -- addon Lua in the ping path makes a
-    -- secret GUID "inaccessible" to PingManager's securecopy (hard error +
-    -- wedged listener), and a secrecy-guarded override deadens pings in all
-    -- restricted content (both field-failed 2026-08-20). Writes are safe --
-    -- our own spawned secure template, once per button, out of combat.
-    if PingableType_UnitFrameMixin then
-        Mixin(button, PingableType_UnitFrameMixin)
-        button:SetAttribute("ping-receiver", true)
-    end
+    EllesmereUI.AttachSecureUnitMenu(button)
 
     -- Register for click-casting (EUI built-in system)
     if ns.CC_RegisterFrame then

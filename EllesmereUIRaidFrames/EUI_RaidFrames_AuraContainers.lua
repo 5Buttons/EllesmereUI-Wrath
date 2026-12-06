@@ -529,7 +529,7 @@ local CORNERS = {
 }
 
 local function FlowDir(token)
-    local FD = AnchorUtil.FlowDirection
+    local FD = EllesmereUI.AuraKit.FlowDirection
     if token == "LEFT" then return FD.Left end
     if token == "UP" then return FD.Up end
     if token == "DOWN" then return FD.Down end
@@ -3389,8 +3389,7 @@ local function AssistProbe(unit)
     -- "any buff" on these, so hide while the unit is not live or assistable.
     if not (UnitIsConnected(unit)
         and not UnitIsDeadOrGhost(unit)
-        and UnitIsVisible(unit)
-        and not UnitPhaseReason(unit)) then
+        and UnitIsVisible(unit)) then
         return false
     end
     -- Evaluated in here so a secret answer errors inside the caller's pcall.

@@ -38,7 +38,7 @@ local GetMacroInfo = GetMacroInfo
 local GetMacroBody = GetMacroBody
 local GetMacroIndexByName = GetMacroIndexByName
 local GetNumMacros = GetNumMacros
-local MAX_ACCOUNT_MACROS = Constants.MacroConsts.MAX_ACCOUNT_MACROS
+local MAX_ACCOUNT_MACROS = 36  -- 3.3.5 Blizzard_MacroUI
 
 -------------------------------------------------------------------------------
 --  Constants
@@ -1556,27 +1556,11 @@ local function SetClickAttr(frame, parsed, actionType, spellOrMacro, macrotext, 
     local prefix = ModPrefixForAttr(parsed.modifiers)
     local suffix = tostring(parsed.buttonNum)
     local typeAttr = prefix .. "type" .. suffix
-    -- 12.0.7+ gates a raw "togglemenu" on unit buttons (insecure reopen taints
-    -- protected items); route through the secure proxy instead. TRANSPORT: the
-    -- "click" action itself crashes on a Blizzard typo (SecureTemplates.lua:564,
-    -- aspect check on the mouse-button string) -- use a "/click <proxy>" macro.
-    if actionType == "togglemenu" and EllesmereUI.GetSecureMenuMacro then
-        SetGatedType(frame, typeAttr, "macro", oocOnly)
-        frame:SetAttribute(prefix .. "macrotext" .. suffix, EllesmereUI.GetSecureMenuMacro(frame))
-        return
-    end
-    -- 12.0.7+ also gates raw "target" on unit buttons, EXCEPT plain unmodified
-    -- left-click (button 1), which still targets via Blizzard's native
-    -- Interaction click-binding -- leave that one direct, route every other
-    -- target binding through the ungated "click" proxy.
-    if actionType == "target" and (suffix ~= "1" or prefix ~= "") then
-        SetGatedType(frame, typeAttr, "macro", oocOnly)
-        frame:SetAttribute(prefix .. "macrotext" .. suffix, EllesmereUI.GetSecureTargetMacro(frame))
-        return
-    end
+    -- 3.3.5: the "menu" action calls the button's own .menu function.
+    if actionType == "menu" then frame.menu = EllesmereUI.ShowUnitMenu end
     -- Raw action type. Only menu/target honor oocOnly via the combat driver;
     -- spell/macro carry their own conditional in the macro text.
-    local gate = oocOnly and (actionType == "togglemenu" or actionType == "target")
+    local gate = oocOnly and (actionType == "menu" or actionType == "target")
     SetGatedType(frame, typeAttr, actionType, gate)
     if actionType == "spell" then
         frame:SetAttribute(prefix .. "spell" .. suffix, spellOrMacro or "")
@@ -1599,22 +1583,9 @@ end
 local function SetKeyAttr(frame, idx, actionType, spellOrMacro, macrotext, oocOnly)
     local suffix = "eui_" .. idx
     local typeAttr = "type-" .. suffix
-    -- Route a "menu" keybind through the secure proxy (see SetClickAttr for
-    -- why this uses the /click macro transport instead of the click action).
-    if actionType == "togglemenu" and EllesmereUI.GetSecureMenuMacro then
-        SetGatedType(frame, typeAttr, "macro", oocOnly)
-        frame:SetAttribute("macrotext-" .. suffix, EllesmereUI.GetSecureMenuMacro(frame))
-        return
-    end
-    -- A "target" keybind is never plain left-click, so it always hits the 12.0.7
-    -- gate -- route it through the ungated "click" proxy (see SetClickAttr).
-    if actionType == "target" then
-        SetGatedType(frame, typeAttr, "macro", oocOnly)
-        frame:SetAttribute("macrotext-" .. suffix, EllesmereUI.GetSecureTargetMacro(frame))
-        return
-    end
+    if actionType == "menu" then frame.menu = EllesmereUI.ShowUnitMenu end
     -- Only menu/target honor oocOnly via the combat driver (see SetClickAttr).
-    local gate = oocOnly and (actionType == "togglemenu" or actionType == "target")
+    local gate = oocOnly and (actionType == "menu" or actionType == "target")
     SetGatedType(frame, typeAttr, actionType, gate)
     if actionType == "spell" then
         frame:SetAttribute("spell-" .. suffix, spellOrMacro or "")
@@ -1649,7 +1620,7 @@ end
 -- Resolves a binding to actionType, spellOrMacroName, macrotext for attribute setting.
 local function ResolveBinding(b)
     if b.type == "target" then return "target", nil, nil end
-    if b.type == "menu" then return "togglemenu", nil, nil end
+    if b.type == "menu" then return "menu", nil, nil end
 
     local mt = BuildMacroText(b)
     if mt then
@@ -1852,7 +1823,7 @@ local function NeutralizeDefaultClicks(frame, plan)
                     leftTarget = r.aType == "target" and not r.b.oocOnly
                 elseif parsed.buttonNum == 2 then
                     b2 = true
-                    rightMenu = r.aType == "togglemenu" and not r.b.oocOnly
+                    rightMenu = r.aType == "menu" and not r.b.oocOnly
                 end
             end
         end
@@ -1866,9 +1837,8 @@ local function NeutralizeDefaultClicks(frame, plan)
         frame:SetAttribute("*macrotext1", nil)
     end
     -- Same for right-click bound to Menu: the secure menu proxy opens with a modifier held.
-    local menuMacro = rightMenu and EllesmereUI.GetSecureMenuMacro(frame)
-    frame:SetAttribute("*type2", menuMacro and "macro" or nil)
-    frame:SetAttribute("*macrotext2", menuMacro or nil)
+    if rightMenu then frame.menu = EllesmereUI.ShowUnitMenu end
+    frame:SetAttribute("*type2", rightMenu and "menu" or nil)
     frame:SetAttribute("*clickbutton2", nil)
     if not b1 then frame:SetAttribute("type1", "none") end
     if not b2 then frame:SetAttribute("type2", "none") end
@@ -2059,11 +2029,7 @@ local function DoUnregisterFrame(frame)
         -- Never captured (shouldn't happen): fall back to the raid default.
         EllesmereUI.SetLeftClickTarget(frame)
     end
-    if EllesmereUI.AttachSecureUnitMenu then
-        EllesmereUI.AttachSecureUnitMenu(frame)
-    else
-        frame:SetAttribute("type2", "togglemenu")
-    end
+    EllesmereUI.AttachSecureUnitMenu(frame)
     -- Fully reverts click registration and removes our OnEnter/OnLeave wraps, so
     -- the frame behaves exactly as before click-casting touched it (right-click
     -- must never be left broken after a disable).
@@ -2476,7 +2442,7 @@ function ns.CC_ApplyBindings()
                     -- menu/target carry no macro conditional, so honor oocOnly via
                     -- the combat driver (present out of combat, cleared in combat).
                     SetGatedType(globalBtn, "type-" .. suffix, aType,
-                        r.b.oocOnly and (aType == "togglemenu" or aType == "target"))
+                        r.b.oocOnly and (aType == "menu" or aType == "target"))
                 end
                 globalBtn:SetAttribute("unit-" .. suffix, "mouseover")
                 -- Routes the key/button to the global button for EVERY action type
@@ -2881,6 +2847,7 @@ function ns.CC_Init()
     globalBtn:SetSize(1, 1); globalBtn:SetAlpha(0)
     globalBtn:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -200, 100)
     globalBtn:Show()
+    globalBtn.menu = EllesmereUI.ShowUnitMenu  -- "menu" hover bindings (unit = mouseover)
     ns._ccGlobalBtn = globalBtn
 
     header:SetAttribute("eui_setup_onenter", "")

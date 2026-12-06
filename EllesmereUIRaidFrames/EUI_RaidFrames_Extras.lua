@@ -406,7 +406,7 @@ do
         local fs = frame.text
         ApplyFont(fs, size)
         fs:SetTextColor(tc.r, tc.g, tc.b, tc.a or 1)
-        fmt = full and GROUP_NUMBER or "%d"
+        fmt = full and (GROUP .. " %d") or "%d"
         local w, h = pg.width, pg.height
         if not (w and h) then
             -- The widest group, so the size never changes with the number.

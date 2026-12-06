@@ -459,7 +459,7 @@ end
 PF.StyleButton = function(b, map, party)
     b:RegisterForClicks("AnyUp")
     ns.EllesmereUI.SetLeftClickTarget(b)
-    -- The engine gates SecureUnitButton's togglemenu; route right-click through a SecureActionButton proxy so the menu works without taint.
+    -- Right click: the 3.3.5 unit menu (EllesmereUI_Kick.lua).
     EllesmereUI.AttachSecureUnitMenu(b)
     FB.BuildVisuals(b, true)
     FB.txs[b]._txName = PF.NameRGB
