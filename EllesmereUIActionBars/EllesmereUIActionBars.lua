@@ -583,7 +583,6 @@ for _, info in ipairs(BAR_CONFIG) do
         mouseoverAlpha = 1,
         combatShowEnabled = false,
         combatHideEnabled = false,
-        housingHideEnabled = false,
         barVisibility = "always",
         dragShow = false,
         -- Hide Bar When Using Gamepad: off by default; inert until a
@@ -694,7 +693,6 @@ for _, info in ipairs(EXTRA_BARS) do
         mouseoverAlpha = 1,
         combatShowEnabled = false,
         combatHideEnabled = false,
-        housingHideEnabled = false,
         alwaysHidden = false,
         mouseoverSpeed = 0.15,
         clickThrough = false,
@@ -11844,7 +11842,7 @@ end
 --  where native commands cannot express the slot: custom-paged bars and
 --  Bar9.
 -------------------------------------------------------------------------------
-local _bindState = { housingCleared = false }
+local _bindState = {}
 
 -- Binding owner: one frame owns all override bindings so they clear/reapply as
 -- a unit. Native-command routing (ACTIONBUTTON1, etc.) lets the engine's
@@ -11877,14 +11875,6 @@ local function UpdateKeybinds()
         ns.CombatQueue.Defer("UpdateKeybinds", UpdateKeybinds)
         return false
     end
-    -- With the house editor active our overrides are cleared so Blizzard's
-    -- housing hotkeys work (see Housing Editor Keybind Clearing). The editor
-    -- then registers its OWN overrides, firing UPDATE_BINDINGS straight back
-    -- here; without this guard the rebuild re-applies ~200 of ours on top and
-    -- stomps the housing hotkeys until the editor's next mode change. Rebuild
-    -- resumes on editor close (housingCleared reset -> UpdateKeybinds;
-    -- sigValid stays false while cleared, so that rebuild is never skipped).
-    if _bindState.housingCleared then return false end
     -- A hidden bar skipped at load must exist the moment a key lands on one of
     -- its commands (UPDATE_BINDINGS lands here): hidden bars keep live
     -- bindings, and a click-routed key has no button to route to otherwise.
@@ -12414,38 +12404,6 @@ do
     vehHighlightFrame:SetScript("OnEvent", QueueVehicleHighlightFix)
 end
 
-
--------------------------------------------------------------------------------
---  Housing Editor Keybind Clearing: when the house editor is active, clear
---  our override bindings so Blizzard's housing hotkeys work. Restore them
---  when the editor closes.
--------------------------------------------------------------------------------
-local _housingEventFrame = CreateFrame("Frame")
-local IsHouseEditorActive = C_HouseEditor and C_HouseEditor.IsHouseEditorActive
-if IsHouseEditorActive then
-    _housingEventFrame:RegisterEvent("HOUSE_EDITOR_MODE_CHANGED")
-    _housingEventFrame:SetScript("OnEvent", function()
-        if IsHouseEditorActive() then
-            -- House editor opened: clear ALL override bindings so housing hotkeys work
-            if _bindState.housingCleared then return end
-            _bindState.housingCleared = true
-            if not InCombatLockdown() then
-                ClearOverrideBindings(_eabBindOwner)
-                -- Bindings no longer match the cached signature; force the
-                -- next UpdateKeybinds to rebuild even if routing is identical.
-                _bindState.sigValid = false
-            end
-        else
-            -- House editor closed: restore our override bindings. Call
-            -- unconditionally -- UpdateKeybinds defers itself in combat, and a
-            -- combat guard here would drop the restore with nothing to re-arm
-            -- it, leaving every override binding cleared until reload.
-            if not _bindState.housingCleared then return end
-            _bindState.housingCleared = false
-            UpdateKeybinds()
-        end
-    end)
-end
 
 -------------------------------------------------------------------------------
 --  Grid Show/Hide (show empty slots during spell drag)
@@ -14181,18 +14139,12 @@ function EAB:FinishSetup()
     end)
 
     self:RegisterEvent("PLAYER_ENTERING_WORLD", function()
-        -- After any loading screen, reset vehicle/housing keybind flags and re-apply
+        -- After any loading screen, reset vehicle keybind flags and re-apply
         -- bindings. WoW can briefly report vehicleui/overridebar during zone
         -- transitions, which clears our override bindings. If the restore races with
         -- InCombatLockdown() the bindings stay cleared forever. This catches that.
         ResetDragState()
         C_Timer_After(0.2, function()
-            -- Reset stale flags -- if we're not actually in housing the flag
-            -- should be false. Plain Lua state, safe in combat.
-            local inHousing = IsHouseEditorActive and IsHouseEditorActive()
-            if not inHousing and _bindState.housingCleared then
-                _bindState.housingCleared = false
-            end
             -- This is the restore point for the transient-clear race above, so it
             -- must never be skipped: bindings can be cleared or wrongly routed while
             -- the cached signature claims they are applied. Force the rebuild past
