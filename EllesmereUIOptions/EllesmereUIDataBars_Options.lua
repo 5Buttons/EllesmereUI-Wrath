@@ -3177,12 +3177,11 @@ initFrame:SetScript("OnEvent", function(self)
                 -- Show Tooltip Data: ONE checklist dropdown for the gold
                 -- tooltip's sections (same placeholder-swap idiom as the
                 -- micro menu's Menu Elements below). Characters includes the
-                -- Warbank row and the Total. All three default ON. The
+                -- Total. Both default ON. The
                 -- placeholder itself is the Coin Icons row's right slot.
                 local GOLD_TIP_ELEMENTS = {
                     { key = "tipSession",    label = "Session" },
                     { key = "tipCharacters", label = "Characters" },
-                    { key = "tipToken",      label = "WoW Token" },
                 }
                 if not EllesmereUI._prebuilding then
                     local rightRgn = goldTipRow._rightRegion

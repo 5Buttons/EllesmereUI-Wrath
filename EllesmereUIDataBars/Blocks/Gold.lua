@@ -35,7 +35,7 @@ local IconColorOf      = K.IconColorOf
 --  GOLD (engine-level session ledger + cross-character store)
 -------------------------------------------------------------------------------
 -- One PLAYER_MONEY ledger shared by every gold instance; instances render from it and ctrl-right-click resets the shared session.
-local goldLedger = { profit = 0, spent = 0, lastMoney = nil, tokenPrice = nil }
+local goldLedger = { profit = 0, spent = 0, lastMoney = nil }
 local goldInstances = {}
 local goldEventFrame
 
@@ -86,13 +86,6 @@ local function GoldLedgerUpdate()
 end
 
 local function GoldOnEvent(_, event)
-    if event == "TOKEN_MARKET_PRICE_UPDATED" then
-        if C_WowTokenPublic and C_WowTokenPublic.GetCurrentMarketPrice then
-            local price = C_WowTokenPublic.GetCurrentMarketPrice()
-            goldLedger.tokenPrice = price
-        end
-        return
-    end
     -- BAG_UPDATE changes bag slots only, never money.
     if event ~= "BAG_UPDATE" then GoldLedgerUpdate() end
     for gi in pairs(goldInstances) do
@@ -108,7 +101,6 @@ local function UpdateGoldEvents()
         end
         goldEventFrame:RegisterEvent("PLAYER_MONEY")
         goldEventFrame:RegisterEvent("BAG_UPDATE")
-        goldEventFrame:RegisterEvent("TOKEN_MARKET_PRICE_UPDATED")
     elseif goldEventFrame then
         goldEventFrame:UnregisterAllEvents()
     end
@@ -327,7 +319,6 @@ ns.BlockFactories.gold = function(blockCfg, slot, content, barCtx)
         -- Show Tooltip Data checklist: each section defaults ON.
         local showSession = D().tipSession ~= false
         local showChars   = D().tipCharacters ~= false
-        local showToken   = D().tipToken ~= false
         local ar, ag, ab = 1, 1, 1
         ns.Tip_Begin(goldButton)
         ns.Tip_AddLine(L["GOLD"], ar, ag, ab)
@@ -401,22 +392,8 @@ ns.BlockFactories.gold = function(blockCfg, slot, content, barCtx)
                     ns.Tip_AddLine(format(L["PLUS_N_MORE"], hiddenRows), 0.6, 0.6, 0.6)
                 end
             end
-            -- Warbank rides the character list as its final row, no separator: it reads as one more entry.
-            local bankType = 2
-            if Enum and Enum.BankType and Enum.BankType.Account then bankType = Enum.BankType.Account end
-            if C_Bank and C_Bank.FetchDepositedMoney then
-                local wbank = C_Bank.FetchDepositedMoney(bankType)
-                if wbank and wbank > 0 then
-                    ns.Tip_AddColumns(L["WARBANK"], ns.MoneyTokens(wbank, sm, ci, true), 1, 0.82, 0)
-                    total = total + wbank
-                end
-            end
             ns.Tip_AddLine(" ")
             ns.Tip_AddDouble(L["TOTAL"], ns.FormatMoney(total, true, sm, ci), ar, ag, ab, 1, 1, 1)
-        end
-        if showToken and goldLedger.tokenPrice and goldLedger.tokenPrice > 0 then
-            ns.Tip_AddLine(" ")
-            ns.Tip_AddDouble(L["WOW_TOKEN"], ns.FormatMoney(goldLedger.tokenPrice, true, sm, ci), 0, 0.8, 1, 1, 1, 1)
         end
         ns.Tip_AddLine(" ")
         ns.Tip_AddDouble(L["LEFT_CLICK"],       L["OPEN_BAGS"],       1, 1, 1, ar, ag, ab)
@@ -438,11 +415,7 @@ ns.BlockFactories.gold = function(blockCfg, slot, content, barCtx)
             goldLedger.profit = 0; goldLedger.spent = 0
             inst:Refresh()
         elseif button == "RightButton" then
-            if C_CurrencyInfo and C_CurrencyInfo.OpenCurrencyPanel then
-                C_CurrencyInfo.OpenCurrencyPanel()
-            elseif ToggleCharacter then
-                ToggleCharacter("TokenFrame")
-            end
+            ToggleCharacter("TokenFrame")
         elseif button == "LeftButton" then
             ToggleAllBags()
         end
@@ -455,9 +428,6 @@ ns.BlockFactories.gold = function(blockCfg, slot, content, barCtx)
             goldLedger.profit = 0
             goldLedger.spent = 0
             GoldSaveCurrentMoney(goldLedger.lastMoney)
-        end
-        if C_WowTokenPublic and C_WowTokenPublic.UpdateMarketPrice then
-            C_WowTokenPublic.UpdateMarketPrice()
         end
         goldInstances[self] = true
         UpdateGoldEvents()
