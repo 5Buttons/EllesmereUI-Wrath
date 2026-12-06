@@ -14,7 +14,6 @@ if not EllesmereUI._ModuleNS["EllesmereUIQoL"] then return end  -- module disabl
 local PAGE_QOL      = "QoL"
 local PAGE_CURSOR   = "Cursor"
 local PAGE_SHIFTER  = "Shifter"
-local PAGE_MOVEMENT = "MoveAlert"
 local PAGE_RAIDTOOLS = "Raid Tools"
 
 -------------------------------------------------------------------------------
@@ -2259,8 +2258,8 @@ initFrame:SetScript("OnEvent", function(self)
         return math.abs(y)
     end
 
-    local pages = { PAGE_QOL, PAGE_RAIDTOOLS, PAGE_CURSOR, PAGE_SHIFTER, PAGE_MOVEMENT }
-    local searchTerms = { "bloodlust", "heroism", "sated", "cursor", "macro", "fps", "logging", "combat log", "warcraft logs", "shifter", "move", "drag", "position", "demodal", "drift", "combat alert", "enter combat", "leave combat", "in combat", "combat text", "combat notification", "transform", "transforms", "costume", "disguise", "chef's hat", "noggenfogger", "target distance", "distance to target", "range text", "yard", "yards", "movement", "mobility", "gap closer", "blink", "gateway", "warlock gateway", "control shard", "time spiral", "free movement", "raid tools", "raid", "pull timer", "pull", "ready check", "role check", "raid marker", "target marker", "world marker", "flare", "disband", "convert to raid", "countdown" }
+    local pages = { PAGE_QOL, PAGE_RAIDTOOLS, PAGE_CURSOR, PAGE_SHIFTER }
+    local searchTerms = { "bloodlust", "heroism", "sated", "cursor", "macro", "fps", "logging", "combat log", "warcraft logs", "shifter", "move", "drag", "position", "demodal", "drift", "combat alert", "enter combat", "leave combat", "in combat", "combat text", "combat notification", "transform", "transforms", "costume", "disguise", "chef's hat", "noggenfogger", "target distance", "distance to target", "range text", "yard", "yards", "raid tools", "raid", "pull timer", "pull", "ready check", "role check", "raid marker", "target marker", "world marker", "flare", "disband", "convert to raid", "countdown" }
     EllesmereUI:RegisterModule("EllesmereUIQoL", {
         title       = "Quality of Life",
         description = "Quality of life features and custom cursor.",
@@ -2283,9 +2282,6 @@ initFrame:SetScript("OnEvent", function(self)
             end
             if pageName == PAGE_SHIFTER and _G._EUI_BuildShifterPage then
                 return _G._EUI_BuildShifterPage(pageName, parent, yOffset)
-            end
-            if pageName == PAGE_MOVEMENT and _G._EUI_BuildMovementAlertPage then
-                return _G._EUI_BuildMovementAlertPage(pageName, parent, yOffset)
             end
             if pageName == PAGE_RAIDTOOLS and _G._EUI_BuildRaidToolsPage then
                 return _G._EUI_BuildRaidToolsPage(pageName, parent, yOffset)
@@ -2374,12 +2370,10 @@ initFrame:SetScript("OnEvent", function(self)
             if _G._EUI_AutoLogging_Check then _G._EUI_AutoLogging_Check() end
             EllesmereUI:InvalidatePageCache()
         end,
-        -- Tears down Duration Warning, Raid Tools, and Movement Alert
-        -- previews on module switch (Movement Alert also stops its ticker).
+        -- Tears down Duration Warning and Raid Tools previews on module switch.
         onModuleLeave = function()
             if EllesmereUI._durWarnHidePreview then EllesmereUI._durWarnHidePreview() end
             if _G._EUI_RaidTools_Preview then _G._EUI_RaidTools_Preview(false) end
-            if EllesmereUI._MovementAlertPreview then EllesmereUI._MovementAlertPreview(false) end
         end,
     })
 

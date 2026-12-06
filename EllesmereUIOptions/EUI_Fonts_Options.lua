@@ -363,38 +363,9 @@ local function TileQoL(parent, y, W, tile)
     add(gsize("Durability Warning Text Size", "durWarnTextSize", 10, 50, 30, "_durWarnApplySettings"))
     add(gsize("Target Distance Text Size", "targetDistanceTextSize", 10, 48, 18, "_applyTargetDistanceFrame"))
     if not FOREVER then
-        add({ type = "slider", text = "Keystone Popup Text Size", min = 8, max = 16, step = 1,
-              getValue = function()
-                  local t = EllesmereUIDB and EllesmereUIDB.keystonePopup
-                  return (t and t.textSize) or 11
-              end,
-              setValue = function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  if not EllesmereUIDB.keystonePopup then EllesmereUIDB.keystonePopup = {} end
-                  EllesmereUIDB.keystonePopup.textSize = v
-                  if _G._EUI_RefreshKeystonePopup then _G._EUI_RefreshKeystonePopup() end
-              end })
-    end
-    if not FOREVER then
         add(blSize("Bloodlust Duration Size", "durationSize", 8, 30, 12))
         add(blSize("Bloodlust Count Size", "countSize", 8, 20, 11))
     end
-    add({ type = "slider", text = "Movement Alert Text Size", min = 8, max = 72, step = 1,
-          tooltip = "Sizes the movement alert's free text, bar number and icon countdown. Switching the alert's Display Mode re-seeds this value.",
-          getValue = function()
-              local d = _G._EUI_MovementAlert_DB and _G._EUI_MovementAlert_DB()
-              local ma = d and d.profile and d.profile.movementAlert
-              return (ma and ma.textSize) or 24
-          end,
-          setValue = function(v)
-              local d = _G._EUI_MovementAlert_DB and _G._EUI_MovementAlert_DB()
-              local ma = d and d.profile and d.profile.movementAlert
-              if not ma then return end
-              ma.textSize = v
-              if EllesmereUI._applyMovementAlert then EllesmereUI._applyMovementAlert() end
-              if EllesmereUI._applyTimeSpiral then EllesmereUI._applyTimeSpiral() end
-              if EllesmereUI._applyGateway then EllesmereUI._applyGateway() end
-          end })
     for i = 1, #slots, 2 do
         _, h = W:DualRow(parent, y, slots[i], slots[i + 1] or BLANK());  y = y - h
     end

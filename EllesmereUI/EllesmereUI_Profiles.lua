@@ -132,7 +132,6 @@ end
 -------------------------------------------------------------------------------
 local PRIVATE_ADDON_KEYS = {
     ["EllesmereUIDataBars"] = { "characters" },  -- gold ledger -> EllesmereUIDB.dataBarsGold
-    ["EllesmereUIQoL"]      = { "chars" },       -- upgrade calc -> EllesmereUIDB.qolUpgradeCalcChars
 }
 
 -- Strip account data from an addons table, in place. Accepts either keyspace
@@ -2083,14 +2082,12 @@ end
 --
 --  Excluded by design -- per-character data that is nobody else's:
 --    dataBarsGold         cross-character gold ledger
---    qolUpgradeCalcChars  Upgrade Calculator per-character cache
---  (The same two blobs PRIVATE_ADDON_KEYS strips from normal strings, at
+--  (The same blob PRIVATE_ADDON_KEYS strips from normal strings, at
 --  their current top-level homes.)
 -------------------------------------------------------------------------------
 local FULL_EXPORT_TYPE = "fullaccount"
 local FULL_EXPORT_EXCLUDED = {
     dataBarsGold        = true,
-    qolUpgradeCalcChars = true,
 }
 
 --- Builds a full-account export string, or nil.
