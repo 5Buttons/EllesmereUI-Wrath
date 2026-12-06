@@ -2412,7 +2412,7 @@ local function BuildBarAppearance(parent, y, ctx)
     -- Each row's left control turns its text on or off. While it is off, the
     -- right half greys out: the size slider, its offsets cog and its color.
     local TextOff = {
-        cooldown = function() return not GetCVarBool("countdownForCooldowns") end,
+        cooldown = function() return EAB.db.profile.showCooldownNumbers == false end,
         -- Charge Numbers with nothing ticked.
         charges = function()
             local s = SB()
@@ -2422,17 +2422,17 @@ local function BuildBarAppearance(parent, y, ctx)
         macro = function() return SGet("hideMacroText") and true or false end,
     }
 
-    -- Cooldown Numbers | Cooldown Text Size. Cooldown Numbers LIVE-toggles
-    -- Blizzard's countdownForCooldowns CVar and is never stored in our DB;
-    -- the CVar is written only on an actual user flip.
+    -- Cooldown Numbers | Cooldown Text Size. 3.3.5 draws no countdown: the
+    -- numbers are ours (EUI_ActionBars_Countdown.lua), on per profile.
     local cdTextRow
     cdTextRow, h = W:DualRow(parent, y,
         { type="toggle", text="Cooldown Numbers",
-          getValue=function() return GetCVarBool("countdownForCooldowns") end,
+          tooltip="Shows the remaining time as text on spells that are on cooldown on your action bars.",
+          getValue=function() return EAB.db.profile.showCooldownNumbers ~= false end,
           setValue=function(v)
-              if InCombatLockdown() then return end
-              EllesmereUI.SetCVar("countdownForCooldowns", v and "1" or "0", "EllesmereUIActionBars")
-              -- Refresh so the cogs and the right half dim/undim with the CVar state.
+              EAB.db.profile.showCooldownNumbers = v and true or false
+              if EAB.RefreshCountdowns then EAB.RefreshCountdowns() end
+              -- Refresh so the cogs and the right half dim/undim with the setting.
               EllesmereUI:RefreshPage()
           end },
         { type="slider", text="Cooldown Text Size", min=6, max=30, step=1, trackWidth=120,

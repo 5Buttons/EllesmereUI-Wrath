@@ -174,7 +174,7 @@ local function HookButtonCooldownEdge(btn)
             -- charge frame; for the main frame the next SetCooldown after the CVar
             -- flips lands here with numbersOn true). Deliberately AFTER the stamp test,
             -- so the steady state exits above without paying for the CVar read.
-            local numbersOn = GetCVarBool("countdownForCooldowns")
+            local numbersOn = ns.CooldownNumbersOn()
             if (mainNeeds and numbersOn)
                or (chargeNeeds and EFD(chargeCd).rechargeNumbersHidden == false) then
                 EAB_VTABLE.CooldownFonts.pending[btn] = true

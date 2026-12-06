@@ -366,7 +366,7 @@ function ns.UpdateChargeNumbersVisibility(btn, chargeCd, cdInfo, chargeInfo)
         end
     end
     local hideNums = (EAB.db.profile.showChargeRechargeNumbers == false)
-        or (not GetCVarBool("countdownForCooldowns"))
+        or (not ns.CooldownNumbersOn())
         or (cdInfo and cdInfo.isActive and (cdInfo.isOnGCD == false or zeroCharges) and true)
         or false
     local cfd = EFD(chargeCd)
@@ -395,7 +395,7 @@ end
 -- ActionButton_UpdateCooldownNumberHidden, on every action bar's buttons, Never
 -- bars included; an un-hide queues the font patch as the charge path does.
 function ns.ApplyCooldownNumbersHidden()
-    local hide = not GetCVarBool("countdownForCooldowns")
+    local hide = not ns.CooldownNumbersOn()
     local queued = false
     for _, info in ipairs(BAR_CONFIG) do
         local btns = not info.isStance and not info.isPetBar and barButtons[info.key]

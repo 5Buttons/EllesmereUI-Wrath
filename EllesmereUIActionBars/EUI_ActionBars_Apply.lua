@@ -535,7 +535,8 @@ function EAB_VTABLE.CooldownFonts.ApplyToFrame(cdFrame, fontPath, cdSize, cdOX, 
         return true
     end
 
-    local regions = { cdFrame:GetRegions() }
+    -- 3.3.5: the countdown text is ours (EUI_ActionBars_Countdown.lua).
+    local regions = cdfd.cdText and { cdfd.cdText } or { cdFrame:GetRegions() }
     for ri = 1, #regions do
         local region = regions[ri]
         if region and region.GetObjectType and region:GetObjectType() == "FontString" then

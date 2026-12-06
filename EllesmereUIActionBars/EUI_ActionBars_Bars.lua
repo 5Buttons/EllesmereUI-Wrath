@@ -320,6 +320,8 @@ ns.BuildBarButtons = function(info, frame, skipProtected)
         for i = 1, info.count do
             local btn = _G["ShapeshiftButton" .. i]
             if btn then
+                btn.cooldown = btn.cooldown or _G[btn:GetName() .. "Cooldown"]
+                ns.AttachCountdown(btn.cooldown)
                 if not skipProtected then
                     ApplyShapeHitRects(btn, buttonShape)
                     btn:SetAttributeNoHandler("statehidden", nil)
@@ -340,6 +342,7 @@ ns.BuildBarButtons = function(info, frame, skipProtected)
                 local n = btn:GetName()
                 btn.icon = btn.icon or _G[n .. "Icon"]
                 btn.cooldown = btn.cooldown or _G[n .. "Cooldown"]
+                ns.AttachCountdown(btn.cooldown)
                 btn.StartFlash = btn.StartFlash or PetActionButton_StartFlash
                 btn.StopFlash = btn.StopFlash or PetActionButton_StopFlash
                 if not skipProtected then

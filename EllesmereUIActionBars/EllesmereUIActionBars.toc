@@ -12,6 +12,7 @@
 EllesmereUIActionBars.lua
 EUI_ActionBars_Disposal.lua
 EUI_ActionBars_Controllers.lua
+EUI_ActionBars_Countdown.lua
 EUI_ActionBars_Secure.lua
 EUI_ActionBars_Paging.lua
 EUI_ActionBars_Bars.lua
