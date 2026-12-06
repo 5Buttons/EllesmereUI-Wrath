@@ -77,7 +77,6 @@ initFrame:SetScript("OnEvent", function(self)
     ---------------------------------------------------------------------------
     local EUI_DEFAULTS = {
         { "cameraDistanceMaxFactor",                        "2"   },
-        { "ActionButtonUseKeyDown",                         "1"   },
     }
 
     --- Walk the table once at login and apply only where safe.
@@ -665,21 +664,6 @@ initFrame:SetScript("OnEvent", function(self)
                 SetCVarSafe("ResampleAlwaysSharpen", v and "1" or "0")
               end });  y = y - h
 
-        _, h = W:DualRow(parent, y,
-            { type="toggle", text="Cast Actions on Key Down",
-              tooltip="Keybinds respond on key down instead of key up. This helps make your abilities feel more responsive.",
-              getValue=function() return GetCVarBool("ActionButtonUseKeyDown") end,
-              setValue=function(v)
-                SetCVarSafe("ActionButtonUseKeyDown", v and "1" or "0")
-                if _G._EAB_ApplyKeyDown then _G._EAB_ApplyKeyDown() end
-              end },
-            { type="slider", text="Lag Tolerance",
-              tooltip="This is the Spell Queue Window, it helps with making sure you can't queue up too many spells at once which makes the game feel laggy. Recommended settings are generally a minimum of 200 + your local ping. If you are unsure of exactly what this setting does, leave it at 400.",
-              min=0, max=400, step=1,
-              getValue=function() return GetCVarNum("SpellQueueWindow") end,
-              setValue=function(v)
-                SetCVarSafe("SpellQueueWindow", v)
-              end });  y = y - h
 
         local FCT_FONT_DIR = "Interface\\AddOns\\EllesmereUI\\media\\fonts\\"
         local fctFontValues = {

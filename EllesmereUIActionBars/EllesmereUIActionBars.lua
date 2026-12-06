@@ -2110,50 +2110,6 @@ local function GetOrCreateButton(slot, parent, info, index, skipProtected)
                 -- subscriber is a separate addon, like _EAB_UpdateKeybinds).
             end)
         end
-        -- When the pickup modifier is held (shift-click to move abilities),
-        -- clear useOnKeyDown for the duration of that mouse click: the down
-        -- edge never casts (a drag consumes the action instead), and a click
-        -- without a drag casts on RELEASE -- matching Blizzard's buttons,
-        -- which force useOnKeyDown off for hardware mouse clicks
-        -- (SecureTemplates.lua) and so act on the up edge.
-        -- MOUSE-ONLY via IsUnderMouse (rect test): keybinds ALSO arrive as
-        -- OnClick (SetOverrideBindingClick dispatch for all bars), and a
-        -- modified KEYBIND press must cast on its configured edge.
-        -- The pre-body must return its message on the UP click and ONLY
-        -- there: a wrap's post-body only executes when the pre returns a
-        -- message (SecureHandlers.lua), so no message = the flip sticks
-        -- (#1165's delayed presses / late GCD swipes), and a DOWN-edge
-        -- message = the restore lands before the release and a shift-click
-        -- casts on neither edge. Both shapes shipped and failed; keep the
-        -- message on the up edge.
-        -- eabPickupFlipped marks OUR flip: useOnKeyDown=false is also a
-        -- legitimate user setting (press-and-hold casting), and the flag
-        -- keeps the restore from ever forcing those users back to true.
-        -- A drag consumes the up edge and strands the flip; the next down
-        -- click (mouse or keybind) clears it BEFORE the native handler
-        -- runs, so that press still acts on its configured edge.
-        if not btn:GetAttribute("eabPickupWrap") and not InCombatLockdown() then
-            btn:SetAttribute("eabPickupWrap", true)
-            SecureHandlerWrapScript(btn, "OnClick", btn, [[
-                local flipped = self:GetAttribute("eabPickupFlipped")
-                if down then
-                    if IsModifiedClick("PICKUPACTION") and self:IsUnderMouse() then
-                        if self:GetAttribute("useOnKeyDown") ~= false then
-                            self:SetAttribute("eabPickupFlipped", true)
-                            self:SetAttribute("useOnKeyDown", false)
-                        end
-                    elseif flipped then
-                        self:SetAttribute("eabPickupFlipped", false)
-                        self:SetAttribute("useOnKeyDown", true)
-                    end
-                elseif flipped then
-                    return nil, "restore"
-                end
-            ]], [[
-                self:SetAttribute("eabPickupFlipped", false)
-                self:SetAttribute("useOnKeyDown", true)
-            ]])
-        end
         if not skipProtected then
             btn:SetParent(parent)
             btn:SetID(0)
@@ -2410,13 +2366,13 @@ local function SetupPagingFrame()
     -- ActionBarUpButton -- Blizzard's pager buttons are mouse-dead (KillPagerMouse).
     local upBtn = CreateFrame("Button", "EABPagingUp", f, "SecureActionButtonTemplate")
     upBtn:SetSize(18, 18)
-    upBtn:RegisterForClicks("AnyUp", "AnyDown")
+    upBtn:RegisterForClicks("AnyUp")
     f._upBtn = upBtn
 
     -- same: own secure macrotext, not Blizzard's button
     local downBtn = CreateFrame("Button", "EABPagingDown", f, "SecureActionButtonTemplate")
     downBtn:SetSize(18, 18)
-    downBtn:RegisterForClicks("AnyUp", "AnyDown")
+    downBtn:RegisterForClicks("AnyUp")
     f._downBtn = downBtn
 
     -- Update page text and handle combat visibility / vehicle state
@@ -2547,63 +2503,6 @@ LayoutPagingFrame = function()
 end
 ns.LayoutPagingFrame = LayoutPagingFrame
 
--- Secure snippet appended to each button's _childupdate-eab-page handler (and
--- reused as the _childupdate-eab-empower handler): after the action attr
--- changes on a page swap, re-evaluate pressAndHoldAction for empowered /
--- hold-release spells. IsPressHoldReleaseSpell and GetActionInfo exist in the
--- restricted environment even though gone from _G (GetActionInfo as a
--- scrubbing wrapper, RestrictedEnvironment.lua). On ns: 200-local chunk cap.
---
--- Writes pressAndHoldAction ONLY (like Blizzard's UpdatePressAndHoldAction),
--- and only on a POSITIVE identity read: a slot whose identity is unreadable
--- at snippet time KEEPS its current value -- see the decision trailer inside.
--- It must NOT touch typerelease: Blizzard sets that to "actionrelease" once
--- in the mixin's OnLoad and never clears it, and SecureTemplates reads it on
--- EVERY key release when the ActionButtonUseKeyHeldSpell CVar is on, not just
--- for empowered spells (releasePressAndHoldAction = (not down) and
--- (pressAndHoldAction or CVar)). Clearing it on non-empower buttons would
--- leave those users' key-up path with no action type at all.
--- (2026-08-09: a [channeling]-gated typerelease disarm was field-tested on
--- live against the rank-1 queued-release latch and REVERTED -- it did not
--- stop the early release; the fix was routing empower KEYS native instead.
--- Do not re-attempt that shape without new field data.)
-ns._eabEmpowerSnippet = [[
-    local slot = self:GetAttribute('action')
-    if slot and IsPressHoldReleaseSpell then
-        local actionType, id, subType = GetActionInfo(slot)
-        local spellID = nil
-        if actionType == 'spell' then
-            spellID = id
-        elseif actionType == 'macro' and subType == 'spell' then
-            spellID = id
-        end
-        if spellID then
-            if IsPressHoldReleaseSpell(spellID) then
-                self:SetAttribute('pressAndHoldAction', true)
-            else
-                self:SetAttribute('pressAndHoldAction', false)
-            end
-        elseif actionType and actionType ~= 'spell' and actionType ~= 'macro' then
-            self:SetAttribute('pressAndHoldAction', false)
-        end
-    end
-]]
--- Decision trailer for the snippet above: a readable spell identity decides
--- true/false exactly as before, and a positively non-spell action (item,
--- companion, ...) is never hold-release. EVERYTHING ELSE -- an empty slot, a
--- scrubbed in-combat read, or a macro not currently resolving to a spell
--- (mouseover macros flip constantly) -- KEEPS the current attribute. This
--- snippet runs SECURELY during combat page swaps (bonusbar/override flips in
--- encounters), where the restricted GetActionInfo read cannot be trusted to
--- see the spell: writing false there stripped hold-release from empowered
--- slots mid-fight, which presents as the Empowered Spell Input setting
--- flipping to Press-and-Tap. A stale TRUE on the other hand is inert: the
--- key-up actionrelease it allows is the same no-op every
--- Press-and-Hold-Casting key-up already fires on non-empower actions, and
--- native-routed keys never reach the button at all. The out-of-combat
--- re-checks (pass 3 of UpdateKeybinds, the combat-drop re-assert) correct
--- any kept value as soon as identity is readable again.
-
 -- Un-park a slot that "Always Show Buttons" off left hidden. Parking writes
 -- four things (alpha 0, mouse off, statehidden, Hide) and un-parking must undo
 -- all four -- but EnableMouse on a protected button is combat-blocked, so
@@ -2667,7 +2566,7 @@ end
 
 function ns._eabBuildPageChildSnippet(baseIndex)
     return ("local page = tonumber(message) or 1; local slot = %d + (page - 1) * 12; self:SetAttribute('action', slot)\n"):format(baseIndex)
-        .. ns._eabPageVisSnippet .. ns._eabEmpowerSnippet
+        .. ns._eabPageVisSnippet
 end
 
 -------------------------------------------------------------------------------
@@ -2762,16 +2661,6 @@ local function CreateBarFrame(info)
     end
 
     barFrames[key] = frame
-
-    -- Empower re-check: setting "state-eabempower" dispatches ChildUpdate to
-    -- re-evaluate pressAndHoldAction on all children. MUST be an _onstate-
-    -- handler on a state- attribute: these bars are SecureHandlerStateTemplate,
-    -- whose dispatcher only matches "^state%-(.+)" -> "_onstate-<id>". No
-    -- _onattributechanged path exists here (that's SecureHandlerAttributeTemplate,
-    -- i.e. OverrideController); a plain-attribute trigger fires NOTHING.
-    frame:SetAttributeNoHandler("_onstate-eabempower", [[
-        control:ChildUpdate("eab-empower", "")
-    ]])
 
     -- Secure visibility: show/hide even in combat by setting the state
     -- attribute directly. RegisterStateDriver installs the snippet at
@@ -3000,11 +2889,9 @@ ns.BuildBarButtons = function(info, frame, skipProtected)
                 if bindPrefix then
                     btn.commandName = bindPrefix .. i
                 end
-                -- Always register both so empower spells (hold-and-release)
-                -- receive the key-down event even when CVar is key-up mode.
-                -- useOnKeyDown controls which event fires normal spells.
-                btn:RegisterForClicks("AnyDown", "AnyUp")
-                btn:SetAttribute("useOnKeyDown", GetCVarBool("ActionButtonUseKeyDown"))
+                -- 3.3.5: SecureActionButton_OnClick acts on EVERY OnClick (no
+                -- useOnKeyDown), so registering down too would cast twice.
+                btn:RegisterForClicks("AnyUp")
                 if btn.EnableMouseWheel then
                     btn:EnableMouseWheel(true)
                 end
@@ -3012,17 +2899,11 @@ ns.BuildBarButtons = function(info, frame, skipProtected)
                     btn:SetAttribute("showgrid", 1)
                 end
                 -- Page child-update: rewrites the secure "action" attr on a page
-                -- change, then re-checks hold-release. Shared builder so SetupBar
+                -- change. Shared builder so SetupBar
                 -- and RebuildBarPaging install byte-identical handlers.
                 if (key == "MainBar" or frame._eabPagingInstalled)
                    and not btn:GetAttribute("_childupdate-eab-page") then
                     btn:SetAttributeNoHandler("_childupdate-eab-page", ns._eabBuildPageChildSnippet(i))
-                end
-                -- Empower re-check on slot change (spec swap, drag, etc.)
-                -- The bar header's _onstate-eabempower dispatches ChildUpdate
-                -- when addon code sets "state-eabempower".
-                if not btn:GetAttribute("_childupdate-eab-empower") then
-                    btn:SetAttributeNoHandler("_childupdate-eab-empower", ns._eabEmpowerSnippet)
                 end
                 buttons[i] = btn
                 buttonToBar[btn] = { barKey = key, index = i }
@@ -3443,16 +3324,6 @@ end
 
 do
     local _dispatcherSetup = false
-    local _empowerReroutePending = false
-
-    -- Empower keybind reroute, shared by the immediate and deferred paths. The secure
-    -- re-trigger that re-evaluates pressAndHoldAction lives in UpdateKeybinds itself
-    -- (pass 3) so no caller can omit it; still skipped when the routing signature is
-    -- unchanged, keeping mouseover-conditional macro storms (SLOT_CHANGED on every
-    -- flip) from rebuilding bindings and running the ChildUpdate snippet every frame.
-    local function _EmpowerReroute()
-        if _G._EAB_UpdateKeybinds then _G._EAB_UpdateKeybinds() end
-    end
 
     function EAB:SetupEventDispatcher()
         if _dispatcherSetup then return end
@@ -3812,7 +3683,6 @@ do
         -- Player-filtered: silent at idle.
         dispatcher:RegisterUnitEvent("UNIT_SPELLCAST_STOP", "player")
         dispatcher:RegisterUnitEvent("UNIT_SPELLCAST_INTERRUPTED", "player")
-        dispatcher:RegisterUnitEvent("UNIT_SPELLCAST_EMPOWER_STOP", "player")
         -- Press-time hot-lane triggers (handler's press branch): earliest
         -- edges observing a QUEUED press's cooldown-record update. Quiet
         -- outside active casting; the branch is a nil-check otherwise.
@@ -4510,8 +4380,7 @@ do
             -- the shared next-frame kick read the settled state. On a COMPLETED hard
             -- cast STOP fires alongside SUCCEEDED; the pending guard collapses the two
             -- arms into the one kick owed.
-            if event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_INTERRUPTED"
-               or event == "UNIT_SPELLCAST_EMPOWER_STOP" then
+            if event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_INTERRUPTED" then
                 ns._cdDirtyUntil = GetTime() + 2
                 ns._cdWalkNext = 0
                 ns._cdSlowNext = 0
@@ -5018,26 +4887,6 @@ do
             if event == "ACTIONBAR_UPDATE_COOLDOWN" and not _cdSkip then
                 ns._cdAnyLive = _cdLiveSeen
             end
-            -- Re-evaluate keybind routing when any slot changes (spec swap,
-            -- spell drag, etc.) so empower slots use click bindings and
-            -- non-empower slots use native commands. Debounced because
-            -- page swaps fire 12+ ACTIONBAR_SLOT_CHANGED events.
-            if event == "ACTIONBAR_SLOT_CHANGED" and not _empowerReroutePending then
-                _empowerReroutePending = true
-                C_Timer_After(0, function()
-                    _empowerReroutePending = false
-                    if InCombatLockdown() then
-                        -- SLOT_CHANGED fires freely in combat, but the rebuild needs
-                        -- SetOverrideBinding and a secure SetAttribute. Never drop it:
-                        -- SLOT_CHANGED won't refire, so defer under the shared
-                        -- "UpdateKeybinds" key (the reroute is UpdateKeybinds itself).
-                        ns.CombatQueue.Defer("UpdateKeybinds", _EmpowerReroute)
-                        return
-                    end
-                    _EmpowerReroute()
-                end)
-            end
-
             -- ExtraActionButton1 is a Blizzard button outside our barButtons.
             -- Its cooldown ticks come from the broadcaster's tick set, which is
             -- off under secrecy, so the cooldown is painted from here directly.
@@ -6437,14 +6286,14 @@ local function LayoutBar(key)
             nextBtn:SetSize(1, 1)
             nextBtn:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -200, 200)
             nextBtn:SetAlpha(0)
-            nextBtn:RegisterForClicks("AnyUp", "AnyDown")
+            nextBtn:RegisterForClicks("AnyUp")
             WireSecurePagingButton(nextBtn, 1)
 
             local prevBtn = CreateFrame("Button", "EABPagePrev", UIParent, "SecureActionButtonTemplate")
             prevBtn:SetSize(1, 1)
             prevBtn:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -200, 200)
             prevBtn:SetAlpha(0)
-            prevBtn:RegisterForClicks("AnyUp", "AnyDown")
+            prevBtn:RegisterForClicks("AnyUp")
             WireSecurePagingButton(prevBtn, -1)
 
             local function ApplyPageBindings()
@@ -11019,22 +10868,17 @@ local _eabBindOwner = CreateFrame("Frame", "EAB_BindOwner", UIParent)
 -- routing signature was unchanged and the rebuild was skipped.
 --
 -- The signature cache exists because rebuilding is expensive: up to two override
--- bindings cleared and re-registered per button (engine binding-table rebuilds) plus
--- GetActionInfo/IsPressHoldReleaseSpell per slot, and the empower reroute calls this on
--- ACTIONBAR_SLOT_CHANGED, which storms dozens of times/sec with mouseover-conditional
--- macros (each flip re-resolves them). Slot contents do NOT change the bindings
--- themselves (keys map to native commands or button names, not actions), so a rebuild
--- is only needed when a routing decision, bound key, or empower state changes.
+-- bindings cleared and re-registered per button (engine binding-table rebuilds).
+-- Slot contents do NOT change the bindings themselves (keys map to native commands
+-- or button names, not actions), so a rebuild is only needed when a routing
+-- decision or bound key changes.
 local function UpdateKeybinds()
     -- Combat bail, self-re-arming. Everything below is protected
     -- (ClearOverrideBindings/SetOverrideBindingClick) so it cannot run here,
     -- and returning false with nothing to retry drops the whole build: the
     -- load-time apply has no deferral of its own, so logging in or reloading
     -- during combat leaves EVERY override binding unapplied for the session
-    -- -- custom-bound keys dead and custom-paged routing wrong. (A previous
-    -- version of this comment blamed native bindings for press-and-tap
-    -- empower behaviour; superseded 2026-08-09 -- empowers route native BY
-    -- DESIGN now, with hold-and-release engine-owned.)
+    -- -- custom-bound keys dead and custom-paged routing wrong.
     -- Re-arming here covers every caller at once; sibling paths that already defer share
     -- the "UpdateKeybinds" queue key, so the rebuild runs once after combat.
     if InCombatLockdown() then
@@ -11047,32 +10891,12 @@ local function UpdateKeybinds()
     -- Combat already bailed above, so the build is legal here; the passes
     -- below then bind the new buttons like any other.
     ns._eabBuildSkippedBars()
-    -- Empower detection for one action slot, shared by the current-page
-    -- and base-slot checks in pass 1.
-    local function SlotIsPH(slot)
-        if not (slot and HasAction(slot)) then return false end
-        local actionType, id, subType = GetActionInfo(slot)
-        if C_Spell and C_Spell.IsPressHoldReleaseSpell then
-            local spellID
-            if actionType == "spell" then
-                spellID = id
-            elseif actionType == "macro" and subType == "spell" then
-                spellID = id
-            end
-            if spellID
-               and C_Spell.IsPressHoldReleaseSpell(spellID) then
-                return true
-            end
-        end
-        return false
-    end
-    -- Pass 1: compute per-button routing signature (k1, k2, useClick, isPH)
+    -- Pass 1: compute per-button routing signature (k1, k2, useClick)
     -- and compare against the last applied build.
     local sig = _bindState.sig
     if not sig then sig = {}; _bindState.sig = sig end
     local n = 0
     local changed = not _bindState.sigValid
-    local anyPH = false
     for _, info in ipairs(BAR_CONFIG) do
         local prefix = BINDING_MAP[info.key]
         local btns = barButtons[info.key]
@@ -11084,7 +10908,7 @@ local function UpdateKeybinds()
             -- keybind would fire the un-paged slot while the icon (our
             -- explicit "action" attr) repages. Route those bars' keybinds
             -- through the button (SetOverrideBindingClick) so the keypress
-            -- reads our paged "action" attr, exactly as empower/flyout already do.
+            -- reads our paged "action" attr.
             --
             -- Class-default form paging (Druid/Rogue; every class's stance or
             -- form on WoW Forever) is NOT custom paging:
@@ -11112,68 +10936,23 @@ local function UpdateKeybinds()
                 if btn then
                     local cmd = prefix .. i
                     local k1, k2 = GetBindingKey(cmd)
-                    -- Routing is native for everything on standard bars,
-                    -- empowers included (flyouts are the exception -- see
-                    -- isFlyout below): the engine's keystate-paired
-                    -- hold-and-release is the only queue-safe empower path
-                    -- (stateless click routes latch queued releases at
-                    -- rank 1). Click routing exists ONLY where a native
-                    -- command cannot express the slot: custom-paged bars
-                    -- (above) and the custom bars.
-                    local slot = btn:GetAttribute("action")
-                    -- Custom bars (Bar9) have no native binding command, so
-                    -- their keys MUST click-route; SetOverrideBinding to a
-                    -- non-existent command does nothing. isPH tracks empower
-                    -- state separately from useClick: on a custom-paged bar
-                    -- useClick is always true, but the secure empower snippet
-                    -- still needs a re-trigger when press-and-hold state flips.
-                    local isPH = SlotIsPH(slot)
-                    -- Base-slot check: isPH no longer decides ROUTING on its
-                    -- own (empowers stay native either way); it stays in the
-                    -- signature so
-                    -- pass 3 re-fires the attr re-check when a slot's
-                    -- press-and-hold state genuinely changes (mouse-click
-                    -- correctness), and it feeds the combat-drop re-assert
-                    -- gate. Consulting the BASE slot keeps the signature
-                    -- stable across page swaps -- deriving it from the
-                    -- CURRENT page only would rebuild ~200 bindings on every
-                    -- mount and dismount (skyriding page flips). Guarded on
-                    -- the offsets table so Pet/Stance buttons (action attr
-                    -- nil) never alias into MainBar slots.
-                    if not isPH then
-                        local off = BAR_SLOT_OFFSETS[info.key]
-                        if off then
-                            local base = off + i
-                            if base ~= slot then
-                                isPH = SlotIsPH(base)
-                            end
-                        end
-                    end
-                    if isPH then anyPH = true end
-                    -- isPH (empower) deliberately NOT part of the routing
-                    -- decision: empower keys must ride the native command.
+                    -- Routing is native for everything on standard bars.
+                    -- Click routing exists ONLY where a native command cannot
+                    -- express the slot: custom-paged bars (above) and the
+                    -- custom bars (Bar9 has no native binding command).
                     local useClick = barHasCustomPaging or (info.customPage ~= nil)
                     k1 = k1 or false
                     k2 = k2 or false
-                    if sig[n + 1] ~= k1 or sig[n + 2] ~= k2
-                       or sig[n + 3] ~= useClick or sig[n + 4] ~= isPH then
+                    if sig[n + 1] ~= k1 or sig[n + 2] ~= k2 or sig[n + 3] ~= useClick then
                         changed = true
                     end
-                    sig[n + 1], sig[n + 2], sig[n + 3], sig[n + 4] = k1, k2, useClick, isPH
-                    n = n + 4
+                    sig[n + 1], sig[n + 2], sig[n + 3] = k1, k2, useClick
+                    n = n + 3
                 end
             end
         end
     end
     if _bindState.sigN ~= n then changed = true; _bindState.sigN = n end
-    -- Tracked on every full pass (even signature-unchanged ones) so the
-    -- combat-drop attr re-assert knows whether any press-and-hold slot
-    -- exists at all -- non-empower classes never pay for it.
-    _bindState.hasPH = anyPH
-    -- Blizzard's twin buttons are what a natively-routed empower key actually
-    -- drives; their pressAndHoldAction is kept current by Blizzard's own
-    -- SLOT_CHANGED and PLAYER_ENTERING_WORLD registrations, which the
-    -- broadcaster quieting at the top of the file leaves untouched.
     if not changed then return false end
     _bindState.sigValid = true
     -- Pass 2: apply. Reads the routing decisions computed above.
@@ -11186,7 +10965,7 @@ local function UpdateKeybinds()
             for i, btn in ipairs(btns) do
                 if btn then
                     local k1, k2, useClick = sig[j + 1], sig[j + 2], sig[j + 3]
-                    j = j + 4
+                    j = j + 3
                     if useClick then
                         local btnName = btn:GetName()
                         if k1 and btnName then
@@ -11208,87 +10987,10 @@ local function UpdateKeybinds()
             end
         end
     end
-    -- Pass 3: re-evaluate pressAndHoldAction on every button. Routing the key is only
-    -- HALF of hold-and-release -- a CLICK-routed key still behaves as Press-and-Tap
-    -- unless the button also carries that attr. The only writers are this re-check and
-    -- _childupdate-eab-page (installed on MainBar and custom-paged bars alone).
-    --
-    -- Blizzard writes the attribute too and gets the last word on every
-    -- loading screen: BUTTON_EVENT_LISTS.action registers
-    -- PLAYER_ENTERING_WORLD per button and the mixin's PEW branch calls
-    -- Update() -> UpdatePressAndHoldAction(). Zoning leaves the page state
-    -- unchanged (page 1 -> page 1), so nothing re-runs our snippet and an
-    -- empowered spell sits on pressAndHoldAction=false for the rest of the session.
-    --
-    -- Firing it HERE covers every caller at once (load time, UPDATE_BINDINGS,
-    -- the combat re-arm above, the housing restore, the post-loading-screen
-    -- restore). SetAttribute on a secure header is protected, but the combat
-    -- bail at the top guarantees we only reach here out of combat.
-    for _, info in ipairs(BAR_CONFIG) do
-        local frame = barFrames[info.key]
-        if frame then
-            frame:SetAttribute("state-eabempower", GetTime())
-        end
-    end
     return true
 end
 _G._EAB_UpdateKeybinds = UpdateKeybinds
 
--- Re-assert pressAndHoldAction across all bars once combat drops. Combat is
--- the ONE window where the attribute can be rewritten without pass 3 above
--- running: the page-swap snippet fires SECURELY mid-fight (bonusbar/override
--- flips during encounters), and even with its unreadable-read guard the
--- out-of-combat truth must win afterwards -- while the signature cache
--- correctly reports "nothing changed", because the ROUTING didn't change,
--- only the attribute did. One ChildUpdate per bar per combat drop, and only
--- when a press-and-hold slot exists at all, so non-empower classes and idle
--- play pay nothing. Touches pressAndHoldAction only -- never typerelease,
--- never bindings -- so the native hold-to-cast path is untouched by
--- construction.
-ns._EABReassertEmpowerAttrs = function()
-    if InCombatLockdown() then return end
-    if not _bindState.hasPH then return end
-    for _, info in ipairs(BAR_CONFIG) do
-        local frame = barFrames[info.key]
-        if frame then
-            frame:SetAttribute("state-eabempower", GetTime())
-        end
-    end
-end
-
-
-
-
-
--- Update useOnKeyDown on all action buttons to match the CVar.
--- RegisterForClicks is always ("AnyDown", "AnyUp") so empower spells
--- receive key-down even in key-up mode. Only the attribute changes.
--- Must be called out of combat (SetAttribute on secure buttons).
-local function ApplyClickRegistration()
-    local keyDown = GetCVarBool("ActionButtonUseKeyDown")
-    for _, info in ipairs(BAR_CONFIG) do
-        if not info.isStance and not info.isPetBar then
-            local btns = barButtons[info.key]
-            if btns then
-                for _, btn in ipairs(btns) do
-                    if btn then
-                        btn:SetAttribute("useOnKeyDown", keyDown)
-                    end
-                end
-            end
-        end
-    end
-end
-
--- Called when ActionButtonUseKeyDown CVar changes. Defers to out-of-combat.
-local function ApplyKeyDownCVar()
-    if InCombatLockdown() then
-        ns.CombatQueue.Defer("ApplyKeyDownCVar", ApplyKeyDownCVar)
-        return
-    end
-    ApplyClickRegistration()
-    UpdateKeybinds()
-end
 
 
 -------------------------------------------------------------------------------
@@ -12204,7 +11906,6 @@ function EAB:OnInitialize()
     _G._EAB_UnlockModeOpen = function() end
     _G._EAB_UnlockModeClose = function() end
 
-    _G._EAB_ApplyKeyDown = function() ApplyKeyDownCVar() end
     _G._EAB_Apply = function()
         -- Re-point the exposed barPositions view at the active profile's table.
         -- Profile swaps replace db.profile wholesale and the unlock system reads
@@ -12644,7 +12345,6 @@ function EAB:FinishSetup()
                 -- delayed pass is the settle correction once element sizes stabilize.
                 C_Timer_After(1.5, EllesmereUI._applySavedPositions)
             end
-            ApplyKeyDownCVar()
             -- Clear stale count text when a slot becomes empty. The central
             -- dispatcher's ACTIONBAR_SLOT_CHANGED branch handles this for our
             -- fresh EABButton frames; the UpdateCount hook covers Blizzard
@@ -12857,10 +12557,8 @@ function EAB:FinishSetup()
             ns.EABQueueGrid(false)
         elseif event == "CVAR_UPDATE" then
             -- Name-filtered: CVAR_UPDATE fires for every cvar, dozens of times
-            -- at login. The lock matters to the drag wrapper; Cast Actions on
-            -- Key Down re-applies useOnKeyDown (combat-deferred).
-            if arg1 == "lockActionBars" then ns.EABSyncBarsLocked()
-            elseif arg1 == "ActionButtonUseKeyDown" then ApplyKeyDownCVar() end
+            -- at login. The lock matters to the drag wrapper.
+            if arg1 == "lockActionBars" then ns.EABSyncBarsLocked() end
         elseif event == "PLAYER_REGEN_ENABLED" then
             -- A lock toggled during combat deferred; pick it up on regen.
             ns.EABSyncBarsLocked()
@@ -13163,9 +12861,6 @@ function EAB:FinishSetup()
         end
         -- Restore any strata changes that couldn't be done in combat
         ResetDragState()
-        -- Combat page flips can leave empower hold-release attrs stale while
-        -- the routing signature is unchanged; repair once per combat drop.
-        if ns._EABReassertEmpowerAttrs then ns._EABReassertEmpowerAttrs() end
     end)
 
     self:RegisterEvent("PLAYER_ENTERING_WORLD", function()
