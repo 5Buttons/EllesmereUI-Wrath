@@ -4151,8 +4151,7 @@ initFrame:SetScript("OnEvent", function(self)
                 })
             end
 
-            -- "Show Cooldown Numbers" LIVE-toggles Blizzard's countdownForCooldowns CVar and is never
-            -- stored in our DB; the CVar is written only on an actual user flip.
+            -- "Show Cooldown Numbers": our own countdown text (3.3.5 draws none), per profile.
             local zoomIbgRow
             zoomIbgRow, h = W:DualRow(parent, y,
                 { type="toggle", text="Show Blizzard Icon Background",
@@ -4166,12 +4165,10 @@ initFrame:SetScript("OnEvent", function(self)
                       EllesmereUI:RefreshPage()
                   end },
                 { type="toggle", text="Show Cooldown Numbers",
-                  tooltip="Toggles Blizzard's Show Numbers for Cooldowns setting, which will show number text on any spells that are on cooldown on your action bars.",
-                  getValue=function() return GetCVarBool("countdownForCooldowns") end,
+                  tooltip="Shows the remaining time as text on spells that are on cooldown on your action bars.",
+                  getValue=function() return EAB.db.profile.showCooldownNumbers ~= false end,
                   setValue=function(v)
-                      if InCombatLockdown() then return end
-                      SetCVar("countdownForCooldowns", v and "1" or "0")
-                      -- Refresh so the inline cog dims/undims with the CVar state.
+                      EAB.db.profile.showCooldownNumbers = v and true or false
                       EllesmereUI:RefreshPage()
                   end });  y = y - h
             do
