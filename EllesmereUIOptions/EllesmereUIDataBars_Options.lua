@@ -2587,9 +2587,8 @@ initFrame:SetScript("OnEvent", function(self)
                     { type = "dropdown", text = "Audio Channel",
                       tooltip = "Which audio channel the block's volume bar adjusts.",
                       values = { master = "Master", sfx = "Sound Effects",
-                                 music = "Music", ambience = "Ambience",
-                                 dialog = "Dialog" },
-                      order = { "master", "sfx", "music", "ambience", "dialog" },
+                                 music = "Music", ambience = "Ambience" },
+                      order = { "master", "sfx", "music", "ambience" },
                       getValue = function() return s.channel or "master" end,
                       setValue = function(v)
                           s.channel = v
@@ -2908,7 +2907,7 @@ initFrame:SetScript("OnEvent", function(self)
                       order = { "free", "used", "freeTotal", "usedTotal" },
                       getValue = function() return s.value or "free" end,
                       setValue = function(v) s.value = v; Apply() end },
-                    MkToggle("Include Reagent Bag", "reagent", "Counts the reagent bag's slots along with your regular bags."),
+                    EllesmereUI.BlankRowCfg(),
                     -- Inline color swatch built after the row loop (bagsLowRow).
                     { type = "slider", text = "Low Space Warning", min = 0, max = 50, step = 1,
                       tooltip = "Colors the number when free slots drop below this many; the swatch picks the color. Zero turns it off.",

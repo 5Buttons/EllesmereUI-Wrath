@@ -34,9 +34,8 @@ local AUDIO_CHANNELS = {
     sfx      = { cvar = "Sound_SFXVolume",      enable = "Sound_EnableSFX",      label = "AUDIO_SFX" },
     music    = { cvar = "Sound_MusicVolume",    enable = "Sound_EnableMusic",    label = "AUDIO_MUSIC" },
     ambience = { cvar = "Sound_AmbienceVolume", enable = "Sound_EnableAmbience", label = "AUDIO_AMBIENCE" },
-    dialog   = { cvar = "Sound_DialogVolume",   enable = "Sound_EnableDialog",   label = "AUDIO_DIALOG" },
 }
-local AUDIO_CHANNEL_ORDER = { "master", "sfx", "music", "ambience", "dialog" }
+local AUDIO_CHANNEL_ORDER = { "master", "sfx", "music", "ambience" }
 ns.AUDIO_CHANNELS = AUDIO_CHANNELS
 ns.AUDIO_CHANNEL_ORDER = AUDIO_CHANNEL_ORDER
 
