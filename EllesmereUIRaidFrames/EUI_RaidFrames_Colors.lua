@@ -256,9 +256,15 @@ end
 -- edge, so there the texture is a fixed full-size layer on the health bar, shown
 -- while the fill is opaque, with the flat background under it painted clear.
 do
-    local SetColor  -- the stock SetColorTexture
-    local function PaintTinted(self, r, g, b, a) self:SetVertexColor(r, g, b, a) end
+    -- 3.3.5: the paints call SetTexture(r, g, b, a) (no SetColorTexture), so the
+    -- swap hooks SetTexture: a color goes to the paint, a path to the stock one.
+    local SetColor  -- the stock SetTexture
+    local function PaintTinted(self, r, ...)
+        if type(r) ~= "number" then return SetColor(self, r, ...) end
+        self:SetVertexColor(r, ...)
+    end
     local function PaintLayer(self, r, g, b, a)
+        if type(r) ~= "number" then return SetColor(self, r, g, b, a) end
         SetColor(self, r, g, b, 0)
         self._rfTexBgLayer:SetVertexColor(r, g, b, a)
     end
@@ -282,16 +288,16 @@ do
     -- the next paint.
     function ns.RF_TexBgTint(bg, path, vertical)
         if path then
-            SetColor = SetColor or bg.SetColorTexture
+            SetColor = SetColor or bg.SetTexture
             if bg._rfTexBgPath ~= path then
-                bg:SetTexture(path)
+                SetColor(bg, path)
                 bg._rfTexBgPath = path
             end
             if vertical then bg:SetTexCoord(1, 0, 0, 0, 1, 1, 0, 1) else bg:SetTexCoord(0, 1, 0, 1) end
-            bg.SetColorTexture = PaintTinted
+            bg.SetTexture = PaintTinted
         elseif bg._rfTexBgPath then
             bg._rfTexBgPath = nil
-            bg.SetColorTexture = nil
+            bg.SetTexture = nil
             bg:SetVertexColor(1, 1, 1, 1)
             bg:SetTexCoord(0, 1, 0, 1)
         end
@@ -300,7 +306,7 @@ do
     -- while path is set; the next paint of bg tints it.
     function ns.RF_TexBgLayer(health, bg, path)
         if path then
-            SetColor = SetColor or bg.SetColorTexture
+            SetColor = SetColor or bg.SetTexture
             local layer = bg._rfTexBgLayer
             if not layer then
                 layer = health:CreateTexture(nil, "BACKGROUND", nil, 2)
@@ -317,9 +323,9 @@ do
                 layer:SetTexCoord(0, 1, 0, 1)
             end
             layer:Show()
-            bg.SetColorTexture = PaintLayer
-        elseif bg.SetColorTexture == PaintLayer then
-            bg.SetColorTexture = nil
+            bg.SetTexture = PaintLayer
+        elseif bg.SetTexture == PaintLayer then
+            bg.SetTexture = nil
             bg._rfTexBgLayer:Hide()
         end
     end
@@ -335,7 +341,7 @@ do
                 or (d._isExtra and ns._scaledExtraProxy) or ns._scaledProfile
             local path = ns.RF_TexBgPath(s)
             path = path and not d.kit and ns.RF_TexBgOpaque(s, s.healthColorMode == "dark") and path or nil
-            if (path ~= nil) ~= (d.bg.SetColorTexture == PaintLayer) then
+            if (path ~= nil) ~= (rawget(d.bg, "SetTexture") == PaintLayer) then
                 ns.RF_TexBgLayer(health, d.bg, path)
                 d._bgSt, d._bgA = nil, nil
                 local u = button:GetAttribute("unit")

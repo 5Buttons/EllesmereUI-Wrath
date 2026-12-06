@@ -2294,7 +2294,7 @@ local function BuildVisualIndicators(parent, y, W, onSection, EYE, CustomBorderO
                 disabled = PGOff, disabledTooltip = "Player Group Label",
                 rows = {
                     { type="dropdown", label="Text Format",
-                      values={ number="3", full=GROUP_NUMBER:format(3) },
+                      values={ number="3", full=GROUP .. " 3" },
                       order={ "number", "full" },
                       get=function() return PGS().format == "full" and "full" or "number" end,
                       set=function(k) PGS().format = k; PGRefresh() end },

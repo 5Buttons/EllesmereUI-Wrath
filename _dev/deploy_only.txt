@@ -4,3 +4,4 @@ EllesmereUI
 EllesmereUIOptions
 EllesmereUILocales
 EllesmereUIUnitFrames
+EllesmereUIRaidFrames

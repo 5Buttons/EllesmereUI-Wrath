@@ -6,7 +6,6 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --  Secret-value-safe absorb shields matching UnitFrames visuals.
 -------------------------------------------------------------------------------
 local ADDON_NAME, ns = ...
-do EUI_CLIENT_BLOCKED = true; return end -- stale-parent guard: a partially updated install (old parent, new child) goes dormant via the line-1 failsafe instead of erroring (the Blizzard raid and party frame suppression hides and scales through the parent's HideFrame and SetFrameScale, and the health texts format through the parent's AbbreviateValue, the [absorb:abr] tags blank at zero through its IsZeroValue, the full-number tags format through its FormatFullValue and FormatFullAmount, the custom text preview its TextTags.Sample, and the Name Format asks its UnitNameFormat, and the [name:last] and [target:last] tags its OwnSurnameHidden, and the texts that show names take their font family through its ApplyModuleFontFamily and SetFontFamily, and the 3D portraits follow a faded UI through its UIScaledAlpha and OnUIAlphaChanged, and the preview names its members from its PREVIEW_ROSTER, and the unit buttons' left-click target comes from its SetLeftClickTarget, and click casting's target bindings take their macro from its GetSecureTargetMacro, and the WoW Forever Missing Buffs indicator reads a member's buffs through its ForeverFamilyAura, and the filter and pandemic borders of rounded aura icons round through its RoundAuraOverlay, and the Health Bar Color, Background Color and dispel overlay tints join a rounded frame through its RoundedAttach, and a gradient cell or Player Group Label border takes its painter from its GetBorderGradientPainter and Compact Mode's dividers their share of it through its PaintBorderGradientSpan; the health fill, background, power fill and status color Gradients paint through its Gradient, and the border, health fill, background and Player Group Label border Gradients' End modes take their color from its GradientEndColor; the Debuff Manager's and the Buff Manager's Cropped Icons take their height and texcoords from its CropFactor and CropTexCoords, and the Buff Manager's Adjust Crop row is its CropRow; the threat border and the ready check icon register for Relaxed Animations with its Motion; the Buff and Debuff Manager sidebars' Overrides tiles ask its SpecOverrides_OverrideTileBlock whether a group can apply to the current spec)
 EllesmereUI._ModuleNS[ADDON_NAME] = ns  -- LOD options files read this module ns via the registry
 
 local ERF = EllesmereUI.Lite.NewAddon(ADDON_NAME)
@@ -970,122 +969,23 @@ do
         if debuffs then debuffs:UnregisterAllEvents() end
     end
 
-    -- Suppress the Edit Mode selection overlay (mover box). Hide/reparent is NOT
-    -- enough (Edit Mode force-shows registered systems): scale the system frame
-    -- down so its Selection child renders invisibly small, plus alpha 0. SetScale
-    -- is combat-blocked but Edit Mode is always entered OOC, so skip it when
-    -- locked. pcall-wrapped: protected Blizzard frames. The scale goes through
-    -- the saved C method (Edit Mode's override would flag its anchor sweep and
-    -- snap state under our taint), keeping the frame's spot: Edit Mode's save
-    -- recomputes a moved party or raid frame's anchor from its geometry times
-    -- its scale.
-    local function suppressEditModeOverlay(frame)
-        if not frame then return end
-        pcall(function()
-            frame:SetAlpha(0)
-            if not InCombatLockdown() then
-                EllesmereUI.SetFrameScale(frame, 0.001, true)
-            end
-            -- Per-frame Blizzard selection textures. No-op if absent.
-            if frame.selectionHighlight and frame.selectionHighlight.SetShown then
-                frame.selectionHighlight:SetShown(false)
-            end
-            if frame.selectionIndicator and frame.selectionIndicator.SetShown then
-                frame.selectionIndicator:SetShown(false)
-            end
-        end)
-    end
-
-    -- CONTAINER always suppressed (we replace the raid unit frames). The MANAGER
-    -- (left sidebar: ready check / markers) is deliberately NOT touched; the
-    -- shared "Hide Blizzard Party Panel" toggle (EllesmereUI_BlizzardParty.lua)
-    -- owns it. OnShow re-asserts the scale-down: Edit Mode re-shows the system
-    -- (and may reset its scale) on every entry.
-    if CompactRaidFrameContainer then
-        handleFrame(CompactRaidFrameContainer)
-        CompactRaidFrameContainer:HookScript("OnShow", function(self)
-            -- A protected frame hides only out of combat; in combat
-            -- resetParent above takes it back under the hidden parent (a
-            -- protected one when combat ends).
-            if not InCombatLockdown() then EllesmereUI.HideFrame(self) end
-            suppressEditModeOverlay(self)
-        end)
-    end
-
-    -- Callable from UpdateVisibility when "Show When: In a Group" is active.
-    -- early (OnEnable, login window): takes PartyFrame itself down so Blizzard's
-    -- party frames can never stand in for ours (a group joined in combat), without
-    -- latching -- the member frames, which Edit Mode can build later (raid-style),
-    -- are handled the first time our party frames show out of combat.
+    -- 3.3.5: Blizzard's party frames are the four fixed PartyMemberFrameN (each
+    -- with its pet frame) plus the PartyMemberBackground; there is no Edit
+    -- Mode and no CompactRaidFrameContainer (Blizzard_RaidUI pullouts are
+    -- user-made and stay). Reparenting under the hidden parent keeps
+    -- PartyMemberFrame_UpdateMember's Show() from bringing them back.
+    -- early (OnEnable, login window) takes them down without latching; the
+    -- first call from our party frames showing latches.
     ns._SuppressBlizzParty = function(early)
         if ns._blizzPartySuppressed then return end
         if not early then ns._blizzPartySuppressed = true end
-        if PartyFrame then
-            handleFrame(PartyFrame)
-            if early then return end
-            if PartyFrame.PartyMemberFramePool then
-                for mf in PartyFrame.PartyMemberFramePool:EnumerateActive() do
-                    handleFrame(mf, true)
-                end
-            end
-            local MEMBERS_PER_GROUP = _G.MEMBERS_PER_RAID_GROUP or 5
-            for i = 1, MEMBERS_PER_GROUP do
-                handleFrame(_G["CompactPartyFrameMember" .. i])
-            end
-            -- Party Edit Mode overlay: only while we own the party frames (from
-            -- UpdateVisibility), so untouched Blizzard party frames keep movers.
-            -- PartyFrame = standard; CompactPartyFrame = raid-style (may be absent).
-            suppressEditModeOverlay(PartyFrame)
-            suppressEditModeOverlay(_G["CompactPartyFrame"])
+        for i = 1, (_G.MAX_PARTY_MEMBERS or 4) do
+            handleFrame(_G["PartyMemberFrame" .. i])
+            handleFrame(_G["PartyMemberFrame" .. i .. "PetFrame"], true)
         end
+        handleFrame(_G.PartyMemberBackground)
     end
-
-    -- Edit Mode re-shows registered systems (and can reset scale) on every entry,
-    -- so one call at load is not enough: re-apply on PLAYER_ENTERING_WORLD,
-    -- EDIT_MODE_LAYOUTS_UPDATED, EditModeManagerFrame show/hide, and the
-    -- CompactRaidFrameManager_UpdateShown global.
-    local function applyEditModeOverlaySuppression()
-        -- Manager omitted on purpose: the shared "Hide Blizzard Party Panel" toggle owns it.
-        suppressEditModeOverlay(CompactRaidFrameContainer)
-        -- Party overlays unconditional: Blizzard's party frame is empty/hidden when solo, so no group gate is needed.
-        suppressEditModeOverlay(PartyFrame)
-        suppressEditModeOverlay(_G["CompactPartyFrame"])
-    end
-    ns._ApplyEditModeOverlaySuppression = applyEditModeOverlaySuppression
-
-    local editModeWatcher = ns.TakeShell()
-    editModeWatcher:RegisterEvent("PLAYER_ENTERING_WORLD")
-    editModeWatcher:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
-    editModeWatcher:SetScript("OnEvent", function()
-        C_Timer.After(0, applyEditModeOverlaySuppression)
-    end)
-
-    -- Edit Mode and the raid manager re-show the container through this global;
-    -- re-assert our suppression whenever it fires.
-    if type(_G.CompactRaidFrameManager_UpdateShown) == "function" then
-        hooksecurefunc("CompactRaidFrameManager_UpdateShown", function()
-            C_Timer.After(0, applyEditModeOverlaySuppression)
-        end)
-    end
-
-    local function hookEditModeManager()
-        if not EditModeManagerFrame then return end
-        local fd = EllesmereUI._GetFFD(EditModeManagerFrame)
-        if fd.rfOverlayHooked then return end
-        fd.rfOverlayHooked = true
-        -- OnShow = Edit Mode entered (overlay appears); Hide = Edit Mode closed.
-        EditModeManagerFrame:HookScript("OnShow", function()
-            C_Timer.After(0, applyEditModeOverlaySuppression)
-        end)
-        hooksecurefunc(EditModeManagerFrame, "Hide", function()
-            C_Timer.After(0, applyEditModeOverlaySuppression)
-        end)
-    end
-    if EditModeManagerFrame then
-        hookEditModeManager()
-    elseif EventUtil and EventUtil.ContinueOnAddOnLoaded then
-        EventUtil.ContinueOnAddOnLoaded("Blizzard_EditMode", hookEditModeManager)
-    end
+    ns._ApplyEditModeOverlaySuppression = function() end
 end
 
 -- FFD: external weak-keyed lookup for state on header-managed buttons

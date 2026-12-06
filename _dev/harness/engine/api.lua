@@ -414,8 +414,61 @@ function G.UnitBuff(u, a, b, c) return findAura("UnitBuff", u, a, b, c, false) e
 function G.UnitDebuff(u, a, b, c) return findAura("UnitDebuff", u, a, b, c, true) end
 function G.InCombatLockdown() return nil end
 function G.IsLoggedIn() return H.loggedIn and 1 or nil end
-function G.GetNumRaidMembers() return 0 end
-function G.GetNumPartyMembers() return 0 end
+-- Groups: H.units.party1..N form a party, H.units.raid1..N a raid (numbered
+-- without gaps, the player among the raid entries). Member fields: leader,
+-- rank (0/1/2), subgroup, role ("MAINTANK"/"MAINASSIST"), readyCheck
+-- ("ready"/"notready"/"waiting"), outOfRange. Change them at run time, then
+-- fire PARTY_MEMBERS_CHANGED / RAID_ROSTER_UPDATE.
+local function countSeq(prefix, max)
+    local n = 0
+    while n < max and H.units[prefix .. (n + 1)] do n = n + 1 end
+    return n
+end
+local function raidIndexOf(u)
+    local x = unitOf(u)
+    if not x then return nil end
+    for i = 1, countSeq("raid", 40) do if H.units["raid" .. i] == x then return i end end
+end
+local function partyHas(u)
+    local x = unitOf(u)
+    if not x then return false end
+    local n = countSeq("party", 4)
+    if x == playerUnit then return n > 0 end
+    for i = 1, n do if H.units["party" .. i] == x then return true end end
+    return false
+end
+function G.GetNumRaidMembers() return countSeq("raid", 40) end
+function G.GetNumPartyMembers() return countSeq("party", 4) end
+function G.GetRealNumRaidMembers() return G.GetNumRaidMembers() end
+function G.GetRealNumPartyMembers() return G.GetNumPartyMembers() end
+function G.GetRaidRosterInfo(i)
+    local x = H.units["raid" .. tostring(i)]
+    if not x then return nil end
+    return x.name or "Unknown", x.rank or 0, x.subgroup or math.ceil(i / 5), x.level or 80,
+        x.class or "Warrior", x.classFile or "WARRIOR", "Orgrimmar", (not x.offline) and 1 or nil,
+        x.dead and 1 or nil, x.role, x.masterLooter and 1 or nil
+end
+function G.UnitInRaid(u) local i = raidIndexOf(u); return i and (i - 1) or nil end
+function G.UnitInParty(u) return partyHas(u) and 1 or nil end
+function G.UnitPlayerOrPetInRaid(u) return G.UnitInRaid(u) and 1 or nil end
+function G.UnitPlayerOrPetInParty(u) return G.UnitInParty(u) end
+function G.GetPartyLeaderIndex()
+    for i = 1, countSeq("party", 4) do if H.units["party" .. i].leader then return i end end
+    return 0
+end
+function G.IsPartyLeader() return (playerUnit.leader and G.GetNumPartyMembers() > 0) and 1 or nil end
+function G.UnitIsPartyLeader(u) return uf(u, "leader") and 1 or nil end
+function G.IsRaidLeader() return ((playerUnit.rank or 0) == 2 and G.GetNumRaidMembers() > 0) and 1 or nil end
+function G.IsRaidOfficer() return ((playerUnit.rank or 0) >= 1 and G.GetNumRaidMembers() > 0) and 1 or nil end
+function G.UnitIsRaidOfficer(u) return (uf(u, "rank", 0) or 0) >= 1 and 1 or nil end
+function G.GetReadyCheckStatus(u) return uf(u, "readyCheck") end
+function G.GetLootMethod() return "group", nil, nil end
+function G.GetLootThreshold() return 2 end
+function G.GetSummonFriendCooldown() return 0, 0 end
+function G.UnitInRange(u)
+    if not unitExists(u) then return nil, nil end
+    return (not uf(u, "outOfRange")) and 1 or nil, 1
+end
 function G.IsInInstance() return nil, "none" end
 function G.GetInstanceInfo() return "Durotar", "none", 0, "", 5, 0, false, 1 end
 function G.GetZoneText() return "Orgrimmar" end
