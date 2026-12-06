@@ -1510,7 +1510,7 @@ local function SetShowGridInsecure(btn, show, reason, force)
 end
 
 -------------------------------------------------------------------------------
---  Override Controller: monitors vehicle/override/possess/form/petbattle
+--  Override Controller: monitors vehicle/override/possess/form
 --  states via attribute drivers and propagates changes to all registered bar
 --  frames. Parented to UIParent -- never parent addon frames to
 --  OverrideActionBar, which taints its child hierarchy and blocks BeginActionBarTransition.
@@ -1522,7 +1522,7 @@ do
 
     OverrideController:SetAttributeNoHandler("_onattributechanged", [[
         -- Propagate known state attributes to all registered bar frames
-        if name == "overrideui" or name == "petbattleui" or name == "overridepage" then
+        if name == "overrideui" or name == "overridepage" then
             for _, f in pairs(_eabBarFrames) do
                 f:SetAttribute("state-" .. name, name == "overridepage" and value or (value == 1))
             end
@@ -1556,7 +1556,6 @@ do
         sstemp = "[shapeshift]1;0",
         vehicle = "[@vehicle,exists]1;0",
         vehicleui = "[vehicleui]1;0",
-        petbattleui = "[petbattle]1;0",
     }) do
         RegisterAttributeDriver(OverrideController, attr, driver)
     end
@@ -1576,7 +1575,6 @@ local function RegisterBarWithOverrideController(frame)
 
     -- Initialize state on the frame
     frame:SetAttribute("state-overrideui", tonumber(OverrideController:GetAttribute("overrideui")) == 1)
-    frame:SetAttribute("state-petbattleui", tonumber(OverrideController:GetAttribute("petbattleui")) == 1)
     frame:SetAttribute("state-overridepage", OverrideController:GetAttribute("overridepage") or 0)
 end
 
@@ -9252,14 +9250,14 @@ local function BuildVisibilityString(info, s, visOverride)
     if not visOverride and s.visibilityMatch == "any" and EllesmereUI.BuildAnyMatchTail then
         local anyPrefix, anyWrap
         if info.isPetBar then
-            anyPrefix = "[petbattle] hide; "
+            anyPrefix = ""
             anyWrap = "novehicleui,pet,nooverridebar,nopossessbar"
         elseif key == "MainBar" then
-            anyPrefix = "[petbattle] hide; "
+            anyPrefix = ""
         elseif info.isStance then
-            anyPrefix = "[vehicleui][petbattle] hide; "
+            anyPrefix = "[vehicleui] hide; "
         else
-            anyPrefix = "[vehicleui][petbattle][overridebar] hide; "
+            anyPrefix = "[vehicleui][overridebar] hide; "
         end
         return anyPrefix .. EllesmereUI.BuildAnyMatchTail(s, "barVisibility", vm, anyWrap, EAB.VIS_EDGES)
     end
@@ -9300,17 +9298,17 @@ local function BuildVisibilityString(info, s, visOverride)
         local bracket = "[novehicleui,pet,nooverridebar,nopossessbar"
         if conj ~= "" then bracket = bracket .. "," .. conj:sub(1, -2) end
         bracket = bracket .. "]"
-        return "[petbattle] hide; " .. visOptHide .. negGate .. bracket .. " show; hide"
+        return visOptHide .. negGate .. bracket .. " show; hide"
     end
 
     -- Build the hide-prefix based on bar type
     local hidePrefix
     if key == "MainBar" then
-        hidePrefix = "[petbattle] hide; "
+        hidePrefix = ""
     elseif info.isStance then
-        hidePrefix = "[vehicleui][petbattle] hide; "
+        hidePrefix = "[vehicleui] hide; "
     else
-        hidePrefix = "[vehicleui][petbattle][overridebar] hide; "
+        hidePrefix = "[vehicleui][overridebar] hide; "
     end
 
     -- Inject visibility-option hide clauses after the standard hide-prefix
@@ -9391,9 +9389,6 @@ end
 function EAB_VTABLE.ExtraBars.ShouldShowManagedNonSecureBar(s)
     if not s then return false end
     local vis = EAB.VisibilityCompat.Normalize(s)
-    if C_PetBattles and C_PetBattles.IsInBattle and C_PetBattles.IsInBattle() then
-        return false
-    end
     if s.enabled == false or s.alwaysHidden then return false end
     if EllesmereUI.CheckVisibilityOptions(s) then
         return false
@@ -9411,46 +9406,11 @@ function EAB_VTABLE.ExtraBars.ShouldShowManagedNonSecureBar(s)
     return vis ~= "never"
 end
 
--- Deferred completion for a petbattle unsuppress that lands during combat.
--- Wild pet battles hold combat lockdown for their whole duration and the
--- [petbattle] driver flips back to "show" at battle close, BEFORE
--- PLAYER_REGEN_ENABLED. The unsuppress below then defers on InCombatLockdown(), but the
--- driver never fires again (already "show") and every other caller uses reason
--- "visibility", a different key pair -- without this the micro menu/bag bar stays
--- hidden after every wild pet battle until a /reload.
---
--- One combat-queue entry; pending frames retry once combat drops. If a new
--- battle began before regen the pending set is dropped: suppression flags
--- are still set (re-suppressing keeps the ORIGINAL pre-battle shown state,
--- see `if not ffd[suppressKey]` below), so that battle's own close
--- transition completes or re-defers as usual.
--- do-block with block locals; helper exported on the vtable (200-local cap).
-do
-    local pending
-    local function DrainPending()
-        local p = pending
-        pending = nil
-        if not p then return end
-        if C_PetBattles and C_PetBattles.IsInBattle and C_PetBattles.IsInBattle() then
-            return -- back in a battle; its close transition owns the rest
-        end
-        for f in pairs(p) do
-            EAB_VTABLE.ExtraBars.SetManagedBlizzOwnedSuppressed(f, "petbattle", false)
-        end
-    end
-    EAB_VTABLE.ExtraBars.QueuePetBattleUnsuppress = function(frame)
-        pending = pending or {}
-        pending[frame] = true
-        ns.CombatQueue.Defer("PetBattleUnsuppress", DrainPending)
-    end
-end
-
 function EAB_VTABLE.ExtraBars.SetManagedBlizzOwnedSuppressed(frame, reason, suppressed)
     if not frame then return end
 
     local ffd = EFD(frame)
-    local suppressKey = (reason == "petbattle") and "suppressedByPetBattle" or "suppressedByVisibility"
-    local shownKey = (reason == "petbattle") and "wasShownBeforePetBattle" or "wasShownBeforeVisibility"
+    local suppressKey, shownKey = "suppressedByVisibility", "wasShownBeforeVisibility"
 
     -- EditMode-managed frames (MicroMenuContainer, BagsBar): Hide()/Show()
     -- route through protected HideBase/ShowBase, blocked in combat. Issue the
@@ -9483,15 +9443,8 @@ function EAB_VTABLE.ExtraBars.SetManagedBlizzOwnedSuppressed(frame, reason, supp
 
     if ffd[suppressKey] then
         if InCombatLockdown() then
-            -- Keep bookkeeping and mark the combat-drop ApplyAll owed. That
-            -- heals "visibility" (RefreshRuntimeVisibility re-issues it) but
-            -- never "petbattle": ApplyAll only calls back with "visibility"
-            -- and the driver already sits at "show", so that reason needs its
-            -- own completion on the same event.
+            -- Keep bookkeeping; the combat-drop ApplyAll re-issues it.
             ns._eabApplyDeferred = true
-            if reason == "petbattle" then
-                EAB_VTABLE.ExtraBars.QueuePetBattleUnsuppress(frame)
-            end
             return
         end
         local wasShown = ffd[shownKey]
@@ -9601,62 +9554,6 @@ function EAB_VTABLE.ExtraBars.RefreshManagedNonSecureVisibility()
 end
 
 -------------------------------------------------------------------------------
---  Extra Bar Visibility (Pet Battle / Vehicle Hiding): MicroBar, BagBar, data
---  bars and Blizzard movable frames are not SecureHandlerStateTemplate
---  frames, so one secure proxy frame monitors [petbattle]/[vehicleui] and
---  calls methods to show/hide them.
--------------------------------------------------------------------------------
-local _extraBarVisProxy  -- created once, reused
-
-function EAB:ApplyExtraBarVisibility()
-    if not _extraBarVisProxy then
-        _extraBarVisProxy = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
-        _extraBarVisProxy:SetAttribute("_onstate-extravis", [[
-            control:CallMethod("OnExtraVisChanged", newstate)
-        ]])
-        _extraBarVisProxy.OnExtraVisChanged = function(_, state)
-            -- state is "hide" during pet battle, "show" otherwise
-            local shouldHide = (state == "hide")
-            for _, info in ipairs(EXTRA_BARS) do
-                if info.noManagedVisibility then
-                    -- skip
-                else
-                local key = info.key
-                local s = EAB.db and EAB.db.profile.bars[key]
-                if s and not s.alwaysHidden then
-                    local frame
-                    if EAB_VTABLE.ExtraBars.IsManagedNonSecureBar(info) then
-                        frame = EAB_VTABLE.ExtraBars.GetManagedNonSecureFrame(info)
-                    else
-                        frame = _G[info.frameName]
-                    end
-                    if frame then
-                        if shouldHide then
-                            if info.blizzOwnedVisibility then
-                                EAB_VTABLE.ExtraBars.SetManagedBlizzOwnedSuppressed(frame, "petbattle", true)
-                            else
-                                frame:Hide()
-                            end
-                        else
-                            if info.blizzOwnedVisibility then
-                                EAB_VTABLE.ExtraBars.SetManagedBlizzOwnedSuppressed(frame, "petbattle", false)
-                            end
-                            if EAB_VTABLE.ExtraBars.IsManagedNonSecureBar(info) then
-                                EAB_VTABLE.ExtraBars.ApplyManagedNonSecureVisibility(info)
-                            else
-                                frame:Show()
-                            end
-                        end
-                    end
-                end
-            end -- if s
-            end -- if not noManagedVisibility
-        end
-    end
-    -- Register the state driver: hide during pet battle, show otherwise
-    RegisterStateDriver(_extraBarVisProxy, "extravis", "[petbattle] hide; show")
-end
-
 --  Combat Show/Hide, Runtime Visibility, Click-Through, Housing
 -------------------------------------------------------------------------------
 function EAB:ApplyCombatVisibility()
@@ -9691,9 +9588,6 @@ function EAB:ApplyCombatVisibility()
             end
         end
     end
-    -- Pet battle / vehicle hiding for extra bars (MicroBar, BagBar, data bars)
-    -- via a dedicated secure proxy: they are not SecureHandlerStateTemplate.
-    self:ApplyExtraBarVisibility()
 end
 
 -- Gates for the soft-target poll, so it costs nothing for users who do not use
@@ -12103,95 +11997,13 @@ end
 --  protected, EditMode-managed frame (reparenting taints the transition
 --  code), while SetAlpha is unprotected and combat-legal. Only mouse state
 --  we disabled ourselves is ever restored.
---
---  Blizzard docks the micro menu INTO this bar, where it would inherit
---  alpha 0; it is moved out instead (ReclaimMicroMenu), not disabled in
---  place.
 -------------------------------------------------------------------------------
-
--- Snapshot where MicroMenu lives while it is still home, so the reclaim has a
--- real anchor to restore instead of guessing one.
-function EAB:CacheMicroMenuHome()
-    if self._eabMicroHome then return end
-    if not (MicroMenu and MicroMenu.GetPoint) then return end
-    -- Never snapshot while docked: a /reload inside a vehicle or pet battle
-    -- would record the DOCKED anchor as "home" in the write-once cache.
-    if self:MicroMenuDockedIn(OverrideActionBar) or self:MicroMenuDockedIn(PetBattleFrame) then return end
-    local p, rel, relP, x, y = MicroMenu:GetPoint(1)
-    if p then
-        self._eabMicroHome = { p, rel, relP, x or 0, y or 0 }
-    end
-end
-
--- Blizzard docks MicroMenu several levels deep, so a one-level parent test
--- misses it. Walk the chain.
-function EAB:MicroMenuDockedIn(root)
-    if not (MicroMenu and root) then return false end
-    local p = MicroMenu.GetParent and MicroMenu:GetParent()
-    local guard = 0
-    while p and guard < 8 do
-        if p == root then return true end
-        p = p.GetParent and p:GetParent()
-        guard = guard + 1
-    end
-    return false
-end
-
--- Hand MicroMenu back to its own container: left docked it inherits alpha 0
--- and sits invisible over the vehicle exit button (or, for pet battles,
--- stays parented under PetBattleFrame and never comes back at all -- MicroMenuContainer
--- stays shown and draggable in Edit Mode, but empty), still taking clicks.
--- ResetMicroMenuPosition() is NOT the right call: it re-derives the dock from
--- current game state, which mid-vehicle/mid-battle resolves back into the
--- docked frame (no-op).
-function EAB:ReclaimMicroMenu()
-    if InCombatLockdown() then return end
-    if not (MicroMenu and MicroMenuContainer) then return end
-    self:CacheMicroMenuHome()
-    if not (self:MicroMenuDockedIn(OverrideActionBar) or self:MicroMenuDockedIn(PetBattleFrame)) then return end
-    MicroMenu:SetParent(MicroMenuContainer)
-    local h = self._eabMicroHome
-    if h then
-        MicroMenu:ClearAllPoints()
-        MicroMenu:SetPoint(h[1], h[2] or MicroMenuContainer, h[3], h[4], h[5])
-    end
-    MicroMenu:SetAlpha(1)
-    ns.AB_ExtraCapsShown("MicroBar")
-end
-
--- Blizzard docks MicroMenu into PetBattleFrame for the duration of a pet
--- battle, the same multi-level docking behavior as OverrideActionBar for
--- vehicles -- confirmed via a live capture: MicroMenu's parent chain still
--- ran through PetBattleFrame two full seconds after PET_BATTLE_CLOSE, with
--- MicroMenuContainer sitting empty (but shown/draggable) the whole time.
--- Wild battles hold combat lockdown through their own close event, so the
--- reclaim (which no-ops in combat, see above) is retried once on the next
--- PLAYER_REGEN_ENABLED, same pattern as QueuePetBattleUnsuppress uses for
--- the sibling suppression bug this branch was originally about.
-do
-    -- One keyed combat-queue entry (idempotent), the QueuePetBattleUnsuppress
-    -- shape above.
-    local function ReclaimMicroMenu()
-        EAB:ReclaimMicroMenu()
-    end
-    local function TryReclaimAfterPetBattle()
-        if InCombatLockdown() then
-            ns.CombatQueue.Defer("ReclaimMicroMenu", ReclaimMicroMenu)
-            return
-        end
-        EAB:ReclaimMicroMenu()
-    end
-    local petBattleReclaimFrame = CreateFrame("Frame")
-    petBattleReclaimFrame:RegisterEvent("PET_BATTLE_CLOSE")
-    petBattleReclaimFrame:SetScript("OnEvent", TryReclaimAfterPetBattle)
-end
 
 function EAB:ApplyVehicleBarVisibility()
     local bar = OverrideActionBar
     if not bar then return end
     local hide = self.db and self.db.profile and self.db.profile.hideBlizzardVehicleBar
     if hide then
-        self:ReclaimMicroMenu()
         bar:SetAlpha(0)
         -- Guarded: the restore below may only undo OUR disable, never switch
         -- on mouse Blizzard had off for its own reasons.
@@ -12223,7 +12035,6 @@ function EAB:UpdateVehicleBarWatch()
     if not f then
         f = ns.TakeShell()
         f:SetScript("OnEvent", function()
-            EAB:CacheMicroMenuHome()
             EAB:ApplyVehicleBarVisibility()
         end)
         self._eabVehWatch = f
