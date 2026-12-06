@@ -188,8 +188,6 @@ function CastArt.Build(f, art)
     for i = 1, 8 do
         local tex = f:CreateTexture(nil, "OVERLAY")
         tex:SetTexture(art.file)
-        tex:SetSnapToPixelGrid(false)
-        tex:SetTexelSnappingBias(0)
         p[i] = tex
     end
     p[1]:SetTexCoord(art.l, x1, art.t, y1)
@@ -827,7 +825,7 @@ function NameplateFrame:UpdateKickTick(kickProtected, isChannel, isEmpowered)
         self.kickMarker:SetValue(interruptCD:GetRemainingDuration())
         -- Apply color
         local kr, kg, kb = GetKickTickColor()
-        self.kickTick:SetColorTexture(kr, kg, kb, 1)
+        self.kickTick:SetTexture(kr, kg, kb, 1)
         -- Handle channel vs cast fill direction. Empowered channels fill
         -- forward (like a normal cast), so treat them as non-channel here.
         if isChannel and not isEmpowered then
@@ -838,9 +836,7 @@ function NameplateFrame:UpdateKickTick(kickProtected, isChannel, isEmpowered)
             -- Re-disable snap so positioner(elapsed) + marker(CD remaining) stays an exact
             -- float and the tick holds still.
             local pt = self.kickPositioner:GetStatusBarTexture()
-            if pt and pt.SetSnapToPixelGrid then pt:SetSnapToPixelGrid(false); pt:SetTexelSnappingBias(0) end
             local mt = self.kickMarker:GetStatusBarTexture()
-            if mt and mt.SetSnapToPixelGrid then mt:SetSnapToPixelGrid(false); mt:SetTexelSnappingBias(0) end
             self.kickMarker:ClearAllPoints()
             self.kickTick:ClearAllPoints()
             self.kickMarker:SetPoint("RIGHT", self.kickPositioner:GetStatusBarTexture(), "LEFT")
@@ -862,9 +858,7 @@ function NameplateFrame:UpdateKickTick(kickProtected, isChannel, isEmpowered)
             -- LOAD-BEARING: re-disable snap on the re-minted fill textures (see the reverse
             -- branch) so the summed elapsed+remaining edge is exact and the tick stays still.
             local pt = self.kickPositioner:GetStatusBarTexture()
-            if pt and pt.SetSnapToPixelGrid then pt:SetSnapToPixelGrid(false); pt:SetTexelSnappingBias(0) end
             local mt = self.kickMarker:GetStatusBarTexture()
-            if mt and mt.SetSnapToPixelGrid then mt:SetSnapToPixelGrid(false); mt:SetTexelSnappingBias(0) end
             self.kickMarker:ClearAllPoints()
             self.kickTick:ClearAllPoints()
             self.kickMarker:SetPoint("LEFT", self.kickPositioner:GetStatusBarTexture(), "RIGHT")

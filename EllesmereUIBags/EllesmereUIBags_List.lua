@@ -194,9 +194,9 @@ local function SkinRow(btn)
     if btn.icon then btn.icon:SetAlpha(0) end
     if btn.Count then btn.Count:SetAlpha(0) end
     local ht = btn:GetHighlightTexture()
-    if ht then ht:SetTexture(nil); ht:SetColorTexture(1, 1, 1, 0.08); ht:ClearAllPoints(); ht:SetAllPoints(btn) end
+    if ht then ht:SetTexture(nil); ht:SetTexture(1, 1, 1, 0.08); ht:ClearAllPoints(); ht:SetAllPoints(btn) end
     local pt = btn:GetPushedTexture()
-    if pt then pt:SetAtlas(nil); pt:SetTexture(nil); pt:SetColorTexture(1, 1, 1, 0.04); pt:ClearAllPoints(); pt:SetAllPoints(btn) end
+    if pt then pt:SetAtlas(nil); pt:SetTexture(nil); pt:SetTexture(1, 1, 1, 0.04); pt:ClearAllPoints(); pt:SetAllPoints(btn) end
 end
 
 -- Bare secure container row (no click hooks) parented under host. Returns
@@ -215,7 +215,7 @@ function ns.CreateListRow(host)
 
     btn._stripe = btn:CreateTexture(nil, "BACKGROUND")
     btn._stripe:SetAllPoints()
-    btn._stripe:SetColorTexture(1, 1, 1, 0.03)
+    btn._stripe:SetTexture(1, 1, 1, 0.03)
 
     btn._lvIcon = btn:CreateTexture(nil, "ARTWORK")
     btn._lvIcon:SetSize(ICON_SIZE, ICON_SIZE)
@@ -289,18 +289,16 @@ local function SetRoundIcon(btn, round)
     btn._lvRound = round
     local slotMask = btn._textOverlay._fvIconMask
     if round then
-        if slotMask then btn._lvIcon:RemoveMaskTexture(slotMask) end
+        if slotMask then end
         if not btn._lvMask then
             btn._lvMask = btn:CreateMaskTexture()
             btn._lvMask:SetTexture(ROUND_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
             btn._lvMask:SetAllPoints(btn._lvIcon)
         end
-        btn._lvIcon:AddMaskTexture(btn._lvMask)
-        if btn.Cooldown then btn.Cooldown:SetSwipeTexture(ROUND_MASK) end
+        if btn.Cooldown then end
     else
-        btn._lvIcon:RemoveMaskTexture(btn._lvMask)
-        if slotMask then btn._lvIcon:AddMaskTexture(slotMask) end
-        if btn.Cooldown then btn.Cooldown:SetSwipeTexture("Interface\\Buttons\\WHITE8X8") end
+        if slotMask then end
+        if btn.Cooldown then end
     end
 end
 
@@ -348,7 +346,7 @@ local function GetOrCreateSection(idx)
     f._line:SetHeight(EUI.PP.mult)
     f._line:SetPoint("LEFT", f._count, "RIGHT", 6, 0)
     f._line:SetPoint("RIGHT", f, "RIGHT", 0, 0)
-    f._line:SetColorTexture(0.7, 0.7, 0.7, 0.2)
+    f._line:SetTexture(0.7, 0.7, 0.7, 0.2)
     f:SetScript("OnClick", ToggleCollapsed)
     f:SetScript("OnEnter", function(self) self._label:SetAlpha(1); self._arrow:SetAlpha(1) end)
     f:SetScript("OnLeave", function(self) self._label:SetAlpha(0.8); self._arrow:SetAlpha(0.6) end)
@@ -615,7 +613,7 @@ local function GetOrCreateHeaderBtn(bar, id)
         local line = g:CreateTexture(nil, "HIGHLIGHT")
         line:SetWidth(EUI.PP.mult)
         line:SetPoint("TOP"); line:SetPoint("BOTTOM")
-        line:SetColorTexture(1, 1, 1, 0.6)
+        line:SetTexture(1, 1, 1, 0.6)
         g:SetScript("OnMouseDown", SizerOnMouseDown)
         g:SetScript("OnMouseUp", SizerStop)
         g:SetScript("OnHide", SizerStop)
@@ -650,7 +648,7 @@ function ns.UpdateListHeaderBar(host, cols, leftX, topY, startX, noSort)
         local line = bar:CreateTexture(nil, "ARTWORK")
         line:SetHeight(EUI.PP.mult)
         line:SetPoint("BOTTOMLEFT"); line:SetPoint("BOTTOMRIGHT")
-        line:SetColorTexture(0.7, 0.7, 0.7, 0.2)
+        line:SetTexture(0.7, 0.7, 0.7, 0.2)
         _hdrBars[host] = bar
     end
     -- Kept for live reflow while a column is resized

@@ -290,8 +290,7 @@ local function BuildNameplatePreview(parent, parentW, mode)
     local function AddBorder(f)
         local function mkB()
             local x = f:CreateTexture(nil, "OVERLAY", nil, 7)
-            x:SetColorTexture(0, 0, 0, 1)
-            if x.SetSnapToPixelGrid then x:SetSnapToPixelGrid(false); x:SetTexelSnappingBias(0) end
+            x:SetTexture(0, 0, 0, 1)
             return x
         end
         local px = Snap(1)
@@ -344,12 +343,12 @@ local function BuildNameplatePreview(parent, parentW, mode)
     healthBG:SetAllPoints()
     local _hbg = (DB() and DB().bgColor) or defaults.bgColor
     local _hba = (DBVal("bgAlpha") or defaults.bgAlpha)
-    healthBG:SetColorTexture(_hbg.r, _hbg.g, _hbg.b, _hba)
+    healthBG:SetTexture(_hbg.r, _hbg.g, _hbg.b, _hba)
     UnsnapTex(healthBG)
 
     -- Hash line on preview health bar
     local previewHashLine = health:CreateTexture(nil, "OVERLAY", nil, 3)
-    previewHashLine:SetColorTexture(1, 1, 1, 0.8)
+    previewHashLine:SetTexture(1, 1, 1, 0.8)
     UnsnapTex(previewHashLine)
     previewHashLine:SetWidth(Snap(2))
     previewHashLine:SetPoint("TOP", health, "TOP", 0, 0)
@@ -383,7 +382,7 @@ local function BuildNameplatePreview(parent, parentW, mode)
             bar:SetStatusBarTexture(tex)
             bar:SetStatusBarColor(r, g, b, alpha)
             local fill = bar:GetStatusBarTexture()
-            if fill then fill:SetDrawLayer("ARTWORK", 1); fill:AddMaskTexture(absorbMask) end
+            if fill then fill:SetDrawLayer("ARTWORK", 1); end
         end
     end
     local function ToggleAbsorbPreview()
@@ -432,17 +431,12 @@ local function BuildNameplatePreview(parent, parentW, mode)
             local t = f:CreateTexture(nil, "OVERLAY", nil, 7)
             t:SetTexture(tex)
             t:SetVertexColor(bc.r, bc.g, bc.b)
-            if t.SetSnapToPixelGrid then
-                t:SetSnapToPixelGrid(false)
-                t:SetTexelSnappingBias(0)
-            end
             f._texs[#f._texs + 1] = t
             return t
         end
         -- Corners inset UV by half a texel (T) from edges (0/1) so the GPU fully samples the outermost solid pixel line.
         local T = 0.042
         local function UnsnapAfter(t)
-            if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
         end
         local tl = Mk(); PP.Size(tl, BORDER_CORNER, BORDER_CORNER); PP.Point(tl, "TOPLEFT", f, "TOPLEFT", 0, 0); tl:SetTexCoord(T, 0.5, T, 0.5); UnsnapAfter(tl)
         local tr = Mk(); PP.Size(tr, BORDER_CORNER, BORDER_CORNER); PP.Point(tr, "TOPRIGHT", f, "TOPRIGHT", 0, 0); tr:SetTexCoord(0.5, 1-T, T, 0.5); UnsnapAfter(tr)
@@ -475,8 +469,7 @@ local function BuildNameplatePreview(parent, parentW, mode)
     -- Solid 1px edge lines on all 4 sides of healthWrapper: the image border's outermost pixel can vanish at non-native scales (texture filtering), so these sit below it as a pixel-perfect fallback.
     local function MkSolidEdge()
         local t = healthWrapper:CreateTexture(nil, "OVERLAY", nil, 7)
-        t:SetColorTexture(0, 0, 0, 1)  -- placeholder; color updated in Update()
-        if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
+        t:SetTexture(0, 0, 0, 1)  -- placeholder; color updated in Update()
         return t
     end
     local solidT = MkSolidEdge(); solidT:SetHeight(1); PP.Point(solidT, "TOPLEFT", healthWrapper, "TOPLEFT", 0, 0); PP.Point(solidT, "TOPRIGHT", healthWrapper, "TOPRIGHT", 0, 0)
@@ -687,7 +680,7 @@ local function BuildNameplatePreview(parent, parentW, mode)
     castBG:SetAllPoints()
     local _pcbg = (DB() and DB().castBgColor) or defaults.castBgColor
     local _pcba = (DBVal("castBgAlpha") or defaults.castBgAlpha)
-    castBG:SetColorTexture(_pcbg.r, _pcbg.g, _pcbg.b, _pcba)
+    castBG:SetTexture(_pcbg.r, _pcbg.g, _pcbg.b, _pcba)
     UnsnapTex(castBG)
 
     -- Cast bar parts packed into a table to reduce upvalue count
@@ -777,12 +770,9 @@ local function BuildNameplatePreview(parent, parentW, mode)
         if mask then
             local fill = health:GetStatusBarTexture()
             if fill and previewGlow.blizzMaskedFill ~= fill then
-                pcall(fill.RemoveMaskTexture, fill, mask)
-                fill:AddMaskTexture(mask)
                 previewGlow.blizzMaskedFill = fill
             end
             if not previewGlow.blizzMaskedHL then
-                previewGlow.highlight:AddMaskTexture(mask)
                 previewGlow.blizzMaskedHL = true
             end
         end
@@ -994,7 +984,7 @@ local function BuildNameplatePreview(parent, parentW, mode)
     CP.bar:Hide()
     CP.bar._bg = CP.bar:CreateTexture(nil, "BACKGROUND")
     CP.bar._bg:SetAllPoints()
-    CP.bar._bg:SetColorTexture(0.082, 0.082, 0.082, 1)
+    CP.bar._bg:SetTexture(0.082, 0.082, 0.082, 1)
     -- Energy bar preview (WoW Forever rogues and druids: ns.NP_ENERGY_BAR)
     if ns.NP_ENERGY_BAR then
         CP.energy = CreateFrame("StatusBar", nil, pf)
@@ -1339,7 +1329,6 @@ local function BuildNameplatePreview(parent, parentW, mode)
         -- bar so a pattern runs unbroken across the split.
         local function Clip(sublayer)
             local clip = CreateFrame("Frame", nil, health)
-            clip:SetClipsChildren(true)
             clip:SetFrameLevel(health:GetFrameLevel() + 1)
             clip:Hide()
             local tex = clip:CreateTexture(nil, "ARTWORK", nil, sublayer)
@@ -1432,7 +1421,7 @@ local function BuildNameplatePreview(parent, parentW, mode)
                 hc, ha = DBVal("hoverColor"), DBVal("hoverAlpha")
             end
             if hc then
-                hl:SetColorTexture(hc.r, hc.g, hc.b, ha)
+                hl:SetTexture(hc.r, hc.g, hc.b, ha)
                 hl:SetDrawLayer("OVERLAY", (m == "hover" and 1 or 0)
                     + ((not previewGlow.classic and EllesmereUI.BlizzStyle.Get("nameplates")) and 0 or 5))
             end
@@ -1725,7 +1714,7 @@ local function BuildNameplatePreview(parent, parentW, mode)
         if previewGlow.classic then bc = previewGlow.black end
         for _, tex in ipairs(borderFrame._texs) do tex:SetVertexColor(bc.r, bc.g, bc.b) end
         for _, tex in ipairs(simpleBorderFrame._texs) do tex:SetVertexColor(bc.r, bc.g, bc.b) end
-        for _, e in ipairs(_solidEdges) do e:SetColorTexture(bc.r, bc.g, bc.b, 1); if e.SetSnapToPixelGrid then e:SetSnapToPixelGrid(false); e:SetTexelSnappingBias(0) end end
+        for _, e in ipairs(_solidEdges) do e:SetTexture(bc.r, bc.g, bc.b, 1); end
 
         -- "Wrap Around Castbar" preview: skipped while never enabled (borders keep their original anchoring). When on, extends the border down to the cast bar and restores anchors on toggle-off; no re-leveling needed.
         local wrapOn = DBVal("wrapBorderCastbar")
@@ -3068,7 +3057,7 @@ local function BuildNameplatePreview(parent, parentW, mode)
             previewHashLine:SetPoint("TOP", health, "TOPLEFT", hlX, 0)
             previewHashLine:SetPoint("BOTTOM", health, "BOTTOMLEFT", hlX, 0)
             local hlc = (DB() and DB().hashLineColor) or defaults.hashLineColor
-            previewHashLine:SetColorTexture(hlc.r, hlc.g, hlc.b, 0.8)
+            previewHashLine:SetTexture(hlc.r, hlc.g, hlc.b, 0.8)
             previewHashLine:Show()
         else
             previewHashLine:Hide()
@@ -3192,7 +3181,7 @@ local function BuildNameplatePreview(parent, parentW, mode)
                 bar:SetMinMaxValues(0, 100)
                 bar:SetValue(45)  -- preview at 45% (moderate stagger)
                 bar:SetStatusBarColor(1.0, 0.85, 0.2, 1)  -- yellow for preview
-                bar._bg:SetColorTexture(cpBgCol.r, cpBgCol.g, cpBgCol.b, cpBgCol.a)
+                bar._bg:SetTexture(cpBgCol.r, cpBgCol.g, cpBgCol.b, cpBgCol.a)
                 bar:Show()
 
                 if cpPos ~= "top" then
@@ -3341,7 +3330,7 @@ local function BuildNameplatePreview(parent, parentW, mode)
                     e:SetMinMaxValues(0, 100)
                     e:SetValue(65)
                     e:SetStatusBarColor(cpColor[1], cpColor[2], cpColor[3], 1)
-                    e._bg:SetColorTexture(cpBgCol.r, cpBgCol.g, cpBgCol.b, cpBgCol.a)
+                    e._bg:SetTexture(cpBgCol.r, cpBgCol.g, cpBgCol.b, cpBgCol.a)
                     e:Show()
                 else
                     CP.HideEnergy()

@@ -328,9 +328,7 @@ do
         mb:ClearAllPoints()
         mb:SetAllPoints(host)
         mb:SetFrameStrata(host:GetFrameStrata())
-        mb:SetFixedFrameStrata(true)
         mb:SetFrameLevel(host:GetFrameLevel() + 2)
-        mb:SetFixedFrameLevel(true)
         mb:EnableMouse(host:IsVisible())
     end
 end

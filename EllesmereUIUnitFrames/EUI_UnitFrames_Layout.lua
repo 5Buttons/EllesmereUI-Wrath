@@ -345,7 +345,7 @@ local function CreateBottomTextBar(frame, unit, settings, anchorFrame, xOffset, 
     local bga = settings.btbBgOpacity or 1.0
     local bg = btb:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(bgc.r, bgc.g, bgc.b, bga)
+    bg:SetTexture(bgc.r, bgc.g, bgc.b, bga)
     btb.bg = bg
 
     -- Text overlay, above the unified border at frame+10.
@@ -535,7 +535,6 @@ local function EnsureBarClip(frame)
     if frame._barClip then return frame._barClip end
     local clip = CreateFrame("Frame", nil, frame)
     clip:SetAllPoints(frame)
-    clip:SetClipsChildren(true)
     clip:SetFrameLevel(frame:GetFrameLevel())
     clip:EnableMouse(false)
     frame._barClip = clip
@@ -925,7 +924,7 @@ local function CreateHealthBar(frame, unit, height, xOffset, settings, rightInse
     local bg = health:CreateTexture(nil, "BACKGROUND")
     PP.Point(bg, "TOPLEFT", health, "TOPLEFT", 0, 0)
     PP.Point(bg, "BOTTOMRIGHT", health, "BOTTOMRIGHT", 0, 0)
-    bg:SetColorTexture(0, 0, 0, 0.5)
+    bg:SetTexture(0, 0, 0, 0.5)
     health.bg = bg
 
     health.colorClass = true

@@ -1009,7 +1009,7 @@ local function EnsureEditBanner()
     editBanner:SetFrameStrata("DIALOG")
     local bg = editBanner:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.05, 0.05, 0.06, 0.92)
+    bg:SetTexture(0.05, 0.05, 0.06, 0.92)
     -- Rounded gold outline, as the Unlock Mode override banner.
     EllesmereUI.MakeRoundedBorder(editBanner, EDIT_R, EDIT_G, EDIT_B, 0.7, bg)
     editBannerText = editBanner:CreateFontString(nil, "OVERLAY")

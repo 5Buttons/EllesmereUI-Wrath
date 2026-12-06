@@ -166,17 +166,14 @@ local function CreatePickerButton(v, header)
 
     local bg
     if forever and C_Texture.GetAtlasInfo("common-button-tertiary-square-normal") then
-        button:SetNormalAtlas("common-button-tertiary-square-normal")
         if C_Texture.GetAtlasInfo("common-button-tertiary-square-pressed") then
-            button:SetPushedAtlas("common-button-tertiary-square-pressed")
         end
         if C_Texture.GetAtlasInfo("common-button-tertiary-square-hover") then
-            button:SetHighlightAtlas("common-button-tertiary-square-hover")
         end
     else
         bg = button:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(1, 1, 1, 0.06)
+        bg:SetTexture(1, 1, 1, 0.06)
         EUI.MakeBorder(button, 1, 1, 1, 0.15, EUI.PP)
     end
 
@@ -196,12 +193,12 @@ local function CreatePickerButton(v, header)
     button:SetScript("OnClick", function(self) OpenPicker(v, self) end)
     button:SetScript("OnEnter", function(self)
         icon:SetAlpha(1)
-        if bg then bg:SetColorTexture(1, 1, 1, 0.14) end
+        if bg then bg:SetTexture(1, 1, 1, 0.14) end
         EUI.ShowWidgetTooltip(self, EllesmereUI.L("Choose an alt"))
     end)
     button:SetScript("OnLeave", function()
         icon:SetAlpha(0.8)
-        if bg then bg:SetColorTexture(1, 1, 1, 0.06) end
+        if bg then bg:SetTexture(1, 1, 1, 0.06) end
         EUI.HideWidgetTooltip()
     end)
     return button
@@ -287,7 +284,7 @@ local function PaintTabs(v)
     for _, t in ipairs(v.tabs) do
         local on = t.key == kind
         t.text:SetTextColor(on and 1 or 0.6, on and 1 or 0.6, on and 1 or 0.6)
-        t.line:SetColorTexture(r, g, b, 1)
+        t.line:SetTexture(r, g, b, 1)
         t.line:SetShown(on)
         -- the bank window lists the tabs in its sidebar instead
         t:SetShown(v.mode == "bank" and not v.side and (t.key ~= "warband" or Offline.HasWarband()))
@@ -310,13 +307,13 @@ local function Build(v)
     bar:SetHeight(BAR_H)
     local bbg = bar:CreateTexture(nil, "BACKGROUND", nil, 2)
     bbg:SetAllPoints()
-    bbg:SetColorTexture(0, 0, 0, 0.25)
+    bbg:SetTexture(0, 0, 0, 0.25)
     local px = EUI.PP.mult
     local sep = bar:CreateTexture(nil, "ARTWORK")
     sep:SetHeight(px)
     sep:SetPoint("BOTTOMLEFT")
     sep:SetPoint("BOTTOMRIGHT")
-    sep:SetColorTexture(0.15, 0.15, 0.15, 1)
+    sep:SetTexture(0.15, 0.15, 0.15, 1)
     v.bar = bar
 
     local prev
@@ -418,7 +415,7 @@ local function Slot(v, i)
     b.Level:SetPoint("TOPLEFT", 1, -1)
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
-    hl:SetColorTexture(1, 1, 1, 0.08)
+    hl:SetTexture(1, 1, 1, 0.08)
     ns.CreateInsetBorder(b, true)
     b:SetScript("OnEnter", SlotOnEnter)
     b:SetScript("OnLeave", SlotOnLeave)
@@ -440,7 +437,7 @@ local function Head(v, i)
     f.line:SetHeight(px)
     f.line:SetPoint("LEFT", f.label, "RIGHT", 6, 0)
     f.line:SetPoint("RIGHT", -SPACING, 0)
-    f.line:SetColorTexture(0.7, 0.7, 0.7, 0.2)
+    f.line:SetTexture(0.7, 0.7, 0.7, 0.2)
     if ns.BagsForever() then ns.SetForeverBagSectionColors(f.label, f.line) end
     v.heads[i] = f
     return f
@@ -984,11 +981,11 @@ if EUI_Bank then
             Repaint(bankView)
         end)
         b:SetScript("OnEnter", function(self)
-            if not self.on then self.bg:SetColorTexture(1, 1, 1, 0.06) end
+            if not self.on then self.bg:SetTexture(1, 1, 1, 0.06) end
             if BP().bankSidebarCollapsed then EUI.ShowWidgetTooltip(self, self.name .. " (" .. self.n .. ")") end
         end)
         b:SetScript("OnLeave", function(self)
-            if not self.on then self.bg:SetColorTexture(1, 1, 1, 0) end
+            if not self.on then self.bg:SetTexture(1, 1, 1, 0) end
             EUI.HideWidgetTooltip()
         end)
         rows[i] = b
@@ -1040,7 +1037,7 @@ if EUI_Bank then
         local px = EUI.PP.mult
         if not side._div then
             side._div = side:CreateTexture(nil, "ARTWORK")
-            side._div:SetColorTexture(0.2, 0.2, 0.2, 1)
+            side._div:SetTexture(0.2, 0.2, 0.2, 1)
         end
         side._div:Hide()
         for i, e in ipairs(entries) do
@@ -1069,10 +1066,10 @@ if EUI_Bank then
             row.label:SetText(e.name)
             row.label:SetTextColor(1, 1, 1, row.on and 1 or 0.75)
             row.count:SetText(e.n)
-            row.ind:SetColorTexture(r, g, b, 1)
+            row.ind:SetTexture(r, g, b, 1)
             row.ind:SetShown(row.on)
-            row.bg:SetColorTexture(r, g, b, row.on and 0.1 or 0)
-            if not row.on then row.bg:SetColorTexture(1, 1, 1, 0) end
+            row.bg:SetTexture(r, g, b, row.on and 0.1 or 0)
+            if not row.on then row.bg:SetTexture(1, 1, 1, 0) end
             row:Show()
             y = y - ROW_H - ROW_PAD
         end

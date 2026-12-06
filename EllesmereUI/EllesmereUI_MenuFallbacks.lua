@@ -59,7 +59,7 @@ end
 
 local function SolidTex(parent, layer, r, g, b, a, sublevel)
     local t = parent:CreateTexture(nil, layer, nil, sublevel)
-    t:SetColorTexture(r, g, b, a)
+    t:SetTexture(r, g, b, a)
     return t
 end
 

@@ -976,7 +976,7 @@ local function SkinStructure(card)
 
     d.tileBg = card:CreateTexture(nil, "BACKGROUND", nil, 2)
     d.tileBg:SetAllPoints()
-    d.tileBg:SetColorTexture(0, 0, 0, 0.10)
+    d.tileBg:SetTexture(0, 0, 0, 0.10)
 
     d.onlineBg = card:CreateTexture(nil, "BACKGROUND", nil, 3)
     d.onlineBg:SetTexture(MODERN_BLIZZ_TEX)
@@ -987,7 +987,6 @@ local function SkinStructure(card)
     d.onlineMask = card:CreateMaskTexture()
     d.onlineMask:SetTexture(TILE_ONLINE_MASK_TEX, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     d.onlineMask:SetAllPoints(d.onlineBg)
-    d.onlineBg:AddMaskTexture(d.onlineMask)
 
     d.factionBg = card:CreateTexture(nil, "BACKGROUND", nil, 4)
 
@@ -1000,11 +999,10 @@ local function SkinStructure(card)
     d.hoverMask = card:CreateMaskTexture()
     d.hoverMask:SetTexture(TILE_HOVER_MASK_TEX, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     d.hoverMask:SetAllPoints(d.hoverBar)
-    d.hoverBar:AddMaskTexture(d.hoverMask)
 
     d.hoverFill = card:CreateTexture(nil, "ARTWORK", nil, -8)
     d.hoverFill:SetAllPoints()
-    d.hoverFill:SetColorTexture(1, 1, 1, 0.02)
+    d.hoverFill:SetTexture(1, 1, 1, 0.02)
     d.hoverFill:SetBlendMode("ADD")
     d.hoverFill:Hide()
 
@@ -1023,11 +1021,10 @@ local function SkinStructure(card)
     d.selMask = card:CreateMaskTexture()
     d.selMask:SetTexture(TILE_HOVER_MASK_TEX, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     d.selMask:SetAllPoints(d.selBar)
-    d.selBar:AddMaskTexture(d.selMask)
 
     d.selFill = card:CreateTexture(nil, "ARTWORK", nil, -6)
     d.selFill:SetAllPoints()
-    d.selFill:SetColorTexture(1, 1, 1, 0.02)
+    d.selFill:SetTexture(1, 1, 1, 0.02)
     d.selFill:SetBlendMode("ADD")
     d.selFill:Hide()
 

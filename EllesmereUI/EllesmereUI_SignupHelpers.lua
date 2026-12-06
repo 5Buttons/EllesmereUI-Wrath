@@ -187,7 +187,7 @@ local function RefreshCopyHelper(dialog)
 
         local buttonBg = button:CreateTexture(nil, "BACKGROUND")
         buttonBg:SetAllPoints()
-        buttonBg:SetColorTexture(0.030, 0.023, 0.018, 0.92)
+        buttonBg:SetTexture(0.030, 0.023, 0.018, 0.92)
         local buttonBorder = EllesmereUI.MakeBorder(button, EG.r, EG.g, EG.b, 0.72, PP)
 
         local buttonText = button:CreateFontString(nil, "OVERLAY")
@@ -208,7 +208,7 @@ local function RefreshCopyHelper(dialog)
         copyBox:EnableMouse(true)
         local copyBg = copyBox:CreateTexture(nil, "BACKGROUND")
         copyBg:SetAllPoints()
-        copyBg:SetColorTexture(0.030, 0.023, 0.018, 1)
+        copyBg:SetTexture(0.030, 0.023, 0.018, 1)
         EllesmereUI.MakeBorder(copyBox, EG.r, EG.g, EG.b, 0.9, PP)
         copyBox:Hide()
 

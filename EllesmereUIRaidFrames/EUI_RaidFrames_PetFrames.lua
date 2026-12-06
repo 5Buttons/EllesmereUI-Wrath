@@ -773,7 +773,6 @@ PF.EnsureOwnerBuilt = function()
         if owner ~= ns._partySelfButton then
             local b = CreateFrame("Button", nil, owner, "SecureUnitButtonTemplate")
             b:Hide()
-            b:SetIgnoreParentAlpha(true)
             PF.ownerOf[b] = owner
             PF.StyleButton(b, PF.ownerByUnit, true)
             FB.src[b] = PF.PartySource

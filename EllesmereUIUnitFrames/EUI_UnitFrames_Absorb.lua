@@ -77,7 +77,7 @@ local function ApplyAbsorbStyle(absorbBar, style, settings)
         fill:SetDrawLayer("ARTWORK", 1)
         fill:SetHorizTile(tiled)
         fill:SetVertTile(tiled)
-        if mask then fill:AddMaskTexture(mask) end
+        if mask then end
     end
     -- New fill object + tiling state: re-derive rotation (stretch styles rotate
     -- on a vertical bar, tiled ones must not).
@@ -91,7 +91,7 @@ local function ApplyAbsorbStyle(absorbBar, style, settings)
             fwFill:SetDrawLayer("ARTWORK", 1)
             fwFill:SetHorizTile(tiled)
             fwFill:SetVertTile(tiled)
-            if mask then fwFill:AddMaskTexture(mask) end
+            if mask then end
         end
         ns.ApplyFillRotation(fw)
     end
@@ -164,7 +164,7 @@ local function ApplyHealAbsorbStyle(haBar, style, settings)
         fill:SetDrawLayer("ARTWORK", 2)
         fill:SetHorizTile(tiled)
         fill:SetVertTile(tiled)
-        if mask then fill:AddMaskTexture(mask) end
+        if mask then end
     end
     ns.ApplyFillRotation(haBar)
 end
@@ -570,7 +570,7 @@ function ns.UF_NewHealPredBar(ab)
     local bar = CreateFrame("StatusBar", nil, ab._missClip)
     bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     local fill = bar:GetStatusBarTexture()
-    if fill and ab._absorbMask then fill:AddMaskTexture(ab._absorbMask) end
+    if fill and ab._absorbMask then end
     bar:SetMinMaxValues(0, 1)
     bar:SetValue(0)
     bar:SetFrameLevel(ab._hpBar:GetFrameLevel() + 1)
@@ -592,12 +592,10 @@ function ns.UF_HealPredMasks(ab)
         local fill = bar:GetStatusBarTexture()
         if fill then
             if edge then
-                pcall(fill.RemoveMaskTexture, fill, edge)
-                if inside then fill:AddMaskTexture(edge) end
+                if inside then end
             end
             if shape then
-                pcall(fill.RemoveMaskTexture, fill, shape)
-                if inside and ab._blizzMaskOn then fill:AddMaskTexture(shape) end
+                if inside and ab._blizzMaskOn then end
             end
         end
     end
@@ -730,7 +728,6 @@ function ns.UF_HealPredApply(frame, unitKey, s)
             local holder = ab._predHolder
             if not holder then
                 holder = CreateFrame("Frame", nil, frame)
-                holder:SetClipsChildren(true)
                 ab._predHolder = holder
             end
             holder:SetFrameLevel(hp:GetFrameLevel() + 1)
@@ -772,13 +769,11 @@ function ns.UF_ApplyMaxHealthStyle(bar, style, s, mask)
     local fill = EllesmereUI.ApplyMaxHealthStyle(bar, style, s, ns.ResolveAbsorbStyleTex)
     if fill then
         if mask then
-            pcall(fill.RemoveMaskTexture, fill, mask)
-            fill:AddMaskTexture(mask)
         end
         -- A retexture can replace the fill object: re-seat the backing on it.
         local bg = bar._bg
         if bg then
-            bg:SetColorTexture(0, 0, 0, ((s and s.maxHealthBgOpacity) or 100) / 100)
+            bg:SetTexture(0, 0, 0, ((s and s.maxHealthBgOpacity) or 100) / 100)
             bg:ClearAllPoints()
             bg:SetAllPoints(fill)
         end
@@ -1109,7 +1104,6 @@ local function CreateAbsorbBar(frame, unit, settings)
         curClip:SetPoint("TOPLEFT",     hpBar, "TOPLEFT",  0, 0)
         curClip:SetPoint("BOTTOMRIGHT", hpBar:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
     end
-    curClip:SetClipsChildren(true)
 
     -- Missing HP clip: bounds the forward bar to the empty health area.
     local missClip = CreateFrame("Frame", nil, hpBar)
@@ -1120,13 +1114,12 @@ local function CreateAbsorbBar(frame, unit, settings)
         missClip:SetPoint("TOPLEFT",     hpBar:GetStatusBarTexture(), "TOPRIGHT", -1, 0)
         missClip:SetPoint("BOTTOMRIGHT", hpBar, "BOTTOMRIGHT", 0, 0)
     end
-    missClip:SetClipsChildren(true)
 
     -- Backfill bar (overflow): grows into filled health from the edge.
     local backfillBar = CreateFrame("StatusBar", nil, curClip)
     backfillBar:SetStatusBarTexture(ABSORB_SHIELD_TEX)
     local bfFill = backfillBar:GetStatusBarTexture()
-    if bfFill then bfFill:SetDrawLayer("ARTWORK", 1); bfFill:AddMaskTexture(absorbMask) end
+    if bfFill then bfFill:SetDrawLayer("ARTWORK", 1); end
     backfillBar:SetStatusBarColor(1, 1, 1, 0.8)
     backfillBar:SetReverseFill(not isReversed)
     if isReversed then
@@ -1145,7 +1138,7 @@ local function CreateAbsorbBar(frame, unit, settings)
     local forwardBar = CreateFrame("StatusBar", nil, missClip)
     forwardBar:SetStatusBarTexture(ABSORB_SHIELD_TEX)
     local fwFill = forwardBar:GetStatusBarTexture()
-    if fwFill then fwFill:SetDrawLayer("ARTWORK", 1); fwFill:AddMaskTexture(absorbMask) end
+    if fwFill then fwFill:SetDrawLayer("ARTWORK", 1); end
     forwardBar:SetStatusBarColor(1, 1, 1, 0.8)
     forwardBar:SetReverseFill(isReversed)
     if isReversed then
@@ -1172,12 +1165,11 @@ local function CreateAbsorbBar(frame, unit, settings)
         healClip:SetPoint("TOPLEFT",     hpBar, "TOPLEFT", 0, 0)
         healClip:SetPoint("BOTTOMRIGHT", hpBar:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
     end
-    healClip:SetClipsChildren(true)
     local healAbsorbBar = CreateFrame("StatusBar", nil, healClip)
     healAbsorbBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     healAbsorbBar._absorbMask = absorbMask
     local haFill = healAbsorbBar:GetStatusBarTexture()
-    if haFill then haFill:SetDrawLayer("ARTWORK", 2); haFill:AddMaskTexture(absorbMask) end
+    if haFill then haFill:SetDrawLayer("ARTWORK", 2); end
     healAbsorbBar:SetStatusBarColor(0.8, 0.15, 0.15, 0.65)
     healAbsorbBar:SetReverseFill(not isReversed)
     if isReversed then
@@ -1196,8 +1188,8 @@ local function CreateAbsorbBar(frame, unit, settings)
     -- drawn UNDER the fill (ARTWORK sublevel 1 < fill's 2), masked and anchored to the
     -- fill texture by the first paint, so it tracks the secret heal-absorb amount.
     local haBg = healAbsorbBar:CreateTexture(nil, "ARTWORK", nil, 1)
-    haBg:SetColorTexture(0, 0, 0, 0.15)
-    if absorbMask then haBg:AddMaskTexture(absorbMask) end
+    haBg:SetTexture(0, 0, 0, 0.15)
+    if absorbMask then end
     haBg:Hide()
     healAbsorbBar._bg = haBg
 
@@ -1559,7 +1551,7 @@ local function CreateAbsorbBar(frame, unit, settings)
                         local bgA = ((s and s.healAbsorbBgOpacity) or 15) / 100
                         if hbg._bgA ~= bgA then
                             hbg._bgA = bgA
-                            hbg:SetColorTexture(0, 0, 0, bgA)
+                            hbg:SetTexture(0, 0, 0, bgA)
                         end
                         if not hbg._fillAnchored then
                             hbg._fillAnchored = true

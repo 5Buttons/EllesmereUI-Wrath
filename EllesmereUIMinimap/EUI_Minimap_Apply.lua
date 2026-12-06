@@ -205,8 +205,6 @@ local function ApplyMinimap()
             end
         end)
         -- Lock strata/level so Blizzard can't change them during transitions
-        if minimap.SetFixedFrameStrata then minimap:SetFixedFrameStrata(true) end
-        if minimap.SetFixedFrameLevel then minimap:SetFixedFrameLevel(true) end
     end
     -- Visibility-aware terminal: an unconditional Show() here would force-show the
     -- minimap for a frame on EVERY rebuild (blink at visibility never/mouseover, e.g.
@@ -237,8 +235,6 @@ local function ApplyMinimap()
         local blocker = CreateFrame("Frame", nil, minimap)
         blocker:SetAllPoints()
         blocker:SetFrameLevel(minimap:GetFrameLevel() + 10)
-        blocker:SetPassThroughButtons("LeftButton", "RightButton")
-        blocker:SetPropagateMouseMotion(true)
         blocker:SetScript("OnMouseUp", function(_, btn)
             if btn == "MiddleButton" then EBS._MapMiddleClick() end
         end)
@@ -499,7 +495,6 @@ local function ApplyMinimap()
             mask:SetTexture(isRectangular
                 and "Interface\\AddOns\\EllesmereUIMinimap\\Media\\minimap_rectangular-mask.blp"
                 or (isCircle and maskID) or 130937)
-            tex:AddMaskTexture(mask)
             frame._mask = mask
             frame._maskAttached = true
         end
@@ -576,7 +571,6 @@ local function ApplyMinimap()
                     frame._mask = mask
                 end
                 if frame._tex and not frame._maskAttached then
-                    frame._tex:AddMaskTexture(frame._mask)
                     frame._maskAttached = true
                 end
                 frame._mask:SetTexture(isRectangular
@@ -585,7 +579,6 @@ local function ApplyMinimap()
                 frame._mask:Show()
             elseif frame._mask then
                 if frame._tex and frame._maskAttached then
-                    pcall(frame._tex.RemoveMaskTexture, frame._tex, frame._mask)
                     frame._maskAttached = false
                 end
                 frame._mask:Hide()
@@ -1020,7 +1013,7 @@ local function ApplyMinimap()
             local DIV_PAD = 6
             local function MakeDivider()
                 local d = fpsBg:CreateTexture(nil, "OVERLAY")
-                d:SetColorTexture(1, 1, 1, 1)
+                d:SetTexture(1, 1, 1, 1)
                 d:SetSize(DIV_W, DIV_H)
                 return d
             end

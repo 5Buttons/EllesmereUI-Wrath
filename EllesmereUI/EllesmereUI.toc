@@ -135,7 +135,6 @@ EllesmereUI_FirstInstall.lua
 EllesmereUI_StyleCards.lua
 EllesmereUI_StyleChoicePopup.lua
 EllesmereUI_KickTrackerPopup.lua
-EllesmereUI_Release10Popup.lua
 EllesmereUI_VideoGuides.lua
 
 # Spec Overrides (per-spec setting overrides within a profile)

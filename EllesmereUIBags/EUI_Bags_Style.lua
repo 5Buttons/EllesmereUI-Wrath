@@ -136,7 +136,7 @@ function ns.SetForeverBagSectionColors(label, line, depth)
         shade, alpha = 0.65, 0.15
     end
     label:SetTextColor(0.88 * shade, 0.77 * shade, 0.58 * shade)
-    line:SetColorTexture(0.56, 0.41, 0.26, alpha)
+    line:SetTexture(0.56, 0.41, 0.26, alpha)
 end
 
 function ns.AddForeverBagPortrait(header, texturePath)
@@ -157,7 +157,6 @@ function ns.AddForeverBagPortrait(header, texturePath)
         mask:SetAllPoints(icon)
     end
     mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    icon:AddMaskTexture(mask)
 
     if not border and C_Texture.GetAtlasInfo("UI-Frame-Portrait") then
         local rim = header:CreateTexture(nil, "ARTWORK", nil, 1)
@@ -178,12 +177,9 @@ function ns.PositionForeverBagClose(close)
     close.icon:Hide()
     close:SetScript("OnEnter", nil)
     close:SetScript("OnLeave", nil)
-    close:SetNormalAtlas("RedButton-Exit")
     if C_Texture.GetAtlasInfo("RedButton-exit-pressed") then
-        close:SetPushedAtlas("RedButton-exit-pressed")
     end
     if C_Texture.GetAtlasInfo("RedButton-Highlight") then
-        close:SetHighlightAtlas("RedButton-Highlight", "ADD")
     end
 end
 
@@ -205,7 +201,7 @@ function ns.SkinForeverBagSearch(search, bg, placeholder, clear)
         bg:SetPoint("TOPLEFT", left, "TOPRIGHT")
         bg:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT")
     else
-        bg:SetColorTexture(0.035, 0.03, 0.025, 0.92)
+        bg:SetTexture(0.035, 0.03, 0.025, 0.92)
         local border = EUI.ForeverBorder(search, "ARTWORK", 1, nil, "slim")
         EUI.ForeverBorderSeat(border, search)
         EUI.ForeverBorderPaint(border, 0.65, 0.60, 0.52, 1, true)
@@ -244,7 +240,7 @@ function ns.SkinForeverBagFooter(footer, bg, separator)
     bg:SetHeight(22)
     bg:SetPoint("LEFT", footer, "BOTTOMLEFT", 7, rowCenter)
     bg:SetPoint("RIGHT", footer, "BOTTOMRIGHT", -7, rowCenter)
-    bg:SetColorTexture(0.025, 0.02, 0.015, 0.8)
+    bg:SetTexture(0.025, 0.02, 0.015, 0.8)
     footer._coinBox = bg
 
     if not (C_Texture.GetAtlasInfo("common-coinbox-left")

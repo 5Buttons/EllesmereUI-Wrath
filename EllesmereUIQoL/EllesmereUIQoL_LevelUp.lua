@@ -341,7 +341,7 @@ local function Present(level, fresh)
     local PP = EllesmereUI.PP
     local accent = EllesmereUI.ELLESMERE_GREEN
     label:SetTextColor(accent.r, accent.g, accent.b)
-    line:SetColorTexture(accent.r, accent.g, accent.b, LINE_ALPHA)
+    line:SetTexture(accent.r, accent.g, accent.b, LINE_ALPHA)
     number:SetFormattedText("%d", level)
     if not toast:IsShown() then relaid = false end
     local lines = Compose()

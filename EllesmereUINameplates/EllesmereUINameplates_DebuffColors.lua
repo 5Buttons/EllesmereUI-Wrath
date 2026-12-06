@@ -533,7 +533,7 @@ local function MakeTintInit(b, color, sublevel)
         button:EnableMouse(false)
         local tint = button:CreateTexture(nil, "ARTWORK", nil, sublevel)
         PaintTint(tint, b, color)
-        if b.mask then tint:AddMaskTexture(b.mask) end
+        if b.mask then end
     end
 end
 
@@ -576,14 +576,9 @@ local function NewBorderCopy(parent, spec, sensorMask)
     end
     local pieces = {}
     if spec.kind == "strips" then
-        f:SetIgnoreParentScale(true)
         f:SetScale(1)
         for i = 1, 4 do
             local tx = f:CreateTexture(nil, "OVERLAY")
-            if tx.SetSnapToPixelGrid then
-                tx:SetSnapToPixelGrid(false)
-                tx:SetTexelSnappingBias(0)
-            end
             pieces[i] = tx
         end
     else
@@ -594,7 +589,7 @@ local function NewBorderCopy(parent, spec, sensorMask)
         end
     end
     if mask then
-        for _, tx in pairs(pieces) do tx:AddMaskTexture(mask) end
+        for _, tx in pairs(pieces) do end
     end
     return f, pieces
 end
@@ -618,7 +613,7 @@ local function DressBorderCopy(f, pieces, spec, owner, color, sublevel)
         if not (ok and es and es > 0) then es = 1 end
         local one = EllesmereUI.PP.perfect / es
         local t = math.max(one, math.floor(spec.px + 0.5) * one)
-        for _, tx in ipairs(pieces) do tx:SetColorTexture(color.r, color.g, color.b, 1) end
+        for _, tx in ipairs(pieces) do tx:SetTexture(color.r, color.g, color.b, 1) end
         LayStrip(pieces[1], f, "TOPLEFT", 0, "TOPRIGHT", 0, nil, t)
         LayStrip(pieces[2], f, "BOTTOMLEFT", 0, "BOTTOMRIGHT", 0, nil, t)
         LayStrip(pieces[3], f, "TOPLEFT", -t, "BOTTOMLEFT", t, t)
@@ -678,8 +673,7 @@ local function DressLook(b, sensor, color, sublevel)
         local tint = look.tint
         if not tint then
             tint = kit.host:CreateTexture(nil, "OVERLAY")
-            if b.mask then tint:AddMaskTexture(b.mask) end
-            tint:AddMaskTexture(sensor.mask)
+            if b.mask then end
             look.tint = tint
         end
         tint:SetDrawLayer("OVERLAY", sublevel)
@@ -802,7 +796,6 @@ local function Chain(nk, i, depth, parent)
         local clip = clips[d]
         if not clip then
             clip = CreateFrame("Frame", nil, want)
-            clip:SetClipsChildren(true)
             clips[d] = clip
         elseif clip:GetParent() ~= want then
             clip:SetParent(want)

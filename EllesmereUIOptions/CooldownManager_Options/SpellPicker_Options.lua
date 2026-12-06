@@ -431,7 +431,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
 
     -- Background + border (standard dropdown style)
     local bg = menu:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(); bg:SetColorTexture(mBgR, mBgG, mBgB, mBgA)
+    bg:SetAllPoints(); bg:SetTexture(mBgR, mBgG, mBgB, mBgA)
     EllesmereUI.MakeRoundedBorder(menu, 1, 1, 1, mBrdA, bg, nil, true)
 
     -- Build item list: tracked first (minus current), divider, rest, disabled at bottom
@@ -523,11 +523,11 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
         rmLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
 
         local rmHl = rmItem:CreateTexture(nil, "ARTWORK")
-        rmHl:SetAllPoints(); rmHl:SetColorTexture(1, 1, 1, 0); rmHl:SetAlpha(0)
+        rmHl:SetAllPoints(); rmHl:SetTexture(1, 1, 1, 0); rmHl:SetAlpha(0)
 
         rmItem:SetScript("OnEnter", function()
             rmLbl:SetTextColor(1, 1, 1, 1)
-            rmHl:SetColorTexture(1, 1, 1, hlA); rmHl:SetAlpha(1)
+            rmHl:SetTexture(1, 1, 1, hlA); rmHl:SetAlpha(1)
             if menu._openSub and menu._openSub:IsShown() then menu._openSub:Hide() end
         end)
         rmItem:SetScript("OnLeave", function()
@@ -577,7 +577,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
         dsItem:SetFrameLevel(menu:GetFrameLevel() + 2)
 
         local dsHl = dsItem:CreateTexture(nil, "ARTWORK")
-        dsHl:SetAllPoints(); dsHl:SetColorTexture(1, 1, 1, 0); dsHl:SetAlpha(0)
+        dsHl:SetAllPoints(); dsHl:SetTexture(1, 1, 1, 0); dsHl:SetAlpha(0)
 
         local dsLbl = dsItem:CreateFontString(nil, "OVERLAY")
         dsLbl:SetFont(FONT_PATH, 11, GetCDMOptOutline())
@@ -588,7 +588,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
 
         dsItem:SetScript("OnEnter", function()
             dsLbl:SetTextColor(1, 1, 1, 1)
-            dsHl:SetColorTexture(1, 1, 1, hlA); dsHl:SetAlpha(1)
+            dsHl:SetTexture(1, 1, 1, hlA); dsHl:SetAlpha(1)
             if menu._openSub and menu._openSub:IsShown() then menu._openSub:Hide() end
         end)
         dsItem:SetScript("OnLeave", function()
@@ -620,10 +620,10 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
             tcCount > 0 and tostring(tcCount) or EllesmereUI.L("None")))
         tcLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
         local tcHl = tcRow:CreateTexture(nil, "ARTWORK")
-        tcHl:SetAllPoints(); tcHl:SetColorTexture(1, 1, 1, 0); tcHl:SetAlpha(0)
+        tcHl:SetAllPoints(); tcHl:SetTexture(1, 1, 1, 0); tcHl:SetAlpha(0)
         tcRow:SetScript("OnEnter", function()
             tcLbl:SetTextColor(1, 1, 1, 1)
-            tcHl:SetColorTexture(1, 1, 1, hlA); tcHl:SetAlpha(1)
+            tcHl:SetTexture(1, 1, 1, hlA); tcHl:SetAlpha(1)
             if menu._openSub and menu._openSub:IsShown() then menu._openSub:Hide() end
         end)
         tcRow:SetScript("OnLeave", function()
@@ -1449,7 +1449,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                     s:SetWidth(SUBW)
                     s:EnableMouse(true)
                     local bg = s:CreateTexture(nil, "BACKGROUND")
-                    bg:SetAllPoints(); bg:SetColorTexture(mBgR, mBgG, mBgB, mBgA)
+                    bg:SetAllPoints(); bg:SetTexture(mBgR, mBgG, mBgB, mBgA)
                     EllesmereUI.MakeRoundedBorder(s, 1, 1, 1, mBrdA, bg, nil, true)
                     local sInner = CreateFrame("Frame", nil, s)
                     sInner:SetWidth(SUBW)
@@ -1467,7 +1467,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                         l:SetText(text)
                         l:SetTextColor(tDimR, tDimG, tDimB, tDimA)
                         local hl = b:CreateTexture(nil, "ARTWORK")
-                        hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, hlA); hl:SetAlpha(0)
+                        hl:SetAllPoints(); hl:SetTexture(1, 1, 1, hlA); hl:SetAlpha(0)
                         b._label = l
                         b._hl = hl
                         b._active = false
@@ -1810,7 +1810,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                 -- Divider
                 local div1 = inner:CreateTexture(nil, "ARTWORK")
                 div1:SetHeight(1)
-                div1:SetColorTexture(1, 1, 1, 0.10)
+                div1:SetTexture(1, 1, 1, 0.10)
                 div1:SetPoint("TOPLEFT", inner, "TOPLEFT", 1, -mH - 4)
                 div1:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -1, -mH - 4)
                 mH = mH + 9
@@ -2202,7 +2202,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                     arrow:SetAlpha(RowDisabled() and 0.2 or 0.7)
 
                     local hl = row:CreateTexture(nil, "ARTWORK")
-                    hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0); hl:SetAlpha(0)
+                    hl:SetAllPoints(); hl:SetTexture(1, 1, 1, 0); hl:SetAlpha(0)
 
                     local sub
                     -- Set by the first build: re-applies what a fresh open shows.
@@ -2231,7 +2231,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
 
                         local subBg = sub:CreateTexture(nil, "BACKGROUND")
                         subBg:SetAllPoints()
-                        subBg:SetColorTexture(mBgR, mBgG, mBgB, mBgA)
+                        subBg:SetTexture(mBgR, mBgG, mBgB, mBgA)
                         EllesmereUI.MakeRoundedBorder(sub, 1, 1, 1, mBrdA, subBg, nil, true)
 
                         local subInner = CreateFrame("Frame", nil, sub)
@@ -2310,7 +2310,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                                 -- and appended LibSharedMedia sounds). Never selectable.
                                 local div = subInner:CreateTexture(nil, "ARTWORK")
                                 div:SetHeight(1)
-                                div:SetColorTexture(1, 1, 1, 0.10)
+                                div:SetTexture(1, 1, 1, 0.10)
                                 div:SetPoint("TOPLEFT", subInner, "TOPLEFT", 6, -subH - 4)
                                 div:SetPoint("TOPRIGHT", subInner, "TOPRIGHT", -6, -subH - 4)
                                 flyoutEntries[#flyoutEntries + 1] = { frame = div, isDivider = true }
@@ -2377,7 +2377,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                             -- SELECTED single-select item keeps this overlay on (a
                             -- persistent "hovered" look) so the active choice reads
                             -- clearly; the "+" items (toggles, choices, Border Color) never do.
-                            sHl:SetAllPoints(); sHl:SetColorTexture(1, 1, 1, hlA); sHl:SetAlpha(0)
+                            sHl:SetAllPoints(); sHl:SetTexture(1, 1, 1, hlA); sHl:SetAlpha(0)
                             if not plusLook and isSelected then
                                 sHl:SetAlpha(1)
                             end
@@ -2432,7 +2432,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                             updateArrow()
                             si:SetScript("OnEnter", function()
                                 if not isSelected then sLbl:SetTextColor(1, 1, 1, 1) end
-                                sHl:SetColorTexture(1, 1, 1, hlA); sHl:SetAlpha(1)
+                                sHl:SetTexture(1, 1, 1, hlA); sHl:SetAlpha(1)
                                 -- Optional hover tooltip (item.tooltip): shows the
                                 -- full text for labels wider than the flyout.
                                 if item.tooltip then
@@ -2658,7 +2658,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                                     else
                                         sLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
                                     end
-                                    sHl:SetColorTexture(1, 1, 1, hlA)
+                                    sHl:SetTexture(1, 1, 1, hlA)
                                     sHl:SetAlpha((not plusLook and sel) and 1 or 0)
                                 end,
                                 isToggle = isChargeToggle or isActiveBorder or isFnToggle,
@@ -2728,7 +2728,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                             searchEdit:SetTextInsets(4, 4, 0, 0)
                             local seBg = searchEdit:CreateTexture(nil, "BACKGROUND")
                             seBg:SetAllPoints()
-                            seBg:SetColorTexture(0, 0, 0, 0.4)
+                            seBg:SetTexture(0, 0, 0, 0.4)
                             EllesmereUI.RoundBody(searchEdit, seBg)
                             local sePh = searchEdit:CreateFontString(nil, "OVERLAY")
                             sePh:SetFont(FONT_PATH, 11, "")
@@ -2838,7 +2838,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                             return
                         end
                         lbl:SetTextColor(1, 1, 1, 1)
-                        hl:SetColorTexture(1, 1, 1, hlA); hl:SetAlpha(1)
+                        hl:SetTexture(1, 1, 1, hlA); hl:SetAlpha(1)
                         ShowSub()
                     end)
                     row:SetScript("OnLeave", function()
@@ -3271,7 +3271,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                         arrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\right-arrow.tga")
                         arrow:SetAlpha(0.7)
                         local hl = row:CreateTexture(nil, "ARTWORK")
-                        hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0); hl:SetAlpha(0)
+                        hl:SetAllPoints(); hl:SetTexture(1, 1, 1, 0); hl:SetAlpha(0)
                         -- Show on hover, anchored to the side, like the other subnav flyouts.
                         -- Reuse BuildCogPopup but drop its slide animation + click-outside dismiss so the menu's _openSub machinery (hover-to-switch, close-with-menu) controls it.
                         local _, showFn, pf
@@ -3292,7 +3292,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                             end
                         end
                         row:SetScript("OnEnter", function()
-                            lbl:SetTextColor(1, 1, 1, 1); hl:SetColorTexture(1, 1, 1, hlA); hl:SetAlpha(1)
+                            lbl:SetTextColor(1, 1, 1, 1); hl:SetTexture(1, 1, 1, hlA); hl:SetAlpha(1)
                             if menu._openSub and menu._openSub ~= pf and menu._openSub.Hide then menu._openSub:Hide() end
                             ShowCog()
                             menu._openSub = pf
@@ -3454,8 +3454,6 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                             play:SetSize(16, 16)
                             play:SetPoint("RIGHT", si, "RIGHT", -8, 0)
                             play:SetFrameLevel(si:GetFrameLevel() + 2)
-                            play:SetNormalAtlas(EllesmereUI.SOUND_ICON_ATLAS)
-                            play:SetPushedAtlas(EllesmereUI.SOUND_ICON_PRESSED_ATLAS)
                             play:SetScript("OnClick", function()
                                 local paths = ns.FOCUSKICK_SOUND_PATHS
                                 local path = paths and paths[item.val]
@@ -3630,10 +3628,10 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                         lbl:SetText(EllesmereUI.L(text))
                         lbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
                         local hl = row:CreateTexture(nil, "ARTWORK")
-                        hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0); hl:SetAlpha(0)
+                        hl:SetAllPoints(); hl:SetTexture(1, 1, 1, 0); hl:SetAlpha(0)
                         row:SetScript("OnEnter", function()
                             lbl:SetTextColor(1, 1, 1, 1)
-                            hl:SetColorTexture(1, 1, 1, hlA); hl:SetAlpha(1)
+                            hl:SetTexture(1, 1, 1, hlA); hl:SetAlpha(1)
                             if menu._openSub and menu._openSub:IsShown() then menu._openSub:Hide() end
                         end)
                         row:SetScript("OnLeave", function()
@@ -3779,7 +3777,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                         arrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\right-arrow.tga")
                         arrow:SetAlpha(0.7)
                         local hl = row:CreateTexture(nil, "ARTWORK")
-                        hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0); hl:SetAlpha(0)
+                        hl:SetAllPoints(); hl:SetTexture(1, 1, 1, 0); hl:SetAlpha(0)
 
                         local sub
                         local function ShowPotSub()
@@ -3797,7 +3795,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                             sub:SetPoint("TOPLEFT", row, "TOPRIGHT", 2, 0)
                             local subBg = sub:CreateTexture(nil, "BACKGROUND")
                             subBg:SetAllPoints()
-                            subBg:SetColorTexture(mBgR, mBgG, mBgB, mBgA)
+                            subBg:SetTexture(mBgR, mBgG, mBgB, mBgA)
                             EllesmereUI.MakeRoundedBorder(sub, 1, 1, 1, mBrdA, subBg, nil, true)
                             local labels = {}
                             local subH = 4
@@ -3816,7 +3814,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                             tgLbl:SetText(EllesmereUI.L("Swap Combat Pots When Missing"))
                             labels[#labels + 1] = tgLbl
                             local tgHl = tg:CreateTexture(nil, "ARTWORK")
-                            tgHl:SetAllPoints(); tgHl:SetColorTexture(1, 1, 1, hlA); tgHl:SetAlpha(0)
+                            tgHl:SetAllPoints(); tgHl:SetTexture(1, 1, 1, hlA); tgHl:SetAlpha(0)
                             local function PaintToggle()
                                 if PotSwapOn() then
                                     tgLbl:SetTextColor(acR, acG, acB, 1)
@@ -3893,10 +3891,10 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                                     local bar = r:CreateTexture(nil, "ARTWORK")
                                     bar:SetSize(10, 1)
                                     bar:SetPoint("RIGHT", r, "RIGHT", -10, (2 - g) * 3)
-                                    bar:SetColorTexture(1, 1, 1, 0.35)
+                                    bar:SetTexture(1, 1, 1, 0.35)
                                 end
                                 local rHl = r:CreateTexture(nil, "ARTWORK")
-                                rHl:SetAllPoints(); rHl:SetColorTexture(1, 1, 1, hlA); rHl:SetAlpha(0)
+                                rHl:SetAllPoints(); rHl:SetTexture(1, 1, 1, hlA); rHl:SetAlpha(0)
                                 local function Paint()
                                     rLbl:SetText(EllesmereUI.L(r._item.label))
                                     rLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
@@ -3917,7 +3915,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                             local insLine = sub:CreateTexture(nil, "OVERLAY", nil, 7)
                             insLine:SetHeight(2)
                             local EG = EllesmereUI.ELLESMERE_GREEN or { r = 0.05, g = 0.82, b = 0.62 }
-                            insLine:SetColorTexture(EG.r, EG.g, EG.b, 0.9)
+                            insLine:SetTexture(EG.r, EG.g, EG.b, 0.9)
                             insLine:Hide()
                             EllesmereUI.AttachRowReorder(sub, {
                                 rows = rows, items = movable, itemH = ITEM_H, slotY = SlotY,
@@ -3943,7 +3941,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                         end
                         row:SetScript("OnEnter", function()
                             lbl:SetTextColor(1, 1, 1, 1)
-                            hl:SetColorTexture(1, 1, 1, hlA); hl:SetAlpha(1)
+                            hl:SetTexture(1, 1, 1, hlA); hl:SetAlpha(1)
                             ShowPotSub()
                         end)
                         row:SetScript("OnLeave", function()
@@ -4201,8 +4199,6 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                         play:SetSize(16, 16)
                         play:SetPoint("RIGHT", si, "RIGHT", -8, 0)
                         play:SetFrameLevel(si:GetFrameLevel() + 2)
-                        play:SetNormalAtlas(EllesmereUI.SOUND_ICON_ATLAS)
-                        play:SetPushedAtlas(EllesmereUI.SOUND_ICON_PRESSED_ATLAS)
                         play:SetScript("OnClick", function()
                             local path = ns.FOCUSKICK_SOUND_PATHS and ns.FOCUSKICK_SOUND_PATHS[item.val]
                             if path then PlaySoundFile(path, "Master") end
@@ -4975,8 +4971,6 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                         play:SetSize(16, 16)
                         play:SetPoint("RIGHT", si, "RIGHT", -8, 0)
                         play:SetFrameLevel(si:GetFrameLevel() + 2)
-                        play:SetNormalAtlas(EllesmereUI.SOUND_ICON_ATLAS)
-                        play:SetPushedAtlas(EllesmereUI.SOUND_ICON_PRESSED_ATLAS)
                         play:SetScript("OnClick", function()
                             local paths = ns.FOCUSKICK_SOUND_PATHS
                             local path = paths and paths[item.val]
@@ -5156,10 +5150,10 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                     rbLbl:SetText(EllesmereUI.L("Replace with Buff") .. ": " .. (repName or EllesmereUI.L("None")))
                     rbLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
                     local rbHl = rbRow:CreateTexture(nil, "ARTWORK")
-                    rbHl:SetAllPoints(); rbHl:SetColorTexture(1, 1, 1, 0); rbHl:SetAlpha(0)
+                    rbHl:SetAllPoints(); rbHl:SetTexture(1, 1, 1, 0); rbHl:SetAlpha(0)
                     rbRow:SetScript("OnEnter", function()
                         rbLbl:SetTextColor(1, 1, 1, 1)
-                        rbHl:SetColorTexture(1, 1, 1, hlA); rbHl:SetAlpha(1)
+                        rbHl:SetTexture(1, 1, 1, hlA); rbHl:SetAlpha(1)
                         EllesmereUI.ShowWidgetTooltip(rbRow, EllesmereUI.L("Shows the buff here while it is active."))
                     end)
                     rbRow:SetScript("OnLeave", function()
@@ -5212,10 +5206,10 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                     ciLbl:SetText(EllesmereUI.L(hasCI and "Edit Custom Icon" or "Add Custom Icon"))
                     ciLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
                     local ciHl = ciRow:CreateTexture(nil, "ARTWORK")
-                    ciHl:SetAllPoints(); ciHl:SetColorTexture(1, 1, 1, 0); ciHl:SetAlpha(0)
+                    ciHl:SetAllPoints(); ciHl:SetTexture(1, 1, 1, 0); ciHl:SetAlpha(0)
                     ciRow:SetScript("OnEnter", function()
                         ciLbl:SetTextColor(1, 1, 1, 1)
-                        ciHl:SetColorTexture(1, 1, 1, hlA); ciHl:SetAlpha(1)
+                        ciHl:SetTexture(1, 1, 1, hlA); ciHl:SetAlpha(1)
                         if menu._openSub and menu._openSub:IsShown() then menu._openSub:Hide() end
                     end)
                     ciRow:SetScript("OnLeave", function()
@@ -5262,10 +5256,10 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                     crLbl:SetText(EllesmereUI.L(isRemove and "Remove from Other Specs" or "Copy to Other Specs"))
                     crLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
                     local crHl = copyRow:CreateTexture(nil, "ARTWORK")
-                    crHl:SetAllPoints(); crHl:SetColorTexture(1, 1, 1, 0); crHl:SetAlpha(0)
+                    crHl:SetAllPoints(); crHl:SetTexture(1, 1, 1, 0); crHl:SetAlpha(0)
                     copyRow:SetScript("OnEnter", function()
                         crLbl:SetTextColor(1, 1, 1, 1)
-                        crHl:SetColorTexture(1, 1, 1, hlA); crHl:SetAlpha(1)
+                        crHl:SetTexture(1, 1, 1, hlA); crHl:SetAlpha(1)
                         if menu._openSub and menu._openSub:IsShown() then menu._openSub:Hide() end
                     end)
                     copyRow:SetScript("OnLeave", function()
@@ -5382,7 +5376,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
     if slotIndex then
         local div = inner:CreateTexture(nil, "ARTWORK")
         div:SetHeight(1)
-        div:SetColorTexture(1, 1, 1, 0.10)
+        div:SetTexture(1, 1, 1, 0.10)
         div:SetPoint("TOPLEFT", inner, "TOPLEFT", 1, -mH - 4)
         div:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -1, -mH - 4)
         mH = mH + 9
@@ -5397,7 +5391,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
         csItem:SetFrameLevel(menu:GetFrameLevel() + 2)
 
         local csHl = csItem:CreateTexture(nil, "ARTWORK")
-        csHl:SetAllPoints(); csHl:SetColorTexture(1, 1, 1, 0); csHl:SetAlpha(0)
+        csHl:SetAllPoints(); csHl:SetTexture(1, 1, 1, 0); csHl:SetAlpha(0)
 
         local csLbl = csItem:CreateFontString(nil, "OVERLAY")
         csLbl:SetFont(FONT_PATH, 11, GetCDMOptOutline())
@@ -5408,7 +5402,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
 
         csItem:SetScript("OnEnter", function()
             csLbl:SetTextColor(1, 1, 1, 1)
-            csHl:SetColorTexture(1, 1, 1, hlA); csHl:SetAlpha(1)
+            csHl:SetTexture(1, 1, 1, hlA); csHl:SetAlpha(1)
         end)
         csItem:SetScript("OnLeave", function()
             csLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
@@ -5438,7 +5432,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
         ciItem:SetFrameLevel(menu:GetFrameLevel() + 2)
 
         local ciHl = ciItem:CreateTexture(nil, "ARTWORK")
-        ciHl:SetAllPoints(); ciHl:SetColorTexture(1, 1, 1, 0); ciHl:SetAlpha(0)
+        ciHl:SetAllPoints(); ciHl:SetTexture(1, 1, 1, 0); ciHl:SetAlpha(0)
 
         local ciLbl = ciItem:CreateFontString(nil, "OVERLAY")
         ciLbl:SetFont(FONT_PATH, 11, GetCDMOptOutline())
@@ -5449,7 +5443,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
 
         ciItem:SetScript("OnEnter", function()
             ciLbl:SetTextColor(1, 1, 1, 1)
-            ciHl:SetColorTexture(1, 1, 1, hlA); ciHl:SetAlpha(1)
+            ciHl:SetTexture(1, 1, 1, hlA); ciHl:SetAlpha(1)
         end)
         ciItem:SetScript("OnLeave", function()
             ciLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
@@ -5475,7 +5469,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
         esItem:SetFrameLevel(menu:GetFrameLevel() + 2)
 
         local esHl = esItem:CreateTexture(nil, "ARTWORK")
-        esHl:SetAllPoints(); esHl:SetColorTexture(1, 1, 1, 0); esHl:SetAlpha(0)
+        esHl:SetAllPoints(); esHl:SetTexture(1, 1, 1, 0); esHl:SetAlpha(0)
 
         local esLbl = esItem:CreateFontString(nil, "OVERLAY")
         esLbl:SetFont(FONT_PATH, 11, GetCDMOptOutline())
@@ -5486,7 +5480,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
 
         esItem:SetScript("OnEnter", function()
             esLbl:SetTextColor(1, 1, 1, 1)
-            esHl:SetColorTexture(1, 1, 1, hlA); esHl:SetAlpha(1)
+            esHl:SetTexture(1, 1, 1, hlA); esHl:SetAlpha(1)
         end)
         esItem:SetScript("OnLeave", function()
             esLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
@@ -5512,7 +5506,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
         eoItem:SetFrameLevel(menu:GetFrameLevel() + 2)
 
         local eoHl = eoItem:CreateTexture(nil, "ARTWORK")
-        eoHl:SetAllPoints(); eoHl:SetColorTexture(1, 1, 1, 0); eoHl:SetAlpha(0)
+        eoHl:SetAllPoints(); eoHl:SetTexture(1, 1, 1, 0); eoHl:SetAlpha(0)
 
         local eoLbl = eoItem:CreateFontString(nil, "OVERLAY")
         eoLbl:SetFont(FONT_PATH, 11, GetCDMOptOutline())
@@ -5523,7 +5517,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
 
         eoItem:SetScript("OnEnter", function()
             eoLbl:SetTextColor(1, 1, 1, 1)
-            eoHl:SetColorTexture(1, 1, 1, hlA); eoHl:SetAlpha(1)
+            eoHl:SetTexture(1, 1, 1, hlA); eoHl:SetAlpha(1)
         end)
         eoItem:SetScript("OnLeave", function()
             eoLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
@@ -5692,7 +5686,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
         ctItem:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -1, -mH)
         ctItem:SetFrameLevel(menu:GetFrameLevel() + 2)
         local ctHl = ctItem:CreateTexture(nil, "ARTWORK")
-        ctHl:SetAllPoints(); ctHl:SetColorTexture(1, 1, 1, 0); ctHl:SetAlpha(0)
+        ctHl:SetAllPoints(); ctHl:SetTexture(1, 1, 1, 0); ctHl:SetAlpha(0)
         local ctLbl = ctItem:CreateFontString(nil, "OVERLAY")
         ctLbl:SetFont(FONT_PATH, 11, GetCDMOptOutline())
         ctLbl:SetPoint("LEFT", 10, 0); ctLbl:SetJustifyH("LEFT")
@@ -5742,7 +5736,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
             optState._customTrackingSub:ClearAllPoints()
             optState._customTrackingSub:SetPoint("TOPLEFT", ctItem, "TOPRIGHT", 2, 0)
             local subBg = optState._customTrackingSub:CreateTexture(nil, "BACKGROUND")
-            subBg:SetAllPoints(); subBg:SetColorTexture(mBgR, mBgG, mBgB, mBgA)
+            subBg:SetAllPoints(); subBg:SetTexture(mBgR, mBgG, mBgB, mBgA)
             EllesmereUI.MakeRoundedBorder(optState._customTrackingSub, 1, 1, 1, mBrdA, subBg, nil, true)
             local subInner = CreateFrame("Frame", nil, optState._customTrackingSub)
             subInner:SetWidth(subW); subInner:SetPoint("TOPLEFT")
@@ -5778,9 +5772,9 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                     sLbl:SetText(EllesmereUI.L(it.name)); sLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
                     subLabels[#subLabels + 1] = sLbl
                     local sHl = si:CreateTexture(nil, "ARTWORK")
-                    sHl:SetAllPoints(); sHl:SetColorTexture(1, 1, 1, 0); sHl:SetAlpha(0)
+                    sHl:SetAllPoints(); sHl:SetTexture(1, 1, 1, 0); sHl:SetAlpha(0)
                     si:SetScript("OnEnter", function()
-                        sLbl:SetTextColor(1, 1, 1, 1); sHl:SetColorTexture(1, 1, 1, hlA); sHl:SetAlpha(1)
+                        sLbl:SetTextColor(1, 1, 1, 1); sHl:SetTexture(1, 1, 1, hlA); sHl:SetAlpha(1)
                     end)
                     si:SetScript("OnLeave", function()
                         sLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA); sHl:SetAlpha(0)
@@ -5828,7 +5822,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
         end
 
         ctItem:SetScript("OnEnter", function()
-            ctLbl:SetTextColor(1, 1, 1, 1); ctHl:SetColorTexture(1, 1, 1, hlA); ctHl:SetAlpha(1)
+            ctLbl:SetTextColor(1, 1, 1, 1); ctHl:SetTexture(1, 1, 1, hlA); ctHl:SetAlpha(1)
             ShowCustomTrackingSub()
         end)
         ctItem:SetScript("OnLeave", function()
@@ -5849,7 +5843,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
         -- Divider below Custom Spell ID (CD/utility bars only -- custom buff bars have their own divider before presets)
         local csDiv = inner:CreateTexture(nil, "ARTWORK")
         csDiv:SetHeight(1)
-        csDiv:SetColorTexture(1, 1, 1, 0.10)
+        csDiv:SetTexture(1, 1, 1, 0.10)
         csDiv:SetPoint("TOPLEFT", inner, "TOPLEFT", 1, -mH - 4)
         csDiv:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -1, -mH - 4)
         mH = mH + 9
@@ -5917,7 +5911,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
             end
 
             local tiHl = ti:CreateTexture(nil, "ARTWORK")
-            tiHl:SetAllPoints(); tiHl:SetColorTexture(1, 1, 1, 0); tiHl:SetAlpha(0)
+            tiHl:SetAllPoints(); tiHl:SetTexture(1, 1, 1, 0); tiHl:SetAlpha(0)
 
             if isDisabled then
                 tiLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA * 0.4)
@@ -5930,7 +5924,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                 tiLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
                 ti:SetScript("OnEnter", function()
                     tiLbl:SetTextColor(1, 1, 1, 1)
-                    tiHl:SetColorTexture(1, 1, 1, hlA); tiHl:SetAlpha(1)
+                    tiHl:SetTexture(1, 1, 1, hlA); tiHl:SetAlpha(1)
                 end)
                 ti:SetScript("OnLeave", function()
                     tiLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
@@ -5974,7 +5968,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                 if rIsDisabled then riIco:SetDesaturated(true); riIco:SetAlpha(0.4) end
             end
             local riHl = ri:CreateTexture(nil, "ARTWORK")
-            riHl:SetAllPoints(); riHl:SetColorTexture(1, 1, 1, 0); riHl:SetAlpha(0)
+            riHl:SetAllPoints(); riHl:SetTexture(1, 1, 1, 0); riHl:SetAlpha(0)
             if rIsDisabled then
                 riLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA * 0.4)
                 local rTooltipName = isAdded and (bd and (bd.name or bd.key) or barKey) or rOtherBar
@@ -5986,7 +5980,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                 riLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
                 ri:SetScript("OnEnter", function()
                     riLbl:SetTextColor(1, 1, 1, 1)
-                    riHl:SetColorTexture(1, 1, 1, hlA); riHl:SetAlpha(1)
+                    riHl:SetTexture(1, 1, 1, hlA); riHl:SetAlpha(1)
                 end)
                 ri:SetScript("OnLeave", function()
                     riLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
@@ -6015,7 +6009,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
             potItem:SetFrameLevel(menu:GetFrameLevel() + 2)
 
             local potHl = potItem:CreateTexture(nil, "ARTWORK")
-            potHl:SetAllPoints(); potHl:SetColorTexture(1, 1, 1, 0); potHl:SetAlpha(0)
+            potHl:SetAllPoints(); potHl:SetTexture(1, 1, 1, 0); potHl:SetAlpha(0)
 
             local potLbl = potItem:CreateFontString(nil, "OVERLAY")
             potLbl:SetFont(FONT_PATH, 11, GetCDMOptOutline())
@@ -6055,7 +6049,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
 
                 local subBg = _potionsSub:CreateTexture(nil, "BACKGROUND")
                 subBg:SetAllPoints()
-                subBg:SetColorTexture(mBgR, mBgG, mBgB, mBgA)
+                subBg:SetTexture(mBgR, mBgG, mBgB, mBgA)
                 EllesmereUI.MakeRoundedBorder(_potionsSub, 1, 1, 1, mBrdA, subBg, nil, true)
 
                 local subInner = CreateFrame("Frame", nil, _potionsSub)
@@ -6119,7 +6113,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
 
                     local sHl = si:CreateTexture(nil, "ARTWORK")
                     sHl:SetAllPoints()
-                    sHl:SetColorTexture(1, 1, 1, 0); sHl:SetAlpha(0)
+                    sHl:SetTexture(1, 1, 1, 0); sHl:SetAlpha(0)
 
                     if pIsDisabled then
                         sLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA * 0.4)
@@ -6134,7 +6128,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                         sLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
                         si:SetScript("OnEnter", function()
                             sLbl:SetTextColor(1, 1, 1, 1)
-                            sHl:SetColorTexture(1, 1, 1, hlA); sHl:SetAlpha(1)
+                            sHl:SetTexture(1, 1, 1, hlA); sHl:SetAlpha(1)
                         end)
                         si:SetScript("OnLeave", function()
                             sLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
@@ -6171,7 +6165,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
 
             potItem:SetScript("OnEnter", function()
                 potLbl:SetTextColor(1, 1, 1, 1)
-                potHl:SetColorTexture(1, 1, 1, hlA); potHl:SetAlpha(1)
+                potHl:SetTexture(1, 1, 1, hlA); potHl:SetAlpha(1)
                 ShowPotionsSub()
             end)
             potItem:SetScript("OnLeave", function()
@@ -6195,7 +6189,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
         -- Divider after trinkets/potions
         local trDiv = inner:CreateTexture(nil, "ARTWORK")
         trDiv:SetHeight(1)
-        trDiv:SetColorTexture(1, 1, 1, 0.10)
+        trDiv:SetTexture(1, 1, 1, 0.10)
         trDiv:SetPoint("TOPLEFT", inner, "TOPLEFT", 1, -mH - 4)
         trDiv:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -1, -mH - 4)
         mH = mH + 9
@@ -6207,7 +6201,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
         -- Divider before presets
         local psDiv = inner:CreateTexture(nil, "ARTWORK")
         psDiv:SetHeight(1)
-        psDiv:SetColorTexture(1, 1, 1, 0.10)
+        psDiv:SetTexture(1, 1, 1, 0.10)
         psDiv:SetPoint("TOPLEFT", inner, "TOPLEFT", 1, -mH - 4)
         psDiv:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -1, -mH - 4)
         mH = mH + 9
@@ -6244,7 +6238,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                 sLbl:SetText(EllesmereUI.L(preset.name))
 
                 local sHl = si:CreateTexture(nil, "ARTWORK")
-                sHl:SetAllPoints(); sHl:SetColorTexture(1, 1, 1, 0); sHl:SetAlpha(0)
+                sHl:SetAllPoints(); sHl:SetTexture(1, 1, 1, 0); sHl:SetAlpha(0)
 
                 if isAdded then
                     sLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA * 0.4)
@@ -6253,7 +6247,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                     sLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
                     si:SetScript("OnEnter", function()
                         sLbl:SetTextColor(1, 1, 1, 1)
-                        sHl:SetColorTexture(1, 1, 1, hlA); sHl:SetAlpha(1)
+                        sHl:SetTexture(1, 1, 1, hlA); sHl:SetAlpha(1)
                     end)
                     si:SetScript("OnLeave", function()
                         sLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
@@ -6311,7 +6305,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
         lbl:SetText(EllesmereUI.L(sp.name))
 
         local hl = item:CreateTexture(nil, "ARTWORK")
-        hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0); hl:SetAlpha(0)
+        hl:SetAllPoints(); hl:SetTexture(1, 1, 1, 0); hl:SetAlpha(0)
 
         -- Check if this spell is already on THIS bar (only gray-out we
         -- still do for CD/util/buff custom bars). Spells on OTHER bars
@@ -6331,7 +6325,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
             item:SetScript("OnClick", nil)
             item:SetScript("OnEnter", function()
                 EllesmereUI.ShowWidgetTooltip(item, EllesmereUI.Lf("This spell is already being used on %s", EllesmereUI.L(barName)))
-                hl:SetColorTexture(1, 1, 1, hlA * 0.3); hl:SetAlpha(1)
+                hl:SetTexture(1, 1, 1, hlA * 0.3); hl:SetAlpha(1)
             end)
             item:SetScript("OnLeave", function()
                 EllesmereUI.HideWidgetTooltip()
@@ -6358,7 +6352,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
             end
             item:SetScript("OnEnter", function()
                 lbl:SetTextColor(1, 1, 1, 1)
-                hl:SetColorTexture(1, 1, 1, hlA); hl:SetAlpha(1)
+                hl:SetTexture(1, 1, 1, hlA); hl:SetAlpha(1)
                 if notLearned then
                     EllesmereUI.ShowWidgetTooltip(item, EllesmereUI.L("Not currently talented"))
                 end
@@ -6390,7 +6384,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
     local function MakeDivider()
         local div = inner:CreateTexture(nil, "ARTWORK")
         div:SetHeight(1)
-        div:SetColorTexture(1, 1, 1, 0.10)
+        div:SetTexture(1, 1, 1, 0.10)
         div:SetPoint("TOPLEFT", inner, "TOPLEFT", 1, -mH - 4)
         div:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -1, -mH - 4)
         mH = mH + 9

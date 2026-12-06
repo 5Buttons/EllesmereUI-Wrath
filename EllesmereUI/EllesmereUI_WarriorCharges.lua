@@ -239,7 +239,6 @@ local function BuildHostPhase(H, powerKey, opts)
                 -- ARTWORK sublevel 0, and strips below it never render
                 -- (field-proven). Ticks stay above on the +4 sepHost frame.
                 local strip = bar:CreateTexture(nil, "ARTWORK", nil, i)
-                strip:AddMaskTexture(st.thMask)
                 strip:Hide()
                 st.thStrips[i] = strip
             end
@@ -359,7 +358,7 @@ local function StyleSeparators(H, frame, sp, n)
             H.emptyTex:SetPoint("TOPLEFT", H.proxy, "TOPLEFT", inset, 0)
             H.emptyTex:SetPoint("BOTTOMRIGHT", H.proxy, "BOTTOMRIGHT", -inset, 0)
         end
-        H.emptyTex:SetColorTexture(sep.empty.r or 0.2, sep.empty.g or 0.2,
+        H.emptyTex:SetTexture(sep.empty.r or 0.2, sep.empty.g or 0.2,
             sep.empty.b or 0.2, sep.empty.a or 1)
         H.emptyTex:Show()
     elseif H.emptyTex then
@@ -388,7 +387,7 @@ local function StyleSeparators(H, frame, sp, n)
             t = H.sepHost:CreateTexture(nil, "ARTWORK")
             H.seps[i] = t
         end
-        t:SetColorTexture(r, g, b, a)
+        t:SetTexture(r, g, b, a)
         t:ClearAllPoints()
         -- Snap the tick's EDGE offset, not just the boundary center: a
         -- half-pixel-offset 1px line can disappear into the pixel grid.
@@ -456,7 +455,7 @@ local function StyleThresholds(H, frame, sp, n)
                and used < #strips then
                 used = used + 1
                 local t = strips[used]
-                t:SetColorTexture(band.r, band.g, band.b, band.a)
+                t:SetTexture(band.r, band.g, band.b, band.a)
                 -- Strip origin measured from the FILL ORIGIN (left; top for
                 -- reversed vertical; bottom for VERTICAL_UP), the separator
                 -- ticks' fractions.

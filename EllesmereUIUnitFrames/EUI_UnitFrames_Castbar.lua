@@ -381,7 +381,7 @@ function ns.UF_LayoutCastIconSeam(seam)
         return
     end
     local onePixel = es > 0 and PP.perfect / es or PP.mult
-    t:SetColorTexture(1, 1, 1, 1)
+    t:SetTexture(1, 1, 1, 1)
     t:SetTexCoord(0, 1, 0, 1)
     t:ClearAllPoints()
     if seam._right then
@@ -641,7 +641,7 @@ function ns.UF_CastIconPortraitLayout(ico, tex, bd, s)
         PP.ShowBorder(ico)
         if ico._bg then ico._bg:Show() end
         if tex then
-            if ico._pMaskOn then tex:RemoveMaskTexture(ico._pMask); ico._pMaskOn = nil end
+            if ico._pMaskOn then  ico._pMaskOn = nil end
             tex:ClearAllPoints()
             tex:SetPoint("TOPLEFT", ico, "TOPLEFT", 1, -1)
             tex:SetPoint("BOTTOMRIGHT", ico, "BOTTOMRIGHT", -1, 1)
@@ -717,11 +717,9 @@ function ns.UF_CastIconPortraitLayout(ico, tex, bd, s)
         end
         m:Show()
         if not ico._pMaskOn then
-            tex:AddMaskTexture(m)
             ico._pMaskOn = true
         end
     elseif ico._pMaskOn then
-        tex:RemoveMaskTexture(ico._pMask)
         ico._pMaskOn = nil
     end
 end
@@ -972,7 +970,7 @@ local function UpdateUnitFrameKickTick(castbar)
     castbar.kickMarker:SetSize(barW, barH)
     castbar.kickPositioner:SetValue(castDuration:GetElapsedDuration())
     castbar.kickMarker:SetValue(interruptCD:GetRemainingDuration())
-    castbar.kickTick:SetColorTexture(1, 1, 1, 1)
+    castbar.kickTick:SetTexture(1, 1, 1, 1)
     -- Time runs right to left for a draining channel; Reverse Fill mirrors the
     -- bar, so there a cast runs right to left and a channel left to right.
     local timeRunsLeft = (isChannel and not isEmpowered) ~= (castbar:GetReverseFill() and true or false)
@@ -983,9 +981,7 @@ local function UpdateUnitFrameKickTick(castbar)
         -- hook does not re-fire on a cached bar. Re-disable snap so the summed
         -- elapsed+remaining edge stays an exact float.
         local pt = castbar.kickPositioner:GetStatusBarTexture()
-        if pt and pt.SetSnapToPixelGrid then pt:SetSnapToPixelGrid(false); pt:SetTexelSnappingBias(0) end
         local mt = castbar.kickMarker:GetStatusBarTexture()
-        if mt and mt.SetSnapToPixelGrid then mt:SetSnapToPixelGrid(false); mt:SetTexelSnappingBias(0) end
         castbar.kickMarker:ClearAllPoints()
         castbar.kickTick:ClearAllPoints()
         castbar.kickMarker:SetPoint("RIGHT", castbar.kickPositioner:GetStatusBarTexture(), "LEFT")
@@ -1007,9 +1003,7 @@ local function UpdateUnitFrameKickTick(castbar)
         -- LOAD-BEARING: re-disable snap on the re-minted fill textures (see the
         -- reverse branch) so the tick stays stationary across every re-pin.
         local pt = castbar.kickPositioner:GetStatusBarTexture()
-        if pt and pt.SetSnapToPixelGrid then pt:SetSnapToPixelGrid(false); pt:SetTexelSnappingBias(0) end
         local mt = castbar.kickMarker:GetStatusBarTexture()
-        if mt and mt.SetSnapToPixelGrid then mt:SetSnapToPixelGrid(false); mt:SetTexelSnappingBias(0) end
         castbar.kickMarker:ClearAllPoints()
         castbar.kickTick:ClearAllPoints()
         castbar.kickMarker:SetPoint("LEFT", castbar.kickPositioner:GetStatusBarTexture(), "RIGHT")
@@ -1203,7 +1197,7 @@ local function CreateCastBar(frame, unit, settings)
     -- Background color/alpha default to black 0.5 unless castBgColor/castBgAlpha
     -- are set.
     local _cbgC = settings.castBgColor
-    bgTex:SetColorTexture(_cbgC and _cbgC.r or 0, _cbgC and _cbgC.g or 0, _cbgC and _cbgC.b or 0, settings.castBgAlpha or 0.5)
+    bgTex:SetTexture(_cbgC and _cbgC.r or 0, _cbgC and _cbgC.g or 0, _cbgC and _cbgC.b or 0, settings.castBgAlpha or 0.5)
     castbarBg._bgTex = bgTex
 
     local castbar = CreateFrame("StatusBar", nil, castbarBg)
@@ -1377,7 +1371,6 @@ local function CreateCastBar(frame, unit, settings)
     -- NEAREST: a bilinear 8x8 mask fades its outer 1/16 into a dark band (soft ends on the fill).
     tintMask:SetTexture("Interface\\Buttons\\WHITE8X8", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE", "NEAREST")
     PP.DisablePixelSnap(tintMask)
-    castTintLayer:AddMaskTexture(tintMask)
     local c = GetCastbarColor()
     castTintLayer:SetVertexColor(c.r, c.g, c.b)
     castTintLayer:SetAlpha(0)
@@ -1430,7 +1423,6 @@ local function CreateCastBar(frame, unit, settings)
     if IsKickCastbarUnit(unit) then
         local kickClip = CreateFrame("Frame", nil, castbar)
         kickClip:SetAllPoints(castbar)
-        kickClip:SetClipsChildren(true)
         castbar.kickClip = kickClip
         local kickPositioner = CreateFrame("StatusBar", nil, kickClip)
         kickPositioner:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
@@ -1439,10 +1431,6 @@ local function CreateCastBar(frame, unit, settings)
         -- at positioner_width + marker_width; independent per-fill snapping makes
         -- round(a) + round(b) wobble 1px even though the summed fraction is
         -- invariant. Load-bearing unsnap is after each SetFillStyle below.
-        if kickPositioner:GetStatusBarTexture().SetSnapToPixelGrid then
-            kickPositioner:GetStatusBarTexture():SetSnapToPixelGrid(false)
-            kickPositioner:GetStatusBarTexture():SetTexelSnappingBias(0)
-        end
         kickPositioner:SetPoint("CENTER", castbar)
         kickPositioner:SetFrameLevel(castbar:GetFrameLevel() + 1)
         kickPositioner:Hide()
@@ -1450,17 +1438,13 @@ local function CreateCastBar(frame, unit, settings)
         local kickMarker = CreateFrame("StatusBar", nil, kickClip)
         kickMarker:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
         kickMarker:GetStatusBarTexture():SetAlpha(0)
-        if kickMarker:GetStatusBarTexture().SetSnapToPixelGrid then
-            kickMarker:GetStatusBarTexture():SetSnapToPixelGrid(false)
-            kickMarker:GetStatusBarTexture():SetTexelSnappingBias(0)
-        end
         kickMarker:SetPoint("LEFT", kickPositioner:GetStatusBarTexture(), "RIGHT")
         kickMarker:SetSize(1, 1)
         kickMarker:SetFrameLevel(castbar:GetFrameLevel() + 2)
         kickMarker:Hide()
         castbar.kickMarker = kickMarker
         local kickTick = kickMarker:CreateTexture(nil, "OVERLAY", nil, 3)
-        kickTick:SetColorTexture(1, 1, 1, 1)
+        kickTick:SetTexture(1, 1, 1, 1)
         kickTick:SetWidth(2)
         kickTick:SetPoint("TOP", kickMarker, "TOP", 0, 0)
         kickTick:SetPoint("BOTTOM", kickMarker, "BOTTOM", 0, 0)
@@ -1477,7 +1461,7 @@ local function CreateCastBar(frame, unit, settings)
         -- (OVERLAY) and the uninterruptible grey (sublevel 2). Anchors are (re)applied
         -- per cast in UpdateUnitFrameKickTick.
         local kickReadyFill = castbar:CreateTexture(nil, "ARTWORK", nil, 1)
-        kickReadyFill:SetColorTexture(1, 1, 1, 1)
+        kickReadyFill:SetTexture(1, 1, 1, 1)
         kickReadyFill:SetAlpha(0)
         kickReadyFill:Hide()
         castbar.kickReadyFill = kickReadyFill
@@ -1521,7 +1505,7 @@ local function CreateCastBar(frame, unit, settings)
     PP.Point(iconFrame, "TOPRIGHT", castbarBg, "TOPLEFT", 0, 0)
     local iconBg = iconFrame:CreateTexture(nil, "BACKGROUND")
     iconBg:SetAllPoints()
-    iconBg:SetColorTexture(0, 0, 0, 1)
+    iconBg:SetTexture(0, 0, 0, 1)
     iconFrame._bg = iconBg
     -- 1px black border via unified PP system
     PP.CreateBorder(iconFrame, 0, 0, 0, 1)

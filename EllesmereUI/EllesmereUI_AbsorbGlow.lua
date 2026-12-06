@@ -20,7 +20,6 @@ function Glow.Build(ab)
     -- would otherwise be cut by the missing-health clip.
     local host = CreateFrame("Frame", nil, hp)
     host:SetAllPoints(hp)
-    host:SetClipsChildren(true)
     host:SetFrameLevel(hp:GetFrameLevel() + 4)
     -- Each line sits on its own frame: boolean alpha works on frames (on a
     -- texture it renders nothing on this client).

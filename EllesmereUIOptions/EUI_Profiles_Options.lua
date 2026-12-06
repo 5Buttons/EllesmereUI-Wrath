@@ -118,7 +118,7 @@ end
 
 local function NPTex(parent, layer, r, g, b, a, w, h, x, y)
     local t = parent:CreateTexture(nil, layer)
-    t:SetColorTexture(r, g, b, a)
+    t:SetTexture(r, g, b, a)
     PP.Size(t, w, h)
     PP.Point(t, "TOPLEFT", parent, "TOPLEFT", x, y)
     return t
@@ -134,7 +134,7 @@ local function NPMiniScreen(stage, MakeBorder, INK, x, y, isNew)
     PP.Point(f, "TOPLEFT", stage, "TOPLEFT", x, y)
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.035, 0.035, 0.04, 1)
+    bg:SetTexture(0.035, 0.035, 0.04, 1)
     if isNew then
         MakeBorder(f, 1, 1, 1, 0.35, PP)
     else
@@ -199,7 +199,7 @@ local function DrawWizardStage(stage, MakeBorder, font, INK)
     local dots = {}
     for i = 1, STEPS do
         dots[i] = stage:CreateTexture(nil, "ARTWORK")
-        dots[i]:SetColorTexture(1, 1, 1, 1)
+        dots[i]:SetTexture(1, 1, 1, 1)
     end
     local step = 2
     local function PaintDots()
@@ -210,11 +210,11 @@ local function DrawWizardStage(stage, MakeBorder, font, INK)
             PP.Size(dots[i], w, DOT)
             PP.Point(dots[i], "TOPLEFT", stage, "TOPLEFT", x, -16)
             if i < step then
-                dots[i]:SetColorTexture(INK.r, INK.g, INK.b, 0.45)
+                dots[i]:SetTexture(INK.r, INK.g, INK.b, 0.45)
             elseif i == step then
-                dots[i]:SetColorTexture(INK.r, INK.g, INK.b, 0.9)
+                dots[i]:SetTexture(INK.r, INK.g, INK.b, 0.9)
             else
-                dots[i]:SetColorTexture(1, 1, 1, 0.16)
+                dots[i]:SetTexture(1, 1, 1, 0.16)
             end
             x = x + w + GAP
         end
@@ -252,10 +252,10 @@ local function DrawWizardStage(stage, MakeBorder, font, INK)
             local on = i == sel
             if on then
                 cards[i].brd:SetColor(INK.r, INK.g, INK.b, 0.7)
-                cards[i].btn:SetColorTexture(INK.r, INK.g, INK.b, 0.4)
+                cards[i].btn:SetTexture(INK.r, INK.g, INK.b, 0.4)
             else
                 cards[i].brd:SetColor(1, 1, 1, 0.12)
-                cards[i].btn:SetColorTexture(INK.r, INK.g, INK.b, 0.1)
+                cards[i].btn:SetTexture(INK.r, INK.g, INK.b, 0.1)
             end
         end
     end
@@ -473,7 +473,7 @@ local function BuildAddonListRow(scrollChild, i, item, totalW, o)
     local rowAlpha = (i % 2 == 0) and 0.12 or 0.06
     local rowBg = rowFrame:CreateTexture(nil, "BACKGROUND")
     rowBg:SetAllPoints()
-    rowBg:SetColorTexture(0, 0, 0, rowAlpha)
+    rowBg:SetTexture(0, 0, 0, rowAlpha)
 
     local nameFs = EllesmereUI.MakeFont(rowFrame, 13, nil, 1, 1, 1, 0.9)
     nameFs:SetPoint("TOPLEFT", rowFrame, "TOPLEFT", SIDE_PAD, -10)
@@ -500,17 +500,15 @@ local function BuildAddonListRow(scrollChild, i, item, totalW, o)
 
     local chkBg = chkFrame:CreateTexture(nil, "BACKGROUND")
     chkBg:SetAllPoints()
-    chkBg:SetColorTexture(0.114, 0.106, 0.099, 1)
-    if chkBg.SetSnapToPixelGrid then chkBg:SetSnapToPixelGrid(false); chkBg:SetTexelSnappingBias(0) end
+    chkBg:SetTexture(0.114, 0.106, 0.099, 1)
 
     local chkBrd = EllesmereUI.MakeRoundedBorder(chkFrame, 0.224, 0.215, 0.207, 0.6, chkBg)
 
     local chkMark = chkFrame:CreateTexture(nil, "ARTWORK")
     chkMark:SetPoint("TOPLEFT", chkFrame, "TOPLEFT", 3, -3)
     chkMark:SetPoint("BOTTOMRIGHT", chkFrame, "BOTTOMRIGHT", -3, 3)
-    chkMark:SetColorTexture(EG.r, EG.g, EG.b, 1)
+    chkMark:SetTexture(EG.r, EG.g, EG.b, 1)
     EllesmereUI.RoundBody(chkFrame, chkMark, 1)
-    if chkMark.SetSnapToPixelGrid then chkMark:SetSnapToPixelGrid(false); chkMark:SetTexelSnappingBias(0) end
 
     local function ApplyRowVisual()
         local on = item.getVal()
@@ -545,7 +543,7 @@ local function BuildAddonListRow(scrollChild, i, item, totalW, o)
 
     local hoverTex = rowFrame:CreateTexture(nil, "ARTWORK")
     hoverTex:SetAllPoints()
-    hoverTex:SetColorTexture(1, 1, 1, 0.05)
+    hoverTex:SetTexture(1, 1, 1, 0.05)
     hoverTex:Hide()
 
     if o.active then
@@ -637,7 +635,7 @@ local function BuildBackButton(page, x, y, w, h, onClick)
 
     local backBg = backBtn:CreateTexture(nil, "BACKGROUND")
     backBg:SetAllPoints()
-    backBg:SetColorTexture(0.077, 0.068, 0.058, 0.50)
+    backBg:SetTexture(0.077, 0.068, 0.058, 0.50)
     local backBrd = EllesmereUI.MakeRoundedBorder(backBtn, 1, 1, 1, 0.12, backBg)
 
     local backIcon = backBtn:CreateTexture(nil, "ARTWORK")
@@ -646,20 +644,19 @@ local function BuildBackButton(page, x, y, w, h, onClick)
     backIcon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-left.tga")
     backIcon:SetVertexColor(EG.r, EG.g, EG.b)
     backIcon:SetAlpha(0.6)
-    if backIcon.SetSnapToPixelGrid then backIcon:SetSnapToPixelGrid(false); backIcon:SetTexelSnappingBias(0) end
 
     local backLbl = EllesmereUI.MakeFont(backBtn, 12, nil, 1, 1, 1, 0.55)
     PP.Point(backLbl, "LEFT", backIcon, "RIGHT", 6, 0)
     backLbl:SetText(EllesmereUI.L("Back"))
 
     backBtn:SetScript("OnEnter", function()
-        backBg:SetColorTexture(0.119, 0.111, 0.104, 0.50)
+        backBg:SetTexture(0.119, 0.111, 0.104, 0.50)
         backBrd:SetColor(1, 1, 1, 0.22)
         backIcon:SetAlpha(0.85)
         backLbl:SetAlpha(0.85)
     end)
     backBtn:SetScript("OnLeave", function()
-        backBg:SetColorTexture(0.077, 0.068, 0.058, 0.50)
+        backBg:SetTexture(0.077, 0.068, 0.058, 0.50)
         backBrd:SetColor(1, 1, 1, 0.12)
         backIcon:SetAlpha(0.6)
         backLbl:SetAlpha(0.55)
@@ -781,7 +778,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         btn:SetFrameLevel(parentFrame:GetFrameLevel() + 2)
         local bg = btn:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+        bg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
         local brd = EllesmereUI.MakeRoundedBorder(btn, 1, 1, 1, EllesmereUI.DD_BRD_A, bg)
         -- The resting alpha is the text color's, the channel the hover
         -- colors below write, so a hover and leave land back on it.
@@ -797,12 +794,12 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         btn:SetScript("OnEnter", function()
             lbl:SetTextColor(s[21], s[22], s[23], s[24])
             brd:SetColor(s[13], s[14], s[15], s[16])
-            bg:SetColorTexture(s[5], s[6], s[7], s[8])
+            bg:SetTexture(s[5], s[6], s[7], s[8])
         end)
         btn:SetScript("OnLeave", function()
             lbl:SetTextColor(s[17], s[18], s[19], s[20])
             brd:SetColor(s[9], s[10], s[11], s[12])
-            bg:SetColorTexture(s[1], s[2], s[3], s[4])
+            bg:SetTexture(s[1], s[2], s[3], s[4])
         end)
         btn._getLabel = getLabel
         return btn, lbl, bg, brd
@@ -820,7 +817,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         menuFrame:Hide()
         local bg = menuFrame:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, 0.98)
+        bg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, 0.98)
         EllesmereUI.MakeRoundedBorder(menuFrame, 1, 1, 1, EllesmereUI.DD_BRD_A, bg, nil, true)
         menuFrame:SetScript("OnShow", function(self)
             local s = anchor:GetEffectiveScale() / UIParent:GetEffectiveScale()
@@ -863,7 +860,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
 
             local dimTex = dimmer:CreateTexture(nil, "BACKGROUND")
             dimTex:SetAllPoints()
-            dimTex:SetColorTexture(0, 0, 0, 0.25)
+            dimTex:SetTexture(0, 0, 0, 0.25)
 
             popup = CreateFrame("Frame", nil, dimmer)
             popup:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -883,7 +880,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
 
             local popBg = popup:CreateTexture(nil, "BACKGROUND")
             popBg:SetAllPoints()
-            popBg:SetColorTexture(0.077, 0.068, 0.058, 0.97)
+            popBg:SetTexture(0.077, 0.068, 0.058, 0.97)
             EllesmereUI.MakeRoundedBorder(popup, 1, 1, 1, 0.20, popBg)
 
             local title = EllesmereUI.MakeFont(popup, 14, nil, 1, 1, 1)
@@ -1070,7 +1067,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
             PP.Point(inputFrame, "TOPLEFT", importPage, "TOPLEFT", PAD, iy)
             local iBg = inputFrame:CreateTexture(nil, "BACKGROUND")
             iBg:SetAllPoints()
-            iBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+            iBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
             local inputBrd = EllesmereUI.MakeRoundedBorder(inputFrame, 1, 1, 1, EllesmereUI.DD_BRD_A, iBg)
             importPage._nameFlash = BuildErrorFlash(inputFrame, inputBrd)
 
@@ -1230,11 +1227,10 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         hdrDesc:SetWordWrap(true)
 
         local hdrDiv = hdrFrame:CreateTexture(nil, "ARTWORK")
-        hdrDiv:SetColorTexture(1, 1, 1, 0.10)
+        hdrDiv:SetTexture(1, 1, 1, 0.10)
         hdrDiv:SetHeight(1)
         PP.Point(hdrDiv, "BOTTOMLEFT", hdrFrame, "BOTTOMLEFT", SIDE_PAD, 0)
         PP.Point(hdrDiv, "BOTTOMRIGHT", hdrFrame, "BOTTOMRIGHT", -SIDE_PAD, 0)
-        if hdrDiv.SetSnapToPixelGrid then hdrDiv:SetSnapToPixelGrid(false); hdrDiv:SetTexelSnappingBias(0) end
 
         do
             local LINK_GAP = 12
@@ -1283,8 +1279,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
             RefreshISelColor()
 
             local linkDiv = hdrFrame:CreateTexture(nil, "OVERLAY", nil, 7)
-            linkDiv:SetColorTexture(1, 1, 1, 0.15)
-            if linkDiv.SetSnapToPixelGrid then linkDiv:SetSnapToPixelGrid(false); linkDiv:SetTexelSnappingBias(0) end
+            linkDiv:SetTexture(1, 1, 1, 0.15)
             PP.Point(linkDiv, "LEFT", selAllBtn, "RIGHT", LINK_GAP / 2, 0)
             linkDiv:SetWidth(1)
             linkDiv:SetHeight(10)
@@ -1335,7 +1330,6 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         local scrollClip = CreateFrame("Frame", nil, importPage)
         PP.Size(scrollClip, totalW, scrollH)
         PP.Point(scrollClip, "TOPLEFT", importPage, "TOPLEFT", PAD, iy)
-        scrollClip:SetClipsChildren(true)
 
         local scrollFr = CreateFrame("ScrollFrame", nil, scrollClip)
         scrollFr:SetAllPoints()
@@ -1382,11 +1376,10 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         PP.Point(footerFrame, "TOPLEFT", importPage, "TOPLEFT", PAD, iy)
 
         local footerDiv = footerFrame:CreateTexture(nil, "ARTWORK")
-        footerDiv:SetColorTexture(1, 1, 1, 0.10)
+        footerDiv:SetTexture(1, 1, 1, 0.10)
         footerDiv:SetHeight(1)
         PP.Point(footerDiv, "TOPLEFT", footerFrame, "TOPLEFT", SIDE_PAD, 0)
         PP.Point(footerDiv, "TOPRIGHT", footerFrame, "TOPRIGHT", -SIDE_PAD, 0)
-        if footerDiv.SetSnapToPixelGrid then footerDiv:SetSnapToPixelGrid(false); footerDiv:SetTexelSnappingBias(0) end
 
         importCountFs = EllesmereUI.MakeFont(footerFrame, 12, nil, 1, 1, 1, 0.40)
         -- With Auto Assign present the footer has two rows, so the count sits on the upper one; otherwise it stays vertically centered.
@@ -1411,12 +1404,12 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
             box:SetSize(CHK_SZ, CHK_SZ)
             box:SetPoint("LEFT", aaBtn, "LEFT", 0, 0)
             local bg = box:CreateTexture(nil, "BACKGROUND"); bg:SetAllPoints()
-            bg:SetColorTexture(0.114, 0.106, 0.099, 1)
+            bg:SetTexture(0.114, 0.106, 0.099, 1)
             EllesmereUI.MakeRoundedBorder(box, 0.224, 0.215, 0.207, 0.6, bg)
             local mark = box:CreateTexture(nil, "ARTWORK")
             mark:SetPoint("TOPLEFT", box, "TOPLEFT", 3, -3)
             mark:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -3, 3)
-            mark:SetColorTexture(EG.r, EG.g, EG.b, 1)
+            mark:SetTexture(EG.r, EG.g, EG.b, 1)
             EllesmereUI.RoundBody(box, mark, 1)
             local lbl = EllesmereUI.MakeFont(aaBtn, 12, nil, 1, 1, 1, 0.6)
             lbl:SetPoint("LEFT", box, "RIGHT", 6, 0)
@@ -1532,17 +1525,17 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
                 row:SetPoint("RIGHT", menu, "RIGHT", -4, 0)
                 row:SetFrameLevel(menu:GetFrameLevel() + 1)
                 local hl = row:CreateTexture(nil, "ARTWORK")
-                hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 1); hl:SetAlpha(0)
+                hl:SetAllPoints(); hl:SetTexture(1, 1, 1, 1); hl:SetAlpha(0)
                 local box = CreateFrame("Frame", nil, row)
                 box:SetSize(CHK_SZ, CHK_SZ)
                 box:SetPoint("LEFT", row, "LEFT", 6, 0)
                 local bbg = box:CreateTexture(nil, "BACKGROUND"); bbg:SetAllPoints()
-                bbg:SetColorTexture(0.114, 0.106, 0.099, 1)
+                bbg:SetTexture(0.114, 0.106, 0.099, 1)
                 EllesmereUI.MakeRoundedBorder(box, 0.224, 0.215, 0.207, 0.6, bbg)
                 local mark = box:CreateTexture(nil, "ARTWORK")
                 mark:SetPoint("TOPLEFT", box, "TOPLEFT", 3, -3)
                 mark:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -3, 3)
-                mark:SetColorTexture(EG.r, EG.g, EG.b, 1)
+                mark:SetTexture(EG.r, EG.g, EG.b, 1)
                 EllesmereUI.RoundBody(box, mark, 1)
                 marks[i] = mark
                 local lbl = EllesmereUI.MakeFont(row, 12, nil, 1, 1, 1, 0.7)
@@ -1821,7 +1814,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         PP.Point(panelFrame, "TOPLEFT", pastePage, "TOPLEFT", PAD, py)
         local panelBg = panelFrame:CreateTexture(nil, "BACKGROUND")
         panelBg:SetAllPoints()
-        panelBg:SetColorTexture(0.077, 0.068, 0.058, 0.50)
+        panelBg:SetTexture(0.077, 0.068, 0.058, 0.50)
         EllesmereUI.MakeRoundedBorder(panelFrame, 1, 1, 1, 0.10, panelBg)
 
         local pasteSF = CreateFrame("ScrollFrame", nil, panelFrame)
@@ -2255,7 +2248,6 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
             PP.Size(btn, def.w or size, def.h or size)
             local tex = btn:CreateTexture(nil, "OVERLAY")
             tex:SetAllPoints()
-            if tex.SetSnapToPixelGrid then tex:SetSnapToPixelGrid(false); tex:SetTexelSnappingBias(0) end
             tex:SetTexture(def.icon)
             tex:SetVertexColor(def.color[1], def.color[2], def.color[3])
             local rest = def.alpha or 0.4
@@ -2304,7 +2296,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
             PP.Size(chip, tw + CHIP_PAD * 2, CHIP_H)
             local bg = chip:CreateTexture(nil, "BACKGROUND")
             bg:SetAllPoints()
-            bg:SetColorTexture(c[1], c[2], c[3], 0.18)
+            bg:SetTexture(c[1], c[2], c[3], 0.18)
             EllesmereUI.RoundBody(chip, bg, 4)
             return chip, tw + CHIP_PAD * 2
         end
@@ -2321,7 +2313,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
             PP.Point(rowFrame, "TOPLEFT", parent, "TOPLEFT", 0, -(i - 1) * ROW_H)
             local rowBg = rowFrame:CreateTexture(nil, "BACKGROUND")
             rowBg:SetAllPoints()
-            rowBg:SetColorTexture(0, 0, 0, (i % 2 == 0) and 0.12 or 0.06)
+            rowBg:SetTexture(0, 0, 0, (i % 2 == 0) and 0.12 or 0.06)
 
             -- Right edge: icons, then the divider, then the text buttons.
             local x = SIDE_PAD
@@ -2333,7 +2325,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
             if #icons > 0 and #defs > 0 then
                 x = x - ICON_GAP + SEP_GAP
                 local sep = rowFrame:CreateTexture(nil, "ARTWORK")
-                sep:SetColorTexture(1, 1, 1, 0.15)
+                sep:SetTexture(1, 1, 1, 0.15)
                 PP.Size(sep, 1, 22)
                 PP.Point(sep, "RIGHT", rowFrame, "RIGHT", -x, 0)
                 x = x + 1 + SEP_GAP
@@ -2394,7 +2386,6 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
                 local cat = rowFrame:CreateTexture(nil, "ARTWORK")
                 PP.Size(cat, CAT_SZ, CAT_SZ)
                 PP.Point(cat, "LEFT", rowFrame, "TOPLEFT", left, -ROW_H / 2)
-                if cat.SetSnapToPixelGrid then cat:SetSnapToPixelGrid(false); cat:SetTexelSnappingBias(0) end
                 cat:SetTexture(opts.cat.icon)
                 cat:SetVertexColor(opts.cat.color[1], opts.cat.color[2], opts.cat.color[3])
                 cat:SetAlpha(0.85)
@@ -2688,7 +2679,6 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
                     info:SetVertexColor(0.75, 0.75, 0.75)
                 end
                 info:SetAlpha(0.85)
-                if info.SetSnapToPixelGrid then info:SetSnapToPixelGrid(false); info:SetTexelSnappingBias(0) end
                 local statusFs = EllesmereUI.MakeFont(chip, 12, nil, 1, 1, 1, 0.6)
                 PP.Point(statusFs, "LEFT", info, "RIGHT", 6, 0)
                 local statusW = 0
@@ -2749,7 +2739,6 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
             local scrollClip = CreateFrame("Frame", nil, backupsPage)
             PP.Size(scrollClip, totalW, viewH)
             PP.Point(scrollClip, "TOPLEFT", backupsPage, "TOPLEFT", PAD, py)
-            scrollClip:SetClipsChildren(true)
             local scrollFr = CreateFrame("ScrollFrame", nil, scrollClip)
             scrollFr:SetAllPoints()
             local listFrame = CreateFrame("Frame", nil, scrollFr)
@@ -2897,7 +2886,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
                         itm._lbl = lbl
 
                         local hl = itm:CreateTexture(nil, "ARTWORK")
-                        hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 1); hl:SetAlpha(0)
+                        hl:SetAllPoints(); hl:SetTexture(1, 1, 1, 1); hl:SetAlpha(0)
                         itm._hl = hl
 
                         local xBtn = CreateFrame("Button", nil, itm)
@@ -2906,7 +2895,6 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
                         xBtn:SetFrameLevel(itm:GetFrameLevel() + 2)
                         local xIcon = xBtn:CreateTexture(nil, "OVERLAY")
                         xIcon:SetAllPoints()
-                        if xIcon.SetSnapToPixelGrid then xIcon:SetSnapToPixelGrid(false); xIcon:SetTexelSnappingBias(0) end
                         xIcon:SetTexture(MEDIA .. "icons\\eui-close.tga")
                         xBtn:SetAlpha(0.4)
                         itm._xBtn = xBtn
@@ -2917,7 +2905,6 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
                         editBtn:SetFrameLevel(itm:GetFrameLevel() + 2)
                         local editIcon = editBtn:CreateTexture(nil, "OVERLAY")
                         editIcon:SetAllPoints()
-                        if editIcon.SetSnapToPixelGrid then editIcon:SetSnapToPixelGrid(false); editIcon:SetTexelSnappingBias(0) end
                         editIcon:SetTexture(MEDIA .. "icons\\eui-edit.tga")
                         editBtn:SetAlpha(0.4)
                         itm._editBtn = editBtn
@@ -2928,7 +2915,6 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
                         kbBtnI:SetFrameLevel(itm:GetFrameLevel() + 2)
                         local kbIconI = kbBtnI:CreateTexture(nil, "OVERLAY")
                         kbIconI:SetAllPoints()
-                        if kbIconI.SetSnapToPixelGrid then kbIconI:SetSnapToPixelGrid(false); kbIconI:SetTexelSnappingBias(0) end
                         kbIconI:SetTexture(MEDIA .. "icons\\eui-keybind-2.tga")
                         kbBtnI:SetAlpha(0.4)
                         itm._kbBtn = kbBtnI
@@ -3139,12 +3125,12 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         local function ActiveApplyNormal()
             ddLabelFS:SetTextColor(aS[17], aS[18], aS[19], aS[20])
             ddBrd:SetColor(aS[9], aS[10], aS[11], aS[12])
-            ddBg:SetColorTexture(aS[1], aS[2], aS[3], aS[4])
+            ddBg:SetTexture(aS[1], aS[2], aS[3], aS[4])
         end
         local function ActiveApplyHover()
             ddLabelFS:SetTextColor(aS[21], aS[22], aS[23], aS[24])
             ddBrd:SetColor(aS[13], aS[14], aS[15], aS[16])
-            ddBg:SetColorTexture(aS[5], aS[6], aS[7], aS[8])
+            ddBg:SetTexture(aS[5], aS[6], aS[7], aS[8])
         end
 
         ddBtn:SetScript("OnClick", function()
@@ -3296,11 +3282,10 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         hdrDesc:SetWordWrap(true)
 
         local hdrDiv = hdrFrame:CreateTexture(nil, "ARTWORK")
-        hdrDiv:SetColorTexture(1, 1, 1, 0.10)
+        hdrDiv:SetTexture(1, 1, 1, 0.10)
         hdrDiv:SetHeight(1)
         PP.Point(hdrDiv, "BOTTOMLEFT", hdrFrame, "BOTTOMLEFT", SIDE_PAD, 0)
         PP.Point(hdrDiv, "BOTTOMRIGHT", hdrFrame, "BOTTOMRIGHT", -SIDE_PAD, 0)
-        if hdrDiv.SetSnapToPixelGrid then hdrDiv:SetSnapToPixelGrid(false); hdrDiv:SetTexelSnappingBias(0) end
 
         -- Build addon item list
         local selectedAddons = {}
@@ -3411,8 +3396,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
             end)
 
             local linkDiv = hdrFrame:CreateTexture(nil, "OVERLAY", nil, 7)
-            linkDiv:SetColorTexture(1, 1, 1, 0.15)
-            if linkDiv.SetSnapToPixelGrid then linkDiv:SetSnapToPixelGrid(false); linkDiv:SetTexelSnappingBias(0) end
+            linkDiv:SetTexture(1, 1, 1, 0.15)
             PP.Point(linkDiv, "LEFT", selAllBtn, "RIGHT", LINK_GAP / 2, 0)
             linkDiv:SetWidth(1)
             linkDiv:SetHeight(10)
@@ -3463,7 +3447,6 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         local scrollClip = CreateFrame("Frame", nil, parent)
         PP.Size(scrollClip, totalW, scrollH)
         PP.Point(scrollClip, "TOPLEFT", parent, "TOPLEFT", PAD, y)
-        scrollClip:SetClipsChildren(true)
 
         local scrollFrame = CreateFrame("ScrollFrame", nil, scrollClip)
         scrollFrame:SetAllPoints()
@@ -3510,11 +3493,10 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         PP.Point(footerFrame, "TOPLEFT", parent, "TOPLEFT", PAD, y)
 
         local footerDiv = footerFrame:CreateTexture(nil, "ARTWORK")
-        footerDiv:SetColorTexture(1, 1, 1, 0.10)
+        footerDiv:SetTexture(1, 1, 1, 0.10)
         footerDiv:SetHeight(1)
         PP.Point(footerDiv, "TOPLEFT", footerFrame, "TOPLEFT", SIDE_PAD, 0)
         PP.Point(footerDiv, "TOPRIGHT", footerFrame, "TOPRIGHT", -SIDE_PAD, 0)
-        if footerDiv.SetSnapToPixelGrid then footerDiv:SetSnapToPixelGrid(false); footerDiv:SetTexelSnappingBias(0) end
 
         footerCountFs = EllesmereUI.MakeFont(footerFrame, 12, nil, 1, 1, 1, 0.40)
         -- Selection count, top-left of the footer. The Include dropdown and Export Profile button sit right-aligned on the same row.
@@ -3611,17 +3593,17 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
                 row:SetPoint("RIGHT", menu, "RIGHT", -4, 0)
                 row:SetFrameLevel(menu:GetFrameLevel() + 1)
                 local hl = row:CreateTexture(nil, "ARTWORK")
-                hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 1); hl:SetAlpha(0)
+                hl:SetAllPoints(); hl:SetTexture(1, 1, 1, 1); hl:SetAlpha(0)
                 local box = CreateFrame("Frame", nil, row)
                 box:SetSize(CHK_SZ, CHK_SZ)
                 box:SetPoint("LEFT", row, "LEFT", 6, 0)
                 local bbg = box:CreateTexture(nil, "BACKGROUND"); bbg:SetAllPoints()
-                bbg:SetColorTexture(0.114, 0.106, 0.099, 1)
+                bbg:SetTexture(0.114, 0.106, 0.099, 1)
                 EllesmereUI.MakeRoundedBorder(box, 0.224, 0.215, 0.207, 0.6, bbg)
                 local mark = box:CreateTexture(nil, "ARTWORK")
                 mark:SetPoint("TOPLEFT", box, "TOPLEFT", 3, -3)
                 mark:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -3, 3)
-                mark:SetColorTexture(EG.r, EG.g, EG.b, 1)
+                mark:SetTexture(EG.r, EG.g, EG.b, 1)
                 EllesmereUI.RoundBody(box, mark, 1)
                 marks[i] = mark
                 local lbl = EllesmereUI.MakeFont(row, 12, nil, 1, 1, 1, 0.7)

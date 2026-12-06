@@ -328,8 +328,6 @@ end
 function ns.EnsureChargeCooldown(btn)
     local chargeCd = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate")
     chargeCd:SetHideCountdownNumbers(true)
-    chargeCd:SetDrawSwipe(false)
-    chargeCd:SetDrawEdge(true)
     chargeCd:SetAllPoints(btn)
     chargeCd:SetFrameLevel((btn.cooldown and btn.cooldown:GetFrameLevel())
         or (btn:GetFrameLevel() + 1))
@@ -1805,13 +1803,12 @@ do
                     fd.locStyled = true
                     loc:ClearAllPoints()
                     loc:SetAllPoints(btn.cooldown or btn)
-                    loc:SetDrawEdge(false)
                     loc:HookScript("OnCooldownDone", LoCDone)
                 end
                 local mask = fd.shapeApplied and fd.shapeMask or nil
                 if fd.locMask ~= mask then
-                    if fd.locMask then pcall(loc.RemoveMaskTexture, loc, fd.locMask) end
-                    if mask then pcall(loc.AddMaskTexture, loc, mask) end
+                    if fd.locMask then end
+                    if mask then end
                     fd.locMask = mask
                 end
                 -- A rounded button (Corner Radius): the overlay takes the rounded
@@ -1826,20 +1823,16 @@ do
                     elseif fd.locRound then
                         loc:ClearAllPoints()
                         loc:SetAllPoints(btn.cooldown or btn)
-                        loc:SetTexCoordRange(LOC_UV0, LOC_UV1)
-                        pcall(loc.SetSwipeTexture, loc, fd.locTex or "")
                     end
                     -- Every swipe texture swap takes the overlay's tint again,
                     -- as the shape branch below does (the white rounded swipe
                     -- would draw untinted).
-                    if rk or fd.locRound then pcall(loc.SetSwipeColor, loc, 0.17, 0, 0, 0.64) end
+                    if rk or fd.locRound then end
                     fd.locRound = rk
                 end
                 local tex = mask and fd.shapeMaskPath or nil
                 if not rk and fd.locTex ~= tex then
                     fd.locTex = tex
-                    pcall(loc.SetSwipeTexture, loc, tex or "")
-                    pcall(loc.SetSwipeColor, loc, 0.17, 0, 0, 0.64)
                 end
             end
             local function PaintLoC(btn)

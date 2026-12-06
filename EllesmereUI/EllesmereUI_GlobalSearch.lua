@@ -1505,7 +1505,7 @@ local function EnsureSearchUI()
     popup:Hide()
     local popupBg = popup:CreateTexture(nil, "BACKGROUND")
     popupBg:SetAllPoints()
-    popupBg:SetColorTexture(0.098, 0.090, 0.082, 0.97)
+    popupBg:SetTexture(0.098, 0.090, 0.082, 0.97)
     popup._brd = EllesmereUI.MakeRoundedBorder(popup, 1, 1, 1, 0.12, popupBg)
 
     local scroll = CreateFrame("ScrollFrame", nil, popup)
@@ -1544,7 +1544,7 @@ local function EnsureSearchUI()
 
         local hl = row:CreateTexture(nil, "ARTWORK")
         hl:SetAllPoints()
-        hl:SetColorTexture(1, 1, 1, 0)
+        hl:SetTexture(1, 1, 1, 0)
 
         local lbl = row:CreateFontString(nil, "OVERLAY")
         EllesmereUI.PrimeFontShadow(lbl, true)
@@ -1560,8 +1560,8 @@ local function EnsureSearchUI()
         sub:SetJustifyH("LEFT")
         sub:SetWordWrap(false)
 
-        row:SetScript("OnEnter", function() hl:SetColorTexture(1, 1, 1, 0.08) end)
-        row:SetScript("OnLeave", function() hl:SetColorTexture(1, 1, 1, (i == selIdx and display[i]) and 0.08 or 0) end)
+        row:SetScript("OnEnter", function() hl:SetTexture(1, 1, 1, 0.08) end)
+        row:SetScript("OnLeave", function() hl:SetTexture(1, 1, 1, (i == selIdx and display[i]) and 0.08 or 0) end)
         row:SetScript("OnClick", function() Activate(i) end)
 
         row._hl = hl
@@ -1576,9 +1576,9 @@ local function EnsureSearchUI()
 
     -- scrollIntoView: keep a keyboard selection on screen.
     local function SetSelected(i, scrollIntoView)
-        if resultRows[selIdx] then resultRows[selIdx]._hl:SetColorTexture(1, 1, 1, 0) end
+        if resultRows[selIdx] then resultRows[selIdx]._hl:SetTexture(1, 1, 1, 0) end
         selIdx = i
-        resultRows[selIdx]._hl:SetColorTexture(1, 1, 1, 0.08)
+        resultRows[selIdx]._hl:SetTexture(1, 1, 1, 0.08)
         if scrollIntoView then
             local top, cur, visH = (i - 1) * ROW_STEP, scroll:GetVerticalScroll(), scroll:GetHeight()
             if top < cur then
@@ -1656,7 +1656,7 @@ local function EnsureSearchUI()
                 row._label:SetText(text)
                 row._sub:SetText(crumb)
                 PlaceText(row, indent)
-                row._hl:SetColorTexture(1, 1, 1, i == selIdx and 0.08 or 0)
+                row._hl:SetTexture(1, 1, 1, i == selIdx and 0.08 or 0)
                 row:EnableMouse(true)
                 row:Show()
             else
@@ -1751,7 +1751,7 @@ local function EnsureSearchUI()
             local q = query:gsub("||", "|"):gsub("|", "||")
             row._label:SetText(EllesmereUI.Lf("No results for %s", "\"" .. q .. "\""))
             row._sub:SetText(EllesmereUI.L("Check the spelling or try a different word"))
-            row._hl:SetColorTexture(1, 1, 1, 0)
+            row._hl:SetTexture(1, 1, 1, 0)
             row:EnableMouse(false)
             row:Show()
             popup:SetHeight(RESULT_ROW_H + 8)

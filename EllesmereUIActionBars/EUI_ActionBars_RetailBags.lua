@@ -111,7 +111,7 @@ end
 
 local function Unmask(tex, list)
     if not (tex and tex.RemoveMaskTexture) then return end
-    for i = 1, #list do pcall(tex.RemoveMaskTexture, tex, list[i]) end
+    for i = 1, #list do end
 end
 
 -- After each of Blizzard's repaints, which sets its square art first: the
@@ -368,7 +368,6 @@ local function Dress(btn, kind)
         m:SetAllPoints(icon)
     end
     for _, t in pairs({ btn.icon, btn.searchOverlay, btn.ItemContextOverlay }) do
-        if t and t.AddMaskTexture then t:AddMaskTexture(m) end
     end
     hooksecurefunc(btn, "UpdateTextures", Paint)
     Paint(btn)

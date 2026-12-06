@@ -700,7 +700,7 @@ function EAB:ApplySlotBackgroundColor()
             for _, btn in ipairs(btns) do
                 local bfd = btn and EFD(btn)
                 if bfd and bfd.slotBG then
-                    bfd.slotBG:SetColorTexture(c.r or 0.15, c.g or 0.15, c.b or 0.15, a)
+                    bfd.slotBG:SetTexture(c.r or 0.15, c.g or 0.15, c.b or 0.15, a)
                 end
             end
         end
@@ -720,9 +720,6 @@ function EAB:ApplyCooldownSwipeColor()
         if btns then
             for _, btn in ipairs(btns) do
                 local cd = btn and btn.cooldown
-                if cd and cd.SetSwipeColor then
-                    pcall(cd.SetSwipeColor, cd, c.r or 0, c.g or 0, c.b or 0, a)
-                end
             end
         end
     end
@@ -847,7 +844,6 @@ function EAB:ApplyIconBackgroundForBar(barKey)
             if not bfd.iconBgClip then
                 local clip = CreateFrame("Frame", nil, btn)
                 clip:SetAllPoints(btn)
-                clip:SetClipsChildren(true)
                 clip:SetFrameLevel(math.max(1, btn:GetFrameLevel() - 1))
                 clip:EnableMouse(false)
                 local bg = clip:CreateTexture(nil, "BACKGROUND", nil, -1)
@@ -890,7 +886,6 @@ function EAB:ApplyIconBackgroundForBar(barKey)
             bfd.iconBg:SetAlpha(alpha)
             -- Apply custom shape mask if active (shapes run before this)
             if bfd.shapeMask and bfd.shapeApplied then
-                pcall(bfd.iconBg.AddMaskTexture, bfd.iconBg, bfd.shapeMask)
             end
             -- A rounded button (Corner Radius): the background takes the
             -- icon's rounded mask, also when it is built after the round pass.

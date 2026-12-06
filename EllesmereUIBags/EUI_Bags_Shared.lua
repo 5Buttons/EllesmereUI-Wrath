@@ -43,12 +43,9 @@ local function CreateInsetBorder(btn, isSlot, icon)
             mask:SetAllPoints(btn)
             mask:SetTexture("Interface\\Common\\common-iconmask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
         end
-        frame:AddMaskTexture(mask)
         if icon then
-            icon:AddMaskTexture(mask)
             btn._fvIconMask = mask
         elseif btn.icon then
-            btn.icon:AddMaskTexture(mask)
         end
         btn._fvSlotBorder = frame
         return
@@ -94,10 +91,10 @@ local function SetInsetBorderColor(btn, cr, cg, cb, ca)
             if color then glow:SetVertexColor(cr, cg, cb, ca) end
         end
     elseif btn._brdT then
-        btn._brdT:SetColorTexture(cr, cg, cb, ca)
-        btn._brdB:SetColorTexture(cr, cg, cb, ca)
-        btn._brdL:SetColorTexture(cr, cg, cb, ca)
-        btn._brdR:SetColorTexture(cr, cg, cb, ca)
+        btn._brdT:SetTexture(cr, cg, cb, ca)
+        btn._brdB:SetTexture(cr, cg, cb, ca)
+        btn._brdL:SetTexture(cr, cg, cb, ca)
+        btn._brdR:SetTexture(cr, cg, cb, ca)
     end
 end
 
@@ -324,7 +321,7 @@ end
 local function DropMask(tex, m)
     if not tex then return end
     for i = tex:GetNumMaskTextures(), 1, -1 do
-        if tex:GetMaskTexture(i) == m then tex:RemoveMaskTexture(m) end
+        if tex:GetMaskTexture(i) == m then end
     end
 end
 function ns.UnmaskItemButton(btn)
@@ -379,7 +376,7 @@ function ns.SkinItemButton(btn, opts)
     local ht, pt
     if opts.flatHighlight then
         ht = btn.HighlightTexture or btn:GetHighlightTexture()
-        if ht then ht:SetTexture(nil); ht:SetColorTexture(1, 1, 1, 0.08) end
+        if ht then ht:SetTexture(nil); ht:SetTexture(1, 1, 1, 0.08) end
         pt = btn.PushedTexture or btn:GetPushedTexture()
     else
         ht = btn:GetHighlightTexture()
@@ -398,7 +395,6 @@ function ns.SkinItemButton(btn, opts)
     if btn.IconBorder then btn.IconBorder:SetAlpha(0) end
 
     if btn.icon and btn.IconMask then
-        btn.icon:RemoveMaskTexture(btn.IconMask)
         btn.IconMask:Hide()
         btn.IconMask:SetTexture(nil)
         btn.IconMask:ClearAllPoints()
@@ -531,11 +527,11 @@ function ns.AttachGridScrollbar(host, sf, clamp, rawWheel)
     trackBg:SetPoint("TOP", track, "TOP", 0, 0)
     trackBg:SetPoint("BOTTOM", track, "BOTTOM", 0, 0)
     trackBg:SetPoint("RIGHT", track, "RIGHT", 0, 0)
-    trackBg:SetColorTexture(1, 1, 1, 0.06)
+    trackBg:SetTexture(1, 1, 1, 0.06)
 
     local thumb = track:CreateTexture(nil, "ARTWORK")
     thumb:SetWidth(SCROLLBAR_W)
-    thumb:SetColorTexture(1, 1, 1, 0.25)
+    thumb:SetTexture(1, 1, 1, 0.25)
     thumb:Hide()
 
     local _isDragging = false
@@ -599,7 +595,7 @@ function ns.AttachGridScrollbar(host, sf, clamp, rawWheel)
         if not _isDragging then self:Hide(); return end
         if not IsMouseButtonDown("LeftButton") then
             _isDragging = false; self:Hide()
-            thumb:SetColorTexture(1, 1, 1, 0.25)
+            thumb:SetTexture(1, 1, 1, 0.25)
             return
         end
         local pct, thumbH, maxTravel, scrollRange = GetScrollMetrics()
@@ -648,9 +644,9 @@ function ns.AttachGridScrollbar(host, sf, clamp, rawWheel)
         _isDragging = false
     end)
 
-    track:SetScript("OnEnter", function() thumb:SetColorTexture(1, 1, 1, 0.4) end)
+    track:SetScript("OnEnter", function() thumb:SetTexture(1, 1, 1, 0.4) end)
     track:SetScript("OnLeave", function()
-        if not _isDragging then thumb:SetColorTexture(1, 1, 1, 0.25) end
+        if not _isDragging then thumb:SetTexture(1, 1, 1, 0.25) end
     end)
 
     -- Controller cursor (a pad has no wheel): one-notch step buttons at the
@@ -681,7 +677,7 @@ function ns.AttachGridScrollbar(host, sf, clamp, rawWheel)
         end
         if on == padOn then return end
         padOn = on
-        trackBg:SetColorTexture(1, 1, 1, on and 0.15 or 0.06)
+        trackBg:SetTexture(1, 1, 1, on and 0.15 or 0.06)
         PadSteps()
     end
     return track, thumb, UpdateThumb
@@ -914,15 +910,15 @@ do
         b:SetSize(w, h)
         local bg = b:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.15, 0.15, 0.15, 1)
+        bg:SetTexture(0.15, 0.15, 0.15, 1)
         if PP and PP.CreateBorder then PP.CreateBorder(b, 0.25, 0.25, 0.25, 1) end
         local fs = b:CreateFontString(nil, "OVERLAY")
         SetBagFont(fs, 12)
         fs:SetPoint("CENTER", 0, 0)
         fs:SetTextColor(1, 1, 1, 0.9)
         fs:SetText(label)
-        b:SetScript("OnEnter", function() bg:SetColorTexture(0.2, 0.2, 0.2, 1) end)
-        b:SetScript("OnLeave", function() bg:SetColorTexture(0.15, 0.15, 0.15, 1) end)
+        b:SetScript("OnEnter", function() bg:SetTexture(0.2, 0.2, 0.2, 1) end)
+        b:SetScript("OnLeave", function() bg:SetTexture(0.15, 0.15, 0.15, 1) end)
         return b
     end
 
@@ -957,7 +953,7 @@ do
             local PP = EUI.PP
             local bg = d:CreateTexture(nil, "BACKGROUND")
             bg:SetAllPoints()
-            bg:SetColorTexture(0.067, 0.067, 0.067, 0.95)
+            bg:SetTexture(0.067, 0.067, 0.067, 0.95)
             if PP and PP.CreateBorder then PP.CreateBorder(d, 0.2, 0.2, 0.2, 1) end
         end,
         font = SetBagFont,
@@ -967,7 +963,7 @@ do
             eb:SetFont(GetFont(), 12, "")
             local ebBg = eb:CreateTexture(nil, "BACKGROUND")
             ebBg:SetAllPoints()
-            ebBg:SetColorTexture(0.1, 0.1, 0.1, 1)
+            ebBg:SetTexture(0.1, 0.1, 0.1, 1)
             if PP and PP.CreateBorder then PP.CreateBorder(eb, 0.15, 0.15, 0.15, 1) end
         end,
         close = function(close)

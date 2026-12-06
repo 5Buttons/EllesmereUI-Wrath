@@ -104,7 +104,7 @@ local STOCK_EDGE_R, STOCK_EDGE_G, STOCK_EDGE_B = 0x6b / 255, 0x55 / 255, 0x30 / 
 
 local function Tex(parent, layer, sub, r, g, b, a)
     local t = parent:CreateTexture(nil, layer, nil, sub)
-    if r then t:SetColorTexture(r, g, b, a) end
+    if r then t:SetTexture(r, g, b, a) end
     return t
 end
 
@@ -178,13 +178,13 @@ local function DrawList(win, skin, teal)
             local rb = Tex(rowF, "BACKGROUND", 1)
             rb:SetAllPoints(rowF)
             if selected then
-                rb:SetColorTexture(teal.r, teal.g, teal.b, 0.12)
+                rb:SetTexture(teal.r, teal.g, teal.b, 0.12)
                 local bar = Tex(rowF, "ARTWORK", 2, teal.r, teal.g, teal.b, 0.95)
                 bar:SetPoint("TOPLEFT", rowF, "TOPLEFT", 0, 0)
                 bar:SetPoint("BOTTOMLEFT", rowF, "BOTTOMLEFT", 0, 0)
                 bar:SetWidth(2)
             else
-                rb:SetColorTexture(1, 1, 1, 0.03)
+                rb:SetTexture(1, 1, 1, 0.03)
             end
         elseif selected then
             local hl = Tex(rowF, "BACKGROUND", 1, GOLD_R, GOLD_G, GOLD_B, 0.12)
@@ -203,8 +203,6 @@ local function DrawList(win, skin, teal)
             local mask = rowF:CreateMaskTexture()
             mask:SetAtlas("UI-HUD-ActionBar-IconFrame-Mask")
             mask:SetAllPoints(icon)
-            icon:AddMaskTexture(mask)
-            under:AddMaskTexture(mask)
             local fr = Tex(rowF, "OVERLAY", 0)
             fr:SetAtlas("UI-HUD-ActionBar-IconFrame")
             fr:SetSize(ICON * 46 / 45, ICON)
@@ -413,13 +411,12 @@ local function DrawBlizzWindow(win, teal, font)
     portrait:SetSize(62, 62)
     portrait:SetPoint("TOPLEFT", win, "TOPLEFT", -5, 7)
     if not (SetPortraitTexture and pcall(SetPortraitTexture, portrait, "player")) then
-        portrait:SetColorTexture(0.1, 0.08, 0.05, 1)
+        portrait:SetTexture(0.1, 0.08, 0.05, 1)
     end
     local mask = top:CreateMaskTexture()
     mask:SetTexture("Interface\\CharacterFrame\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     mask:SetPoint("TOPLEFT", portrait, "TOPLEFT", 2, 0)
     mask:SetPoint("BOTTOMRIGHT", portrait, "BOTTOMRIGHT", -2, 4)
-    portrait:AddMaskTexture(mask)
     if AtlasOK("RedButton-Exit") then
         local close = Tex(top, "OVERLAY", 1)
         close:SetAtlas("RedButton-Exit")
@@ -439,7 +436,6 @@ end
 -- whole art box (overhangs included) inside the stage's padding.
 local function DrawWindowArt(stage, skin, stageW, stageH, teal, font)
     local s = math.min((stageW - 2 * ART_PAD_X) / ART_W, (stageH - 2 * ART_PAD_Y) / ART_H)
-    if stage.SetClipsChildren then stage:SetClipsChildren(true) end
     local win = CreateFrame("Frame", nil, stage)
     win:SetFrameLevel(stage:GetFrameLevel() + 1)
     win:SetScale(s)

@@ -279,7 +279,7 @@ local paintFrom, paintTo = CreateColor(1, 1, 1, 1), CreateColor(1, 1, 1, 1)
 local function PaintGradient(tex, dir, sr, sg, sb, sa, er, eg, eb, ea)
     paintFrom:SetRGBA(sr or 0, sg or 0, sb or 0, sa or 1)
     paintTo:SetRGBA(er or 0, eg or 0, eb or 0, ea or 1)
-    tex:SetColorTexture(1, 1, 1, 1)
+    tex:SetTexture(1, 1, 1, 1)
     tex:SetGradient(dir == "VERTICAL" and "VERTICAL" or "HORIZONTAL", paintFrom, paintTo)
 end
 
@@ -498,8 +498,8 @@ local function BuildHeader(popup)
     function h.PaintColors(s)
         local sr, sg, sb, sa = s.Start()
         local er, eg, eb, ea = s.End()
-        h.startBtn._tex:SetColorTexture(sr or 0, sg or 0, sb or 0, sa or 1)
-        h.endBtn._tex:SetColorTexture(er or 0, eg or 0, eb or 0, ea or 1)
+        h.startBtn._tex:SetTexture(sr or 0, sg or 0, sb or 0, sa or 1)
+        h.endBtn._tex:SetTexture(er or 0, eg or 0, eb or 0, ea or 1)
         PaintGradient(rampTex, s.Dir(), sr, sg, sb, sa, er, eg, eb, ea)
     end
 

@@ -295,11 +295,7 @@ local function SetupOptionsPanel()
                 -- duration text below is a manual static FontString instead.
                 local cd = CreateFrame("Cooldown", nil, iconFrame, "CooldownFrameTemplate")
                 cd:SetAllPoints(iconFrame)
-                cd:SetDrawEdge(false)
-                cd:SetDrawBling(false)
                 cd:SetReverse(false)
-                cd:SetDrawSwipe(true)
-                cd:SetSwipeColor(0, 0, 0, 0.6)
                 cd:SetHideCountdownNumbers(true)
                 iconFrame._cd = cd
                 -- Text host above the swipe AND the border container so the

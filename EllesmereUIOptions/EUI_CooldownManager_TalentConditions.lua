@@ -86,10 +86,10 @@ function ns.PaintTalentCondMark(slot, state)
     mark:ClearAllPoints()
     mark:SetPoint("TOPLEFT", slot, "TOPLEFT", 3, -3)
     if state == "off" then
-        mark._tex:SetColorTexture(NOT_TAKEN[1], NOT_TAKEN[2], NOT_TAKEN[3], 1)
+        mark._tex:SetTexture(NOT_TAKEN[1], NOT_TAKEN[2], NOT_TAKEN[3], 1)
     else
         local ar, ag, ab = EllesmereUI.GetAccentColor()
-        mark._tex:SetColorTexture(ar, ag, ab, 1)
+        mark._tex:SetTexture(ar, ag, ab, 1)
     end
     mark:Show()
 end

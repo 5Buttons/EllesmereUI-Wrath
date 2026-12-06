@@ -2182,7 +2182,7 @@ do
             local bg = overlay:CreateTexture(nil, "BACKGROUND")
             bg:SetPoint("TOPLEFT", -2, 0)
             bg:SetPoint("BOTTOMRIGHT", 2, -4)
-            bg:SetColorTexture(0.133, 0.133, 0.133, 1)
+            bg:SetTexture(0.133, 0.133, 0.133, 1)
             local txt = overlay:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
             txt:SetPoint("CENTER")
             txt:SetText("Click to Show")
@@ -2849,7 +2849,7 @@ do
 
         local function MakeDivider()
             local d = fpsFrame:CreateTexture(nil, "OVERLAY")
-            d:SetColorTexture(1, 1, 1, 0.25)
+            d:SetTexture(1, 1, 1, 0.25)
             d:SetSize(DIV_W, DIV_H)
             return d
         end
@@ -2875,8 +2875,8 @@ do
             fsWorldLbl:SetTextColor(cr, cg, cb, ca * 0.6)
             fsLocalVal:SetTextColor(cr, cg, cb, ca)
             fsLocalLbl:SetTextColor(cr, cg, cb, ca * 0.6)
-            divWorld:SetColorTexture(cr, cg, cb, ca * 0.35)
-            divLocal:SetColorTexture(cr, cg, cb, ca * 0.35)
+            divWorld:SetTexture(cr, cg, cb, ca * 0.35)
+            divLocal:SetTexture(cr, cg, cb, ca * 0.35)
 
             local fps = floor(GetFramerate() + 0.5)
             fsFps:SetText(fps .. " fps")
@@ -3648,10 +3648,6 @@ do
 
         local function MakeArm(layer)
             local t = crosshairFrame:CreateTexture(nil, layer or "OVERLAY")
-            if t.SetSnapToPixelGrid then
-                t:SetSnapToPixelGrid(false)
-                t:SetTexelSnappingBias(0)
-            end
             return t
         end
         -- Borders sit on artwork so the overlay arms render on top of them.
@@ -3672,8 +3668,8 @@ do
                 EllesmereUI.Range_SetActive("crosshair", false)
                 if self._meleeActive then
                     self._meleeActive = false
-                    self._hBar:SetColorTexture(nc.r, nc.g, nc.b, nc.a)
-                    self._vBar:SetColorTexture(nc.r, nc.g, nc.b, nc.a)
+                    self._hBar:SetTexture(nc.r, nc.g, nc.b, nc.a)
+                    self._vBar:SetTexture(nc.r, nc.g, nc.b, nc.a)
                 end
                 return
             end
@@ -3683,8 +3679,8 @@ do
             if outOfRange ~= self._meleeActive then
                 self._meleeActive = outOfRange
                 local c = outOfRange and (CrosshairGet("crosshairMeleeColor") or { r = 1, g = 0, b = 0, a = 1 }) or nc
-                self._hBar:SetColorTexture(c.r or 1, c.g or 0, c.b or 0, c.a or 1)
-                self._vBar:SetColorTexture(c.r or 1, c.g or 0, c.b or 0, c.a or 1)
+                self._hBar:SetTexture(c.r or 1, c.g or 0, c.b or 0, c.a or 1)
+                self._vBar:SetTexture(c.r or 1, c.g or 0, c.b or 0, c.a or 1)
             end
         end)
     end
@@ -3777,12 +3773,12 @@ do
         hBar:ClearAllPoints()
         hBar:SetSize(PP.Scale(hLen), PP.Scale(hWidth))
         hBar:SetPoint("CENTER", crosshairFrame, "CENTER", 0, 0)
-        hBar:SetColorTexture(cr, cg, cb, ca)
+        hBar:SetTexture(cr, cg, cb, ca)
 
         vBar:ClearAllPoints()
         vBar:SetSize(PP.Scale(vWidth), PP.Scale(vLen))
         vBar:SetPoint("CENTER", crosshairFrame, "CENTER", 0, 0)
-        vBar:SetColorTexture(cr, cg, cb, ca)
+        vBar:SetTexture(cr, cg, cb, ca)
 
         -- Base color for out-of-range recolor; melee state resets so OnUpdate re-applies the range color next tick if still needed.
         crosshairFrame._normalColor = { r = cr, g = cg, b = cb, a = ca }
@@ -3795,12 +3791,12 @@ do
             hBorder:ClearAllPoints()
             hBorder:SetSize(PP.Scale(hLen) + bp * 2, PP.Scale(hWidth) + bp * 2)
             hBorder:SetPoint("CENTER", crosshairFrame, "CENTER", 0, 0)
-            hBorder:SetColorTexture(br, bg, bb, ba)
+            hBorder:SetTexture(br, bg, bb, ba)
             hBorder:Show()
             vBorder:ClearAllPoints()
             vBorder:SetSize(PP.Scale(vWidth) + bp * 2, PP.Scale(vLen) + bp * 2)
             vBorder:SetPoint("CENTER", crosshairFrame, "CENTER", 0, 0)
-            vBorder:SetColorTexture(br, bg, bb, ba)
+            vBorder:SetTexture(br, bg, bb, ba)
             vBorder:Show()
         else
             hBorder:Hide()
@@ -3848,7 +3844,7 @@ do
             local sz = (EllesmereUIDB and EllesmereUIDB.mapCoordsTextSize) or 12
 
             local divider = coordFrame:CreateTexture(nil, "OVERLAY")
-            divider:SetColorTexture(1, 1, 1, 0.9)
+            divider:SetTexture(1, 1, 1, 0.9)
             PP.Size(divider, 2, sz)
             divider:SetPoint("BOTTOM", coordFrame, "BOTTOM", 0, 0)
 

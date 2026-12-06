@@ -120,7 +120,7 @@ ReloadFramesBody = function()
                     PP.Size(castbarBg, cbW3, cbH3)
                     if castbarBg._bgTex then
                         local cbg = settings.castBgColor
-                        castbarBg._bgTex:SetColorTexture(cbg and cbg.r or 0, cbg and cbg.g or 0, cbg and cbg.b or 0, settings.castBgAlpha or 0.5)
+                        castbarBg._bgTex:SetTexture(cbg and cbg.r or 0, cbg and cbg.g or 0, cbg and cbg.b or 0, settings.castBgAlpha or 0.5)
                     end
                     local fIconOffX, fIconOffY = CastIconOffsets(unit, settings)
                     LayoutCastbarIcon(frame.Castbar, CastIconInWidth(unit, settings), settings.castbarHeight or 14, CastIconOnRight(unit, settings), fIconOffX, fIconOffY, CastIconShown(unit, settings), settings.castbarStockBorderScale,
@@ -389,7 +389,6 @@ ReloadFramesBody = function()
                 bd._isBarOverlay = isBarOverlayNow
                 if isBarOverlayNow then
                     if bd._bg then bd._bg:Hide() end
-                    bd:SetClipsChildren(false)
                 elseif isInsideNow then
                     if bd._bg then bd._bg:Hide() end
                     local healthAnchor = frame.Health or frame
@@ -400,7 +399,6 @@ ReloadFramesBody = function()
                     if frameH < 1 then frameH = 46 end
                     local pDim = frameH + pSizeAdj
                     if pDim < 8 then pDim = 8 end
-                    bd:SetClipsChildren(true)
                     bd:SetFrameLevel(frame:GetFrameLevel() + 3)
                     -- Raise border above 3D model (PlayerModel ignores frame level):
                     -- a 3D portrait, or Class art whose non-player fallback is 3D.
@@ -423,7 +421,6 @@ ReloadFramesBody = function()
                     end
                 elseif pStyle == "attached" then
                     if bd._bg then bd._bg:Show() end
-                    bd:SetClipsChildren(false)
                     bd:ClearAllPoints()
                     if pSide == "left" then
                         PP.Point(bd, "TOPLEFT", frame, "TOPLEFT", 0, 0)
@@ -627,7 +624,7 @@ ReloadFramesBody = function()
                                 PP.Size(castbarBg, cbW, cbH)
                                 if castbarBg._bgTex then
                                     local cbg = settings.castBgColor
-                                    castbarBg._bgTex:SetColorTexture(cbg and cbg.r or 0, cbg and cbg.g or 0, cbg and cbg.b or 0, settings.castBgAlpha or 0.5)
+                                    castbarBg._bgTex:SetTexture(cbg and cbg.r or 0, cbg and cbg.g or 0, cbg and cbg.b or 0, settings.castBgAlpha or 0.5)
                                 end
                                 local pIconOffX, pIconOffY = CastIconOffsets("player", settings)
                                 LayoutCastbarIcon(frame.Castbar, CastIconInWidth("player", settings), settings.playerCastbarHeight or 14, CastIconOnRight("player", settings), pIconOffX, pIconOffY, CastIconShown("player", settings), settings.playerCastbarStockBorderScale,
@@ -790,7 +787,7 @@ ReloadFramesBody = function()
                             if btb.bg then
                                 local bgc = settings.btbBgColor or { r = 0.2, g = 0.2, b = 0.2 }
                                 local bga = settings.btbBgOpacity or 1.0
-                                btb.bg:SetColorTexture(bgc.r, bgc.g, bgc.b, bga)
+                                btb.bg:SetTexture(bgc.r, bgc.g, bgc.b, bga)
                             end
                             if btb._applyBTBTextTags then
                                 btb._applyBTBTextTags(settings)
@@ -949,7 +946,7 @@ ReloadFramesBody = function()
                             if btb.bg then
                                 local bgc = settings.btbBgColor or { r = 0.2, g = 0.2, b = 0.2 }
                                 local bga = settings.btbBgOpacity or 1.0
-                                btb.bg:SetColorTexture(bgc.r, bgc.g, bgc.b, bga)
+                                btb.bg:SetTexture(bgc.r, bgc.g, bgc.b, bga)
                             end
                             if btb._applyBTBTextTags then
                                 btb._applyBTBTextTags(settings)
@@ -977,7 +974,7 @@ ReloadFramesBody = function()
                                 PP.Size(castbarBg, cbW2, cbH2)
                                 if castbarBg._bgTex then
                                     local cbg = settings.castBgColor
-                                    castbarBg._bgTex:SetColorTexture(cbg and cbg.r or 0, cbg and cbg.g or 0, cbg and cbg.b or 0, settings.castBgAlpha or 0.5)
+                                    castbarBg._bgTex:SetTexture(cbg and cbg.r or 0, cbg and cbg.g or 0, cbg and cbg.b or 0, settings.castBgAlpha or 0.5)
                                 end
                                 local tIconOffX, tIconOffY = CastIconOffsets("target", settings)
                                 LayoutCastbarIcon(frame.Castbar, CastIconInWidth("target", settings), settings.castbarHeight or 14, CastIconOnRight("target", settings), tIconOffX, tIconOffY, CastIconShown("target", settings), settings.castbarStockBorderScale,
@@ -1227,7 +1224,7 @@ ReloadFramesBody = function()
                         if btb.bg then
                             local bgc = settings.btbBgColor or { r = 0.2, g = 0.2, b = 0.2 }
                             local bga = settings.btbBgOpacity or 1.0
-                            btb.bg:SetColorTexture(bgc.r, bgc.g, bgc.b, bga)
+                            btb.bg:SetTexture(bgc.r, bgc.g, bgc.b, bga)
                         end
                         if btb._applyBTBTextTags then
                             btb._applyBTBTextTags(settings)
@@ -1405,7 +1402,7 @@ ReloadFramesBody = function()
                     if castbarBg then
                         if castbarBg._bgTex then
                             local cbg = settings.castBgColor
-                            castbarBg._bgTex:SetColorTexture(cbg and cbg.r or 0, cbg and cbg.g or 0, cbg and cbg.b or 0, settings.castBgAlpha or 0.5)
+                            castbarBg._bgTex:SetTexture(cbg and cbg.r or 0, cbg and cbg.g or 0, cbg and cbg.b or 0, settings.castBgAlpha or 0.5)
                         end
                         if settings.showCastbar ~= false then
                             if not frame:IsElementEnabled("Castbar") then

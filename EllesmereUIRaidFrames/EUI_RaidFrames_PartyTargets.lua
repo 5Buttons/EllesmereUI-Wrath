@@ -177,7 +177,7 @@ local function PT_Paint(frame)
         local dr, dg, db, da = EUI.GetDarkModeFill()
         health:SetStatusBarColor(dr, dg, db, 1)
         if fillTex then fillTex:SetAlpha(da) end
-        bg:SetColorTexture(EUI.GetDarkModeBg())
+        bg:SetTexture(EUI.GetDarkModeBg())
     else
         if fillTex then fillTex:SetAlpha(1) end
         if mode == "classic" then
@@ -192,9 +192,9 @@ local function PT_Paint(frame)
             health:SetStatusBarColor(0.5, 0.5, 0.5, 1)
         end
         if ok and PT.bgClass then
-            bg:SetColorTexture(r, g, b, PT.bgA)
+            bg:SetTexture(r, g, b, PT.bgA)
         else
-            bg:SetColorTexture(PT.br, PT.bgg, PT.bb, PT.bgA)
+            bg:SetTexture(PT.br, PT.bgg, PT.bb, PT.bgA)
         end
     end
     if PT.textClass then
@@ -1024,7 +1024,7 @@ local function PT_PvFrame(i, parent, s, spec)
         local r, g, b, a = EUI.GetDarkModeFill()
         health:SetStatusBarColor(r, g, b, 1)
         if tex then tex:SetAlpha(a) end
-        bg:SetColorTexture(EUI.GetDarkModeBg())
+        bg:SetTexture(EUI.GetDarkModeBg())
     else
         if tex then tex:SetAlpha(1) end
         local rc = FACTION_BAR_COLORS[mock.re]
@@ -1043,10 +1043,10 @@ local function PT_PvFrame(i, parent, s, spec)
         end
         local a = (s.partyTargetBgDarkness or 50) / 100
         if s.partyTargetBgClassColored then
-            bg:SetColorTexture(rc.r, rc.g, rc.b, a)
+            bg:SetTexture(rc.r, rc.g, rc.b, a)
         else
             local c = s.partyTargetCustomBgColor or ns._PF.DEFAULT_BG
-            bg:SetColorTexture(c.r, c.g, c.b, a)
+            bg:SetTexture(c.r, c.g, c.b, a)
         end
     end
     f:Show()

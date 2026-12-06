@@ -56,7 +56,7 @@ local function CreatePreviewFrame(index, party)
     local bgc = s.customBgColor or defaults.customBgColor
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
+    bg:SetTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
     if PP then PP.DisablePixelSnap(bg) end
 
     -- Health bar
@@ -90,24 +90,22 @@ local function CreatePreviewFrame(index, party)
     local curClip = CreateFrame("Frame", nil, health)
     curClip:SetPoint("TOPLEFT", health, "TOPLEFT", 0, 0)
     curClip:SetPoint("BOTTOMRIGHT", health:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
-    curClip:SetClipsChildren(true)
 
     -- Missing HP clip: bounds the forward bar to the empty health area
     local missClip = CreateFrame("Frame", nil, health)
     missClip:SetPoint("TOPLEFT", health:GetStatusBarTexture(), "TOPRIGHT", -1, 0)
     missClip:SetPoint("BOTTOMRIGHT", health, "BOTTOMRIGHT", 0, 0)
-    missClip:SetClipsChildren(true)
 
     -- Backfill bar: grows into filled health from the right (overshield)
     local backfillBar = CreateFrame("StatusBar", nil, curClip)
     backfillBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     local bfFill = backfillBar:GetStatusBarTexture()
-    if bfFill then bfFill:SetDrawLayer("ARTWORK", 1); bfFill:AddMaskTexture(absorbMask) end
+    if bfFill then bfFill:SetDrawLayer("ARTWORK", 1); end
     -- Modern compound absorb base (preview): mirrors the live frame's solid c6c8ff
     -- base drawn under the striped fill. Anchored to the fill at render time.
     local bfBase = backfillBar:CreateTexture(nil, "ARTWORK", nil, 0)
-    bfBase:SetColorTexture(0.776, 0.784, 1.0, 1)
-    if absorbMask then bfBase:AddMaskTexture(absorbMask) end
+    bfBase:SetTexture(0.776, 0.784, 1.0, 1)
+    if absorbMask then end
     bfBase:Hide()
     backfillBar._modernBase = bfBase
     backfillBar:SetStatusBarColor(1, 1, 1, 0.3)
@@ -125,11 +123,11 @@ local function CreatePreviewFrame(index, party)
     local forwardBar = CreateFrame("StatusBar", nil, missClip)
     forwardBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     local fwFill = forwardBar:GetStatusBarTexture()
-    if fwFill then fwFill:SetDrawLayer("ARTWORK", 1); fwFill:AddMaskTexture(absorbMask) end
+    if fwFill then fwFill:SetDrawLayer("ARTWORK", 1); end
     -- Modern compound absorb base (preview) for the forward bar.
     local fwBase = forwardBar:CreateTexture(nil, "ARTWORK", nil, 0)
-    fwBase:SetColorTexture(0.776, 0.784, 1.0, 1)
-    if absorbMask then fwBase:AddMaskTexture(absorbMask) end
+    fwBase:SetTexture(0.776, 0.784, 1.0, 1)
+    if absorbMask then end
     fwBase:Hide()
     forwardBar._modernBase = fwBase
     forwardBar:SetStatusBarColor(1, 1, 1, 0.3)
@@ -147,7 +145,6 @@ local function CreatePreviewFrame(index, party)
     -- LEFT edge (the seam). Gated by the preview's plain absorb compare in the renderer.
     local sparkHost = CreateFrame("Frame", nil, health)
     sparkHost:SetAllPoints(health)
-    sparkHost:SetClipsChildren(true)
     sparkHost:SetFrameLevel(health:GetFrameLevel() + 4)
     local gateBar = CreateFrame("StatusBar", nil, sparkHost)
     gateBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
@@ -177,14 +174,13 @@ local function CreatePreviewFrame(index, party)
         -- Own clip frame (mirrors live): right/left span the full bar, overlay
         -- clips to filled health. Bounds set per healAbsorbEdgeMode in render.
         local healClip = CreateFrame("Frame", nil, health)
-        healClip:SetClipsChildren(true)
         healClip:SetPoint("TOPLEFT", health, "TOPLEFT", 0, 0)
         healClip:SetPoint("BOTTOMRIGHT", health:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
         f._healClip = healClip
         local ha = CreateFrame("StatusBar", nil, healClip)
         ha:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
         local hf = ha:GetStatusBarTexture()
-        if hf then hf:SetDrawLayer("ARTWORK", 2); hf:AddMaskTexture(absorbMask) end
+        if hf then hf:SetDrawLayer("ARTWORK", 2); end
         ha:SetStatusBarColor(0.8, 0.15, 0.15, 0.65)
         ha:SetReverseFill(true)
         ha:SetPoint("TOPRIGHT", health:GetStatusBarTexture(), "TOPRIGHT", 0, 0)
@@ -196,8 +192,8 @@ local function CreatePreviewFrame(index, party)
         ha._mask = absorbMask
         -- Black backing behind the heal-absorb texture (preview; mirrors live).
         local haBg = ha:CreateTexture(nil, "ARTWORK", nil, 1)
-        haBg:SetColorTexture(0, 0, 0, 0.25)
-        if absorbMask then haBg:AddMaskTexture(absorbMask) end
+        haBg:SetTexture(0, 0, 0, 0.25)
+        if absorbMask then end
         haBg:Hide()
         ha._bg = haBg
         ha:Hide()
@@ -209,7 +205,7 @@ local function CreatePreviewFrame(index, party)
         local hp = CreateFrame("StatusBar", nil, missClip)
         hp:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
         local hf = hp:GetStatusBarTexture()
-        if hf then hf:SetDrawLayer("ARTWORK", 2); hf:AddMaskTexture(absorbMask) end
+        if hf then hf:SetDrawLayer("ARTWORK", 2); end
         hp:SetStatusBarColor(0.3, 0.8, 0.3, 0.4)
         hp:SetReverseFill(false)
         hp:SetPoint("TOPLEFT", health:GetStatusBarTexture(), "TOPRIGHT", 0, 0)
@@ -240,7 +236,7 @@ local function CreatePreviewFrame(index, party)
         -- Black background behind the stripes
         local rmhBg = rmh:CreateTexture(nil, "ARTWORK", nil, 2)
         rmhBg:SetAllPoints(rmhFill)
-        rmhBg:SetColorTexture(0, 0, 0, 1)
+        rmhBg:SetTexture(0, 0, 0, 1)
         f._reducedMaxHealthBar = rmh
         f._reducedMaxHealthBg = rmhBg
     end
@@ -299,7 +295,7 @@ local function CreatePreviewFrame(index, party)
         power:SetValue(100)
         local pwBg = power:CreateTexture(nil, "BACKGROUND")
         pwBg:SetAllPoints()
-        pwBg:SetColorTexture((s.powerBgColor or {}).r or 0, (s.powerBgColor or {}).g or 0, (s.powerBgColor or {}).b or 0, (s.powerBgDarkness or 70) / 100)
+        pwBg:SetTexture((s.powerBgColor or {}).r or 0, (s.powerBgColor or {}).g or 0, (s.powerBgColor or {}).b or 0, (s.powerBgDarkness or 70) / 100)
         if PP then PP.DisablePixelSnap(pwBg) end
         f._powerBg = pwBg
 
@@ -567,8 +563,8 @@ local function CreatePreviewFrame(index, party)
         dt:SetAllPoints(); dt:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         di._tex = dt
         local cd = CreateFrame("Cooldown", nil, di, "CooldownFrameTemplate")
-        cd:SetAllPoints(); cd:SetDrawEdge(false); cd:SetDrawSwipe(true)
-        cd:SetSwipeColor(0, 0, 0, 0.6); cd:SetReverse(true)
+        cd:SetAllPoints();  
+         cd:SetReverse(true)
         cd:SetHideCountdownNumbers(true)
         di._cooldown = cd
         local dbdr = CreateFrame("Frame", nil, di)

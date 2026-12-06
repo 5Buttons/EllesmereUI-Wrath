@@ -641,7 +641,7 @@ EBS._ApplyForeverSquare = function(minimap)
         frame:EnableMouse(false)
         if slim then
             local band = frame:CreateTexture(nil, "BACKGROUND")
-            band:SetColorTexture(0, 0, 0, EBS.FV_SLIM_BAND)
+            band:SetTexture(0, 0, 0, EBS.FV_SLIM_BAND)
             d.fvSlimBand = band
             d.fvSlimRing = EllesmereUI.ForeverBorder(frame, "ARTWORK")
             d.fvSlimRule = EllesmereUI.ForeverBorderDivider(frame, "ARTWORK", 1)

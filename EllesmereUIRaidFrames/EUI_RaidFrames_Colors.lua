@@ -892,7 +892,7 @@ local function LayoutTopNameBar(s, baseH, powerH, healthBar, tnb, tnbBg, tnbText
     tnb:SetHeight(topBarH)
     if tnbBg then
         local bgc = s.topNameBarBgColor or {}
-        tnbBg:SetColorTexture(bgc.r or 17/255, bgc.g or 17/255, bgc.b or 17/255, (s.topNameBarBgOpacity or 80) / 100)
+        tnbBg:SetTexture(bgc.r or 17/255, bgc.g or 17/255, bgc.b or 17/255, (s.topNameBarBgOpacity or 80) / 100)
     end
     if tnbText then
         ApplyFont(tnbText, s.topNameBarTextSize or 11)
@@ -1324,7 +1324,7 @@ ns._RFPowerTypeEdge = function(d, unit, force)
     if s.powerBgPowerColored and d.powerBg then
         local f = ns.EllesmereUI.GetPowerBgDarkenFactor()
         if force or d._pwBgTintType ~= pType or d._pwBgTintF ~= f then
-            d.powerBg:SetColorTexture(pr * f, pg * f, pb * f, (s.powerBgDarkness or 70) / 100)
+            d.powerBg:SetTexture(pr * f, pg * f, pb * f, (s.powerBgDarkness or 70) / 100)
             d._pwBgTintType = pType
             d._pwBgTintF = f
         end

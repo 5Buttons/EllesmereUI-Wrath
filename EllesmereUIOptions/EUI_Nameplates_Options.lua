@@ -1079,8 +1079,7 @@ initFrame:SetScript("OnEvent", function(self)
                     local cc = EllesmereUI.ELLESMERE_GREEN
                     local function MkCPHL()
                         local t = cpBtn:CreateTexture(nil, "OVERLAY", nil, 7)
-                        t:SetColorTexture(cc.r, cc.g, cc.b, 1)
-                        if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
+                        t:SetTexture(cc.r, cc.g, cc.b, 1)
                         return t
                     end
                     local cpPx = SnapPreview(2)

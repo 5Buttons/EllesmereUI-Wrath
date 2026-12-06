@@ -913,7 +913,7 @@ initFrame:SetScript("OnEvent", function(self)
                         UnsnapTex(t)
                         ticks[n] = t
                     end
-                    t:SetColorTexture(hEnt.hashColorR or 1, hEnt.hashColorG or 1, hEnt.hashColorB or 1, hEnt.hashColorA or 0.7)
+                    t:SetTexture(hEnt.hashColorR or 1, hEnt.hashColorG or 1, hEnt.hashColorB or 1, hEnt.hashColorA or 0.7)
                     t:ClearAllPoints()
                     t:SetSize(pxW, h - vI * 2)
                     t:SetPoint("TOPLEFT", sb, "TOPLEFT", math.min(P.Scale(w * frac), w - pxW), -vI)
@@ -1071,11 +1071,11 @@ initFrame:SetScript("OnEvent", function(self)
                 if pc._barBg then
                     if sp.darkTheme then
                         local _dbr, _dbg, _dbb = EllesmereUI.GetDarkModeBg()
-                        pc._barBg:SetColorTexture(_dbr, _dbg, _dbb, 1)
+                        pc._barBg:SetTexture(_dbr, _dbg, _dbb, 1)
                     elseif sp.classColored then
-                        pc._barBg:SetColorTexture(pr * 0.3, pg * 0.3, pb * 0.3, 0.5)
+                        pc._barBg:SetTexture(pr * 0.3, pg * 0.3, pb * 0.3, 0.5)
                     else
-                        pc._barBg:SetColorTexture(sp.bgR, sp.bgG, sp.bgB, sp.bgA)
+                        pc._barBg:SetTexture(sp.bgR, sp.bgG, sp.bgB, sp.bgA)
                     end
                     UnsnapTex(pc._barBg)
                     -- Textured Background on the preview's one background, in the color above.
@@ -1157,9 +1157,7 @@ initFrame:SetScript("OnEvent", function(self)
                         if _pvOk then
                             if not ticks[i] then
                                 local t = pc:CreateTexture(nil, "OVERLAY", nil, 7)
-                                t:SetColorTexture(1, 1, 1, 1)
-                                t:SetSnapToPixelGrid(false)
-                                t:SetTexelSnappingBias(0)
+                                t:SetTexture(1, 1, 1, 1)
                                 ticks[i] = t
                             end
                             local t = ticks[i]
@@ -1305,14 +1303,14 @@ initFrame:SetScript("OnEvent", function(self)
                     end
                     if pvPipBg then
                         -- The background Gradient's color at this pip, as live.
-                        pip._bg:SetColorTexture(ns.ERB.PipBgColor(sp, true, numPips > 1 and (i - 1) / (numPips - 1) or 0))
+                        pip._bg:SetTexture(ns.ERB.PipBgColor(sp, true, numPips > 1 and (i - 1) / (numPips - 1) or 0))
                     elseif sp.darkTheme then
                         local _dbr, _dbg, _dbb = EllesmereUI.GetDarkModeBg()
-                        pip._bg:SetColorTexture(_dbr, _dbg, _dbb, 1)
+                        pip._bg:SetTexture(_dbr, _dbg, _dbb, 1)
                     elseif sp.classColored then
-                        pip._bg:SetColorTexture(pr * 0.5, pg * 0.5, pb * 0.5, 0.5)
+                        pip._bg:SetTexture(pr * 0.5, pg * 0.5, pb * 0.5, 0.5)
                     else
-                        pip._bg:SetColorTexture(sp.bgR, sp.bgG, sp.bgB, sp.bgA)
+                        pip._bg:SetTexture(sp.bgR, sp.bgG, sp.bgB, sp.bgA)
                     end
                     UnsnapTex(pip._bg)
                     -- Textured Background, as live, in the color above.
@@ -1439,7 +1437,7 @@ initFrame:SetScript("OnEvent", function(self)
                                     UnsnapTex(tex)
                                     pvFills[gn] = tex
                                 end
-                                tex:SetColorTexture(gr, gg, gb, ga)
+                                tex:SetTexture(gr, gg, gb, ga)
                                 tex:ClearAllPoints()
                                 tex:SetPoint("TOPLEFT", pc, "TOPLEFT", gx, 0)
                                 tex:SetPoint("BOTTOMLEFT", pc, "BOTTOMLEFT", gx, 0)
@@ -1506,10 +1504,10 @@ initFrame:SetScript("OnEvent", function(self)
                     pc._blizzBarMask = bm
                 end
                 if pc._barFill and pc._blizzMaskedFill ~= pc._barFill then
-                    pc._barFill:AddMaskTexture(bm); pc._blizzMaskedFill = pc._barFill
+                     pc._blizzMaskedFill = pc._barFill
                 end
                 if pc._barBg and pc._blizzMaskedBg ~= pc._barBg then
-                    pc._barBg:AddMaskTexture(bm); pc._blizzMaskedBg = pc._barBg
+                     pc._blizzMaskedBg = pc._barBg
                 end
                 -- The inner bevel the live rows carry: on the container itself
                 -- for a bar-type (its fill is a texture here), on an overlay
@@ -1827,13 +1825,13 @@ initFrame:SetScript("OnEvent", function(self)
                 bg:SetAllPoints()
                 if sp.darkTheme then
                     local _dbr, _dbg, _dbb = EllesmereUI.GetDarkModeBg()
-                    bg:SetColorTexture(_dbr, _dbg, _dbb, 1)
+                    bg:SetTexture(_dbr, _dbg, _dbb, 1)
                 elseif sp.classColored then
                     local cc = CLASS_COLORS[classFile]
                     local cr, cg, cb = cc and cc[1] or 0.95, cc and cc[2] or 0.90, cc and cc[3] or 0.60
-                    bg:SetColorTexture(cr * 0.5, cg * 0.5, cb * 0.5, 0.5)
+                    bg:SetTexture(cr * 0.5, cg * 0.5, cb * 0.5, 0.5)
                 else
-                    bg:SetColorTexture(sp.bgR, sp.bgG, sp.bgB, sp.bgA)
+                    bg:SetTexture(sp.bgR, sp.bgG, sp.bgB, sp.bgA)
                 end
                 UnsnapTex(bg)
                 pip._bg = bg
@@ -1883,7 +1881,7 @@ initFrame:SetScript("OnEvent", function(self)
             _previewFrames.arcaneSoul = asf
 
             local div = container:CreateTexture(nil, "ARTWORK")
-            div:SetColorTexture(1, 1, 1, 0.10)
+            div:SetTexture(1, 1, 1, 0.10)
             UnsnapTex(div)
             div:Hide()
             _previewFrames.asDivider = div
@@ -2263,7 +2261,7 @@ initFrame:SetScript("OnEvent", function(self)
 
         local bg = bandPopup:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.077, 0.068, 0.058, 0.97)
+        bg:SetTexture(0.077, 0.068, 0.058, 0.97)
         bandPopup._brd = EllesmereUI.MakeRoundedBorder(bandPopup, 1, 1, 1, 0.18, bg)
 
         local clickCatcher = CreateFrame("Button", nil, bandPopup)
@@ -2498,7 +2496,7 @@ initFrame:SetScript("OnEvent", function(self)
         input:SetNumeric(true)
         local inBg = input:CreateTexture(nil, "BACKGROUND")
         inBg:SetAllPoints()
-        inBg:SetColorTexture(0.12, 0.12, 0.12, 0.8)
+        inBg:SetTexture(0.12, 0.12, 0.12, 0.8)
         EllesmereUI.MakeRoundedBorder(input, 1, 1, 1, 0.08, inBg)
         row.input = input
 
@@ -2723,14 +2721,14 @@ initFrame:SetScript("OnEvent", function(self)
             popup:Hide()
             PP.Size(popup, POPUP_W, 200)
             local bg = popup:CreateTexture(nil, "BACKGROUND")
-            bg:SetAllPoints(); bg:SetColorTexture(0.077, 0.068, 0.058, 0.97)
+            bg:SetAllPoints(); bg:SetTexture(0.077, 0.068, 0.058, 0.97)
             popup._brd = EllesmereUI.MakeRoundedBorder(popup, 1, 1, 1, 0.18, bg)
 
             -- Insertion line shown while dragging a row; theme accent, matches the raid "Sort By" reorder line
             insLine = popup:CreateTexture(nil, "OVERLAY", nil, 7)
             insLine:SetHeight(2)
             local eg = EllesmereUI.ELLESMERE_GREEN
-            insLine:SetColorTexture(eg.r, eg.g, eg.b, 0.9)
+            insLine:SetTexture(eg.r, eg.g, eg.b, 0.9)
             insLine:Hide()
 
             local clickCatcher = CreateFrame("Button", nil, popup)
@@ -2808,7 +2806,7 @@ initFrame:SetScript("OnEvent", function(self)
             input:SetNumeric(true)
             input:SetMaxLetters(7)
             local inBg = input:CreateTexture(nil, "BACKGROUND"); inBg:SetAllPoints()
-            inBg:SetColorTexture(0.12, 0.12, 0.12, 0.8)
+            inBg:SetTexture(0.12, 0.12, 0.12, 0.8)
             EllesmereUI.MakeRoundedBorder(input, 1, 1, 1, 0.08, inBg)
             row.input = input
 
@@ -3017,18 +3015,18 @@ initFrame:SetScript("OnEvent", function(self)
     local function SkinCardButton(btn, label, tip)
         local bg = btn:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.12, 0.12, 0.12, 0.8)
+        bg:SetTexture(0.12, 0.12, 0.12, 0.8)
         btn._border = EllesmereUI.MakeRoundedBorder(btn, 1, 1, 1, 0.08, bg)
         local lbl = EllesmereUI.MakeFont(btn, 12, nil, 1, 1, 1)
         lbl:SetAlpha(0.8)
         lbl:SetPoint("CENTER")
         lbl:SetText(label)
         btn:SetScript("OnEnter", function(self)
-            bg:SetColorTexture(0.16, 0.16, 0.16, 0.9)
+            bg:SetTexture(0.16, 0.16, 0.16, 0.9)
             EllesmereUI.ShowWidgetTooltip(self, tip)
         end)
         btn:SetScript("OnLeave", function()
-            bg:SetColorTexture(0.12, 0.12, 0.12, 0.8)
+            bg:SetTexture(0.12, 0.12, 0.12, 0.8)
             EllesmereUI.HideWidgetTooltip()
         end)
     end
@@ -3052,7 +3050,6 @@ initFrame:SetScript("OnEvent", function(self)
         badge:SetMouseClickEnabled(false)
         local ico = badge:CreateTexture(nil, "OVERLAY")
         ico:SetAllPoints()
-        if ico.SetSnapToPixelGrid then ico:SetSnapToPixelGrid(false); ico:SetTexelSnappingBias(0) end
         ico:SetTexture([[Interface\AddOns\EllesmereUI\media\icons\eui-info.tga]])
         badge._color = THR_NOTE_IDLE
         badge:SetScript("OnEnter", function(self)
@@ -3263,14 +3260,14 @@ initFrame:SetScript("OnEvent", function(self)
         btnLbl:SetPoint("CENTER")
         btnLbl:SetText(EllesmereUI.L("Settings"))
         settingsBtn:SetScript("OnEnter", function(self)
-            btnBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
+            btnBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
             if self._border and self._border.SetColor then
                 local t = self._borderTint or THR_BORDER_WHITE
                 self._border:SetColor(t[1], t[2], t[3], 0.3)
             end
         end)
         settingsBtn:SetScript("OnLeave", function(self)
-            btnBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+            btnBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
             if self._border and self._border.SetColor then
                 local t = self._borderTint or THR_BORDER_WHITE
                 self._border:SetColor(t[1], t[2], t[3], EllesmereUI.DD_BRD_A)
@@ -3421,11 +3418,11 @@ initFrame:SetScript("OnEvent", function(self)
             f._selected = sel
             f._accent:SetShown(sel)
             -- Re-apply the live theme accent each paint; the creation-time color goes stale after a theme change
-            f._accent:SetColorTexture(eg.r, eg.g, eg.b, 1)
+            f._accent:SetTexture(eg.r, eg.g, eg.b, 1)
             if sel then
-                f._bg:SetColorTexture(eg.r, eg.g, eg.b, 0.10)
+                f._bg:SetTexture(eg.r, eg.g, eg.b, 0.10)
             else
-                f._bg:SetColorTexture(1, 1, 1, 0.02)
+                f._bg:SetTexture(1, 1, 1, 0.02)
             end
         end
         local function RepaintRows()
@@ -3507,10 +3504,10 @@ initFrame:SetScript("OnEvent", function(self)
             end
             thrPage:HookScript("OnHide", ThrPageClosed)
             local obg = thrPage:CreateTexture(nil, "BACKGROUND"); obg:SetAllPoints()
-            obg:SetColorTexture(13 / 255, 17 / 255, 25 / 255, 1)
+            obg:SetTexture(13 / 255, 17 / 255, 25 / 255, 1)
             -- 1px center divider in the global BORDER style
             local div = thrPage:CreateTexture(nil, "ARTWORK")
-            div:SetColorTexture(EllesmereUI.BORDER_R, EllesmereUI.BORDER_G, EllesmereUI.BORDER_B, 0.05)
+            div:SetTexture(EllesmereUI.BORDER_R, EllesmereUI.BORDER_G, EllesmereUI.BORDER_B, 0.05)
             div:SetWidth(1)
             div:SetPoint("TOP", thrPage, "TOP", 0, 0)
             div:SetPoint("BOTTOM", thrPage, "BOTTOM", 0, 0)
@@ -3537,9 +3534,6 @@ initFrame:SetScript("OnEvent", function(self)
             backIcon:SetTexture(MEDIA .. "icons\\eui-arrow-left.tga")
             backIcon:SetVertexColor(eg.r, eg.g, eg.b)
             backIcon:SetAlpha(0.6)
-            if backIcon.SetSnapToPixelGrid then
-                backIcon:SetSnapToPixelGrid(false); backIcon:SetTexelSnappingBias(0)
-            end
             backLbl:ClearAllPoints()
             PP.Point(backLbl, "LEFT", backIcon, "RIGHT", 6, 0)
             backLbl:SetText(EllesmereUI.L("Back"))
@@ -3681,7 +3675,7 @@ initFrame:SetScript("OnEvent", function(self)
 
             local bg = specContainer:CreateTexture(nil, "BACKGROUND")
             bg:SetAllPoints()
-            bg:SetColorTexture(0.077, 0.068, 0.058, 0.95)
+            bg:SetTexture(0.077, 0.068, 0.058, 0.95)
             -- clip: list rows scrolled to an edge keep the round corners.
             EllesmereUI.MakeRoundedBorder(specContainer, 1, 1, 1, 0.15, bg, nil, true)
 
@@ -3714,7 +3708,7 @@ initFrame:SetScript("OnEvent", function(self)
             PP.Size(detailC, contentHalfSize, specContainerH + (ROW_H - INNERPAD))
             local dBg = detailC:CreateTexture(nil, "BACKGROUND")
             dBg:SetAllPoints()
-            dBg:SetColorTexture(0.077, 0.068, 0.058, 0.95)
+            dBg:SetTexture(0.077, 0.068, 0.058, 0.95)
             EllesmereUI.MakeRoundedBorder(detailC, 1, 1, 1, 0.15, dBg)
             detailC:EnableMouse(true)
 
@@ -3852,7 +3846,7 @@ initFrame:SetScript("OnEvent", function(self)
                 end)
                 local ibg = ib:CreateTexture(nil, "BACKGROUND")
                 ibg:SetAllPoints()
-                ibg:SetColorTexture(0.12, 0.12, 0.12, 0.8)
+                ibg:SetTexture(0.12, 0.12, 0.12, 0.8)
                 EllesmereUI.MakeRoundedBorder(ib, 1, 1, 1, 0.08, ibg)
                 return ib
             end
@@ -3893,7 +3887,7 @@ initFrame:SetScript("OnEvent", function(self)
                 blocker:EnableMouse(true)
                 local tex = blocker:CreateTexture(nil, "OVERLAY")
                 tex:SetAllPoints()
-                tex:SetColorTexture(0.077, 0.068, 0.058, 0.7)
+                tex:SetTexture(0.077, 0.068, 0.058, 0.7)
                 blocker:SetScript("OnEnter", function(self) EllesmereUI.ShowWidgetTooltip(self, self._tip) end)
                 blocker:SetScript("OnLeave", function() EllesmereUI.HideWidgetTooltip() end)
                 blocker:Hide()
@@ -3960,7 +3954,7 @@ initFrame:SetScript("OnEvent", function(self)
             talentDis:EnableMouse(true)
             local talentDisTex = talentDis:CreateTexture(nil, "OVERLAY")
             talentDisTex:SetAllPoints()
-            talentDisTex:SetColorTexture(0.077, 0.068, 0.058, 0.6)
+            talentDisTex:SetTexture(0.077, 0.068, 0.058, 0.6)
             talentDis:SetScript("OnEnter", function()
                 EllesmereUI.ShowWidgetTooltip(talentDis, EllesmereUI.L("Talent gating is only available while playing this spec's class"))
             end)
@@ -4121,7 +4115,7 @@ initFrame:SetScript("OnEvent", function(self)
             threshDis:EnableMouse(true)
             local threshDisTex = threshDis:CreateTexture(nil, "OVERLAY")
             threshDisTex:SetAllPoints()
-            threshDisTex:SetColorTexture(0.077, 0.068, 0.058, 0.7)
+            threshDisTex:SetTexture(0.077, 0.068, 0.058, 0.7)
             threshDis:SetScript("OnEnter", function()
                 local tip = (threshRow._disTip == "MULTI") and BAND_REPLACES_TIP
                     or EllesmereUI.DisabledTooltip("Threshold Color")
@@ -4461,7 +4455,7 @@ initFrame:SetScript("OnEvent", function(self)
 
                     local entBg = ef:CreateTexture(nil, "BACKGROUND")
                     entBg:SetAllPoints()
-                    entBg:SetColorTexture(1, 1, 1, 0.02)
+                    entBg:SetTexture(1, 1, 1, 0.02)
                     ef._bg = entBg
 
                     -- Selection accent: left theme-accent bar
@@ -4508,19 +4502,19 @@ initFrame:SetScript("OnEvent", function(self)
                     varBtn:SetFrameLevel(ef:GetFrameLevel() + 3)
                     local varBg = varBtn:CreateTexture(nil, "BACKGROUND")
                     varBg:SetAllPoints()
-                    varBg:SetColorTexture(0.12, 0.12, 0.12, 0.8)
+                    varBg:SetTexture(0.12, 0.12, 0.12, 0.8)
                     varBtn._border = EllesmereUI.MakeRoundedBorder(varBtn, 1, 1, 1, 0.08, varBg)
                     local varLbl = EllesmereUI.MakeFont(varBtn, 11, nil, 1, 1, 1)
                     varLbl:SetText(EllesmereUI.L("Add Variant"))
                     varLbl:SetAlpha(0.65)
                     varLbl:SetPoint("CENTER")
                     varBtn:SetScript("OnEnter", function(self)
-                        varBg:SetColorTexture(0.16, 0.16, 0.16, 0.9)
+                        varBg:SetTexture(0.16, 0.16, 0.16, 0.9)
                         varLbl:SetAlpha(0.9)
                         EllesmereUI.ShowWidgetTooltip(self, EllesmereUI.L("Add a talent variant of this entry"))
                     end)
                     varBtn:SetScript("OnLeave", function()
-                        varBg:SetColorTexture(0.12, 0.12, 0.12, 0.8)
+                        varBg:SetTexture(0.12, 0.12, 0.12, 0.8)
                         varLbl:SetAlpha(0.65)
                         EllesmereUI.HideWidgetTooltip()
                     end)
@@ -4561,10 +4555,10 @@ initFrame:SetScript("OnEvent", function(self)
                         RedrawDetail()
                     end)
                     ef:SetScript("OnEnter", function(self)
-                        if not self._selected then self._bg:SetColorTexture(1, 1, 1, 0.06) end
+                        if not self._selected then self._bg:SetTexture(1, 1, 1, 0.06) end
                     end)
                     ef:SetScript("OnLeave", function(self)
-                        if not self._selected then self._bg:SetColorTexture(1, 1, 1, 0.02) end
+                        if not self._selected then self._bg:SetTexture(1, 1, 1, 0.02) end
                     end)
                 end -- end entry frame creation
 
@@ -4746,10 +4740,8 @@ initFrame:SetScript("OnEvent", function(self)
             af:SetFrameLevel(pf.container:GetFrameLevel() + 6)
             pf.blizzArt = af
             local fr = af:CreateTexture(nil, "OVERLAY", nil, 2)
-            if fr.SetSnapToPixelGrid then fr:SetSnapToPixelGrid(false); fr:SetTexelSnappingBias(0) end
             pf.blizzFrame = fr
             local tb = pf.barFrame:CreateTexture(nil, "BACKGROUND", nil, -1)
-            if tb.SetSnapToPixelGrid then tb:SetSnapToPixelGrid(false); tb:SetTexelSnappingBias(0) end
             pf.blizzTextBox = tb
         end
         local fr, tb = pf.blizzFrame, pf.blizzTextBox
@@ -4866,7 +4858,7 @@ initFrame:SetScript("OnEvent", function(self)
                 EllesmereUI.StockAtlas(pf.bg, bgAtlas)
             else
                 pf.bg:SetTexture(nil)
-                pf.bg:SetColorTexture(0, 0, 0, 0.7)
+                pf.bg:SetTexture(0, 0, 0, 0.7)
             end
             pf.bg:ClearAllPoints()
             pf.bg:SetPoint("TOPLEFT", pf.barFrame, "TOPLEFT", -1, 1)
@@ -4882,7 +4874,7 @@ initFrame:SetScript("OnEvent", function(self)
             pf.bg:SetAllPoints(pf.barFrame)
         else
             pf.bg:SetTexture(nil)
-            pf.bg:SetColorTexture(cb.bgR, cb.bgG, cb.bgB, cb.bgA)
+            pf.bg:SetTexture(cb.bgR, cb.bgG, cb.bgB, cb.bgA)
             -- Textured Background: flat while Fill Color is below 100, as live.
             if cb.textureBg and (cb.fillOpacity or 100) >= 100 then
                 ns.ERB_BgTexture(pf.bg, EllesmereUI.ResolveTexturePath(_G._ERB_CastBarTextures, texKey, nil), cb.bgR, cb.bgG, cb.bgB, cb.bgA)
@@ -5072,7 +5064,7 @@ initFrame:SetScript("OnEvent", function(self)
                     pf.iconDivider:SetPoint("TOPLEFT", pf.iconFrame, "TOPRIGHT", 0, 0)
                     pf.iconDivider:SetPoint("BOTTOMLEFT", pf.iconFrame, "BOTTOMRIGHT", 0, 0)
                 end
-                pf.iconDivider:SetColorTexture(ns.ERB_BorderRGBA(cb))
+                pf.iconDivider:SetTexture(ns.ERB_BorderRGBA(cb))
                 pf.iconDivider:Show()
             else
                 pf.iconDivider:Hide()
@@ -5213,7 +5205,7 @@ initFrame:SetScript("OnEvent", function(self)
                 bg:SetAtlas("UI-CastingBar-Background", true)
             end
         else
-            bg:SetColorTexture(cb.bgR, cb.bgG, cb.bgB, cb.bgA)
+            bg:SetTexture(cb.bgR, cb.bgG, cb.bgB, cb.bgA)
             -- Textured Background, as live (never under the Blizzard Style kit).
             if cb.textureBg and (cb.fillOpacity or 100) >= 100 and not (ns.ERB_CastBlizz() and not ns.ERB_CastClassic()) then
                 ns.ERB_BgTexture(bg, EllesmereUI.ResolveTexturePath(_G._ERB_CastBarTextures, texKey, nil), cb.bgR, cb.bgG, cb.bgB, cb.bgA)
@@ -5253,7 +5245,6 @@ initFrame:SetScript("OnEvent", function(self)
         -- clip frame: a spark taller than the bar shows only its middle.
         local sparkHost = CreateFrame("Frame", nil, barFrame)
         sparkHost:SetAllPoints(bar)
-        sparkHost:SetClipsChildren(true)
         sparkHost:SetFrameLevel(bar:GetFrameLevel() + 2)
         local spark = sparkHost:CreateTexture(nil, "OVERLAY", nil, 1)
         spark:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\cast_spark.tga")
@@ -5520,7 +5511,7 @@ initFrame:SetScript("OnEvent", function(self)
             bar:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", -inset, inset)
             bar:SetStatusBarTexture(EllesmereUI.ResolveTexturePath(_G._ERB_BarTextures, g.texture, "Interface\\Buttons\\WHITE8x8"))
             bg:SetTexture(nil)
-            bg:SetColorTexture(g.bgR, g.bgG, g.bgB, g.bgA)
+            bg:SetTexture(g.bgR, g.bgG, g.bgB, g.bgA)
             if g.textureBg or bg._erbBgTex then
                 ns.ERB_BgTexture(bg, g.textureBg and EllesmereUI.ResolveTexturePath(_G._ERB_BarTextures, g.texture, nil),
                     g.bgR, g.bgG, g.bgB, g.bgA)

@@ -361,7 +361,7 @@ local function Draw(st)
                     if f._sg ~= st.styleGen then
                         f._sg = st.styleGen
                         ns.RF_TexBgTint(f.bg, v.bgTex or nil, v.bgVert)
-                        f.bg:SetColorTexture(v.bgR, v.bgG, v.bgB, v.bgA)
+                        f.bg:SetTexture(v.bgR, v.bgG, v.bgB, v.bgA)
                     end
                     f:Show()
                 end

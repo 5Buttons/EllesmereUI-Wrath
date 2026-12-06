@@ -69,7 +69,6 @@ local function BuildLivePreview(parent, yOff)
     local wrapper = CreateFrame("Frame", nil, parent)
     wrapper:SetPoint("TOPLEFT", parent, "TOPLEFT", PAD, yOff)
     wrapper:SetSize(parent:GetWidth() - PAD * 2, PREVIEW_MAX_H)
-    wrapper:SetClipsChildren(true)
 
     local sf = CreateFrame("ScrollFrame", nil, wrapper)
     sf:SetAllPoints()
@@ -113,7 +112,7 @@ local function BuildLivePreview(parent, yOff)
 
         local icon = bf:CreateTexture(nil, "ARTWORK")
         icon:SetAllPoints()
-        icon:SetColorTexture(0.077, 0.068, 0.058, 1)
+        icon:SetTexture(0.077, 0.068, 0.058, 1)
 
         local bT = bf:CreateTexture(nil, "OVERLAY")
         local bB = bf:CreateTexture(nil, "OVERLAY")
@@ -180,7 +179,6 @@ local function BuildLivePreview(parent, yOff)
         end
         if entry.shapeBorderTex then entry.shapeBorderTex:Hide() end
         if entry.shapeMask and entry._prevMasked then
-            pcall(icon.RemoveMaskTexture, icon, entry.shapeMask)
             entry.shapeMask:Hide()
             entry._prevMasked = false
         end
@@ -210,7 +208,6 @@ local function BuildLivePreview(parent, yOff)
         if not mask then
             mask = bf:CreateMaskTexture()
             mask:SetAtlas("UI-HUD-ActionBar-IconFrame-Mask")
-            icon:AddMaskTexture(mask)
             entry.blizzMask = mask
             -- Above the icon, below the OVERLAY texts (a NormalTexture on
             -- the live button sits under its font strings the same way).
@@ -540,7 +537,7 @@ local function BuildLivePreview(parent, yOff)
                     bf:Hide()
                 else
                 if not iconTex then
-                    icon:SetColorTexture(0, 0, 0, 0.5)
+                    icon:SetTexture(0, 0, 0, 0.5)
                     UnsnapTex(icon)
                     icon:SetTexCoord(0, 1, 0, 1)
                 else
@@ -772,8 +769,7 @@ local function BuildLivePreview(parent, yOff)
                     end
                     entry.shapeMask:SetTexture(SHAPE_MASKS[btnShape], "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
                     entry.shapeMask:Show()
-                    if entry._prevMasked then pcall(icon.RemoveMaskTexture, icon, entry.shapeMask) end
-                    icon:AddMaskTexture(entry.shapeMask)
+                    if entry._prevMasked then end
                     entry._prevMasked = true
                     -- Expand icon beyond bf for SHAPE_ICON_EXPAND (icon only, NOT mask)
                     local SHAPE_ICON_EXPAND_OFFSETS = { circle=2, csquare=4, diamond=2, hexagon=4, portrait=2, shield=2, square=4 }
@@ -804,7 +800,6 @@ local function BuildLivePreview(parent, yOff)
                         entry.shapeBorderTex = bf:CreateTexture(nil, "OVERLAY", nil, 6)
                     end
                     -- No mask on border: render at button frame size
-                    pcall(entry.shapeBorderTex.RemoveMaskTexture, entry.shapeBorderTex, entry.shapeMask)
                     entry.shapeBorderTex:ClearAllPoints()
                     entry.shapeBorderTex:SetAllPoints(bf)
                     if shapeBrdOn and SHAPE_BORDERS[btnShape] then
@@ -817,7 +812,6 @@ local function BuildLivePreview(parent, yOff)
                 else
                     -- None/Cropped: remove mask if previously applied
                     if entry.shapeMask and entry._prevMasked then
-                        pcall(icon.RemoveMaskTexture, icon, entry.shapeMask)
                         entry.shapeMask:Hide()
                         entry._prevMasked = false
                     end

@@ -320,17 +320,17 @@ local function BuildCheckboxControl(parent, frameLevel, pp)
     EllesmereUI.RoundBody(box, check, 2)
 
     local function ApplyVisual(isOn, isHovering)
-        check:SetColorTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
+        check:SetTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
         if isOn then
             check:Show()
-            boxBg:SetColorTexture(CB.BOX_R, CB.BOX_G, CB.BOX_B, 1)
+            boxBg:SetTexture(CB.BOX_R, CB.BOX_G, CB.BOX_B, 1)
             boxBorder:SetColor(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, CB.ACT_BRD_A)
         else
             check:Hide()
             local a = isHovering and 1 or 0.8
             -- Relaxed Animations: an eased hover hands its mix (0 to 1) here.
             if M and type(isHovering) == "number" then a = 0.8 + 0.2 * isHovering end
-            boxBg:SetColorTexture(CB.BOX_R, CB.BOX_G, CB.BOX_B, 1 * a)
+            boxBg:SetTexture(CB.BOX_R, CB.BOX_G, CB.BOX_B, 1 * a)
             boxBorder:SetColor(BORDER_R, BORDER_G, BORDER_B, CB.BRD_A * a)
         end
     end
@@ -563,7 +563,6 @@ local function BuildDropdownMenu(ddBtn, menuW, order, values, getValue, setValue
     menu:SetFrameStrata("FULLSCREEN_DIALOG")
     menu:SetFrameLevel(200)
     menu:SetClampedToScreen(true)
-    menu:SetClipsChildren(true)
     menu:EnableMouse(true)
     menu:SetSize(menuW, 10)
     -- Anchor: default opens downward; _menuOpts.anchor opens left/right so it can't sit behind controls below it.
@@ -598,7 +597,7 @@ local function BuildDropdownMenu(ddBtn, menuW, order, values, getValue, setValue
         sDiv:SetHeight(1)
         sDiv:SetPoint("BOTTOMLEFT", searchEdit, "BOTTOMLEFT", 0, 0)
         sDiv:SetPoint("BOTTOMRIGHT", searchEdit, "BOTTOMRIGHT", 0, 0)
-        sDiv:SetColorTexture(1, 1, 1, 0.10)
+        sDiv:SetTexture(1, 1, 1, 0.10)
         searchPlaceholder = searchEdit:CreateFontString(nil, "OVERLAY")
         searchPlaceholder:SetFont(fontPath, 11, "")
         searchPlaceholder:SetTextColor(0.5, 0.5, 0.5, 0.6)
@@ -619,7 +618,7 @@ local function BuildDropdownMenu(ddBtn, menuW, order, values, getValue, setValue
         if IsDividerKey(key) then
             local div = innerContainer:CreateTexture(nil, "ARTWORK")
             div:SetHeight(1)
-            div:SetColorTexture(1, 1, 1, 0.10)
+            div:SetTexture(1, 1, 1, 0.10)
             div:SetPoint("TOPLEFT", innerContainer, "TOPLEFT", 1, -mH - 4)
             div:SetPoint("TOPRIGHT", innerContainer, "TOPRIGHT", -1, -mH - 4)
             mH = mH + 9
@@ -824,7 +823,7 @@ local function BuildDropdownMenu(ddBtn, menuW, order, values, getValue, setValue
                         local b = bgLook.base
                         local baseTex = item:CreateTexture(nil, "BACKGROUND", nil, 0)
                         baseTex:SetAllPoints()
-                        baseTex:SetColorTexture(b[1], b[2], b[3], 1)
+                        baseTex:SetTexture(b[1], b[2], b[3], 1)
                         baseTex:SetAlpha(0.45)
                     end
                     local tile = bgLook and bgLook.tile and "REPEAT" or nil
@@ -895,12 +894,9 @@ local function BuildDropdownMenu(ddBtn, menuW, order, values, getValue, setValue
                     item._icon = iconBtn
                     iconBtn:SetFrameLevel(item:GetFrameLevel() + 2)
                     if _haveAtlas then
-                        iconBtn:SetNormalAtlas(_haveAtlas)
                         local pressedAtlas = _moIconPressedAtlas and _moIconPressedAtlas(key)
                         if pressedAtlas then
-                            iconBtn:SetPushedAtlas(pressedAtlas)
                         end
-                        iconBtn:SetHighlightAtlas(_haveAtlas)
                         -- Atlas icons carry an intrinsic color; SetVertexColor only scales it, so desaturate first, then tint to #929292
                         -- (skipped when the menu keeps native colors).
                         local _nr, _ng, _nb = 0.573, 0.573, 0.573
@@ -1475,7 +1471,7 @@ function MOT.DDPaint(btn, v)
     st.lbl:SetTextColor(lerp(s[17], s[21], v), lerp(s[18], s[22], v), lerp(s[19], s[23], v),
         btn._valueDimA or lerp(s[20], s[24], v))
     st.brd:SetColor(lerp(s[9], s[13], v), lerp(s[10], s[14], v), lerp(s[11], s[15], v), lerp(s[12], s[16], v))
-    st.bg:SetColorTexture(lerp(s[1], s[5], v), lerp(s[2], s[6], v), lerp(s[3], s[7], v), lerp(s[4], s[8], v))
+    st.bg:SetTexture(lerp(s[1], s[5], v), lerp(s[2], s[6], v), lerp(s[3], s[7], v), lerp(s[4], s[8], v))
 end
 
 -- Eases a dropdown button to its hover look (to = 1) or its rest look (0).
@@ -1632,13 +1628,13 @@ local function WireDropdownScripts(ddBtn, ddLbl, bg, brd, menu, refresh, s, keep
         if M then MOT.DDSnap(ddBtn, 0) end
         ddLbl:SetTextColor(s[17], s[18], s[19], ddBtn._valueDimA or s[20])
         brd:SetColor(s[9], s[10], s[11], s[12])
-        bg:SetColorTexture(s[1], s[2], s[3], s[4])
+        bg:SetTexture(s[1], s[2], s[3], s[4])
     end
     local function ApplyHover()
         if M then MOT.DDSnap(ddBtn, 1) end
         ddLbl:SetTextColor(s[21], s[22], s[23], ddBtn._valueDimA or s[24])
         brd:SetColor(s[13], s[14], s[15], s[16])
-        bg:SetColorTexture(s[5], s[6], s[7], s[8])
+        bg:SetTexture(s[5], s[6], s[7], s[8])
     end
     -- Relaxed Animations: the hover look eases in and out (nil while off). A
     -- wiring with no look of its own (one stand-in for its fill and outline,
@@ -1864,7 +1860,6 @@ local function BuildSliderCore(parent, trackW, trackH, thumbSz, inputW, inputH, 
     local thumbBlockerFrame = CreateFrame("Frame", nil, thumb)
     thumbBlockerFrame:SetAllPoints()
     thumbBlockerFrame:SetFrameLevel(thumb:GetFrameLevel())
-    thumbBlockerFrame:SetIgnoreParentAlpha(true)
     local thumbBlocker = thumbBlockerFrame:CreateTexture(nil, "BACKGROUND")
     thumbBlocker:SetAllPoints()
     thumbBlocker:SetVertexColor(DARK_BG.r, DARK_BG.g, DARK_BG.b, 1)
@@ -2417,7 +2412,7 @@ function WidgetFactory:SectionHeader(parent, text, yOffset, tooltip)
     -- Separator spans full width when in split mode
     local sepParent = splitParent or frame
     local sep = sepParent:CreateTexture(nil, "ARTWORK")
-    sep:SetColorTexture(BORDER_COLOR.r, BORDER_COLOR.g, BORDER_COLOR.b, 0.02)
+    sep:SetTexture(BORDER_COLOR.r, BORDER_COLOR.g, BORDER_COLOR.b, 0.02)
     if splitParent then
         sep:SetHeight(1)
         PP.Point(sep, "LEFT", splitParent, "LEFT", CONTENT_PAD, 0)
@@ -2461,13 +2456,13 @@ local function WireLazyDropdown(ddBtn, ddLbl, bg, brd, s, build)
         if M then MOT.DDSnap(ddBtn, 0) end
         ddLbl:SetTextColor(s[17], s[18], s[19], ddBtn._valueDimA or s[20])
         brd:SetColor(s[9], s[10], s[11], s[12])
-        bg:SetColorTexture(s[1], s[2], s[3], s[4])
+        bg:SetTexture(s[1], s[2], s[3], s[4])
     end
     local function ApplyHover()
         if M then MOT.DDSnap(ddBtn, 1) end
         ddLbl:SetTextColor(s[21], s[22], s[23], ddBtn._valueDimA or s[24])
         brd:SetColor(s[13], s[14], s[15], s[16])
-        bg:SetColorTexture(s[5], s[6], s[7], s[8])
+        bg:SetTexture(s[5], s[6], s[7], s[8])
     end
     -- Relaxed Animations: the hover look eases in and out (nil while off).
     ddBtn:SetScript("OnEnter", function()
@@ -2911,8 +2906,7 @@ do
         local glow = CreateFrame("Frame")
         local function MkEdge()
             local t = glow:CreateTexture(nil, "OVERLAY", nil, 7)
-            t:SetColorTexture(r, g, b, 1)
-            if noSnap and t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
+            t:SetTexture(r, g, b, 1)
             return t
         end
         local top, bot, lft, rgt = MkEdge(), MkEdge(), MkEdge(), MkEdge()
@@ -3134,7 +3128,7 @@ function EllesmereUI.ShowPickMenu(anchor, opts)
         menu:SetClampedToScreen(true)
         local bg = menu:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.067, 0.067, 0.067, 0.98)
+        bg:SetTexture(0.067, 0.067, 0.067, 0.98)
         MakeRoundedBorder(menu, 1, 1, 1, 0.2, bg, nil, true)
 
         local catcher = CreateFrame("Button", nil, EllesmereUI.OverlayParent())
@@ -3173,7 +3167,6 @@ function EllesmereUI.ShowPickMenu(anchor, opts)
         menu._title = title
 
         local scroll = CreateFrame("ScrollFrame", nil, menu)
-        scroll:SetClipsChildren(true)
         menu._scroll = scroll
         local child = CreateFrame("Frame", nil, scroll)
         scroll:SetScrollChild(child)
@@ -3217,7 +3210,7 @@ function EllesmereUI.ShowPickMenu(anchor, opts)
             row:SetPoint("RIGHT", menu._child, "RIGHT", 0, 0)
             local hov = row:CreateTexture(nil, "BACKGROUND")
             hov:SetAllPoints()
-            hov:SetColorTexture(1, 1, 1, 0)
+            hov:SetTexture(1, 1, 1, 0)
             row._hov = hov
             local ic = row:CreateTexture(nil, "ARTWORK")
             EllesmereUI.SkipListClip(ic)
@@ -3231,10 +3224,10 @@ function EllesmereUI.ShowPickMenu(anchor, opts)
             lbl:SetWordWrap(false)
             row._lbl = lbl
             row:SetScript("OnEnter", function(self)
-                if not self._disabled then self._hov:SetColorTexture(1, 1, 1, 0.07) end
+                if not self._disabled then self._hov:SetTexture(1, 1, 1, 0.07) end
             end)
             row:SetScript("OnLeave", function(self)
-                self._hov:SetColorTexture(1, 1, 1, 0)
+                self._hov:SetTexture(1, 1, 1, 0)
             end)
             row:SetScript("OnClick", function(self)
                 if self._disabled then return end
@@ -3245,7 +3238,7 @@ function EllesmereUI.ShowPickMenu(anchor, opts)
         end
         row._key = it.key
         row._disabled = it.disabled and true or false
-        row._hov:SetColorTexture(1, 1, 1, 0)
+        row._hov:SetTexture(1, 1, 1, 0)
         row._lbl:SetFont(fontPath, 12, "")
         row._lbl:SetText(it.label or tostring(it.key))
         row._lbl:ClearAllPoints()

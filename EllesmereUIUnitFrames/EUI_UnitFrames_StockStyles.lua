@@ -849,8 +849,6 @@ end
 -- Re-seat a mask on a fill (AddMaskTexture is additive, so drop first).
 function ns.UF_SetMask(tex, mask)
     if not tex or not mask then return end
-    pcall(tex.RemoveMaskTexture, tex, mask)
-    tex:AddMaskTexture(mask)
 end
 -- Health + power bars: the user's own Bar Texture stays on the fills (the
 -- stock fill art is pre-colored and would darken every chosen color), so
@@ -897,13 +895,13 @@ function ns.UF_ApplyBlizzBarArt(frame)
         else
             -- Mirrored small frame (or no mask art): plain fills.
             if mask then
-                if fill then pcall(fill.RemoveMaskTexture, fill, mask) end
-                if health.bg then pcall(health.bg.RemoveMaskTexture, health.bg, mask) end
-                if health._euiBgTex then pcall(health._euiBgTex.RemoveMaskTexture, health._euiBgTex, mask) end
+                if fill then end
+                if health.bg then end
+                if health._euiBgTex then end
                 for i = 1, #bars do
                     local sb = bars[i]
                     local t = sb and sb.GetStatusBarTexture and sb:GetStatusBarTexture()
-                    if t then pcall(t.RemoveMaskTexture, t, mask) end
+                    if t then end
                 end
             end
             if hp then hp._blizzMaskOn = nil end
@@ -930,8 +928,7 @@ function ns.UF_ApplyBlizzBarArt(frame)
                 ns.UF_BlizzBarShadow(power, pm, G.power.h)
             else
                 if pm then
-                    pcall(pfill.RemoveMaskTexture, pfill, pm)
-                    if power.bg then pcall(power.bg.RemoveMaskTexture, power.bg, pm) end
+                    if power.bg then end
                 end
                 if power._blizzMasked then
                     -- Mirrored small frame: in the track, unmasked.
@@ -1105,8 +1102,8 @@ function ns.UF_BlizzBarShadow(bar, mask, h)
     -- nil = unmasked strips (mirrored small frames): an earlier mask comes off.
     if sh._mask ~= mask then
         for i = 1, 4 do
-            if sh._mask then pcall(sh[i].RemoveMaskTexture, sh[i], sh._mask) end
-            if mask then sh[i]:AddMaskTexture(mask) end
+            if sh._mask then end
+            if mask then end
         end
         sh._mask = mask
     end
@@ -1197,7 +1194,7 @@ function ns.UF_ApplyBlizzFrameArt(frame, G)
             bf:SetAllPoints(frame)
             bf:EnableMouse(false)
             local bk = bf:CreateTexture(nil, "BACKGROUND")
-            bk:SetColorTexture(0, 0, 0, 0.5)
+            bk:SetTexture(0, 0, 0, 0.5)
             UnsnapTex(bk)
             bf._tex = bk
             af._backFrame = bf
@@ -1323,15 +1320,14 @@ function ns.UF_ApplyBlizzPortrait(frame, G)
     local clip = frame._barClip
     bd:SetFrameStrata((clip and clip:GetFrameStrata()) or frame:GetFrameStrata())
     bd:SetFrameLevel(math.max(0, ((clip and clip:GetFrameLevel()) or frame:GetFrameLevel()) - 2))
-    bd:SetClipsChildren(false)
     if bd._bg then bd._bg:SetAlpha(0) end
     if bd._2d then bd._2d:SetTexCoord(0, 1, 0, 1) end
     local m = bd._blizzMask
     if not m and ns.UF_AtlasOK(G.portrait.mask) then
         m = bd:CreateMaskTexture()
         m:SetAllPoints(bd)
-        if bd._2d then bd._2d:AddMaskTexture(m) end
-        if bd._class then bd._class:AddMaskTexture(m) end
+        if bd._2d then end
+        if bd._class then end
         bd._blizzMask = m
     end
     -- Re-set each pass: a side change swaps the player crop for the circle.

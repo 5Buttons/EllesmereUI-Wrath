@@ -82,7 +82,7 @@ local function GetOrCreateCatHeader(idx)
     f._line:SetHeight(px)
     f._line:SetPoint("LEFT", f._hint, "RIGHT", 6, 0)
     f._line:SetPoint("RIGHT", f, "RIGHT", -SPACING, 0)
-    f._line:SetColorTexture(0.7, 0.7, 0.7, 0.2)
+    f._line:SetTexture(0.7, 0.7, 0.7, 0.2)
     if ns.BagsForever() then
         ns.SetForeverBagSectionColors(f._label, f._line)
     end
@@ -99,8 +99,6 @@ end
 function ns.PassClicks(f)
     if f._passClicks or not f.SetPropagateMouseClicks then return true end
     if InCombatLockdown() then return false end
-    f:SetPropagateMouseClicks(true)
-    if f.SetPropagateMouseMotion then f:SetPropagateMouseMotion(true) end
     f._passClicks = true
     return true
 end

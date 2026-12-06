@@ -1403,7 +1403,7 @@ ns.RF_TintOverBarFill = function(tex, bar, r, g, b, a)
         -- SetColorTexture bakes the color into the texture rather than into the
         -- vertex color, so a stale vertex color would multiply it.
         tex:SetTexCoord(0, 1, 0, 1)
-        tex:SetColorTexture(r, g, b, a)
+        tex:SetTexture(r, g, b, a)
         tex:SetVertexColor(1, 1, 1, 1)
         return
     end

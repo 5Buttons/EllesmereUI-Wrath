@@ -62,9 +62,6 @@ local function UpdateFlipbook(btn)
     local fd = EFD(btn)
     if region and fd.shapeMask and fd.shapeApplied and not EFD(region).shapeMasked then
         for _, tex in ipairs({region:GetRegions()}) do
-            if tex and tex.AddMaskTexture then
-                pcall(tex.AddMaskTexture, tex, fd.shapeMask)
-            end
         end
         EFD(region).shapeMasked = true
     end
@@ -596,7 +593,7 @@ do
         ov:SetFrameLevel(btn:GetFrameLevel() + 14)
         local c = (p and p.assistGlowOverlayColor) or { r = 0.15, g = 0.5, b = 1 }
         local a = (p and p.assistGlowOverlayAlpha) or 30
-        ov.tex:SetColorTexture(c.r or 0.15, c.g or 0.5, c.b or 1, a / 100)
+        ov.tex:SetTexture(c.r or 0.15, c.g or 0.5, c.b or 1, a / 100)
         -- Custom button shapes win over the rounded corners: a circle mask must
         -- not end up as a rounded square. Keyed on the mask OBJECT, not a
         -- boolean -- a shape change swaps the mask, and the stale one has to be
@@ -606,9 +603,7 @@ do
         local want = (fd.shapeMask and fd.shapeApplied) and fd.shapeMask or ov.roundMask
         if ofd.shapeMasked ~= want then
             if ofd.shapeMasked then
-                pcall(ov.tex.RemoveMaskTexture, ov.tex, ofd.shapeMasked)
             end
-            pcall(ov.tex.AddMaskTexture, ov.tex, want)
             ofd.shapeMasked = want
         end
         ov:Show()
@@ -1036,8 +1031,6 @@ end
 local function ApplySingleCooldownEdge(cdFrame, edgeSize, cr, cg, cb, ca)
     if not cdFrame then return end
     if cdFrame:IsForbidden() then return end
-    if cdFrame.SetEdgeTexture then cdFrame:SetEdgeTexture(EDGE_TEXTURE) end
-    if cdFrame.SetEdgeScale then cdFrame:SetEdgeScale(edgeSize) end
     if cdFrame.SetEdgeColor then cdFrame:SetEdgeColor(cr, cg, cb, ca) end
 end
 
@@ -1045,9 +1038,6 @@ end
 -- after ApplySingleCooldownEdge since SetEdgeTexture may re-enable drawing.
 local function EnforceShapeEdgeSingle(cd, edgeScale, useCircular)
     if not cd or cd:IsForbidden() then return end
-    if cd.SetEdgeTexture then pcall(cd.SetEdgeTexture, cd, EDGE_TEXTURE) end
-    if cd.SetUseCircularEdge then pcall(cd.SetUseCircularEdge, cd, useCircular) end
-    if cd.SetEdgeScale then pcall(cd.SetEdgeScale, cd, edgeScale) end
 end
 
 local function EnforceShapeEdge(btn)
@@ -1098,11 +1088,6 @@ local function _FlushCDPatch()
             if bfd.shapeMaskPath and bfd.shapeApplied then
                 local mask = bfd.shapeMask
                 if mask then
-                    pcall(cdFrame.RemoveMaskTexture, cdFrame, mask)
-                    pcall(cdFrame.AddMaskTexture, cdFrame, mask)
-                end
-                if cdFrame.SetSwipeTexture then
-                    pcall(cdFrame.SetSwipeTexture, cdFrame, bfd.shapeMaskPath)
                 end
             end
             EnforceShapeEdge(btn)

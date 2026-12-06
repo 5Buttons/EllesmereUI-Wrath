@@ -808,7 +808,7 @@ end
 local function PaintAccent(f, fillA)
     local r, g, b = EUI.GetAccentColor()
     EUI.PP.SetBorderColor(f, r, g, b, 1)
-    f.fill:SetColorTexture(r, g, b, fillA)
+    f.fill:SetTexture(r, g, b, fillA)
 end
 
 -- Draw order. The click box (F.hl, also the highlight) sits right above the
@@ -910,8 +910,8 @@ end
 -- a border's snap reads the frame's size, which reads secret here).
 local function PaintFocusBox(fb)
     local r, g, b = EUI.GetAccentColor()
-    fb.fill:SetColorTexture(r, g, b, 0.10)
-    for i = 1, 4 do fb.edges[i]:SetColorTexture(r, g, b, 1) end
+    fb.fill:SetTexture(r, g, b, 0.10)
+    for i = 1, 4 do fb.edges[i]:SetTexture(r, g, b, 1) end
 end
 local function SetFocusHover(item)
     local fb, ft = F.fbox, F.ftag
@@ -1331,7 +1331,7 @@ local function Box(level, fillA, kind)
     fill:SetAllPoints()
     f.fill = fill
     local r, g, b = EUI.GetAccentColor()
-    fill:SetColorTexture(r, g, b, fillA)
+    fill:SetTexture(r, g, b, fillA)
     EUI.PP.CreateBorder(f, r, g, b, 1, 2, "OVERLAY", 7)
     S.own[f] = true
     return f
@@ -1367,7 +1367,7 @@ end
 -- overlap at the corners, which glow a little brighter, as a lit edge does.
 local function GlowStrip(sc, side, w, a)
     local t = sc:CreateTexture(nil, "BORDER")
-    t:SetColorTexture(1, 1, 1, 1)
+    t:SetTexture(1, 1, 1, 1)
     local R, G, B = K.SCREEN_R, K.SCREEN_G, K.SCREEN_B
     local lit, dark = CreateColor(R, G, B, a), CreateColor(R, G, B, 0)
     if side == "TOP" or side == "BOTTOM" then
@@ -1443,7 +1443,6 @@ local function Build()
     hl:EnableMouse(true)
     hl:RegisterForClicks("LeftButtonUp")
     hl:SetScript("OnClick", OnBoxClick)
-    hl:SetPropagateMouseMotion(true)
     F.hl = hl
 
     local tag = CreateFrame("Frame", nil, UIParent)
@@ -1469,7 +1468,6 @@ local function Build()
     fb:EnableMouse(true)
     fb:RegisterForClicks("LeftButtonUp")
     fb:SetScript("OnClick", OnBoxClick)
-    fb:SetPropagateMouseMotion(true)
     fb.fill = fb:CreateTexture(nil, "BACKGROUND")
     fb.fill:SetAllPoints()
     local edges = {}
@@ -1488,7 +1486,7 @@ local function Build()
     ft:EnableMouse(false)
     local ftBg = ft:CreateTexture(nil, "BACKGROUND")
     ftBg:SetAllPoints()
-    ftBg:SetColorTexture(0.05, 0.05, 0.05, 0.92)
+    ftBg:SetTexture(0.05, 0.05, 0.05, 0.92)
     ft:SetPoint("BOTTOMLEFT", fb, "TOPLEFT", 0, 3)
     local ftText = FamilyText(ft, 11, 1, 1, 1, 1)
     ftText:SetPoint("CENTER")
@@ -1507,7 +1505,7 @@ local function Build()
     sc:EnableMouse(false)
     local tint = sc:CreateTexture(nil, "BACKGROUND")
     tint:SetAllPoints()
-    tint:SetColorTexture(K.SCREEN_R, K.SCREEN_G, K.SCREEN_B, K.SCREEN_TINT)
+    tint:SetTexture(K.SCREEN_R, K.SCREEN_G, K.SCREEN_B, K.SCREEN_TINT)
     for _, side in ipairs({ "TOP", "BOTTOM", "LEFT", "RIGHT" }) do
         GlowStrip(sc, side, K.GLOW_FAR_W, K.GLOW_FAR_A)
         GlowStrip(sc, side, K.GLOW_NEAR_W, K.GLOW_NEAR_A)
@@ -1536,7 +1534,7 @@ local function Build()
     bn:SetScript("OnDragStop", OnBannerDragStop)
     local bg = bn:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.077, 0.068, 0.058, 0.96)
+    bg:SetTexture(0.077, 0.068, 0.058, 0.96)
     local BC = EUI.BORDER_COLOR
     EUI.MakeRoundedBorder(bn, BC.r, BC.g, BC.b, 0.15, bg)
     local R, G, B = K.SCREEN_R, K.SCREEN_G, K.SCREEN_B
@@ -1551,7 +1549,7 @@ local function Build()
     chip:SetPoint("LEFT", title, "RIGHT", K.CARD_CHIP_GAP, 0)
     local chipBg = chip:CreateTexture(nil, "BACKGROUND")
     chipBg:SetAllPoints()
-    chipBg:SetColorTexture(R, G, B, 0.15)
+    chipBg:SetTexture(R, G, B, 0.15)
     EUI.MakeRoundedBorder(chip, R, G, B, 0.35, chipBg, floor(K.CARD_CHIP_H / 2) - 1)
     -- The status dot: the sidebar's notification dot (a solid color through
     -- the portrait circle mask), breathing slowly while the card shows.
@@ -1560,11 +1558,10 @@ local function Build()
     dot:SetPoint("LEFT", chip, "LEFT", K.CARD_CHIP_PAD, 0)
     local dotTex = dot:CreateTexture(nil, "OVERLAY")
     dotTex:SetAllPoints()
-    dotTex:SetColorTexture(K.SCREEN_R, K.SCREEN_G, K.SCREEN_B, 1)
+    dotTex:SetTexture(K.SCREEN_R, K.SCREEN_G, K.SCREEN_B, 1)
     local dotMask = dot:CreateMaskTexture()
     dotMask:SetTexture(K.CIRCLE_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     dotMask:SetAllPoints(dotTex)
-    dotTex:AddMaskTexture(dotMask)
     local breath = dot:CreateAnimationGroup()
     breath:SetLooping("REPEAT")
     local dim = breath:CreateAnimation("Alpha")

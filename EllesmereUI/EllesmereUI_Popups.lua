@@ -121,7 +121,7 @@ function EllesmereUI.BuildPopupShell(name, opts)
     if opts.bump then dimmer:SetScale(GetPopupScale()) end
     local dimTex = dimmer:CreateTexture(nil, "BACKGROUND")
     dimTex:SetAllPoints()
-    dimTex:SetColorTexture(0, 0, 0, opts.dimAlpha or 0.35)
+    dimTex:SetTexture(0, 0, 0, opts.dimAlpha or 0.35)
 
     local popup = CreateFrame("Frame", name .. "Popup", dimmer)
     if opts.bump then popup:SetScale(EllesmereUI.PopupBump(opts.bump)) end
@@ -135,7 +135,7 @@ function EllesmereUI.BuildPopupShell(name, opts)
     local c = opts.bg or { 0.077, 0.068, 0.058 }
     local bg = popup:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(c[1], c[2], c[3], 1)
+    bg:SetTexture(c[1], c[2], c[3], 1)
 
     -- The outline sits on a pixel layer: whole physical pixels at every later scale.
     local e = opts.edge or { 1, 1, 1, 0.15 }
@@ -154,16 +154,14 @@ function EllesmereUI.BuildPopupShell(name, opts)
         back:SetTexCoord(0.25, 1, 0, 0.75)
         back:SetAllPoints()
         local wash = popup:CreateTexture(nil, "BACKGROUND", nil, 2)
-        wash:SetColorTexture(0, 0, 0, 0.62)
+        wash:SetTexture(0, 0, 0, 0.62)
         wash:SetAllPoints()
         local top = popup:CreateTexture(nil, "BACKGROUND", nil, 3)
-        top:SetColorTexture(0, 0, 0, 0.5)
+        top:SetTexture(0, 0, 0, 0.5)
         top:SetPoint("TOPLEFT")
         top:SetPoint("TOPRIGHT")
         PanelPP.Height(top, EllesmereUI.POPUP_TOP_BAR_H)
         local m = EllesmereUI.RoundBody(popup, back)
-        wash:AddMaskTexture(m)
-        top:AddMaskTexture(m)
         popup._topBar = top
     end
 
@@ -208,7 +206,7 @@ function EllesmereUI.MakeActionButton(parent, font, text, r, g, b, opts)
     PanelPP.Size(btn, opts.w, 38)
     local bbg = btn:CreateTexture(nil, "BACKGROUND")
     bbg:SetAllPoints()
-    bbg:SetColorTexture(0.077, 0.068, 0.058, 0.92)
+    bbg:SetTexture(0.077, 0.068, 0.058, 0.92)
     local brd
     if opts.square then
         brd = MakeBorder(btn, r, g, b, secondary and 0.35 or 0.9, PanelPP)
@@ -460,7 +458,7 @@ end
 local function ShowPopupCheckbox(popup, label, y)
     local EG = ELLESMERE_GREEN
     popup._cbChecked = false
-    popup._cbCheck:SetColorTexture(EG.r, EG.g, EG.b, 1)
+    popup._cbCheck:SetTexture(EG.r, EG.g, EG.b, 1)
     popup._cbCheck:Hide()
     popup._cbLabel:SetText(EllesmereUI.L(label))
     popup._cbRow:SetWidth(14 + 6 + popup._cbLabel:GetStringWidth())
@@ -506,7 +504,7 @@ local function CreateConfirmPopup()
     popBgAtlas:SetAllPoints()
     popBgAtlas:Hide()
     local popBgOverlay = popup:CreateTexture(nil, "BACKGROUND", nil, 1)
-    popBgOverlay:SetColorTexture(0, 0, 0, 0.6)
+    popBgOverlay:SetTexture(0, 0, 0, 0.6)
     popBgOverlay:SetAllPoints()
     popBgOverlay:Hide()
     popup._popBgFlat = popBgFlat
@@ -608,7 +606,7 @@ local function InvalidateConfirmPopup()
     popup._confirmBtn._setColors(
         EG.r, EG.g, EG.b, 0.9,   EG.r, EG.g, EG.b, 1,
         EG.r, EG.g, EG.b, 0.9,   EG.r, EG.g, EG.b, 1)
-    popup._cbCheck:SetColorTexture(EG.r, EG.g, EG.b, 1)
+    popup._cbCheck:SetTexture(EG.r, EG.g, EG.b, 1)
 end
 EllesmereUI._InvalidateConfirmPopup = InvalidateConfirmPopup
 
@@ -1125,7 +1123,7 @@ function EllesmereUI:ShowInputPopup(opts)
         popBgAtlas:SetAllPoints()
         popBgAtlas:Hide()
         local popBgOverlay = popup:CreateTexture(nil, "BACKGROUND", nil, 1)
-        popBgOverlay:SetColorTexture(0, 0, 0, 0.6)
+        popBgOverlay:SetTexture(0, 0, 0, 0.6)
         popBgOverlay:SetAllPoints()
         popBgOverlay:Hide()
         popup._popBgFlat = popBgFlat
@@ -1446,7 +1444,7 @@ function EllesmereUI:ShowInputPopup(opts)
             local o = popup._swatchOpts
             if not o then return end
             local r, g, b = o.get()
-            fill:SetColorTexture(r or 1, g or 1, b or 1, 1)
+            fill:SetTexture(r or 1, g or 1, b or 1, 1)
         end
         popup._closePicker = function()
             local picker = popup._swatchOpts and EllesmereUI._colorPickerPopup
@@ -1600,9 +1598,7 @@ function EllesmereUI:ShowInputPopup(opts)
             row._sel = SolidTex(row, "BACKGROUND", 1, 1, 1, 0.18)
             row._sel:SetAllPoints()
             -- The list's shape: the first row keeps its round corners.
-            row._sel:AddMaskTexture(dd._brd.bodyMask)
             row._bar = SolidTex(row, "ARTWORK", 1, 1, 1, 1)
-            row._bar:AddMaskTexture(dd._brd.bodyMask)
             row._bar:SetPoint("TOPLEFT"); row._bar:SetPoint("BOTTOMLEFT")
             PanelPP.Width(row._bar, 2)
             row._key = MakeFont(row, 11, nil, 1, 1, 1, 0.9)
@@ -1649,8 +1645,8 @@ function EllesmereUI:ShowInputPopup(opts)
                     row._detail:SetText(item.detail or "")
                     local on = sg.offset + i == sg.sel
                     if on then
-                        row._sel:SetColorTexture(EGC.r, EGC.g, EGC.b, 0.18)
-                        row._bar:SetColorTexture(EGC.r, EGC.g, EGC.b, 1)
+                        row._sel:SetTexture(EGC.r, EGC.g, EGC.b, 0.18)
+                        row._bar:SetTexture(EGC.r, EGC.g, EGC.b, 1)
                     end
                     row._sel:SetShown(on)
                     row._bar:SetShown(on)

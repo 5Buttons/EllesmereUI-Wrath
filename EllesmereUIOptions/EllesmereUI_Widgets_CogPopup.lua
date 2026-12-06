@@ -1057,10 +1057,10 @@ local function BuildCogPopup(opts)
                     saveLbl:SetText(EllesmereUI.L("Save"))
                     saveLbl:SetPoint("CENTER")
                     saveBtn:SetScript("OnEnter", function()
-                        saveBg:SetColorTexture(EG.r + (1 - EG.r) * 0.25, EG.g + (1 - EG.g) * 0.25, EG.b + (1 - EG.b) * 0.25, 0.95)
+                        saveBg:SetTexture(EG.r + (1 - EG.r) * 0.25, EG.g + (1 - EG.g) * 0.25, EG.b + (1 - EG.b) * 0.25, 0.95)
                         saveLbl:SetAlpha(1)
                     end)
-                    saveBtn:SetScript("OnLeave", function() saveBg:SetColorTexture(EG.r, EG.g, EG.b, 0.85); saveLbl:SetAlpha(0.9) end)
+                    saveBtn:SetScript("OnLeave", function() saveBg:SetTexture(EG.r, EG.g, EG.b, 0.85); saveLbl:SetAlpha(0.9) end)
                 end
 
                 local box = CreateFrame("EditBox", nil, pf)
@@ -1091,12 +1091,12 @@ local function BuildCogPopup(opts)
                     if pf._refresh then pf._refresh() end
                     -- Brief white flash on the save button as confirmation
                     if saveBg then
-                        saveBg:SetColorTexture(1, 1, 1, 0.9)
+                        saveBg:SetTexture(1, 1, 1, 0.9)
                         saveLbl:SetText(EllesmereUI.L("Saved"))
                         local g = PoolGen(saveBg)
                         C_Timer.After(0.4, function()
                             if PoolGen(saveBg) ~= g or PoolIsIdle(saveBg) then return end
-                            saveBg:SetColorTexture(EG.r, EG.g, EG.b, 0.85)
+                            saveBg:SetTexture(EG.r, EG.g, EG.b, 0.85)
                             saveLbl:SetText(EllesmereUI.L("Save"))
                         end)
                     end
@@ -1152,8 +1152,8 @@ local function BuildCogPopup(opts)
                 btnLbl:SetAlpha(0.7)
                 btnLbl:SetPoint("CENTER")
                 btnLbl:SetText(EllesmereUI.L(row.label))
-                btn:SetScript("OnEnter", function() btnBg:SetColorTexture(0.25, 0.25, 0.25, 0.85); btnLbl:SetAlpha(1) end)
-                btn:SetScript("OnLeave", function() btnBg:SetColorTexture(0.18, 0.18, 0.18, 0.85); btnLbl:SetAlpha(0.7) end)
+                btn:SetScript("OnEnter", function() btnBg:SetTexture(0.25, 0.25, 0.25, 0.85); btnLbl:SetAlpha(1) end)
+                btn:SetScript("OnLeave", function() btnBg:SetTexture(0.18, 0.18, 0.18, 0.85); btnLbl:SetAlpha(0.7) end)
                 btn:SetScript("OnClick", function()
                     if row.action then row.action() end
                     if pf._refresh then pf._refresh() end
@@ -1179,12 +1179,12 @@ local function BuildCogPopup(opts)
                 local rArrow = MakeDropdownArrow(ddBtn, 12, PP)
                 rLbl:SetPoint("RIGHT", rArrow, "LEFT", -5, 0)
                 ddBtn:SetScript("OnEnter", function()
-                    rBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
+                    rBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
                     rBrd:SetColor(1, 1, 1, EllesmereUI.DD_BRD_HA)
                     rLbl:SetAlpha(EllesmereUI.DD_TXT_HA)
                 end)
                 ddBtn:SetScript("OnLeave", function()
-                    rBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+                    rBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
                     rBrd:SetColor(1, 1, 1, EllesmereUI.DD_BRD_A)
                     rLbl:SetAlpha(EllesmereUI.DD_TXT_A)
                 end)
@@ -1261,7 +1261,7 @@ local function BuildCogPopup(opts)
                 local insLine = sChild:CreateTexture(nil, "OVERLAY", nil, 7)
                 insLine:SetHeight(2)
                 local EG2 = EllesmereUI.ELLESMERE_GREEN or { r = 0.05, g = 0.82, b = 0.62 }
-                insLine:SetColorTexture(EG2.r, EG2.g, EG2.b, 0.9)
+                insLine:SetTexture(EG2.r, EG2.g, EG2.b, 0.9)
                 insLine:Hide()
 
                 local function PersistOrder()
@@ -1323,15 +1323,15 @@ local function BuildCogPopup(opts)
                     grip:SetTextColor(1, 1, 1, 0.2)
 
                     local rHL = rf:CreateTexture(nil, "ARTWORK")
-                    rHL:SetAllPoints(); rHL:SetColorTexture(1, 1, 1, 0)
+                    rHL:SetAllPoints(); rHL:SetTexture(1, 1, 1, 0)
 
                     rf:SetScript("OnEnter", function()
                         if isDragging then return end
-                        rl:SetTextColor(1, 1, 1, 1); rHL:SetColorTexture(1, 1, 1, 0.04)
+                        rl:SetTextColor(1, 1, 1, 1); rHL:SetTexture(1, 1, 1, 0.04)
                     end)
                     rf:SetScript("OnLeave", function()
                         if isDragging then return end
-                        rl:SetTextColor(0.75, 0.75, 0.75, 1); rHL:SetColorTexture(1, 1, 1, 0)
+                        rl:SetTextColor(0.75, 0.75, 0.75, 1); rHL:SetTexture(1, 1, 1, 0)
                     end)
 
                     rf:SetScript("OnMouseDown", function(self, b)
@@ -1502,7 +1502,7 @@ local function BuildCogPopup(opts)
             btnLbl:SetPoint("CENTER")
             btnLbl:SetText(EllesmereUI.L(opts.footer.buttonText))
             btn:SetScript("OnEnter", function(self)
-                btnBg:SetColorTexture(0.25, 0.25, 0.25, 0.85)
+                btnBg:SetTexture(0.25, 0.25, 0.25, 0.85)
                 btnBrd:SetColor(1, 1, 1, 0.3)
                 btnLbl:SetAlpha(1)
                 if opts.footer.buttonTooltip and EllesmereUI.ShowWidgetTooltip then
@@ -1510,7 +1510,7 @@ local function BuildCogPopup(opts)
                 end
             end)
             btn:SetScript("OnLeave", function()
-                btnBg:SetColorTexture(0.18, 0.18, 0.18, 0.85)
+                btnBg:SetTexture(0.18, 0.18, 0.18, 0.85)
                 btnBrd:SetColor(1, 1, 1, 0.15)
                 btnLbl:SetAlpha(0.8)
                 if opts.footer.buttonTooltip and EllesmereUI.HideWidgetTooltip then
@@ -1583,7 +1583,7 @@ local function BuildCogPopup(opts)
                     end
                     -- Re-apply save button color for the current theme
                     if rw.saveBg then
-                        rw.saveBg:SetColorTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 0.85)
+                        rw.saveBg:SetTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 0.85)
                     end
                 elseif rw.type == 'segmented' then
                     if rw.disOverlay and rw.disCheck then

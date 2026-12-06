@@ -3088,14 +3088,14 @@ local function ApplyDispelSlotStyle(button, d, style)
             tex:SetAllPoints(health)
         end
         tex:SetTexCoord(0, 1, 0, 1)
-        tex:SetColorTexture(c.r, c.g, c.b, alpha)
+        tex:SetTexture(c.r, c.g, c.b, alpha)
         tex:SetVertexColor(1, 1, 1, 1)
     else -- "full"
         tex:ClearAllPoints()
         tex:Show()
         tex:SetAllPoints(health)
         tex:SetTexCoord(0, 1, 0, 1)
-        tex:SetColorTexture(c.r, c.g, c.b, alpha)
+        tex:SetTexture(c.r, c.g, c.b, alpha)
         tex:SetVertexColor(1, 1, 1, 1)
     end
 

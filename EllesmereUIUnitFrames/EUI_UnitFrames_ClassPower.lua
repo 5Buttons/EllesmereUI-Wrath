@@ -204,7 +204,7 @@ local function CreateCustomClassPower(playerFrame, style)
         containerBg:SetAllPoints()
         container._bg = containerBg
     end
-    containerBg:SetColorTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
+    containerBg:SetTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
 
     -- Empty pip color (shown when pip is not filled)
     local emptyCol = db.profile.player.classPowerEmptyColor or { r = 0.2, g = 0.2, b = 0.2, a = 1.0 }
@@ -304,7 +304,7 @@ local function CreateCustomClassPower(playerFrame, style)
             pipEmpty:SetTexture("Interface\\COMMON\\Indicator-Gray")
             pipEmpty:SetVertexColor(emptyCol.r, emptyCol.g, emptyCol.b, emptyCol.a)
         else
-            pipEmpty:SetColorTexture(emptyCol.r, emptyCol.g, emptyCol.b, emptyCol.a)
+            pipEmpty:SetTexture(emptyCol.r, emptyCol.g, emptyCol.b, emptyCol.a)
             pipEmpty:SetVertexColor(1, 1, 1, 1)
         end
 
@@ -314,7 +314,7 @@ local function CreateCustomClassPower(playerFrame, style)
             pipFill:SetTexture("Interface\\COMMON\\Indicator-Gray")
             pipFill:SetVertexColor(cr, cg, cb, 1)
         else
-            pipFill:SetColorTexture(cr, cg, cb, 1)
+            pipFill:SetTexture(cr, cg, cb, 1)
             pipFill:SetVertexColor(1, 1, 1, 1)
         end
         pipFill:Show()
@@ -365,7 +365,7 @@ local function CreateCustomClassPower(playerFrame, style)
                     if isCircle then
                         fill:SetVertexColor(r, g, b, 1)
                     else
-                        fill:SetColorTexture(r, g, b, 1)
+                        fill:SetTexture(r, g, b, 1)
                         fill:SetVertexColor(1, 1, 1, 1)
                     end
                 end

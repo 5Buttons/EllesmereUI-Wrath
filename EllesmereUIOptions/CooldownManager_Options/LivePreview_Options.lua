@@ -42,10 +42,8 @@ local function BuildCDMLivePreview(parent, yOff)
     local wrapper = CreateFrame("Frame", nil, parent)
     wrapper:SetPoint("TOPLEFT", parent, "TOPLEFT", PAD, yOff)
     wrapper:SetSize(parent:GetWidth() - PAD * 2, PREVIEW_MAX_H)
-    wrapper:SetClipsChildren(true)
 
     local pf = CreateFrame("Frame", nil, parent)
-    pf:SetClipsChildren(false)
     pf:SetScale(previewScale)
     pf:SetSize(localParentW, initH)
 
@@ -209,8 +207,7 @@ local function BuildCDMLivePreview(parent, yOff)
 
     -- Bar background texture (shown when barBgEnabled)
     local pvBarBg = pf:CreateTexture(nil, "BACKGROUND", nil, -8)
-    pvBarBg:SetColorTexture(0, 0, 0, 0.4)  -- default; updated in refresh
-    if pvBarBg.SetSnapToPixelGrid then pvBarBg:SetSnapToPixelGrid(false); pvBarBg:SetTexelSnappingBias(0) end
+    pvBarBg:SetTexture(0, 0, 0, 0.4)  -- default; updated in refresh
     pvBarBg:Hide()
 
     -- Interactive preview icon slots
@@ -319,7 +316,7 @@ local function BuildCDMLivePreview(parent, yOff)
     -- Insertion line indicator (accent line between icons; horizontal on a vertical bar)
     local insertLine = pf:CreateTexture(nil, "OVERLAY", nil, 7)
     local eg = EllesmereUI.ELLESMERE_GREEN
-    insertLine:SetColorTexture(eg.r, eg.g, eg.b, 0.9)
+    insertLine:SetTexture(eg.r, eg.g, eg.b, 0.9)
     insertLine:SetWidth(2)
     insertLine:Hide()
 
@@ -835,13 +832,11 @@ local function BuildCDMLivePreview(parent, yOff)
         slot:Hide()
 
         local sBg = slot:CreateTexture(nil, "BACKGROUND")
-        sBg:SetAllPoints(); sBg:SetColorTexture(0.08, 0.08, 0.08, 0.6)
-        if sBg.SetSnapToPixelGrid then sBg:SetSnapToPixelGrid(false); sBg:SetTexelSnappingBias(0) end
+        sBg:SetAllPoints(); sBg:SetTexture(0.08, 0.08, 0.08, 0.6)
         slot._bg = sBg
 
         local sIcon = slot:CreateTexture(nil, "ARTWORK")
         sIcon:SetAllPoints()
-        if sIcon.SetSnapToPixelGrid then sIcon:SetSnapToPixelGrid(false); sIcon:SetTexelSnappingBias(0) end
         slot._icon = sIcon
         slot._tex = sIcon  -- alias for shape system compatibility
 
@@ -1369,8 +1364,7 @@ local function BuildCDMLivePreview(parent, yOff)
     local addBtn = CreateFrame("Button", nil, pf)
     PP.Size(addBtn, 36, 36); addBtn:Hide()
     local addBg = addBtn:CreateTexture(nil, "BACKGROUND")
-    addBg:SetAllPoints(); addBg:SetColorTexture(0.08, 0.08, 0.08, 0.6)
-    if addBg.SetSnapToPixelGrid then addBg:SetSnapToPixelGrid(false); addBg:SetTexelSnappingBias(0) end
+    addBg:SetAllPoints(); addBg:SetTexture(0.08, 0.08, 0.08, 0.6)
     if PP then PP.CreateBorder(addBtn, 0.3, 0.3, 0.3, 0.5, 1, "OVERLAY", 7) end
     local addLbl = addBtn:CreateFontString(nil, "OVERLAY")
     addLbl:SetFont(FONT_PATH, 22, GetCDMOptOutline())
@@ -1473,8 +1467,7 @@ local function BuildCDMLivePreview(parent, yOff)
     local buffAddBtn = CreateFrame("Button", nil, pf)
     PP.Size(buffAddBtn, 36, 36); buffAddBtn:Hide()
     local buffAddBg = buffAddBtn:CreateTexture(nil, "BACKGROUND")
-    buffAddBg:SetAllPoints(); buffAddBg:SetColorTexture(0.08, 0.08, 0.08, 0.6)
-    if buffAddBg.SetSnapToPixelGrid then buffAddBg:SetSnapToPixelGrid(false); buffAddBg:SetTexelSnappingBias(0) end
+    buffAddBg:SetAllPoints(); buffAddBg:SetTexture(0.08, 0.08, 0.08, 0.6)
     -- Resting border matches the standard add button (neutral gray, not gold) -- the gold "+" glyph alone marks this as the buff-add button.
     if PP then PP.CreateBorder(buffAddBtn, 0.3, 0.3, 0.3, 0.5, 1, "OVERLAY", 7) end
     local buffAddLbl = buffAddBtn:CreateFontString(nil, "OVERLAY")
@@ -2010,8 +2003,7 @@ local function BuildCDMLivePreview(parent, yOff)
                 PP.SetBorderColor(slot, bR, bG, bB, 1)
                 PP.SetBorderSize(slot, bSz)
             end
-            slot._bg:SetColorTexture(bd.bgR or 0.08, bd.bgG or 0.08, bd.bgB or 0.08, bd.bgA or 0.6)
-            if slot._bg.SetSnapToPixelGrid then slot._bg:SetSnapToPixelGrid(false); slot._bg:SetTexelSnappingBias(0) end
+            slot._bg:SetTexture(bd.bgR or 0.08, bd.bgG or 0.08, bd.bgB or 0.08, bd.bgA or 0.6)
 
             ns.ApplyShapeToCDMIcon(slot, shape, bd)
             local rounded = ns._ecmeFC[slot].auraRound
@@ -2194,7 +2186,6 @@ local function BuildCDMLivePreview(parent, yOff)
                 bd.barBgGradientEnabled and (bd.barBgGradientDir or "HORIZONTAL") or nil,
                 bd.barBgR or 0, bd.barBgG or 0, bd.barBgB or 0, bgA,
                 gc and gc.r or 0.20, gc and gc.g or 0.20, gc and gc.b or 0.80, gc and gc.a or bgA)
-            if pvBarBg.SetSnapToPixelGrid then pvBarBg:SetSnapToPixelGrid(false); pvBarBg:SetTexelSnappingBias(0) end
             pvBarBg:Show()
         else
             pvBarBg:Hide()

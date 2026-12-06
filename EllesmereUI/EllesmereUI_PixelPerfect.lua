@@ -295,118 +295,14 @@ do
     end
 
     ---------------------------------------------------------------------------
-    --  DisablePixelSnap -- stop WoW rounding texture coords to the nearest pixel (blurs sub-pixel-sized elements).
+    --  DisablePixelSnap -- 3.3.5a has no texture pixel snapping (SetSnapToPixelGrid
+    --  is 10.0+), so both calls are no-ops kept for the suite's callers.
     ---------------------------------------------------------------------------
-    -- External weak-keyed set: NEVER write custom keys onto Blizzard's secure widget
-    -- tables (taints them -> "secret value" errors).
-    local _pixelSnapDisabled = setmetatable({}, { __mode = "k" })
-
-    function PP.DisablePixelSnap(obj)
-        if not obj then return end
-        if _pixelSnapDisabled[obj] then return end
-        if obj.IsForbidden and obj:IsForbidden() then return end
-
-        -- Textures and FontStrings expose SetSnapToPixelGrid directly
-        local target = obj
-        if not obj.SetSnapToPixelGrid and obj.GetStatusBarTexture then
-            -- StatusBars need their inner texture unsnapped instead
-            target = obj:GetStatusBarTexture()
-            if type(target) ~= "table" or not target.SetSnapToPixelGrid then
-                _pixelSnapDisabled[obj] = true
-                return
-            end
-        end
-
-        if target.SetSnapToPixelGrid then
-            target:SetSnapToPixelGrid(false)
-            target:SetTexelSnappingBias(0)
-        end
-        _pixelSnapDisabled[obj] = true
-    end
-
-    -- The options page pool (EllesmereUI_FramePool.lua) resets an object it hands out
-    -- again with SetToDefaults, which turns pixel snapping back on as on a new
-    -- object: drop the cache entry so the next image set disables it again.
-    function PP.ForgetPixelSnap(obj)
-        _pixelSnapDisabled[obj] = nil
-    end
-
-    ---------------------------------------------------------------------------
-    --  Global Pixel Snap Prevention -- pixel-snap is a persistent property of each
-    --  texture OBJECT: defaults ON at creation, when SetStatusBarTexture mints a new
-    --  inner texture, or when foreign code calls SetSnapToPixelGrid(true). Image setters
-    --  (SetTexture/SetColorTexture/SetAtlas) do NOT reset snap; tint/UV changes never do.
-    --  So hook only: image setters (one-time first-touch disable), SetStatusBarTexture
-    --  (fill swaps), and SetSnapToPixelGrid via WatchPixelSnap (re-catch Blizzard
-    --  re-enabling). NOT hooked: SetVertexColor/SetTexCoord -- fire constantly (nameplate
-    --  recolor churn) yet never blur a texture, so skipping them is the CPU win.
-    --  PP.DisablePixelSnap caches into _pixelSnapDisabled (snap C-calls run once each).
-    --  INVARIANT: cache keys on the StatusBar OBJECT, so re-calling SetStatusBarTexture
-    --  on a cached bar does NOT re-disable snap on the new inner texture -- runtime
-    --  bar-fill swaps MUST call PP.DisablePixelSnap on the new GetStatusBarTexture() themselves.
-    ---------------------------------------------------------------------------
-    local function WatchPixelSnap(frame, snap)
-        if (frame and not frame:IsForbidden()) and _pixelSnapDisabled[frame] and snap then
-            _pixelSnapDisabled[frame] = nil
-        end
-    end
-
-    local _hookedMetatables = {}
-    local function HookPixelSnap(object)
-        local mk = getmetatable(object)
-        if not mk then return end
-        mk = mk.__index
-        if not mk or _hookedMetatables[mk] then return end
-
-        if mk.SetSnapToPixelGrid or mk.SetStatusBarTexture or mk.SetColorTexture
-           or mk.SetAtlas or mk.SetTexture then
-            -- Rationale in the banner. CreateTexture is NOT hooked: hooksecurefunc
-            -- passes the parent frame, not the new texture, so it would be a no-op.
-            if mk.SetSnapToPixelGrid then hooksecurefunc(mk, "SetSnapToPixelGrid", WatchPixelSnap) end
-            if mk.SetStatusBarTexture then hooksecurefunc(mk, "SetStatusBarTexture", PP.DisablePixelSnap) end
-            if mk.SetColorTexture then hooksecurefunc(mk, "SetColorTexture", PP.DisablePixelSnap) end
-            if mk.SetAtlas then hooksecurefunc(mk, "SetAtlas", PP.DisablePixelSnap) end
-            if mk.SetTexture then hooksecurefunc(mk, "SetTexture", PP.DisablePixelSnap) end
-            _hookedMetatables[mk] = true
-        end
-    end
-
-    -- Hook all known widget types by creating one of each and hooking its metatable
-    local hookFrame = CreateFrame("Frame")
+    function PP.DisablePixelSnap() end
+    function PP.ForgetPixelSnap() end
     do
-        -- Raw ORIGINAL image setters captured BEFORE HookPixelSnap wraps the Texture
-        -- metatable. Pooled hot-path textures (nameplate aura slots) snap once at
-        -- creation then use these to skip wrapper + guard + cache lookup per swap.
-        -- Only legal when the texture had PP.DisablePixelSnap applied once and nothing
-        -- can re-enable snap on it afterwards (our own pooled textures qualify).
-        local mt = getmetatable(hookFrame:CreateTexture())
-        if mt and mt.__index then
-            PP.RawSetTexture = mt.__index.SetTexture
-            PP.RawSetColorTexture = mt.__index.SetColorTexture
-        end
-    end
-    HookPixelSnap(hookFrame)
-    HookPixelSnap(hookFrame:CreateTexture())
-    HookPixelSnap(hookFrame:CreateFontString())
-    HookPixelSnap(hookFrame:CreateMaskTexture())
-
-    -- No frame-tree enumeration here, deliberately. An EnumerateFrames() walk
-    -- used to run at this point "to catch any type we missed": 11,305 frames,
-    -- 248 ms of a 419 ms load, and its only new metatable was StatusBar, which
-    -- the explicit hook below already covers (measured 2026-09-07, identical in
-    -- open world and in a M+ key). It also never saw ItemButton,
-    -- ScrollingMessageFrame or AuraContainer, which this suite creates later, so
-    -- it was not the net it claimed to be. HookPixelSnap dedupes by metatable,
-    -- so every type sharing one hooked here is covered anyway.
-
-    -- Also hook ScrollFrame and StatusBar metatables
-    HookPixelSnap(CreateFrame("ScrollFrame"))
-    do
-        local sb = CreateFrame("StatusBar")
-        sb:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
-        HookPixelSnap(sb)
-        local sbt = sb:GetStatusBarTexture()
-        if sbt then HookPixelSnap(sbt) end
+        local mt = getmetatable(UIParent:CreateTexture())
+        PP.RawSetTexture = mt and mt.__index and mt.__index.SetTexture
     end
 
     ---------------------------------------------------------------------------
@@ -665,7 +561,6 @@ do
         if container._scaleDecoupled then return end
         if not container.SetIgnoreParentScale then return end
         container._scaleDecoupled = true
-        container:SetIgnoreParentScale(true)
         container:SetScale(1)
     end
 
@@ -705,7 +600,6 @@ do
             c._scaleGuard = nil
             if c._scaleDecoupled then
                 c._scaleDecoupled = nil
-                c:SetIgnoreParentScale(false)
                 c:SetScale(1)
             end
         end
@@ -944,7 +838,6 @@ do
         if not host._shapeBorderTex then
             host._shapeBorderTex = host:CreateTexture(nil, "OVERLAY")
             local t = host._shapeBorderTex
-            if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
         end
         local tex = host._shapeBorderTex
         local bExp = 7 - math.min(rawBorderSize, 7)
@@ -952,8 +845,6 @@ do
         self.Point(tex, "TOPLEFT", host, "TOPLEFT", -bExp, bExp)
         self.Point(tex, "BOTTOMRIGHT", host, "BOTTOMRIGHT", bExp, -bExp)
         if mask then
-            pcall(tex.RemoveMaskTexture, tex, mask)
-            pcall(tex.AddMaskTexture, tex, mask)
         end
         tex:SetTexture(texPath)
         tex:SetVertexColor(r, g, b, a)
@@ -2063,7 +1954,7 @@ do
                     fill = {}
                     for i = 1, 4 do
                         fill[i] = bdFrame:CreateTexture(nil, "BACKGROUND")
-                        fill[i]:SetColorTexture(1, 1, 1, 1)
+                        fill[i]:SetTexture(1, 1, 1, 1)
                     end
                     bdFrame._edgeFill = fill
                     -- Opaque only: under translucent art a strip would stack darker.
@@ -2122,8 +2013,6 @@ do
                             local piece = bdFrame[name]
                             if piece then
                                 piece:SetTexture(texPath, "REPEAT", "REPEAT", "NEAREST")
-                                piece:SetSnapToPixelGrid(true)
-                                piece:SetTexelSnappingBias(0)
                             end
                         end
                         bdFrame:SetupTextureCoordinates()

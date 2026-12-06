@@ -77,7 +77,6 @@ end
 
 local function NewClip(parent)
     local c = CreateFrame("Frame", nil, parent)
-    c:SetClipsChildren(true)
     c:EnableMouse(false)
     return c
 end
@@ -103,7 +102,7 @@ local function Build(frame)
     m:GetStatusBarTexture():SetHorizTile(false)
     local bg = m:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(m)
-    bg:SetColorTexture(0, 0, 0, 0.5)
+    bg:SetTexture(0, 0, 0, 0.5)
     m.bg = bg
     ep.mirror = m
     frame._epParts = ep
@@ -140,7 +139,6 @@ local function SeatMask(health, on)
     local list = health._epMasked
     if list then
         for i = #list, 1, -1 do
-            pcall(list[i].RemoveMaskTexture, list[i], mask)
             list[i] = nil
         end
     end
@@ -151,7 +149,7 @@ local function SeatMask(health, on)
     if health.bg then list[#list + 1] = health.bg end
     if health._euiBgTex then list[#list + 1] = health._euiBgTex end
     -- A texture takes at most three masks (rounded corners may hold some).
-    for i = 1, #list do pcall(list[i].AddMaskTexture, list[i], mask) end
+    for i = 1, #list do end
 end
 
 -- The power text overlay's level, as CreatePowerBar and UpdatePowerBorder

@@ -545,7 +545,6 @@ function PaintIcon(ic, size, v, stock)
         PK.Border(ic.bdr, "solid", 0, v.borderColor)
         ic.m:SetTexture(mask, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
         if not ic.masked then
-            ic.t:AddMaskTexture(ic.m)
             ic.masked = true
         end
         ic.sb:SetTexture(EllesmereUI.SHAPE_BORDERS[shape])
@@ -554,7 +553,6 @@ function PaintIcon(ic, size, v, stock)
         return
     end
     if ic.masked then
-        ic.t:RemoveMaskTexture(ic.m)
         ic.masked = false
     end
     ic.sb:Hide()

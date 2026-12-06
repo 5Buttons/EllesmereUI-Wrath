@@ -129,7 +129,6 @@ function ns._XPFrameSlice(overlay, atlas, fit)
         s = {}
         for _, k in ipairs({ "TL", "TM", "TR", "BL", "BM", "BR" }) do
             local t = overlay:CreateTexture(nil, "OVERLAY")
-            t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0)
             s[k] = t
         end
         overlay._flat = s
@@ -201,7 +200,6 @@ local function NewFlipTile(bar, mask)
     local t = {}
     t.idle = bar:CreateTexture(nil, "OVERLAY", nil, 0)
     t.flip = bar:CreateTexture(nil, "OVERLAY", nil, 1)
-    t.idle:AddMaskTexture(mask); t.flip:AddMaskTexture(mask)
     local function Book(group)
         local fb = group:CreateAnimation("FlipBook")
         fb:SetTarget(t.flip)
@@ -638,7 +636,7 @@ function ns.AB_DataBarDividers(holder, w, h, orient, s)
                 nTick = nTick + 1
                 local t = tick[nTick]
                 if not t then t = host:CreateTexture(nil, "OVERLAY"); tick[nTick] = t end
-                t:SetColorTexture(r10, g10, b10, a10)
+                t:SetTexture(r10, g10, b10, a10)
                 t:ClearAllPoints()
                 if vertical then
                     t:SetSize(solidFull, one)
@@ -686,7 +684,7 @@ function ns.AB_DataBarDividers(holder, w, h, orient, s)
                 nTick = nTick + 1
                 local t = tick[nTick]
                 if not t then t = host:CreateTexture(nil, "OVERLAY"); tick[nTick] = t end
-                t:SetColorTexture(r5, g5, b5, a5)
+                t:SetTexture(r5, g5, b5, a5)
                 t:ClearAllPoints()
                 if vertical then
                     t:SetSize(solidFull, one)
@@ -703,7 +701,7 @@ function ns.AB_DataBarDividers(holder, w, h, orient, s)
                     nTick = nTick + 1
                     local t = tick[nTick]
                     if not t then t = host:CreateTexture(nil, "OVERLAY"); tick[nTick] = t end
-                    t:SetColorTexture(r5, g5, b5, a5)
+                    t:SetTexture(r5, g5, b5, a5)
                     t:ClearAllPoints()
                     if vertical then
                         t:SetSize(dash, one)
@@ -1622,7 +1620,7 @@ function ns.XPBarTextSlots(frame, s)
                     bg:SetPoint("BOTTOMRIGHT", fs, "BOTTOMRIGHT", 3, -1)
                     rec.bg = bg
                 end
-                bg:SetColorTexture(bc and bc.r or 0.06, bc and bc.g or 0.06, bc and bc.b or 0.08, bc and bc.a or 0.9)
+                bg:SetTexture(bc and bc.r or 0.06, bc and bc.g or 0.06, bc and bc.b or 0.08, bc and bc.a or 0.9)
                 bg:Show()
             elseif bg then
                 bg:Hide()

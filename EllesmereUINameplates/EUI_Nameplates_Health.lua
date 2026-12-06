@@ -201,7 +201,7 @@ function NameplateFrame:UpdateHealthValues(ease)
             self.hashLine:ClearAllPoints()
             self.hashLine:SetPoint("TOP", self.health, "TOPLEFT", xPos, 0)
             self.hashLine:SetPoint("BOTTOM", self.health, "BOTTOMLEFT", xPos, 0)
-            self.hashLine:SetColorTexture(hlc.r, hlc.g, hlc.b, 0.8)
+            self.hashLine:SetTexture(hlc.r, hlc.g, hlc.b, 0.8)
         end
         self.hashLine:Show()
         self._hashHidden = nil

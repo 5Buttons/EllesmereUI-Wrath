@@ -411,7 +411,6 @@ local function UnrollLand(u, landing)
     u.cur = u.to
     if u.clipped then
         u.clipped = false
-        host:SetClipsChildren(false)
     end
     host:SetAlpha(u.final)
     if u.shared then u.host = nil end
@@ -827,7 +826,7 @@ local function UnrollStart(host, useShared)
     end
     u.px, u.base, u.to, u.p0, u.cur, u.final = px, start, h, 0, start, final
     u.clipped = not host:DoesClipChildren()
-    if u.clipped then host:SetClipsChildren(true) end
+    if u.clipped then end
     host:SetHeight(start)
     local from = final * UNROLL_FROM
     u.alpha:SetFromAlpha(from)
@@ -1066,7 +1065,6 @@ local function RevealLand(rv, finished)
         local ok, err = pcall(done, host)
         if not ok then geterrorhandler()(err) end
     end
-    rv.holder:SetClipsChildren(false)
     host:SetParent(rv.parent)
     host:SetFrameLevel(rv.level)
     rv.holder:Hide()
@@ -1169,7 +1167,6 @@ local function Reveal(host, keep)
     local from = RevealEdge(rv)
     rv.from, rv.to, rv.w = from, w, from
     holder:SetWidth(from)
-    holder:SetClipsChildren(true)
     holder:Show()
     host:SetParent(holder)
     host:SetFrameLevel(rv.level)
@@ -1205,7 +1202,6 @@ local function Conceal(host, keep, done)
         if not rv then return false end
         local holder = rv.holder
         holder:SetWidth(from)
-        holder:SetClipsChildren(true)
         holder:Show()
         host:SetParent(holder)
         host:SetFrameLevel(rv.level)

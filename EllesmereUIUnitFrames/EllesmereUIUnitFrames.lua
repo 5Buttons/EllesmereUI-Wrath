@@ -1655,7 +1655,7 @@ end
 local function UnsnapTex(tex)
     local PP = EllesmereUI and EllesmereUI.PP
     if PP then PP.DisablePixelSnap(tex)
-    elseif tex.SetSnapToPixelGrid then tex:SetSnapToPixelGrid(false); tex:SetTexelSnappingBias(0) end
+    elseif tex.SetSnapToPixelGrid then  end
 end
 
 -- Health bar texture overlay lookup
@@ -1828,7 +1828,7 @@ do
                 tex._euiTexPath = nil
                 tex:SetVertexColor(1, 1, 1, 1)
             end
-            tex:SetColorTexture(r, g, b, a)
+            tex:SetTexture(r, g, b, a)
         end
     end
 
@@ -1902,7 +1902,7 @@ do
         -- Repaint now: the reload paints this bg before the textures are applied.
         if s and not castbar._blizzCast then
             local c = s.castBgColor
-            bg:SetColorTexture(c and c.r or 0, c and c.g or 0, c and c.b or 0, s.castBgAlpha or 0.5)
+            bg:SetTexture(c and c.r or 0, c and c.g or 0, c and c.b or 0, s.castBgAlpha or 0.5)
         end
     end
 end
@@ -2186,7 +2186,6 @@ do
                 cover._texLayer = tl
                 EllesmereUI.RoundedAttach(cover:GetParent(), tl)
             end
-            cover:SetClipsChildren(true)
             cover._tex:Hide()
             local tl = cover._texLayer
             if tl._euiPath ~= path then
@@ -2208,7 +2207,6 @@ do
             cover._texFrame:Show()
         else
             if cover._texFrame then cover._texFrame:Hide() end
-            cover:SetClipsChildren(false)
             if health._bgGradDir then
                 EllesmereUI.Gradient.Solid(cover._tex, health._bgGradDir, r, g, b, ta,
                     health._bgGradER, health._bgGradEG, health._bgGradEB, ta)

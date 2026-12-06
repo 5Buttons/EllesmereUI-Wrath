@@ -234,7 +234,7 @@ local function NewBar(grp, x, y, w, h, fill, r, g, b, left, right, center)
     bar:SetValue(fill)
     local bg = bar:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(bar)
-    bg:SetColorTexture(0.063, 0.063, 0.063, 1)
+    bg:SetTexture(0.063, 0.063, 0.063, 1)
     local bdr = CreateFrame("Frame", nil, bar)
     bdr:SetAllPoints(bar)
     bdr:SetFrameLevel(bar:GetFrameLevel() + 2)
@@ -321,11 +321,11 @@ local function PaintBarGroup(grp, r, v, stock)
             -- The palette at its own opacities, as the frames draw it.
             bar:SetStatusBarColor(d.fillR or DM_DEF.fillR, d.fillG or DM_DEF.fillG, d.fillB or DM_DEF.fillB,
                 d.fillA or DM_DEF.fillA)
-            piece.bg:SetColorTexture(d.bgR or DM_DEF.bgR, d.bgG or DM_DEF.bgG, d.bgB or DM_DEF.bgB,
+            piece.bg:SetTexture(d.bgR or DM_DEF.bgR, d.bgG or DM_DEF.bgG, d.bgB or DM_DEF.bgB,
                 d.bgA or DM_DEF.bgA)
         else
             bar:SetStatusBarColor(piece.r, piece.g, piece.b, 1)
-            piece.bg:SetColorTexture(0.063, 0.063, 0.063, 1)
+            piece.bg:SetTexture(0.063, 0.063, 0.063, 1)
         end
         piece.textures[2] = bar:GetStatusBarTexture()
         if stock then PK.StockBorder(piece.bdr) else PK.Border(piece.bdr, v.borderStyle, v.borderSize, v.borderColor) end

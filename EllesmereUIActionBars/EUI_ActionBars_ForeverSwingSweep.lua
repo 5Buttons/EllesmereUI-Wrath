@@ -55,8 +55,6 @@ local function Style(btn)
     local cd = sweeps[btn]
     if not cd then
         cd = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate")
-        cd:SetDrawBling(false)
-        cd:SetDrawEdge(false)
         cd:SetHideCountdownNumbers(true)
         cd:EnableMouse(false)
         sweeps[btn] = cd
@@ -82,7 +80,6 @@ local function Style(btn)
         if rk then
             EllesmereUI.ApplyRoundedIconSwipe(cd, round)
         else
-            cd:SetTexCoordRange(UV0, UV1)
         end
         st.round = rk
         st.host, st.path = nil, nil
@@ -95,17 +92,15 @@ local function Style(btn)
     end
     if st.r ~= r or st.g ~= g or st.b ~= b or st.a ~= a then
         st.r, st.g, st.b, st.a = r, g, b, a
-        cd:SetSwipeColor(r, g, b, a)
     end
     if st.mask ~= mask then
-        if st.mask then cd:RemoveMaskTexture(st.mask) end
-        if mask then cd:AddMaskTexture(mask) end
+        if st.mask then end
+        if mask then end
         st.mask = mask
     end
     -- One mask per button is reused across shapes: its file is the input.
     if not rk and st.path ~= path then
         st.path = path
-        cd:SetSwipeTexture(path)
     end
     return cd
 end

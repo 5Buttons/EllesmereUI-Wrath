@@ -175,7 +175,7 @@ function ns.ShowHoverEffect(plate)
     if plate.hoverClipBg then plate.hoverClipBg:Hide() end
     plate._ovHoverShown = nil
     if plate.highlight then
-        plate.highlight:SetColorTexture(hc.r, hc.g, hc.b, ha)
+        plate.highlight:SetTexture(hc.r, hc.g, hc.b, ha)
         plate.highlight:Show()
     end
 end
@@ -186,7 +186,7 @@ function ns.RefreshHoverEffect()
     local a = (p and p.hoverAlpha) or defaults.hoverAlpha
     for _, plate in pairs(ns.plates) do
         if plate.highlight then
-            plate.highlight:SetColorTexture(c.r, c.g, c.b, a)
+            plate.highlight:SetTexture(c.r, c.g, c.b, a)
         end
         if plate == ns._currentMouseoverPlate then
             ns.ShowHoverEffect(plate)
@@ -198,7 +198,7 @@ function ns.RefreshHoverEffect()
     end
     for _, plate in pairs(ns.friendlyPlates or {}) do
         if plate.highlight then
-            plate.highlight:SetColorTexture(c.r, c.g, c.b, a)
+            plate.highlight:SetTexture(c.r, c.g, c.b, a)
         end
         if plate == ns._currentMouseoverPlate then
             ns.ShowHoverEffect(plate)

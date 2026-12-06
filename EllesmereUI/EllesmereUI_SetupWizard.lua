@@ -347,7 +347,7 @@ local function BuildModulesStep(host, st, cx)
     local checkAll = Link(L("Check All"))
     local uncheckAll = Link(L("Uncheck All"))
     local div = links:CreateTexture(nil, "OVERLAY")
-    div:SetColorTexture(1, 1, 1, 0.18)
+    div:SetTexture(1, 1, 1, 0.18)
     PP.Size(div, 1, 12)
     PP.Point(div, "CENTER", links, "CENTER", 0, 0)
     PP.Point(checkAll, "RIGHT", div, "LEFT", -10, 0)
@@ -369,7 +369,7 @@ local function BuildModulesStep(host, st, cx)
         PP.Point(card, "TOPLEFT", host, "TOPLEFT", (ci - 1) * (cardW + GAP), -(top + LINKS_H))
         local brd = EllesmereUI.MakeRoundedCard(card, 0.10, 1, 2, 0.098, 0.090, 0.084)
         local EG = EllesmereUI.ELLESMERE_GREEN
-        if brd and brd.accent then brd.accent:SetColorTexture(EG.r, EG.g, EG.b, 0.6) end
+        if brd and brd.accent then brd.accent:SetTexture(EG.r, EG.g, EG.b, 0.6) end
 
         local hdr = card:CreateFontString(nil, "OVERLAY")
         hdr:SetTextColor(EG.r, EG.g, EG.b, 0.95)
@@ -383,7 +383,7 @@ local function BuildModulesStep(host, st, cx)
         PP.Point(count, "TOPRIGHT", card, "TOPRIGHT", -16, -20)
 
         local line = card:CreateTexture(nil, "ARTWORK")
-        line:SetColorTexture(1, 1, 1, 0.06)
+        line:SetTexture(1, 1, 1, 0.06)
         PP.Size(line, cardW - 24, 1)
         PP.Point(line, "TOP", card, "TOP", 0, -(HEAD - 6))
 
@@ -397,7 +397,7 @@ local function BuildModulesStep(host, st, cx)
 
             local hov = b:CreateTexture(nil, "BACKGROUND")
             hov:SetAllPoints()
-            hov:SetColorTexture(1, 1, 1, 0.035)
+            hov:SetTexture(1, 1, 1, 0.035)
             EllesmereUI.RoundBody(b, hov, 4)
             hov:Hide()
 
@@ -407,12 +407,12 @@ local function BuildModulesStep(host, st, cx)
             PP.Point(box, "LEFT", b, "LEFT", 10, 0)
             local boxBg = box:CreateTexture(nil, "BACKGROUND")
             boxBg:SetAllPoints()
-            boxBg:SetColorTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 1)
+            boxBg:SetTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 1)
             local boxBrd = EllesmereUI.MakeRoundedBorder(box, 1, 1, 1, CB_BRD_A, boxBg)
             local check = box:CreateTexture(nil, "ARTWORK")
             PP.Point(check, "TOPLEFT", box, "TOPLEFT", 3, -3)
             PP.Point(check, "BOTTOMRIGHT", box, "BOTTOMRIGHT", -3, 3)
-            check:SetColorTexture(EG.r, EG.g, EG.b, 1)
+            check:SetTexture(EG.r, EG.g, EG.b, 1)
             EllesmereUI.RoundBody(box, check, 1)
 
             local name = b:CreateFontString(nil, "OVERLAY")
@@ -677,7 +677,7 @@ local function PaintChrome()
         if i <= n then
             if not d then
                 d = popup:CreateTexture(nil, "ARTWORK")
-                d:SetColorTexture(1, 1, 1, 1)
+                d:SetTexture(1, 1, 1, 1)
                 EllesmereUI.PanelPP.Size(d, DOT, DOT)
                 EllesmereUI.RoundBody(popup, d, 3)
                 dots[i] = d
@@ -687,11 +687,11 @@ local function PaintChrome()
             EllesmereUI.PanelPP.Size(d, w, DOT)
             EllesmereUI.PanelPP.Point(d, "TOPLEFT", popup, "TOP", x, DOT_Y)
             if i < idx then
-                d:SetColorTexture(EG.r, EG.g, EG.b, 0.5)
+                d:SetTexture(EG.r, EG.g, EG.b, 0.5)
             elseif i == idx then
-                d:SetColorTexture(EG.r, EG.g, EG.b, 1)
+                d:SetTexture(EG.r, EG.g, EG.b, 1)
             else
-                d:SetColorTexture(1, 1, 1, 0.16)
+                d:SetTexture(1, 1, 1, 0.16)
             end
             d:Show()
             x = x + w + GAP
@@ -1052,7 +1052,7 @@ local function BuildShell()
     waitText:SetPoint("CENTER")
 
     footLine = popup:CreateTexture(nil, "ARTWORK")
-    footLine:SetColorTexture(1, 1, 1, 0.06)
+    footLine:SetTexture(1, 1, 1, 0.06)
     PP.Size(footLine, POPUP_W - 2 * SIDE, 1)
     PP.Point(footLine, "BOTTOM", popup, "BOTTOM", 0, FOOT_H - 4)
 

@@ -45,7 +45,7 @@ local DISMISS_MAX = 22      -- px the dismiss button grows to beside a wrapped b
 local function WarnDress(frame)
     local bg = frame:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.12, 0.03, 0.03, 0.95)
+    bg:SetTexture(0.12, 0.03, 0.03, 0.95)
     EllesmereUI.MakeRoundedBorder(frame, 0.85, 0.2, 0.2, 1, bg)
 end
 
@@ -81,7 +81,7 @@ function EllesmereUI.AttachEmptyFilterWarn(rgn, cbDD, warnText, hasContentFn, op
         WarnDress(cross)
         local hl = cross:CreateTexture(nil, "HIGHLIGHT")
         hl:SetAllPoints()
-        hl:SetColorTexture(0.85, 0.2, 0.2, 0.25)
+        hl:SetTexture(0.85, 0.2, 0.2, 0.25)
         EllesmereUI.RoundBody(cross, hl)
         local xfs = EllesmereUI.MakeFont(cross, 12, nil, 1, 0.4, 0.4)
         xfs:SetPoint("CENTER", cross, "CENTER", 0, 1)
@@ -111,7 +111,7 @@ function EllesmereUI.AttachEmptyFilterWarn(rgn, cbDD, warnText, hasContentFn, op
 
     local flash = cbDD:CreateTexture(nil, "OVERLAY", nil, 7)
     flash:SetAllPoints()
-    flash:SetColorTexture(0.9, 0.15, 0.15, 0.45)
+    flash:SetTexture(0.9, 0.15, 0.15, 0.45)
     EllesmereUI.RoundBody(cbDD, flash)
     flash:SetAlpha(0)
     local ag = flash:CreateAnimationGroup()
@@ -240,7 +240,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
     ddBtn:SetFrameLevel(fLevel)
     local ddBg = ddBtn:CreateTexture(nil, "BACKGROUND")
     ddBg:SetAllPoints()
-    ddBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+    ddBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
     local ddBrd = EllesmereUI.MakeRoundedBorder(ddBtn, 1, 1, 1, EllesmereUI.DD_BRD_A, ddBg)
     local ddLbl = ddBtn:CreateFontString(nil, "OVERLAY")
     -- Options panel is Expressway-locked by design (locale-aware: CJK/Cyrillic get the system glyph font). The user's global font intentionally does not restyle the settings UI.
@@ -357,7 +357,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
         local hdrLine = hdr:CreateTexture(nil, "ARTWORK")
         hdrLine:SetHeight(1)
         hdrLine:SetPoint("LEFT", hdrLbl, "RIGHT", 6, 0)
-        hdrLine:SetColorTexture(0.3, 0.3, 0.3, 0.5)
+        hdrLine:SetTexture(0.3, 0.3, 0.3, 0.5)
         hdr._lbl, hdr._line = hdrLbl, hdrLine
         return hdr
     end
@@ -373,11 +373,10 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
             box:SetPoint("LEFT", row, "LEFT", 10, 0)
             local boxBg = box:CreateTexture(nil, "BACKGROUND")
             boxBg:SetAllPoints()
-            boxBg:SetColorTexture(0.114, 0.106, 0.099, 1)
+            boxBg:SetTexture(0.114, 0.106, 0.099, 1)
             row._boxBrd = EllesmereUI.MakeRoundedBorder(box, 0.4, 0.4, 0.4, 0.6, boxBg)
             local chk = box:CreateTexture(nil, "ARTWORK")
             PP.SetInside(chk, box, 2, 2)
-            chk:SetSnapToPixelGrid(false)
             EllesmereUI.RoundBody(box, chk, 2)
             row._box, row._chk = box, chk
         end
@@ -417,12 +416,11 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
             negBox:SetFrameLevel(row:GetFrameLevel() + 1)
             local negBg = negBox:CreateTexture(nil, "BACKGROUND")
             negBg:SetAllPoints()
-            negBg:SetColorTexture(0.114, 0.106, 0.099, 1)
+            negBg:SetTexture(0.114, 0.106, 0.099, 1)
             row._negBrd = EllesmereUI.MakeRoundedBorder(negBox, 0.4, 0.4, 0.4, 0.6, negBg)
             local negChk = negBox:CreateTexture(nil, "ARTWORK")
             PP.SetInside(negChk, negBox, 2, 2)
-            negChk:SetColorTexture(0.85, 0.3, 0.3, 1)
-            negChk:SetSnapToPixelGrid(false)
+            negChk:SetTexture(0.85, 0.3, 0.3, 1)
             EllesmereUI.RoundBody(negBox, negChk, 2)
             row._negBox, row._negChk = negBox, negChk
         end
@@ -499,7 +497,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
             end
             local mBg = menu:CreateTexture(nil, "BACKGROUND")
             mBg:SetAllPoints()
-            mBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
+            mBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
             EllesmereUI.MakeRoundedBorder(menu, 1, 1, 1, EllesmereUI.DD_BRD_A, mBg, nil, true)
         end
         -- The list takes its button's scale (as the sibling dropdowns do), so it
@@ -522,7 +520,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 local lbl, hl = row._lbl, row._hl
                 lbl:SetTextColor(EllesmereUI.ELLESMERE_GREEN.r, EllesmereUI.ELLESMERE_GREEN.g, EllesmereUI.ELLESMERE_GREEN.b, 0.8)
                 lbl:SetText(EllesmereUI.L(item.label))
-                hl:SetColorTexture(1, 1, 1, 0)
+                hl:SetTexture(1, 1, 1, 0)
                 -- Opt-in locked state (item.lockedFn + item.lockedTooltip): evaluated LIVE on hover/click (checkbox toggles can flip it while the menu is open), plus once at build for the initial tint.
                 local function TALocked()
                     return item.lockedFn and item.lockedFn() or false
@@ -545,10 +543,10 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                         end
                         return
                     end
-                    hl:SetColorTexture(1, 1, 1, 0.06)
+                    hl:SetTexture(1, 1, 1, 0.06)
                 end)
                 row:SetScript("OnLeave", function()
-                    hl:SetColorTexture(1, 1, 1, 0)
+                    hl:SetTexture(1, 1, 1, 0)
                     EllesmereUI.HideWidgetTooltip()
                     TATint()
                 end)
@@ -577,7 +575,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
             if not taDivider then
                 taDivider = menu:CreateTexture(nil, "ARTWORK")
                 taDivider:SetHeight(1)
-                taDivider:SetColorTexture(0.3, 0.3, 0.3, 0.5)
+                taDivider:SetTexture(0.3, 0.3, 0.3, 0.5)
             end
             taDivider:ClearAllPoints()
             taDivider:SetPoint("TOPLEFT", menu, "TOPLEFT", 10, ay - 3)
@@ -603,7 +601,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 -- This list's own divider style (the top actions' divider above).
                 sDiv:SetPoint("BOTTOMLEFT", searchEdit, "BOTTOMLEFT", 9, 0)
                 sDiv:SetPoint("BOTTOMRIGHT", searchEdit, "BOTTOMRIGHT", -9, 0)
-                sDiv:SetColorTexture(0.3, 0.3, 0.3, 0.5)
+                sDiv:SetTexture(0.3, 0.3, 0.3, 0.5)
                 searchPlaceholder = searchEdit:CreateFontString(nil, "OVERLAY")
                 searchPlaceholder:SetFont(fontPath, 11, "")
                 searchPlaceholder:SetTextColor(0.5, 0.5, 0.5, 0.6)
@@ -635,7 +633,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
             cbTrack:SetFrameLevel(sf:GetFrameLevel() + 2)
             local cbTrackBg = cbTrack:CreateTexture(nil, "BACKGROUND")
             cbTrackBg:SetAllPoints()
-            cbTrackBg:SetColorTexture(1, 1, 1, 0.02)
+            cbTrackBg:SetTexture(1, 1, 1, 0.02)
 
             local cbThumb = CreateFrame("Button", nil, cbTrack)
             cbThumb:SetWidth(4)
@@ -644,7 +642,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
             cbThumb:RegisterForDrag("LeftButton")
             local cbThumbBg = cbThumb:CreateTexture(nil, "ARTWORK")
             cbThumbBg:SetAllPoints()
-            cbThumbBg:SetColorTexture(1, 1, 1, 0.27)
+            cbThumbBg:SetTexture(1, 1, 1, 0.27)
             -- Controller cursor: it scrolls the list to the row itself; the pointer-drag thumb is no stop.
             EllesmereUI.PadHint(cbThumb, "nodeignore")
 
@@ -780,7 +778,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                     if item.labelFn then lbl:SetText(EllesmereUI.L(item.labelFn())) end
                 end
                 row._updateActionLabel = UpdateActionLabel
-                hl:SetColorTexture(1, 1, 1, 0)
+                hl:SetTexture(1, 1, 1, 0)
                 local EG_r, EG_g, EG_b = EllesmereUI.ELLESMERE_GREEN.r, EllesmereUI.ELLESMERE_GREEN.g, EllesmereUI.ELLESMERE_GREEN.b
                 local function UpdateActionLocked()
                     local isLocked = item.lockedFn and item.lockedFn()
@@ -794,8 +792,8 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 end
                 row._updateLocked = UpdateActionLocked
                 UpdateActionLocked()
-                row:SetScript("OnEnter", function() lbl:SetTextColor(1, 1, 1, 1); hl:SetColorTexture(1, 1, 1, 0.04) end)
-                row:SetScript("OnLeave", function() UpdateActionLocked(); hl:SetColorTexture(1, 1, 1, 0) end)
+                row:SetScript("OnEnter", function() lbl:SetTextColor(1, 1, 1, 1); hl:SetTexture(1, 1, 1, 0.04) end)
+                row:SetScript("OnLeave", function() UpdateActionLocked(); hl:SetTexture(1, 1, 1, 0) end)
                 row:SetScript("OnClick", function()
                     if item.lockedFn and item.lockedFn() then return end
                     local u = BeginListUndo()
@@ -826,7 +824,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
             row._isLocked = nil
             local box, boxBrd, chk = row._box, row._boxBrd, row._chk
             if chk then
-                chk:SetColorTexture(EllesmereUI.ELLESMERE_GREEN.r, EllesmereUI.ELLESMERE_GREEN.g, EllesmereUI.ELLESMERE_GREEN.b, 1)
+                chk:SetTexture(EllesmereUI.ELLESMERE_GREEN.r, EllesmereUI.ELLESMERE_GREEN.g, EllesmereUI.ELLESMERE_GREEN.b, 1)
                 box:SetScript("OnEnter", nil)
                 box:SetScript("OnLeave", nil)
                 box:EnableMouse(false)
@@ -856,7 +854,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
             local lbl, hl = row._lbl, row._hl
             lbl:SetTextColor(RestColor())
             lbl:SetText(EllesmereUI.L(item.label))
-            hl:SetColorTexture(1, 1, 1, 0)
+            hl:SetTexture(1, 1, 1, 0)
             -- Opt-in dual-lane rows (item.dual): a second right-aligned box is the HIDE lane.
             -- Lane state reads getFn(key, true) and writes setFn(key, v, true); the show lane
             -- keeps the plain getFn(key)/setFn(key, v) contract, so single-lane callers are
@@ -941,7 +939,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                     return
                 end
                 lbl:SetTextColor(1, 1, 1, 1)
-                hl:SetColorTexture(1, 1, 1, 0.04)
+                hl:SetTexture(1, 1, 1, 0.04)
                 local tip = item.tooltip
                 if item.dimTooltip and Dimmed() then tip = item.dimTooltip end
                 if type(tip) == "function" then tip = tip() end
@@ -957,7 +955,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                     return
                 end
                 lbl:SetTextColor(RestColor())
-                hl:SetColorTexture(1, 1, 1, 0)
+                hl:SetTexture(1, 1, 1, 0)
                 if item.tooltip or item.dimTooltip then
                     EllesmereUI.HideWidgetTooltip()
                 end
@@ -1063,7 +1061,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                         return
                     end
                     lbl:SetTextColor(1, 1, 1, 1)
-                    hl:SetColorTexture(1, 1, 1, 0.04)
+                    hl:SetTexture(1, 1, 1, 0.04)
                     local hlt = opts.hideLaneTooltip
                     if type(hlt) == "function" then hlt = hlt(item.key) end
                     EllesmereUI.ShowWidgetTooltip(negBox,
@@ -1072,7 +1070,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 end)
                 negBox:SetScript("OnLeave", function()
                     if not row._isLocked then lbl:SetTextColor(RestColor()) end
-                    hl:SetColorTexture(1, 1, 1, 0)
+                    hl:SetTexture(1, 1, 1, 0)
                     EllesmereUI.HideWidgetTooltip()
                 end)
                 -- The SHOW box mirrors the hide box's self-explanation, but
@@ -1082,14 +1080,14 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 if box then
                     box:SetScript("OnEnter", function()
                         lbl:SetTextColor(1, 1, 1, 1)
-                        hl:SetColorTexture(1, 1, 1, 0.04)
+                        hl:SetTexture(1, 1, 1, 0.04)
                         local tt = item.showLockedTooltip
                         if type(tt) == "function" then tt = tt() end
                         if tt then EllesmereUI.ShowWidgetTooltip(box, tt) end
                     end)
                     box:SetScript("OnLeave", function()
                         if not row._isLocked then lbl:SetTextColor(RestColor()) end
-                        hl:SetColorTexture(1, 1, 1, 0)
+                        hl:SetTexture(1, 1, 1, 0)
                         EllesmereUI.HideWidgetTooltip()
                     end)
                 end
@@ -1124,7 +1122,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                     seal:SetFrameLevel(menu:GetFrameLevel() + 8)
                     local wash = seal:CreateTexture(nil, "BACKGROUND")
                     wash:SetAllPoints()
-                    wash:SetColorTexture(0.9, 0.2, 0.2, 0.05)
+                    wash:SetTexture(0.9, 0.2, 0.2, 0.05)
                     if PP and PP.CreateBorder then
                         PP.CreateBorder(seal, 0.9, 0.2, 0.2, 0.9, 1, "OVERLAY", 7)
                     end
@@ -1140,7 +1138,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                     -- for the width of the text: the seal sits at a higher frame level than
                     -- the header, so anything it draws covers that line.
                     local plate = seal:CreateTexture(nil, "ARTWORK", nil, 6)
-                    plate:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G,
+                    plate:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G,
                         EllesmereUI.DD_BG_B, 1)
                     plate:SetPoint("TOPLEFT", sealLbl, "TOPLEFT", -5, 2)
                     plate:SetPoint("BOTTOMRIGHT", sealLbl, "BOTTOMRIGHT", 5, -2)
@@ -1190,10 +1188,10 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 closeLbl:SetText(EllesmereUI.L(type(closeButton) == "string" and closeButton or "Okay"))
                 closeLbl:SetTextColor(1, 1, 1, 1)
                 closeBtn:SetScript("OnClick", function() menu:Hide() end)
-                closeBtn:SetScript("OnEnter", function() closeBg:SetColorTexture(EG.r, EG.g, EG.b, 1) end)
-                closeBtn:SetScript("OnLeave", function() closeBg:SetColorTexture(EG.r, EG.g, EG.b, 0.85) end)
+                closeBtn:SetScript("OnEnter", function() closeBg:SetTexture(EG.r, EG.g, EG.b, 1) end)
+                closeBtn:SetScript("OnLeave", function() closeBg:SetTexture(EG.r, EG.g, EG.b, 0.85) end)
             end
-            closeBtn._bg:SetColorTexture(EG.r, EG.g, EG.b, 0.85)
+            closeBtn._bg:SetTexture(EG.r, EG.g, EG.b, 0.85)
             closeBtn:ClearAllPoints()
             closeBtn:SetPoint("TOP", child, "TOPLEFT", (ddW - 2) / 2, yOff)
             closeBtn:SetFrameLevel(menu:GetFrameLevel() + 3)
@@ -1316,7 +1314,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
         if WI._motion then WI.DropdownSnap(ddBtn, 0) end
         ddLbl:SetTextColor(1, 1, 1, EllesmereUI.DD_TXT_A)
         ddBrd:SetColor(1, 1, 1, EllesmereUI.DD_BRD_A)
-        ddBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+        ddBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
     end
     local function ApplyHover()
         if PoolGen(ddBtn) ~= dressGen then return end
@@ -1324,7 +1322,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
         if WI._motion then WI.DropdownSnap(ddBtn, 1) end
         ddLbl:SetTextColor(1, 1, 1, EllesmereUI.DD_TXT_HA)
         ddBrd:SetColor(1, 1, 1, EllesmereUI.DD_BRD_HA)
-        ddBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
+        ddBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
     end
     -- Relaxed Animations: the hover look eases in and out, the button's colors
     -- being the shared dropdown look's (RD_DD_COLOURS; nil while off).
@@ -1761,7 +1759,7 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
     ddBtn:SetFrameLevel(fLevel)
     local ddBg = ddBtn:CreateTexture(nil, "BACKGROUND")
     ddBg:SetAllPoints()
-    ddBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+    ddBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
     local ddBrd = EllesmereUI.MakeRoundedBorder(ddBtn, 1, 1, 1, EllesmereUI.DD_BRD_A, ddBg)
     local ddLbl = ddBtn:CreateFontString(nil, "OVERLAY")
     ddLbl:SetFont(fontPath, 13, "")
@@ -1847,7 +1845,7 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
         menu:Hide()
         local mBg = menu:CreateTexture(nil, "BACKGROUND")
         mBg:SetAllPoints()
-        mBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
+        mBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
         EllesmereUI.MakeRoundedBorder(menu, 1, 1, 1, EllesmereUI.DD_BRD_A, mBg, nil, true)
         -- Controller cursor: the list blocks what is under it but is not a stop itself;
         -- Cancel clicks the dropdown button (it toggles the list closed).
@@ -1897,7 +1895,7 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
             local function Paint()
                 local lit = hover or (selFn and selFn(item.key))
                 lbl:SetTextColor(lit and 1 or 0.75, lit and 1 or 0.75, lit and 1 or 0.75, 1)
-                hl:SetColorTexture(1, 1, 1, lit and 0.04 or 0)
+                hl:SetTexture(1, 1, 1, lit and 0.04 or 0)
             end
             Paint()
             plainPaints[#plainPaints + 1] = Paint
@@ -1923,7 +1921,7 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
             hd:SetHeight(1)
             hd:SetPoint("TOPLEFT", menu, "TOPLEFT", 10, -4 - #head * ITEM_H - 3)
             hd:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -10, -4 - #head * ITEM_H - 3)
-            hd:SetColorTexture(1, 1, 1, 0.08)
+            hd:SetTexture(1, 1, 1, 0.08)
         end
 
         -- Shared with the row reorder (AttachRowReorder below): the rows' own
@@ -1932,7 +1930,7 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
         rowDrag = dragState
         local insLine = menu:CreateTexture(nil, "OVERLAY", nil, 7)
         insLine:SetHeight(2)
-        insLine:SetColorTexture(EG.r, EG.g, EG.b, 0.9)
+        insLine:SetTexture(EG.r, EG.g, EG.b, 0.9)
         insLine:Hide()
 
         local function SlotY(i) return ROWS_BASE_Y - (i - 1) * ITEM_H end
@@ -1950,12 +1948,11 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
             box:SetPoint("LEFT", row, "LEFT", 10, 0)
             local boxBg = box:CreateTexture(nil, "BACKGROUND")
             boxBg:SetAllPoints()
-            boxBg:SetColorTexture(0.114, 0.106, 0.099, 1)
+            boxBg:SetTexture(0.114, 0.106, 0.099, 1)
             local boxBrd = EllesmereUI.MakeRoundedBorder(box, 0.4, 0.4, 0.4, 0.6, boxBg)
             local chk = box:CreateTexture(nil, "ARTWORK")
             PP.SetInside(chk, box, 2, 2)
-            chk:SetColorTexture(EG.r, EG.g, EG.b, 1)
-            chk:SetSnapToPixelGrid(false)
+            chk:SetTexture(EG.r, EG.g, EG.b, 1)
             EllesmereUI.RoundBody(box, chk, 2)
             local lbl = row:CreateFontString(nil, "OVERLAY")
             lbl:SetFont(fontPath, 13, "")
@@ -1968,14 +1965,14 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
             lbl:SetText(EllesmereUI.L(item.label))
             local hl = row:CreateTexture(nil, "ARTWORK")
             hl:SetAllPoints()
-            hl:SetColorTexture(1, 1, 1, 0)
+            hl:SetTexture(1, 1, 1, 0)
             -- opts.grip: a three-dash handle on the right of each movable row.
             if draggable and opts.grip then
                 for g = 1, 3 do
                     local bar = row:CreateTexture(nil, "ARTWORK")
                     bar:SetSize(10, 1)
                     bar:SetPoint("RIGHT", row, "RIGHT", -10, (2 - g) * 3)
-                    bar:SetColorTexture(1, 1, 1, 0.35)
+                    bar:SetTexture(1, 1, 1, 0.35)
                 end
             end
             local function UpdateCheck()
@@ -1993,7 +1990,7 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
             row:SetScript("OnEnter", function()
                 if dragState.dragging then return end
                 lbl:SetTextColor(1, 1, 1, 1)
-                hl:SetColorTexture(1, 1, 1, 0.04)
+                hl:SetTexture(1, 1, 1, 0.04)
                 -- The row's current item (drops shuffle row contents).
                 local tip = row._item.tooltip
                 if tip then EllesmereUI.ShowWidgetTooltip(row, tip) end
@@ -2001,7 +1998,7 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
             row:SetScript("OnLeave", function()
                 if dragState.dragging then return end
                 lbl:SetTextColor(0.75, 0.75, 0.75, 1)
-                hl:SetColorTexture(1, 1, 1, 0)
+                hl:SetTexture(1, 1, 1, 0)
                 if row._item.tooltip then EllesmereUI.HideWidgetTooltip() end
             end)
             row:SetScript("OnClick", function()
@@ -2063,7 +2060,7 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
                 dl:SetHeight(1)
                 dl:SetPoint("TOPLEFT", menu, "TOPLEFT", 10, divY)
                 dl:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -10, divY)
-                dl:SetColorTexture(1, 1, 1, 0.08)
+                dl:SetTexture(1, 1, 1, 0.08)
             end
             for i = 1, #fixedItems do
                 BuildRow(fixedItems[i], ROWS_BASE_Y - #movable * ITEM_H - FIXED_DIV - (i - 1) * ITEM_H, false)
@@ -2078,7 +2075,7 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
             td:SetHeight(1)
             td:SetPoint("TOPLEFT", menu, "TOPLEFT", 10, tailTop - 3)
             td:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -10, tailTop - 3)
-            td:SetColorTexture(1, 1, 1, 0.08)
+            td:SetTexture(1, 1, 1, 0.08)
             for i = 1, #tail do
                 BuildPlainRow(tail[i], tailTop - DIV_H - (i - 1) * ITEM_H, opts.onTail, opts.tailSelected)
             end
@@ -2157,7 +2154,7 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
         if WI._motion then WI.DropdownSnap(ddBtn, 0) end
         ddLbl:SetTextColor(1, 1, 1, EllesmereUI.DD_TXT_A)
         ddBrd:SetColor(1, 1, 1, EllesmereUI.DD_BRD_A)
-        ddBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+        ddBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
     end
     local function ApplyHover()
         if PoolGen(ddBtn) ~= dressGen then return end
@@ -2165,7 +2162,7 @@ function EllesmereUI.BuildReorderCBDropdown(parentFrame, ddW, fLevel, items, get
         if WI._motion then WI.DropdownSnap(ddBtn, 1) end
         ddLbl:SetTextColor(1, 1, 1, EllesmereUI.DD_TXT_HA)
         ddBrd:SetColor(1, 1, 1, EllesmereUI.DD_BRD_HA)
-        ddBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
+        ddBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
     end
     -- Relaxed Animations: the hover look eases in and out (RD_DD_COLOURS; nil while off).
     ddBtn:SetScript("OnEnter", function()
@@ -2271,7 +2268,7 @@ function EllesmereUI.BuildSliderDropdown(parentFrame, ddW, fLevel, items, opts)
         if WI._motion then WI.DropdownSnap(ddBtn, hover and 1 or 0) end
         ddLbl:SetTextColor(1, 1, 1, hover and EllesmereUI.DD_TXT_HA or EllesmereUI.DD_TXT_A)
         ddBrd:SetColor(1, 1, 1, hover and EllesmereUI.DD_BRD_HA or EllesmereUI.DD_BRD_A)
-        ddBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B,
+        ddBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B,
             hover and EllesmereUI.DD_BG_HA or EllesmereUI.DD_BG_A)
     end
     Paint(false)
@@ -2318,7 +2315,7 @@ function EllesmereUI.BuildSliderDropdown(parentFrame, ddW, fLevel, items, opts)
         end
         local mBg = menu:CreateTexture(nil, "BACKGROUND")
         mBg:SetAllPoints()
-        mBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
+        mBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
         EllesmereUI.MakeRoundedBorder(menu, 1, 1, 1, EllesmereUI.DD_BRD_A, mBg, nil, true)
 
         refreshers = {}
@@ -2360,7 +2357,7 @@ function EllesmereUI.BuildSliderDropdown(parentFrame, ddW, fLevel, items, opts)
             end
             if i < #items then
                 local div = row:CreateTexture(nil, "ARTWORK")
-                div:SetColorTexture(1, 1, 1, 0.06)
+                div:SetTexture(1, 1, 1, 0.06)
                 div:SetHeight(1)
                 div:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 10, 0)
                 div:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -10, 0)

@@ -43,7 +43,7 @@ local function _setupBorderEdges(btn, storeKey, driverTex)
         edges = {}
         for j = 1, 4 do
             local t = btn:CreateTexture(nil, "OVERLAY", nil, 2)
-            t:SetColorTexture(1, 1, 1, 1)
+            t:SetTexture(1, 1, 1, 1)
             t:Hide()
             edges[j] = t
         end
@@ -375,7 +375,7 @@ function EAB:ApplyPushedTextures()
                             SetSquareTexture(btn.PushedTexture, HIGHLIGHT_TEXTURES[pType] or HIGHLIGHT_TEXTURES[2])
                             btn.PushedTexture:SetVertexColor(cr, cg, cb, 1)
                         elseif pType == 4 then
-                            btn.PushedTexture:SetColorTexture(cr, cg, cb, 0.35)
+                            btn.PushedTexture:SetTexture(cr, cg, cb, 0.35)
                         end
                     end
                     -- Stock styles, other pushed types, the option off and
@@ -585,7 +585,7 @@ function EAB:ApplyHighlightTextures()
                             SetSquareTexture(btn.HighlightTexture, HIGHLIGHT_TEXTURES[hType] or HIGHLIGHT_TEXTURES[1])
                             btn.HighlightTexture:SetVertexColor(cr, cg, cb, 1)
                         elseif hType == 4 then
-                            btn.HighlightTexture:SetColorTexture(cr, cg, cb, 0.35)
+                            btn.HighlightTexture:SetTexture(cr, cg, cb, 0.35)
                         end
                     end
                     if ixEver and not ixBar then ns._ixRole(btn, s, "ixHover", false) end

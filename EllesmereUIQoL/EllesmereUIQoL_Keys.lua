@@ -216,7 +216,7 @@ end
 
 local function MakeSolid(parent, layer, r, g, b, a, sub)
     local t = parent:CreateTexture(nil, layer, nil, sub or 0)
-    t:SetColorTexture(r, g, b, a)
+    t:SetTexture(r, g, b, a)
     return t
 end
 
@@ -240,7 +240,7 @@ local function BuildPopup()
     bg:SetTexCoord(0.25, 1, 0, 0.75)
     local overlay = popup:CreateTexture(nil, "BACKGROUND", nil, 1)
     overlay:SetAllPoints()
-    overlay:SetColorTexture(0, 0, 0, 0.55)
+    overlay:SetTexture(0, 0, 0, 0.55)
 
     if PP and PP.CreateBorder then PP.CreateBorder(popup, 0.1, 0.1, 0.1, 1, 1, "OVERLAY", 7) end
 
@@ -378,7 +378,7 @@ local function AcquireRow(i)
     r._levelFS:SetPoint("RIGHT", -2, 0); r._levelFS:SetJustifyH("RIGHT")
 
     local sep = r:CreateTexture(nil, "ARTWORK")
-    sep:SetColorTexture(1, 1, 1, 0.10)
+    sep:SetTexture(1, 1, 1, 0.10)
     if PP and PP.DisablePixelSnap then PP.DisablePixelSnap(sep) end
     sep:SetHeight((PP and PP.mult) or 1)
     local gapMid = -math.floor(ROW_GAP / 2)

@@ -196,7 +196,7 @@ local function BuildColorPickerPopup()
     end)
 
     local bg = popup:CreateTexture(nil, "BACKGROUND")
-    bg:SetAllPoints(); bg:SetColorTexture(0.077, 0.068, 0.058, 1)
+    bg:SetAllPoints(); bg:SetTexture(0.077, 0.068, 0.058, 1)
 
     EllesmereUI.MakeRoundedBorder(popup, BORDER_R, BORDER_G, BORDER_B, 0.15, bg)
 
@@ -222,8 +222,6 @@ local function BuildColorPickerPopup()
     closeIcon:SetPoint("BOTTOMRIGHT", -7, 7)
     closeIcon:SetTexture(MEDIA_PATH .. "icons/eui-close.tga")
     closeIcon:SetAlpha(0.40)
-    closeIcon:SetSnapToPixelGrid(false)
-    closeIcon:SetTexelSnappingBias(0)
     closeBtn:SetScript("OnEnter", function() closeIcon:SetAlpha(0.50); closeBrd:SetColor(1, 1, 1, 0.50) end)
     closeBtn:SetScript("OnLeave", function() closeIcon:SetAlpha(0.40); closeBrd:SetColor(1, 1, 1, 0.40) end)
     closeBtn:SetScript("OnClick", function()
@@ -258,7 +256,7 @@ local function BuildColorPickerPopup()
         if UpdateAlphaBar then UpdateAlphaBar(r, g, b, currentA) end
         if UpdateHexInput then UpdateHexInput(r, g, b) end
         if UpdateOpacityInput then UpdateOpacityInput(currentA) end
-        if newPreviewTex then newPreviewTex:SetColorTexture(r, g, b, currentA) end
+        if newPreviewTex then newPreviewTex:SetTexture(r, g, b, currentA) end
         if UpdateResetBar then UpdateResetBar() end
         updating = false
     end
@@ -269,14 +267,14 @@ local function BuildColorPickerPopup()
     svPad:EnableMouse(true)
 
     local svHue = svPad:CreateTexture(nil, "BACKGROUND")
-    svHue:SetAllPoints(); svHue:SetColorTexture(1, 0, 0, 1)
+    svHue:SetAllPoints(); svHue:SetTexture(1, 0, 0, 1)
 
     local svWhite = svPad:CreateTexture(nil, "BORDER")
-    svWhite:SetAllPoints(); svWhite:SetColorTexture(1, 1, 1, 1)
+    svWhite:SetAllPoints(); svWhite:SetTexture(1, 1, 1, 1)
     svWhite:SetGradient("HORIZONTAL", CreateColor(1, 1, 1, 1), CreateColor(1, 1, 1, 0))
 
     local svBlack = svPad:CreateTexture(nil, "ARTWORK")
-    svBlack:SetAllPoints(); svBlack:SetColorTexture(0, 0, 0, 1)
+    svBlack:SetAllPoints(); svBlack:SetTexture(0, 0, 0, 1)
     svBlack:SetGradient("VERTICAL", CreateColor(0, 0, 0, 1), CreateColor(0, 0, 0, 0))
 
     -- Opaque: white at 6% over the popup's background, so it reads as before.
@@ -292,14 +290,14 @@ local function BuildColorPickerPopup()
     svBlack:SetAllPoints(svEdge._frame)
 
     local ARM = 6
-    local chT = svPad:CreateTexture(nil, "OVERLAY", nil, 7); chT:SetSize(1, ARM); chT:SetColorTexture(1,1,1,0.9)
-    local chB = svPad:CreateTexture(nil, "OVERLAY", nil, 7); chB:SetSize(1, ARM); chB:SetColorTexture(1,1,1,0.9)
-    local chL = svPad:CreateTexture(nil, "OVERLAY", nil, 7); chL:SetSize(ARM, 1); chL:SetColorTexture(1,1,1,0.9)
-    local chR = svPad:CreateTexture(nil, "OVERLAY", nil, 7); chR:SetSize(ARM, 1); chR:SetColorTexture(1,1,1,0.9)
+    local chT = svPad:CreateTexture(nil, "OVERLAY", nil, 7); chT:SetSize(1, ARM); chT:SetTexture(1,1,1,0.9)
+    local chB = svPad:CreateTexture(nil, "OVERLAY", nil, 7); chB:SetSize(1, ARM); chB:SetTexture(1,1,1,0.9)
+    local chL = svPad:CreateTexture(nil, "OVERLAY", nil, 7); chL:SetSize(ARM, 1); chL:SetTexture(1,1,1,0.9)
+    local chR = svPad:CreateTexture(nil, "OVERLAY", nil, 7); chR:SetSize(ARM, 1); chR:SetTexture(1,1,1,0.9)
 
     UpdateSVPadHue = function(h)
         local r, g, b = HSVtoRGB(h, 1, 1)
-        svHue:SetColorTexture(r, g, b, 1)
+        svHue:SetTexture(r, g, b, 1)
     end
     UpdateSVCrosshair = function(s, v)
         local x = s * SV_SIZE
@@ -349,12 +347,11 @@ local function BuildColorPickerPopup()
         local seg = hueBar:CreateTexture(nil, "BACKGROUND")
         hueSegs[i] = seg
         seg:SetSize(BAR_W, segH); seg:SetPoint("TOPLEFT", hueBar, "TOPLEFT", 0, -(i-1)*segH)
-        seg:SetColorTexture(1,1,1,1)
+        seg:SetTexture(1,1,1,1)
         local top, bot = HUE_COLORS[i], HUE_COLORS[i+1]
         seg:SetGradient("VERTICAL", CreateColor(bot[1],bot[2],bot[3],1), CreateColor(top[1],top[2],top[3],1))
         -- One rounded mask over the whole bar for all six segments.
         if hueMask then
-            seg:AddMaskTexture(hueMask)
         else
             hueMask = EllesmereUI.RoundBody(hueBar, seg)
             if hueMask then hueMask:ClearAllPoints(); hueMask:SetAllPoints(hueBar) end
@@ -363,7 +360,7 @@ local function BuildColorPickerPopup()
     EllesmereUI.MakeRoundedBorder(hueBar, EDGE_R, EDGE_G, EDGE_B, 1)
 
     local hueInd = hueBar:CreateTexture(nil, "OVERLAY", nil, 7)
-    hueInd:SetSize(BAR_W + 4, 2); hueInd:SetColorTexture(1,1,1,1)
+    hueInd:SetSize(BAR_W + 4, 2); hueInd:SetTexture(1,1,1,1)
 
     UpdateHueIndicator = function(h)
         hueInd:ClearAllPoints()
@@ -393,7 +390,7 @@ local function BuildColorPickerPopup()
     alphaBar:EnableMouse(true)
 
     local alphaGrad = alphaBar:CreateTexture(nil, "ARTWORK")
-    alphaGrad:SetAllPoints(); alphaGrad:SetColorTexture(1,0,0,1)
+    alphaGrad:SetAllPoints(); alphaGrad:SetTexture(1,0,0,1)
     -- The gradient's rounded mask covers the whole bar; the checkerboard shares it.
     local alphaMask = EllesmereUI.RoundBody(alphaBar, alphaGrad)
 
@@ -409,13 +406,13 @@ local function BuildColorPickerPopup()
             local ck = alphaBar:CreateTexture(nil, "BACKGROUND")
             cells[col + 1] = ck
             ck:SetSize(CK, CK); ck:SetPoint("TOPLEFT", alphaBar, "TOPLEFT", col * CK, -row * CK)
-            ck:SetColorTexture(c, c, c, 1)
-            if alphaMask then ck:AddMaskTexture(alphaMask) end
+            ck:SetTexture(c, c, c, 1)
+            if alphaMask then end
         end
     end
 
     local alphaInd = alphaBar:CreateTexture(nil, "OVERLAY", nil, 7)
-    alphaInd:SetSize(BAR_W+4, 2); alphaInd:SetColorTexture(1,1,1,1)
+    alphaInd:SetSize(BAR_W+4, 2); alphaInd:SetTexture(1,1,1,1)
     EllesmereUI.MakeRoundedBorder(alphaBar, EDGE_R, EDGE_G, EDGE_B, 1)
 
     -- Reused CreateColor objects: no per-frame allocation during drag
@@ -470,13 +467,13 @@ local function BuildColorPickerPopup()
 
     newPreviewTex = rightCol:CreateTexture(nil, "ARTWORK")
     newPreviewTex:SetSize(RIGHT_W, 26); newPreviewTex:SetPoint("TOPLEFT", rightCol, "TOPLEFT", 0, -14)
-    newPreviewTex:SetColorTexture(1,1,1,1)
+    newPreviewTex:SetTexture(1,1,1,1)
     EllesmereUI.RoundBody(rightCol, newPreviewTex)
 
     -- Prev preview sits directly below New
     local prevPrev = rightCol:CreateTexture(nil, "ARTWORK")
     prevPrev:SetSize(RIGHT_W, 26); prevPrev:SetPoint("TOPLEFT", newPreviewTex, "BOTTOMLEFT", 0, -4)
-    prevPrev:SetColorTexture(1,1,1,1)
+    prevPrev:SetTexture(1,1,1,1)
     EllesmereUI.RoundBody(rightCol, prevPrev)
     prevPreviewTex = prevPrev
 
@@ -503,7 +500,7 @@ local function BuildColorPickerPopup()
     hexBox:SetMaxLetters(6); hexBox:SetAutoFocus(false); hexBox:EnableMouse(true)
     hexBox:SetJustifyH("CENTER")
     local hbg = hexBox:CreateTexture(nil, "BACKGROUND")
-    hbg:SetAllPoints(); hbg:SetColorTexture(0.213, 0.204, 0.196, 0.5)
+    hbg:SetAllPoints(); hbg:SetTexture(0.213, 0.204, 0.196, 0.5)
     EllesmereUI.MakeRoundedBorder(hexBox, 1, 1, 1, 0.04, hbg)
 
     local lastValidHex = "FFFFFF"
@@ -565,7 +562,7 @@ local function BuildColorPickerPopup()
     opacityBox:SetMaxLetters(3); opacityBox:SetAutoFocus(false); opacityBox:EnableMouse(true)
     opacityBox:SetNumeric(true); opacityBox:SetJustifyH("CENTER")
     local obg = opacityBox:CreateTexture(nil, "BACKGROUND")
-    obg:SetAllPoints(); obg:SetColorTexture(0.213, 0.204, 0.196, 0.5)
+    obg:SetAllPoints(); obg:SetTexture(0.213, 0.204, 0.196, 0.5)
     EllesmereUI.MakeRoundedBorder(opacityBox, 1, 1, 1, 0.04, obg)
 
     local lastOpacityPct = -1
@@ -716,7 +713,7 @@ local function BuildColorPickerPopup()
             if not btn then btn = MakeSwatchBtn(row, row._isFavorites); swatchPool[i] = btn end
             if i <= count then
                 btn._color = data[i]
-                btn._tex:SetColorTexture(data[i][1], data[i][2], data[i][3], 1)
+                btn._tex:SetTexture(data[i][1], data[i][2], data[i][3], 1)
                 btn:Show(); btn:ClearAllPoints()
                 if i == 1 then btn:SetPoint("LEFT", row, "LEFT", 0, 0)
                 else btn:SetPoint("LEFT", swatchPool[i-1], "RIGHT", SWATCH_SPACING, 0) end
@@ -844,7 +841,7 @@ local function BuildColorPickerPopup()
         prevR, prevG, prevB, prevA = r, g, b, a
         currentH, currentS, currentV = RGBtoHSV(r, g, b)
         currentA = hasOpacity and a or 1
-        prevPreviewTex:SetColorTexture(r, g, b, hasOpacity and a or 1)
+        prevPreviewTex:SetTexture(r, g, b, hasOpacity and a or 1)
         opacityRoom = info.opacityRoom and true or false
         LayoutPads(info.padHeight or SV_SIZE)
         LayoutOpacity()
@@ -904,7 +901,7 @@ local function BuildColorPickerPopup()
         prevR, prevG, prevB, prevA = r, g, b, a
         currentH, currentS, currentV = RGBtoHSV(r, g, b)
         currentA = a
-        prevPreviewTex:SetColorTexture(r, g, b, a)
+        prevPreviewTex:SetTexture(r, g, b, a)
         LayoutOpacity()
         FitHeight()
         lastHexR, lastHexG, lastHexB = -1, -1, -1
@@ -963,7 +960,7 @@ local function BuildColorPickerPopup()
         f:SetFrameLevel(popup:GetFrameLevel() + 10)
         f:SetPoint("BOTTOM", popup, "TOP", 0, RESET_GAP)
         local fbg = f:CreateTexture(nil, "BACKGROUND")
-        fbg:SetAllPoints(); fbg:SetColorTexture(0.077, 0.068, 0.058, 1)
+        fbg:SetAllPoints(); fbg:SetTexture(0.077, 0.068, 0.058, 1)
         local brd = EllesmereUI.MakeRoundedBorder(f, BORDER_R, BORDER_G, BORDER_B, 0.15, fbg)
         local icon = f:CreateTexture(nil, "ARTWORK")
         icon:SetTexture(EllesmereUI.UNDO_ICON)
@@ -1013,7 +1010,7 @@ local function BuildColorPickerPopup()
                 on = math.abs(outR - dr) > e or math.abs(outG - dg) > e or math.abs(outB - db) > e
                 if on then
                     if not resetBar then resetBar = BuildResetBar() end
-                    resetBar._chip:SetColorTexture(dr, dg, db, 1)
+                    resetBar._chip:SetTexture(dr, dg, db, 1)
                 end
             end
         end
@@ -1082,13 +1079,13 @@ local function BuildColorSwatch(parentFrame, baseLevel, getValue, setValue, hasA
 
     local function UpdateSwatch()
         local r, g, b, a = getValue()
-        sFill:SetColorTexture(r or 0, g or 0, b or 0, a or 1)
+        sFill:SetTexture(r or 0, g or 0, b or 0, a or 1)
     end
 
     -- Initial fill color (no border needed yet)
     do
         local r, g, b, a = getValue()
-        sFill:SetColorTexture(r or 0, g or 0, b or 0, a or 1)
+        sFill:SetTexture(r or 0, g or 0, b or 0, a or 1)
     end
 
     -- Border builds lazily on first show, or now if already visible
@@ -1139,7 +1136,7 @@ local function BuildColorSwatch(parentFrame, baseLevel, getValue, setValue, hasA
             if not popup then return end
             local cr, cg, cb = popup:GetColorRGB()
             local ca = hasAlpha and popup:GetColorAlpha() or 1
-            if not bindPicker and SameDress() then sFill:SetColorTexture(cr, cg, cb, ca) end
+            if not bindPicker and SameDress() then sFill:SetTexture(cr, cg, cb, ca) end
             local applied, refreshed = Write(writeColor, cr, cg, cb, ca)
             if applied then changed = true end
             if refreshed then UpdateSwatch() end

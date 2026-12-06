@@ -127,8 +127,6 @@ local OPPOSITE_POINT = {
 
 local function SetTexturePixelSnap(texture, enabled)
     if not (texture and texture.SetSnapToPixelGrid) then return end
-    texture:SetSnapToPixelGrid(enabled)
-    texture:SetTexelSnappingBias(0)
 end
 
 -- Secondary text-styling pass: AK calls style.applyExtra as (button, d, style), where

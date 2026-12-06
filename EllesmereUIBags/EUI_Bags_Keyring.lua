@@ -121,7 +121,7 @@ local function Build()
     win:EnableMouse(true)
     win.bg = win:CreateTexture(nil, "BACKGROUND")
     win.bg:SetAllPoints()
-    win.bg:SetColorTexture(0.02, 0.02, 0.02, 0.95)
+    win.bg:SetTexture(0.02, 0.02, 0.02, 0.95)
     if not ns.SkinForeverBagWindow(win, win.bg) and EUI.PanelPP then
         EUI.PanelPP.CreateBorder(win, 0.1, 0.1, 0.1, 1, 1, "OVERLAY", 7)
     end

@@ -117,7 +117,7 @@ local function InitAnimationsPage(PP, EAB, PAGE_ANIMATIONS)
         local icon = f:CreateTexture(nil, "ARTWORK")
         icon:SetAllPoints()
         icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        icon:SetColorTexture(0.15, 0.15, 0.15, 1)
+        icon:SetTexture(0.15, 0.15, 0.15, 1)
         f._icon = icon
 
         PP.CreateBorder(f, 0, 0, 0, 1, 1, "OVERLAY", 7)
@@ -144,7 +144,7 @@ local function InitAnimationsPage(PP, EAB, PAGE_ANIMATIONS)
             f._borderOv = {}
             for i = 1, 4 do
                 local t = f:CreateTexture(nil, "OVERLAY", nil, 2)
-                t:SetColorTexture(1, 1, 1, 1)
+                t:SetTexture(1, 1, 1, 1)
                 f._borderOv[i] = t
             end
         end
@@ -285,7 +285,7 @@ local function InitAnimationsPage(PP, EAB, PAGE_ANIMATIONS)
             local ring = {}
             for i = 1, 4 do
                 local t = f:CreateTexture(nil, "OVERLAY", nil, 2)
-                t:SetColorTexture(0.15, 0.5, 1, 1)
+                t:SetTexture(0.15, 0.5, 1, 1)
                 ring[i] = t
             end
             f._assistRing = ring
@@ -337,7 +337,7 @@ local function InitAnimationsPage(PP, EAB, PAGE_ANIMATIONS)
         if style == 2 or style == 3 then
             local c = p.assistGlowOverlayColor or { r = 0.15, g = 0.5, b = 1 }
             local a = (p.assistGlowOverlayAlpha or 30) / 100
-            ov:SetColorTexture(c.r or 0.15, c.g or 0.5, c.b or 1, a)
+            ov:SetTexture(c.r or 0.15, c.g or 0.5, c.b or 1, a)
             ov:Show()
         end
     end

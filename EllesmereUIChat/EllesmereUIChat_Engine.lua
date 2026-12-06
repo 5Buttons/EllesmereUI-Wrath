@@ -243,7 +243,7 @@ local function BuildScrollbar(win)
     local thumb = track:CreateTexture(nil, "ARTWORK")
     -- WoW Forever: a bronze thumb to match the kit's frame.
     local fc = ns.ChatForever() and ECHAT.FV.thumb
-    if fc then thumb:SetColorTexture(fc[1], fc[2], fc[3], fc[4]) else thumb:SetColorTexture(1, 1, 1, 0.27) end
+    if fc then thumb:SetTexture(fc[1], fc[2], fc[3], fc[4]) else thumb:SetTexture(1, 1, 1, 0.27) end
     thumb:SetWidth(4)
     thumb:SetPoint("BOTTOM", track, "BOTTOM", 0, 0)
     win.track, win.thumb = track, thumb

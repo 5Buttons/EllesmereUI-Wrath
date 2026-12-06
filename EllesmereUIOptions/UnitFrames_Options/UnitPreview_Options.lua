@@ -100,7 +100,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
             local gr, gg, gbb = 0.20, 0.20, 0.80
             if gColor then gr, gg, gbb = gColor.r, gColor.g, gColor.b end
             if gMode then gr, gg, gbb = ns.UF_GradientEndRGB(gMode, nil, nil, gr, gg, gbb) end
-            if texPath then tex:SetTexture(texPath) else tex:SetColorTexture(1, 1, 1, 1) end
+            if texPath then tex:SetTexture(texPath) else tex:SetTexture(1, 1, 1, 1) end
             -- Gradient overrides region alpha, so Bar Opacity is baked into
             -- the gradient endpoint alphas. The shared painter writes the
             -- white and the gradient.
@@ -110,7 +110,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
             tex:SetTexture(texPath)
             tex:SetVertexColor(br, bg, bb, 1)
         else
-            tex:SetColorTexture(br, bg, bb, 1)
+            tex:SetTexture(br, bg, bb, 1)
         end
     end
     local p = db.profile
@@ -244,10 +244,9 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
     if hasPortraitSupport then
         portraitFrame = CreateFrame("Frame", nil, pf)
         PP.Size(portraitFrame, barH, barH)
-        portraitFrame:SetClipsChildren(true)
         local portraitBg = portraitFrame:CreateTexture(nil, "BACKGROUND")
         portraitBg:SetAllPoints()
-        portraitBg:SetColorTexture(0.082, 0.082, 0.082, 1)
+        portraitBg:SetTexture(0.082, 0.082, 0.082, 1)
         portraitFrame._previewBg = portraitBg
         if side == "left" then
             PP.Point(portraitFrame, "TOPLEFT", barArea, "TOPLEFT", 0, 0)
@@ -327,7 +326,6 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
             portraitFrame._previewMode = mode
             -- The preview reuses one texture for class art and 2D portraits.
             if mode ~= "class" and portraitTex._classZoomMasked then
-                portraitTex:RemoveMaskTexture(portraitTex._classZoomMask)
                 portraitTex._classZoomMask:Hide()
                 portraitTex._classZoomMasked = nil
             end
@@ -475,7 +473,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
 
     local healthBg = health:CreateTexture(nil, "BACKGROUND", nil, -1)
     healthBg:SetAllPoints()
-    healthBg:SetColorTexture(0.1, 0.1, 0.1, 0.75)
+    healthBg:SetTexture(0.1, 0.1, 0.1, 0.75)
 
     local healthFill = health:CreateTexture(nil, "ARTWORK")
     healthFill:SetPoint("TOPLEFT", health, "TOPLEFT", 0, 0)
@@ -999,7 +997,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
         -- Background matching real castbar: black 50% alpha
         local cbBg = castbar:CreateTexture(nil, "BACKGROUND")
         cbBg:SetAllPoints(castbar)
-        cbBg:SetColorTexture(0, 0, 0, 0.5)
+        cbBg:SetTexture(0, 0, 0, 0.5)
         castbar._previewBgTex = cbBg
 
         -- Black borders via unified PP system
@@ -1013,7 +1011,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
         PP.Point(castFill, "BOTTOMLEFT", castbar, "BOTTOMLEFT", 1, 1)
         PP.Width(castFill, math.max(0, pvBarW - 2) * (optState._previewCastFill or 0.6))
         -- Initial placeholder; real color + bar texture applied in the Update closure.
-        castFill:SetColorTexture(0.114, 0.655, 0.514, 1)
+        castFill:SetTexture(0.114, 0.655, 0.514, 1)
 
         -- Cast spell name and icon -- class spell for player, generic for enemies
         local castSpellName, castSpellIcon
@@ -1092,7 +1090,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
         end
         local iconBg = castIconFrame:CreateTexture(nil, "BACKGROUND")
         iconBg:SetAllPoints()
-        iconBg:SetColorTexture(0, 0, 0, 1)
+        iconBg:SetTexture(0, 0, 0, 1)
         castIconFrame._bg = iconBg
         -- 1px black border via unified PP system
         PP.CreateBorder(castIconFrame, 0, 0, 0, 1)
@@ -1142,7 +1140,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
         local bga = settings.btbBgOpacity or 1.0
         btbBg = btbFrame:CreateTexture(nil, "BACKGROUND")
         btbBg:SetAllPoints()
-        btbBg:SetColorTexture(bgc.r, bgc.g, bgc.b, bga)
+        btbBg:SetTexture(bgc.r, bgc.g, bgc.b, bga)
 
         -- No BTB border of its own: the main frame border encompasses the BTB.
 
@@ -1295,12 +1293,12 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
         local cpBgTex = cpPipContainer:CreateTexture(nil, "BACKGROUND")
         cpBgTex:SetAllPoints()
         local initBg = settings.classPowerBgColor or { r=0.082, g=0.082, b=0.082, a=1.0 }
-        cpBgTex:SetColorTexture(initBg.r, initBg.g, initBg.b, initBg.a)
+        cpBgTex:SetTexture(initBg.r, initBg.g, initBg.b, initBg.a)
         cpPipContainer._bgTex = cpBgTex
         cpPips = {}
         for i = 1, cpMax do
             local pip = cpPipContainer:CreateTexture(nil, "OVERLAY", nil, 3)
-            pip:SetColorTexture(1, 1, 1, 1)
+            pip:SetTexture(1, 1, 1, 1)
             PP.Size(pip, 8, 3)
             cpPips[i] = pip
         end
@@ -1308,7 +1306,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
         local previewFilled = math.min(3, cpMax)
         for i = 1, cpMax do
             if i <= previewFilled then
-                cpPips[i]:SetColorTexture(cpColor[1], cpColor[2], cpColor[3], 1)
+                cpPips[i]:SetTexture(cpColor[1], cpColor[2], cpColor[3], 1)
             end
         end
         cpPipContainer:Hide()  -- shown in Update() if style ~= "none"
@@ -1320,7 +1318,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
         PP.Point(cpBottomBdr, "BOTTOMLEFT", cpPipContainer, "BOTTOMLEFT", 0, 0)
         PP.Point(cpBottomBdr, "BOTTOMRIGHT", cpPipContainer, "BOTTOMRIGHT", 0, 0)
         local initBdrC = settings.borderColor or { r = 0, g = 0, b = 0 }
-        cpBottomBdr:SetColorTexture(initBdrC.r, initBdrC.g, initBdrC.b, 1)
+        cpBottomBdr:SetTexture(initBdrC.r, initBdrC.g, initBdrC.b, 1)
         cpBottomBdr:Hide()  -- shown only when position is "above"
         cpPipContainer._bottomBdr = cpBottomBdr
         end -- cpMax > 0
@@ -1445,7 +1443,6 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
         local absClip = CreateFrame("Frame", nil, health)
         absClip:SetAllPoints(health)
         absClip:SetFrameLevel(health:GetFrameLevel() + 1)
-        absClip:SetClipsChildren(true)
 
         -- Shield (damage) absorb
         local absStyle = settings.showPlayerAbsorb
@@ -1503,7 +1500,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
         -- Black backing under the heal-absorb fill (healAbsorbBgOpacity), one
         -- sublevel below it and tracking its rect.
         local haBgPv = healAbsorbBar:CreateTexture(nil, "ARTWORK", nil, 1)
-        haBgPv:SetColorTexture(0, 0, 0, ((settings.healAbsorbBgOpacity) or 15) / 100)
+        haBgPv:SetTexture(0, 0, 0, ((settings.healAbsorbBgOpacity) or 15) / 100)
         haBgPv:SetAllPoints(healAbsorbBar:GetStatusBarTexture())
         healAbsorbBar._bg = haBgPv
 
@@ -1612,11 +1609,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
             cd:SetPoint("TOPLEFT", df, "TOPLEFT", 1, -1)
             cd:SetPoint("BOTTOMRIGHT", df, "BOTTOMRIGHT", -1, 1)
             cd:SetFrameLevel(df:GetFrameLevel() + 1)
-            cd:SetDrawEdge(false)
-            cd:SetDrawBling(false)
             cd:SetReverse(false)
-            cd:SetDrawSwipe(true)
-            cd:SetSwipeColor(0, 0, 0, 0.6)
             cd:SetHideCountdownNumbers(true)
             local frac = 0.25 + (((i - 1) % 5) * 0.15)
             cd:SetCooldown(GetTime() - 3600 * (1 - frac), 3600)
@@ -1782,7 +1775,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
             local bk = pf._blizzBack
             if not bk then
                 bk = barArea:CreateTexture(nil, "BACKGROUND", nil, -2)
-                bk:SetColorTexture(0, 0, 0, 0.5)
+                bk:SetTexture(0, 0, 0, 0.5)
                 pf._blizzBack = bk
             end
             bk:ClearAllPoints()
@@ -1945,7 +1938,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
             ns.UF_SeatBarMask(hm, health, HB)
             for i = 1, #hTex do ns.UF_SetMask(hTex[i], hm) end
         elseif hm then
-            for i = 1, #hTex do pcall(hTex[i].RemoveMaskTexture, hTex[i], hm) end
+            for i = 1, #hTex do end
         end
         ns.UF_BlizzBarShadow(health, hMaskOK and hm or nil, HB.h)
 
@@ -1959,7 +1952,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
                 pw = CreateFrame("Frame", nil, pf)
                 local bg = pw:CreateTexture(nil, "BACKGROUND")
                 bg:SetAllPoints()
-                bg:SetColorTexture(17/255, 17/255, 17/255, 1)
+                bg:SetTexture(17/255, 17/255, 17/255, 1)
                 local fill = pw:CreateTexture(nil, "ARTWORK")
                 fill:SetPoint("TOPLEFT", pw, "TOPLEFT", 0, 0)
                 fill:SetPoint("BOTTOMLEFT", pw, "BOTTOMLEFT", 0, 0)
@@ -2016,18 +2009,18 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
                 ns.UF_SetMask(bg, pm)
                 ns.UF_SetMask(pf._pvCostSeg, pm)
             elseif pm then
-                if fill then pcall(fill.RemoveMaskTexture, fill, pm) end
-                if bg then pcall(bg.RemoveMaskTexture, bg, pm) end
+                if fill then end
+                if bg then end
                 local cs = pf._pvCostSeg
-                if cs then pcall(cs.RemoveMaskTexture, cs, pm) end
+                if cs then end
             end
             ns.UF_BlizzBarShadow(pw, pMaskOK and pm or nil, G.power.h)
             if isMini or (s.powerHeight or 6) > 0 then pw:Show() end
         elseif pw and pw._blizzMask then
             -- Detached now: the track pieces come off.
             local fill = pf._powerFill
-            if fill then pcall(fill.RemoveMaskTexture, fill, pw._blizzMask) end
-            if pf._powerBg then pcall(pf._powerBg.RemoveMaskTexture, pf._powerBg, pw._blizzMask) end
+            if fill then end
+            if pf._powerBg then end
             if pw._blizzShadow then
                 for i = 1, 4 do pw._blizzShadow[i]:Hide() end
             end
@@ -2046,7 +2039,6 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
             ns.UF_BlizzPoint(portraitFrame, G.portrait.point, barArea, G.portrait.point, G.portrait.x, G.portrait.y, mirror)
             portraitFrame:SetSize(G.portrait.size, G.portrait.size)
             portraitFrame:SetFrameLevel(lvl + 1)
-            portraitFrame:SetClipsChildren(false)
             if portraitFrame._previewBg then portraitFrame._previewBg:Hide() end
             if portraitFrame._shapeBorderTex then portraitFrame._shapeBorderTex:Hide() end
             if portraitFrame._sqBorderTexs then
@@ -2056,7 +2048,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
             ns.UF_PortraitDragon(portraitFrame, nil)
             local tex = portraitFrame._previewTex
             if portraitFrame._shapeMask then
-                if tex then pcall(tex.RemoveMaskTexture, tex, portraitFrame._shapeMask) end
+                if tex then end
                 portraitFrame._shapeMask:Hide()
             end
             local model = portraitFrame._previewModel
@@ -2478,14 +2470,12 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
             if pvIsBarOverlay then
                 -- Health Bar Overlay: 3D portrait fills the health bar behind the missing-health cover
                 PP.Point(health, "TOPLEFT", barArea, "TOPLEFT", 0, -cpAboveH - btbTopOff - pvPwAbove)
-                portraitFrame:SetClipsChildren(false)
                 if portraitFrame._previewBg then portraitFrame._previewBg:Hide() end
                 portraitFrame:SetPoint("TOPLEFT", health, "TOPLEFT", 0, 0)
                 portraitFrame:SetPoint("BOTTOMRIGHT", health, "BOTTOMRIGHT", 0, 0)
             elseif pvIsInside then
                 -- Inside: portrait overlays the health bar
                 PP.Point(health, "TOPLEFT", barArea, "TOPLEFT", 0, -cpAboveH - btbTopOff - pvPwAbove)
-                portraitFrame:SetClipsChildren(true)
                 if portraitFrame._previewBg then portraitFrame._previewBg:Hide() end
                 if effectiveSide == "insideleft" then
                     portraitFrame:SetPoint("TOPLEFT", health, "TOPLEFT", pXOff, pYOff)
@@ -2496,7 +2486,6 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
                 end
             elseif isAttached then
                 -- Attached: portrait to barArea, then health to portrait
-                portraitFrame:SetClipsChildren(true)
                 if portraitFrame._previewBg then portraitFrame._previewBg:Show() end
                 if effectiveSide == "left" then
                     portraitFrame:SetPoint("TOPLEFT", barArea, "TOPLEFT", 0, 0)
@@ -2509,7 +2498,6 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
                 -- Detached: health to barArea, then portrait floats. Clip back
                 -- on; ApplyPreviewPortraitShape (later this Update) turns it off
                 -- again for Pixels Circle or a shown Outer Ring.
-                portraitFrame:SetClipsChildren(true)
                 if portraitFrame._previewBg then portraitFrame._previewBg:Show() end
                 PP.Point(health, "TOPLEFT", barArea, "TOPLEFT", 0, -cpAboveH - btbTopOff - pvPwAbove)
                 if effectiveSide == "top" then
@@ -2616,7 +2604,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
                     end
                 end
             end
-            healthFill:SetColorTexture(uHR, uHG, uHB, 1)
+            healthFill:SetTexture(uHR, uHG, uHB, 1)
             -- Bg covers only the empty portion so a reduced fill opacity reveals
             -- the backdrop, not the bg color (live frame edge-anchor).
             healthBgColor:ClearAllPoints()
@@ -2674,7 +2662,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
                         pf._powerFill:SetVertexColor(pvFR, pvFG, pvFB, 1)
                     else
                         pf._powerFill:SetVertexColor(1, 1, 1, 1)
-                        pf._powerFill:SetColorTexture(pvFR, pvFG, pvFB, 1)
+                        pf._powerFill:SetTexture(pvFR, pvFG, pvFB, 1)
                     end
                 end
             end
@@ -2928,7 +2916,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
                     seg:SetTexture(curTP)
                     seg:SetVertexColor(r, g, b, 1)
                 else
-                    seg:SetColorTexture(r, g, b, 1)
+                    seg:SetTexture(r, g, b, 1)
                 end
                 seg:SetAlpha(pOpacity)
                 seg:ClearAllPoints()
@@ -3047,7 +3035,6 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
                         (unitKey == "player") ~= pvDragon.flip)
                     if dt then
                         dt:Show()
-                        portraitFrame:SetClipsChildren(false)
                     end
                 else
                     ns.UF_PortraitDragon(portraitFrame, nil)
@@ -3091,7 +3078,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
                 end
                 local bgc = s.btbBgColor or { r = 0.2, g = 0.2, b = 0.2 }
                 local bga = s.btbBgOpacity or 1.0
-                btbBg:SetColorTexture(bgc.r, bgc.g, bgc.b, bga)
+                btbBg:SetTexture(bgc.r, bgc.g, bgc.b, bga)
                 ApplyBTBPreviewTexts(s)
                 if not btbFrame:IsShown() then btbFrame:Show() end
             else
@@ -3314,7 +3301,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
 
                 local cpBgCol = s.classPowerBgColor or { r=0.082, g=0.082, b=0.082, a=1.0 }
                 if cpPipContainer._bgTex then
-                    cpPipContainer._bgTex:SetColorTexture(cpBgCol.r, cpBgCol.g, cpBgCol.b, cpBgCol.a)
+                    cpPipContainer._bgTex:SetTexture(cpBgCol.r, cpBgCol.g, cpBgCol.b, cpBgCol.a)
                 end
 
                 cpPipContainer:ClearAllPoints()
@@ -3380,7 +3367,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
                 -- 1px bottom border on pip container (only for "above" position)
                 if cpPipContainer._bottomBdr then
                     if cpPos == "above" then
-                        cpPipContainer._bottomBdr:SetColorTexture(bc.r, bc.g, bc.b, 1)
+                        cpPipContainer._bottomBdr:SetTexture(bc.r, bc.g, bc.b, 1)
                         cpPipContainer._bottomBdr:Show()
                     else
                         cpPipContainer._bottomBdr:Hide()
@@ -3532,7 +3519,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
                 healAbsorbBar:SetHeight(hh)
                 healAbsorbBar:Show()
                 if healAbsorbBar._bg then
-                    healAbsorbBar._bg:SetColorTexture(0, 0, 0, ((s.healAbsorbBgOpacity) or 15) / 100)
+                    healAbsorbBar._bg:SetTexture(0, 0, 0, ((s.healAbsorbBgOpacity) or 15) / 100)
                     healAbsorbBar._bg:SetAllPoints(healAbsorbBar:GetStatusBarTexture())
                     healAbsorbBar._bg:Show()
                 end
@@ -3564,7 +3551,6 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
                 local alpha = (s.healPredOpacity or 60) / 100
                 local mc = s.healPredColor or ns.UF_HEAL_PRED_MY or { r = 102/255, g = 243/255, b = 102/255 }
                 local oc = s.healPredOtherColor or ns.UF_HEAL_PRED_OTHER or { r = 40/255, g = 170/255, b = 40/255 }
-                pf._pvPredHolder:SetClipsChildren(over == 0)
                 -- Texture as render resolves it; Health Bar reads the unit's health texture key.
                 local texKey = s.healPredTexture or "health"
                 if texKey == "health" then
@@ -3627,7 +3613,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
                 dispelOverlayPreview:SetTexCoord(0, 1, 0, 1)
                 if mode == "full" then
                     dispelOverlayPreview:SetAllPoints(health)
-                    dispelOverlayPreview:SetColorTexture(c.r, c.g, c.b, alpha)
+                    dispelOverlayPreview:SetTexture(c.r, c.g, c.b, alpha)
                 elseif mode == "gradient" or mode == "gradient_sharp" or mode == "gradient_reverse" then
                     dispelOverlayPreview:SetAllPoints(health)
                     dispelOverlayPreview:SetTexture(mode == "gradient"
@@ -3637,7 +3623,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
                     dispelOverlayPreview:SetVertexColor(c.r, c.g, c.b, alpha)
                 else
                     dispelOverlayPreview:SetAllPoints(healthFill)
-                    dispelOverlayPreview:SetColorTexture(c.r, c.g, c.b, alpha)
+                    dispelOverlayPreview:SetTexture(c.r, c.g, c.b, alpha)
                 end
                 dispelOverlayPreview:Show()
             else

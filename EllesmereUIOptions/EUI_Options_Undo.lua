@@ -1438,7 +1438,7 @@ local function MakeCard()
     -- One short green glow when the card changes, so a new result is noticed.
     local glow = card:CreateTexture(nil, "BORDER")
     glow:SetAllPoints()
-    glow:SetColorTexture(0.35, 0.75, 0.64, 1)
+    glow:SetTexture(0.35, 0.75, 0.64, 1)
     glow:SetAlpha(0)
     card._brd:Clip(glow)
     local ga = glow:CreateAnimationGroup()
@@ -1492,9 +1492,9 @@ local function ShowCard(text, hint, result, step, glow)
     if card:IsShown() then glow = true end
     redoStep = step
     if result then
-        card._stripe:SetColorTexture(0.35, 0.75, 0.64, 1)
+        card._stripe:SetTexture(0.35, 0.75, 0.64, 1)
     else
-        card._stripe:SetColorTexture(0.55, 0.55, 0.55, 1)
+        card._stripe:SetTexture(0.55, 0.55, 0.55, 1)
     end
     card._l1:SetText(text)
     card._hint:SetText(hint or "")

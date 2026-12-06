@@ -56,13 +56,9 @@ function visuals.CreateDot(parent)
     local border = art:CreateTexture(nil, "OVERLAY")
     border:SetPoint("CENTER", art, "CENTER")
     border:SetTexture(DOT_BORDER, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE", "LINEAR")
-    border:SetSnapToPixelGrid(false)
-    border:SetTexelSnappingBias(0)
     local fill = art:CreateTexture(nil, "ARTWORK")
     fill:SetPoint("CENTER", art, "CENTER")
     fill:SetTexture(DOT_FILL, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE", "LINEAR")
-    fill:SetSnapToPixelGrid(false)
-    fill:SetTexelSnappingBias(0)
     art.fill, art.border = fill, border
     visuals.ColorDot(art, 1)
     dots = dots or {}
@@ -77,9 +73,7 @@ function visuals.RaiseAboveMover(frame, mover)
     level = level + 30
     if frame:GetFrameLevel() == level then return end
     -- Fixed frames ignore SetFrameLevel until their level is unlocked.
-    frame:SetFixedFrameLevel(false)
     frame:SetFrameLevel(level)
-    frame:SetFixedFrameLevel(true)
 end
 
 local markers

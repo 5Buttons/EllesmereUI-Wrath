@@ -75,7 +75,7 @@ function EllesmereUI.BuildCopyLink(parent, opts)
     PP.Size(well, opts.width or 400, 34)
     local wbg = well:CreateTexture(nil, "BACKGROUND")
     wbg:SetAllPoints()
-    wbg:SetColorTexture(0.045, 0.035, 0.027, 1)
+    wbg:SetTexture(0.045, 0.035, 0.027, 1)
     -- Neutral border: the link-blue text carries the "this is the link" read.
     EllesmereUI.MakeRoundedBorder(well, 1, 1, 1, 0.22, wbg)
     link.well = well
@@ -97,17 +97,15 @@ function EllesmereUI.BuildCopyLink(parent, opts)
         PP.Point(badge, "RIGHT", well, "LEFT", -16, 0)
         local chip = badge:CreateTexture(nil, "BACKGROUND")
         chip:SetAllPoints()
-        chip:SetColorTexture(0.062, 0.050, 0.039, 0.95)
+        chip:SetTexture(0.062, 0.050, 0.039, 0.95)
         local badgeBrd = MakeBorder(badge, EG.r, EG.g, EG.b, 0.85, PP)
         EllesmereUI.RegAccent({ type = "callback", obj = badge,
             fn = function(r, g, b) badgeBrd:SetColor(r, g, b, 0.85) end })
         -- A right-pointing play triangle: the right edge of a color texture
         -- pulled to its vertical middle.
         local tri = badge:CreateTexture(nil, "ARTWORK")
-        tri:SetColorTexture(1, 1, 1, 0.95)
+        tri:SetTexture(1, 1, 1, 0.95)
         PP.Size(tri, 16, 18)
-        tri:SetVertexOffset(3, 0, -9)
-        tri:SetVertexOffset(4, 0, 9)
         PP.Point(tri, "CENTER", badge, "CENTER", 2, 0)
         link.badge = badge
     end
@@ -181,10 +179,8 @@ end
 -- 3=UpperRight, 4=LowerRight. Positive y offset is up.
 local function MakeTriangle(parent, w, h, r, g, b, a)
     local t = parent:CreateTexture(nil, "ARTWORK")
-    t:SetColorTexture(r, g, b, a or 1)
+    t:SetTexture(r, g, b, a or 1)
     PP.Size(t, w, h)
-    t:SetVertexOffset(3, 0, -h / 2)
-    t:SetVertexOffset(4, 0, h / 2)
     return t
 end
 
@@ -196,7 +192,7 @@ local function MakePlayBadge(parent, size, color)
     PP.Size(badge, size, size)
     local chip = badge:CreateTexture(nil, "BACKGROUND")
     chip:SetAllPoints()
-    chip:SetColorTexture(0.062, 0.050, 0.039, 0.95)
+    chip:SetTexture(0.062, 0.050, 0.039, 0.95)
     MakeBorder(badge, color.r, color.g, color.b, 0.85, PP)
     local tri = MakeTriangle(badge, math.floor(size * 0.36), math.floor(size * 0.42), 1, 1, 1, 0.95)
     PP.Point(tri, "CENTER", badge, "CENTER", size * 0.05, 0)
@@ -261,12 +257,11 @@ local function BuildShell()
     -- Art band: full-bleed dark well flush to the top edge, accent rule
     -- underneath. Per-guide art containers are children created in SetGuide.
     local well = popup:CreateTexture(nil, "BACKGROUND", nil, 1)
-    well:SetColorTexture(0.056, 0.045, 0.034, 1)
+    well:SetTexture(0.056, 0.045, 0.034, 1)
     PP.Point(well, "TOPLEFT", popup, "TOPLEFT", 0, 0)
     PP.Point(well, "TOPRIGHT", popup, "TOPRIGHT", 0, 0)
     well:SetHeight(ART_H)
     -- The popup's shape: the well's top corners follow the round outline.
-    well:AddMaskTexture(popup._brd.bodyMask)
     ui.well = well
     local rule = popup:CreateTexture(nil, "BACKGROUND", nil, 2)
     PP.Point(rule, "TOPLEFT", popup, "TOPLEFT", 0, -ART_H)
@@ -325,7 +320,7 @@ local function BuildShell()
     PP.Point(urlWell, "TOP", blurb, "BOTTOM", 0, -18)
     local wbg = urlWell:CreateTexture(nil, "BACKGROUND")
     wbg:SetAllPoints()
-    wbg:SetColorTexture(0.045, 0.035, 0.027, 1)
+    wbg:SetTexture(0.045, 0.035, 0.027, 1)
     -- Neutral border (never accent-tinted): the link-blue text carries the
     -- "this is the link" read on its own.
     ui.urlBrd = EllesmereUI.MakeRoundedBorder(urlWell, 1, 1, 1, 0.22, wbg)
@@ -374,7 +369,7 @@ local function BuildShell()
     PP.Point(okBtn, "BOTTOM", popup, "BOTTOM", 0, 42)
     local okBg = okBtn:CreateTexture(nil, "BACKGROUND")
     okBg:SetAllPoints()
-    okBg:SetColorTexture(0.077, 0.068, 0.058, 0.92)
+    okBg:SetTexture(0.077, 0.068, 0.058, 0.92)
     ui.okBrd = EllesmereUI.MakeRoundedBorder(okBtn, 1, 1, 1, 0.9, okBg)
     local okLbl = okBtn:CreateFontString(nil, "OVERLAY")
     okLbl:SetFont(FONT, 15, "")
@@ -481,8 +476,8 @@ local function SetGuide(id, def)
 
     ui.eyebrow:SetText(EllesmereUI.L(def.eyebrow or "VIDEO GUIDE"))
     ui.eyebrow:SetTextColor(accent.r, accent.g, accent.b, 0.9)
-    ui.tri:SetColorTexture(accent.r, accent.g, accent.b, 0.9)
-    ui.rule:SetColorTexture(accent.r, accent.g, accent.b, 0.35)
+    ui.tri:SetTexture(accent.r, accent.g, accent.b, 0.9)
+    ui.rule:SetTexture(accent.r, accent.g, accent.b, 0.35)
     ui.title:SetText(EllesmereUI.L(def.title or ""))
     ui.blurb:SetText(EllesmereUI.L(def.blurb or ""))
     ui.hint:SetText(EllesmereUI.L("Ctrl+C to copy, Escape to close"))
@@ -702,7 +697,7 @@ do
             PPx.Point(player, "CENTER", band, "CENTER", 0, 0)
             local pbg = player:CreateTexture(nil, "BACKGROUND")
             pbg:SetAllPoints()
-            pbg:SetColorTexture(0.056, 0.045, 0.034, 1)
+            pbg:SetTexture(0.056, 0.045, 0.034, 1)
             ctx.MakeBorder(player, EG.r, EG.g, EG.b, 0.8, PPx)
 
             local hex = string.format("%02x%02x%02x",
@@ -720,13 +715,13 @@ do
             PPx.Point(track, "BOTTOM", player, "BOTTOM", 0, 12)
             local tbg = track:CreateTexture(nil, "BACKGROUND")
             tbg:SetAllPoints()
-            tbg:SetColorTexture(1, 1, 1, 0.10)
+            tbg:SetTexture(1, 1, 1, 0.10)
             local fill = track:CreateTexture(nil, "ARTWORK")
-            fill:SetColorTexture(EG.r, EG.g, EG.b, 0.85)
+            fill:SetTexture(EG.r, EG.g, EG.b, 0.85)
             PPx.Size(fill, 93, 7)
             PPx.Point(fill, "LEFT", track, "LEFT", 0, 0)
             local spark = track:CreateTexture(nil, "OVERLAY")
-            spark:SetColorTexture(1, 1, 1, 0.95)
+            spark:SetTexture(1, 1, 1, 0.95)
             PPx.Size(spark, 2, 13)
             PPx.Point(spark, "CENTER", fill, "RIGHT", 0, 0)
 
@@ -846,7 +841,7 @@ do
         PPx.Point(ghost, "CENTER", band, "CENTER", -39, -6)
         local gbg = ghost:CreateTexture(nil, "BACKGROUND")
         gbg:SetAllPoints()
-        gbg:SetColorTexture(0.104, 0.096, 0.089, 1)
+        gbg:SetTexture(0.104, 0.096, 0.089, 1)
         ctx.MakeBorder(ghost, 1, 1, 1, 0.08, PPx)
 
         -- Gold override-group card (tank class glyphs + gold name line).
@@ -856,7 +851,7 @@ do
         PPx.Point(card, "CENTER", band, "CENTER", -31, 2)
         local cbg = card:CreateTexture(nil, "BACKGROUND")
         cbg:SetAllPoints()
-        cbg:SetColorTexture(0.121, 0.113, 0.106, 1)
+        cbg:SetTexture(0.121, 0.113, 0.106, 1)
         ctx.MakeBorder(card, ctx.GOLD.r, ctx.GOLD.g, ctx.GOLD.b, 0.85, PPx)
 
         local ICON, GAP = 20, 8
@@ -870,7 +865,7 @@ do
             tex:SetTexCoord(c[1], c[2], c[3], c[4])
         end
         local line = card:CreateTexture(nil, "ARTWORK")
-        line:SetColorTexture(ctx.GOLD.r, ctx.GOLD.g, ctx.GOLD.b, 0.75)
+        line:SetTexture(ctx.GOLD.r, ctx.GOLD.g, ctx.GOLD.b, 0.75)
         PPx.Size(line, 56, 3)
         PPx.Point(line, "BOTTOM", card, "BOTTOM", 0, 6)
 
@@ -930,12 +925,12 @@ do
             PPx.Point(big, "CENTER", band, "CENTER", -58, 0)
             local bbg = big:CreateTexture(nil, "BACKGROUND")
             bbg:SetAllPoints()
-            bbg:SetColorTexture(EG.r, EG.g, EG.b, 0.10)
+            bbg:SetTexture(EG.r, EG.g, EG.b, 0.10)
             ctx.MakeBorder(big, EG.r, EG.g, EG.b, 0.7, PPx)
             -- Drag grip dots in the big mover's center.
             for k = 1, 3 do
                 local dot = big:CreateTexture(nil, "ARTWORK")
-                dot:SetColorTexture(1, 1, 1, 0.5)
+                dot:SetTexture(1, 1, 1, 0.5)
                 PPx.Size(dot, 3, 3)
                 PPx.Point(dot, "CENTER", big, "CENTER", (k - 2) * 8, 0)
             end
@@ -946,16 +941,16 @@ do
             PPx.Point(small, "LEFT", big, "RIGHT", 26, 0)
             local sbg = small:CreateTexture(nil, "BACKGROUND")
             sbg:SetAllPoints()
-            sbg:SetColorTexture(1, 1, 1, 0.05)
+            sbg:SetTexture(1, 1, 1, 0.05)
             ctx.MakeBorder(small, 1, 1, 1, 0.30, PPx)
 
             -- Anchor line joining them, with an endpoint dot on the small box.
             local line = band:CreateTexture(nil, "ARTWORK")
-            line:SetColorTexture(EG.r, EG.g, EG.b, 0.8)
+            line:SetTexture(EG.r, EG.g, EG.b, 0.8)
             PPx.Size(line, 26, 2)
             PPx.Point(line, "LEFT", big, "RIGHT", 0, 0)
             local anchorDot = band:CreateTexture(nil, "OVERLAY")
-            anchorDot:SetColorTexture(EG.r, EG.g, EG.b, 1)
+            anchorDot:SetTexture(EG.r, EG.g, EG.b, 1)
             PPx.Size(anchorDot, 6, 6)
             PPx.Point(anchorDot, "CENTER", small, "LEFT", 0, 0)
 
@@ -999,16 +994,16 @@ do
                 local cbg = chip:CreateTexture(nil, "BACKGROUND")
                 cbg:SetAllPoints()
                 if k == 2 then
-                    cbg:SetColorTexture(EG.r * 0.22, EG.g * 0.22, EG.b * 0.22, 1)
+                    cbg:SetTexture(EG.r * 0.22, EG.g * 0.22, EG.b * 0.22, 1)
                     ctx.MakeBorder(chip, EG.r, EG.g, EG.b, 0.9, PPx)
                 else
-                    cbg:SetColorTexture(0.104, 0.096, 0.089, 1)
+                    cbg:SetTexture(0.104, 0.096, 0.089, 1)
                     ctx.MakeBorder(chip, 1, 1, 1, 0.15, PPx)
                 end
                 chips[k] = chip
             end
             local sweep = chips[1]:CreateTexture(nil, "ARTWORK")
-            sweep:SetColorTexture(0, 0, 0, 0.6)
+            sweep:SetTexture(0, 0, 0, 0.6)
             PPx.Point(sweep, "BOTTOMLEFT", chips[1], "BOTTOMLEFT", 1, 1)
             PPx.Point(sweep, "BOTTOMRIGHT", chips[1], "BOTTOMRIGHT", -1, 1)
             sweep:SetHeight(11)
@@ -1023,14 +1018,14 @@ do
                 PPx.Point(bar, "TOP", anchorTo, "BOTTOM", 0, gapY)
                 local wbg = bar:CreateTexture(nil, "BACKGROUND")
                 wbg:SetAllPoints()
-                wbg:SetColorTexture(0.104, 0.096, 0.089, 1)
+                wbg:SetTexture(0.104, 0.096, 0.089, 1)
                 ctx.MakeBorder(bar, 1, 1, 1, 0.15, PPx)
                 local fill = bar:CreateTexture(nil, "ARTWORK")
-                fill:SetColorTexture(EG.r, EG.g, EG.b, 0.85)
+                fill:SetTexture(EG.r, EG.g, EG.b, 0.85)
                 PPx.Size(fill, fillW, 6)
                 PPx.Point(fill, "LEFT", bar, "LEFT", 1, 0)
                 local spark = bar:CreateTexture(nil, "OVERLAY")
-                spark:SetColorTexture(1, 1, 1, 0.9)
+                spark:SetTexture(1, 1, 1, 0.9)
                 PPx.Size(spark, 2, 12)
                 PPx.Point(spark, "CENTER", fill, "RIGHT", 0, 0)
                 return bar
@@ -1080,7 +1075,7 @@ do
                 PPx.Point(card, "CENTER", band, "CENTER", (k - 2) * (CARD_W + GAP), 0)
                 local cbg = card:CreateTexture(nil, "BACKGROUND")
                 cbg:SetAllPoints()
-                cbg:SetColorTexture(0.056, 0.045, 0.034, 1)
+                cbg:SetTexture(0.056, 0.045, 0.034, 1)
                 if isMid then
                     ctx.MakeBorder(card, EG.r, EG.g, EG.b, 0.85, PPx)
                 else
@@ -1092,16 +1087,16 @@ do
                 PPx.Point(barTex, "TOPLEFT", card, "TOPLEFT", 1, -1)
                 PPx.Point(barTex, "TOPRIGHT", card, "TOPRIGHT", -1, -1)
                 if isMid then
-                    barTex:SetColorTexture(EG.r, EG.g, EG.b, 0.9)
+                    barTex:SetTexture(EG.r, EG.g, EG.b, 0.9)
                 else
-                    barTex:SetColorTexture(1, 1, 1, 0.16)
+                    barTex:SetTexture(1, 1, 1, 0.16)
                 end
 
                 for l = 1, 2 do
                     local line = card:CreateTexture(nil, "ARTWORK")
                     PPx.Size(line, CARD_W - 16 - (l - 1) * 14, 3)
                     PPx.Point(line, "TOPLEFT", card, "TOPLEFT", 8, -(16 + (l - 1) * 8))
-                    line:SetColorTexture(1, 1, 1, isMid and 0.35 or 0.18)
+                    line:SetTexture(1, 1, 1, isMid and 0.35 or 0.18)
                 end
             end
         end,
@@ -1139,13 +1134,13 @@ do
                 PPx.Point(f, "CENTER", band, "CENTER", x, y)
                 local bg = f:CreateTexture(nil, "BACKGROUND")
                 bg:SetAllPoints()
-                bg:SetColorTexture(0.056, 0.045, 0.034, 1)
+                bg:SetTexture(0.056, 0.045, 0.034, 1)
                 ctx.MakeBorder(f, edgeR, edgeG, edgeB, edgeA, PPx)
                 return f
             end
             local function Bar(parent, w, h, x, y, r, g, b, a)
                 local t = parent:CreateTexture(nil, "ARTWORK")
-                t:SetColorTexture(r, g, b, a)
+                t:SetTexture(r, g, b, a)
                 PPx.Size(t, w, h)
                 PPx.Point(t, "TOPLEFT", parent, "TOPLEFT", x, y)
                 return t
