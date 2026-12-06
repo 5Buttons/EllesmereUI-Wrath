@@ -42,10 +42,9 @@ end
 -- sites that defer the same work share a key (e.g. "UpdateKeybinds").
 ns.CombatQueue = EllesmereUI.NewCombatQueue(ns.TakeShell())
 
--- "Hide Count at 0" (Icon Effects): hide a zero charge/stack count via the
--- count fontstring's ALPHA, never its text -- text is co-owned: Blizzard's
--- mixin keeps SPELL_UPDATE_CHARGES registered and rewrites Count with the raw
--- value every charge event, but nothing engine-side touches alpha (same as
+-- "Hide Count at 0" (Icon Effects): hide a zero stack count via the
+-- count fontstring's ALPHA, never its text -- text is co-owned with
+-- Blizzard's mixin, but nothing engine-side touches alpha (same as
 -- the CDM twin). Memoized so only real changes write; fails open on SECRET
 -- values (combat) so the count shows rather than risk a tainted compare. Off
 -- = one profile read + memo compare, zero machinery. (On ns: main chunk is at
@@ -64,46 +63,8 @@ ns._EABZeroCountAlpha = function(fd, fs, v, action)
     end
     local a = 1
     if action then
-        -- Charge spells route EXCLUSIVELY through the count: SetAlpha clamps
-        -- to [0,1], so alpha := currentCharges hides at exactly 0 and shows
-        -- at 1+ with no comparison needed. Never infer zero charges from an active
-        -- cooldown record -- charges banked while the main cooldown runs (e.g. Feint)
-        -- would hide a real count. SetAlpha accepts secret numbers
-        -- (AllowedWhenTainted), so the same write runs in and out of instanced combat;
-        -- a secret count writes through with the memo dirtied, never stored/compared.
-        local ci = C_ActionBar.GetActionCharges and C_ActionBar.GetActionCharges(action)
-        local mc = ci and ci.maxCharges
-        if mc ~= nil and mc > 1 then
-            local cc = ci.currentCharges
-            -- issecretvalue FIRST, and type() rather than == nil for the missing
-            -- case. The count is secret whenever cooldowns are restricted, and
-            -- comparing a secret to nil is the operation our own secret rules
-            -- forbid -- so ordering the nil "belt" ahead of the guard made the
-            -- belt the hazard, and a throw strands the count HIDDEN rather than
-            -- protecting it. Same defect and same fix as the CDM counterpart in
-            -- EllesmereUICdmHooks (EvalZeroChargeTextFrame).
-            if type(cc) ~= "number" then
-                if fd._zeroCountAlpha ~= 1 then
-                    fd._zeroCountAlpha = 1
-                    fs:SetAlpha(1)
-                end
-            else
-                a = cc > 1 and 1 or cc
-                if fd._zeroCountAlpha ~= a then
-                    fd._zeroCountAlpha = a
-                    fs:SetAlpha(a)
-                end
-            end
-            return
-        end
-        -- Non-charge: mixin shows GetActionCount for consumables/stackables
-        -- (including 0); display string is only the cheap first check.
-        -- issecretvalue FIRST: v is GetActionDisplayCount's return, which the
-        -- API documents as secret whenever cooldowns are restricted, and
-        -- comparing a secret to nil is the operation our own rules forbid --
-        -- the same ordering defect this function's charge branch above already
-        -- carries a comment about. The nil case needs no test of its own:
-        -- nil == 0 is simply false.
+        -- Mixin shows GetActionCount for consumables/stackables (including
+        -- 0); display string is only the cheap first check.
         if (v == 0 or v == "0") then
             a = 0
         elseif (IsConsumableAction and IsConsumableAction(action))
@@ -532,10 +493,6 @@ local defaults = {
         highlightBorderMatchBar = false,
         castHighlightBorder = false,
         showCastHighlight = true,
-        -- Show the recharge countdown on charge spells while a charge is
-        -- still banked (mirrors "Show numbers for cooldowns" CVar onto the
-        -- recharge timer). Off = Blizzard default (number only at 0 charges).
-        showChargeRechargeNumbers = true,
         desaturateOnCooldown = false,
         -- 100 = disabled (zero cost); below 100 dims the icon to that opacity
         -- while on a real cooldown, same detection as Desaturate on Cooldown.
@@ -1919,11 +1876,10 @@ local BUTTON_EVENT_LISTS = {
         -- idle (dispatching to ~140 mixins ran the full cooldown path ~1500x/sec
         -- forever), and mouseover-conditional macros re-resolve on every mouseover flip
         -- (profiled ~7s CPU per 10s of cursor sweeps). The central dispatcher owns ALL
-        -- cooldown painting, lazily creates btn.chargeCooldown, and runs UpdateAction +
+        -- cooldown painting and runs UpdateAction +
         -- stale count clearing for slot changes instead.
         "PLAYER_ENTERING_WORLD",
         "UPDATE_SHAPESHIFT_FORM",
-        "SPELL_UPDATE_CHARGES",
         "UPDATE_INVENTORY_ALERTS",
         "PLAYER_EQUIPMENT_CHANGED",
         "LOSS_OF_CONTROL_ADDED",
@@ -2054,19 +2010,6 @@ local function GetOrCreateButton(slot, parent, info, index, skipProtected)
                 local b = cd:GetParent()
                 if EAB._RefreshCooldownVisuals then
                     EAB._RefreshCooldownVisuals(b)
-                end
-                -- Recharge-numbers un-hide edge: a real main cooldown's END fires
-                -- no bar event, so an occluded charge countdown had no owning edge
-                -- to reappear on (it stranded hidden until the next unrelated
-                -- pass). The display-complete edge is the exact moment occlusion
-                -- lapses; nil-check cost for every non-charge button.
-                if b and b.chargeCooldown and ns.UpdateChargeNumbersVisibility then
-                    local action = b.GetAttribute and b:GetAttribute("action")
-                    if action and HasAction(action) then
-                        ns.UpdateChargeNumbersVisibility(b, b.chargeCooldown,
-                            C_ActionBar.GetActionCooldown(action),
-                            C_ActionBar.GetActionCharges(action))
-                    end
                 end
             end)
         end
@@ -2994,70 +2937,6 @@ ns._TintUsableIcon = function(icon, action)
     end
 end
 
--- Lazily build a button's charge (recharge) cooldown frame -- Blizzard's
--- mixin created it from the per-button ACTIONBAR_UPDATE_COOLDOWN handler we
--- no longer register (BUTTON_EVENT_LISTS). Native shape: edge-only overlay.
--- Our button, so writing the Blizzard-expected field is safe; native paths
--- still running (PEW full Update) reuse the same frame.
-function ns.EnsureChargeCooldown(btn)
-    local chargeCd = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate")
-    chargeCd:SetHideCountdownNumbers(true)
-    chargeCd:SetDrawEdge(true)
-    chargeCd:SetAllPoints(btn)
-    chargeCd:SetFrameLevel((btn.cooldown and btn.cooldown:GetFrameLevel())
-        or (btn:GetFrameLevel() + 1))
-    btn.chargeCooldown = chargeCd
-    return chargeCd
-end
-
--- Recharge-number visibility for one charge cooldown: extends "Show numbers
--- for cooldowns" to recharging charge spells, but ONLY while the MAIN
--- cooldown is idle or GCD-only. At 0 charges the main cooldown mirrors the
--- same recharge and shows its own countdown -- Blizzard hides charge numbers
--- unconditionally for that overlap, and un-hiding blindly would stack two
--- countdowns in two fonts. cdInfo.isActive/isOnGCD are plain booleans (no
--- secret comparisons). Cached per chargeCd so repeat calls are near-free.
-function ns.UpdateChargeNumbersVisibility(btn, chargeCd, cdInfo, chargeInfo)
-    if not (chargeCd and chargeCd.SetHideCountdownNumbers) then return end
-    -- Occlusion: hide our recharge numbers only when the MAIN cooldown draws
-    -- its own countdown for this spell -- at 0 charges (the main cooldown
-    -- mirrors the recharge; the exact double-countdown this rule exists for),
-    -- or on an EXPLICITLY real main cooldown (isOnGCD == false). isOnGCD is
-    -- documented untrustworthy outside a direct SPELL_UPDATE_COOLDOWN response
-    -- and arrives NIL from the pass/press/charge-walk contexts (field-confirmed)
-    -- -- the old `not isOnGCD` read nil as "real", classified every GCD as a
-    -- countdown, and STRANDED the numbers hidden: the GCD's end fires no event
-    -- to re-evaluate. currentCharges is secret in instances: guarded read,
-    -- secret falls to the isOnGCD term (NeverSecret per the docs).
-    local zeroCharges = false
-    if chargeInfo then
-        local cur = chargeInfo.currentCharges
-        if cur == 0 then
-            zeroCharges = true
-        end
-    end
-    local hideNums = (EAB.db.profile.showChargeRechargeNumbers == false)
-        or (not GetCVarBool("countdownForCooldowns"))
-        or (cdInfo and cdInfo.isActive and (cdInfo.isOnGCD == false or zeroCharges) and true)
-        or false
-    local cfd = EFD(chargeCd)
-    if cfd.rechargeNumbersHidden ~= hideNums then
-        cfd.rechargeNumbersHidden = hideNums
-        chargeCd:SetHideCountdownNumbers(hideNums)
-        -- Lazily created charge cooldowns never pass through the login-time
-        -- font application, so their countdown would render in Blizzard's
-        -- default font. Queue the patch on un-hide; the FontString exists by
-        -- the time the deferred flush runs.
-        if not hideNums and not cfd.cdFontStamp then
-            EAB_VTABLE.CooldownFonts.pending[btn] = true
-            if not EAB_VTABLE.CooldownFonts.timerScheduled then
-                EAB_VTABLE.CooldownFonts.timerScheduled = true
-                C_Timer_After(0, EAB_VTABLE.CooldownFonts.FlushPatch)
-            end
-        end
-    end
-end
-
 -- Full per-button visual refresh for slot CONTENT changes (spec swap,
 -- drag-drop: slot numbers stay, contents change -- force-less UpdateAction
 -- short-circuits on that exact case). NEVER route through the mixin's
@@ -3459,7 +3338,7 @@ do
         -- TOTAL duration never decays, so the classification holds for the
         -- cooldown's entire life; the OnCooldownDone edge then restores the
         -- icon the moment the cooldown actually completes.
-        local function RefreshCooldownVisuals(btn, action, cdInfo, durObj, chargeInfo)
+        local function RefreshCooldownVisuals(btn, action, cdInfo, durObj)
             local desatOn = EAB.db.profile.desaturateOnCooldown
             local cdAlpha = EAB.db.profile.alphaWhenOnCD or 100
             local alphaOn = cdAlpha ~= 100
@@ -3476,39 +3355,8 @@ do
                     durObj = C_ActionBar.GetActionCooldownDuration(action)
                 end
             end
-            if chargeInfo == nil then
-                chargeInfo = C_ActionBar.GetActionCharges(action)
-            end
-            local useRealCurve = chargeInfo and chargeInfo.maxCharges and chargeInfo.maxCharges > 1
-            if not useRealCurve and GetActionInfo(action) == "item" then
-                useRealCurve = true
-            end
+            local useRealCurve = GetActionInfo(action) == "item"
             local active = cdInfo and cdInfo.isActive and durObj
-            -- Banked-use gate, BOTH branches: uses remaining = ready look,
-            -- with no reliance on the stale-prone isOnGCD flag. Charge
-            -- spells read currentCharges (their recharge duration total is
-            -- above the GCD step even with charges banked -- and a vigor
-            -- ability's regen "recharge" is ALWAYS running below max, so any
-            -- stale-isOnGCD repaint greyed it). Vigor sometimes reports as
-            -- charges and sometimes only as a plain action count, hence the
-            -- count fallback for the non-charge shape. Secret or zero values
-            -- change nothing (fall to the existing classification).
-            local banked = false
-            if active then
-                if useRealCurve and chargeInfo then
-                    local cur = chargeInfo.currentCharges
-                    if type(cur) == "number" and cur > 0 then
-                        banked = true
-                    end
-                elseif not useRealCurve and GetActionCount and MountedNow() then
-                    -- Mounted-only: the count shape exists only for vigor
-                    -- abilities, so dismounted repaints skip the probe.
-                    local cnt = GetActionCount(action)
-                    if type(cnt) == "number" and cnt > 0 then
-                        banked = true
-                    end
-                end
-            end
             -- A GCD must never classify a button as being on cooldown, for
             -- either channel. The GCD-length Step curve above answers that from
             -- the TOTAL duration, which is the same value for the cooldown's
@@ -3524,7 +3372,7 @@ do
             -- toward the threshold, which then rejects the GCD anyway.
             if desatOn then
                 local val = 0
-                if active and not banked then
+                if active then
                     local curve = GetDesatCurve()
                     if curve and durObj.EvaluateTotalDuration then
                         if not useRealCurve or not cdInfo.isOnGCD then
@@ -3547,7 +3395,7 @@ do
             end
             if alphaOn then
                 local alphaSet = false
-                if active and not banked then
+                if active then
                     local curve = GetCdAlphaCurve(cdAlpha)
                     if curve and durObj.EvaluateTotalDuration then
                         if not useRealCurve or not cdInfo.isOnGCD then
@@ -3642,28 +3490,12 @@ do
             -- push while active plus the falling edge -- cheap setters, and
             -- Blizzard's UpdateUsable stomps vertex state mid-cooldown, so
             -- change-gating here would recreate the stale-desat class.
-            if visOn and (active or (fd.cdWasActive or false) or fd.chargeWasLive
+            if visOn and (active or (fd.cdWasActive or false)
                or cdClassFlip) then
                 if active and not durObj then
                     durObj = C_ActionBar.GetActionCooldownDuration(action)
                 end
-                RefreshCooldownVisuals(btn, action, cdInfo or false, durObj, nil)
-            end
-            -- Charge recharge numbers ride the real-cooldown CLASS EDGE. The
-            -- occlusion rule (hide charge numbers while a real main cooldown
-            -- shows its own countdown) caches its verdict, and its cdReal input
-            -- was previously re-read ONLY by the charge event walk -- whose
-            -- evaluation at the spend edge lands inside the server-ack window
-            -- where the cooldown snapshot LIES (recharge-start reads as a real
-            -- main cooldown). The wrong "hidden" verdict then stranded for the
-            -- whole recharge: no later charge event re-evaluates, and this pass
-            -- observed the lie settle without owning the numbers channel. The
-            -- flip below fires exactly when cdReal changes (ack settle, real
-            -- main cooldown ending), completing the rule's input coverage --
-            -- one nil-check per push otherwise, no new gates on the swipe path.
-            if cdClassFlip and btn.chargeCooldown then
-                ns.UpdateChargeNumbersVisibility(btn, btn.chargeCooldown, cdInfo,
-                    C_ActionBar.GetActionCharges(action))
+                RefreshCooldownVisuals(btn, action, cdInfo or false, durObj)
             end
             fd.cdWasActive = active
             fd.cdWasReal = cdReal
@@ -3697,7 +3529,6 @@ do
         dispatcher:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
         dispatcher:RegisterEvent("PLAYER_ENTERING_WORLD")
         dispatcher:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
-        dispatcher:RegisterEvent("SPELL_UPDATE_CHARGES")
         dispatcher:RegisterEvent("SPELL_UPDATE_ICON")
         dispatcher:RegisterEvent("UPDATE_VEHICLE_ACTIONBAR")
         dispatcher:RegisterEvent("UPDATE_OVERRIDE_ACTIONBAR")
@@ -3707,7 +3538,6 @@ do
         dispatcher:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
         dispatcher:RegisterEvent("UPDATE_BONUS_ACTIONBAR")
         dispatcher:RegisterEvent("PLAYER_TARGET_CHANGED")
-        dispatcher:RegisterEvent("CVAR_UPDATE")  -- "Show numbers for cooldowns" toggled -> re-apply charge recharge numbers
         -- Owning edge for item-count changes on buttons (loot, mail,
         -- vendoring -- none of which cast). Dirty-trigger via the infrequent
         -- branch; also forces the next walk's count pass.
@@ -3806,83 +3636,6 @@ do
         end
         -- Named walk branches: one named function per event class, in the
         -- same do-block scope so every local the bodies reference resolves.
-        local function DispWalkCharges(walkBtns)
-            -- Dedicated branch: fires per charge-regen tick (scales with charge spells
-            -- mid-recharge); falling through to the infrequent branch would run full
-            -- mixin UpdateAction on all ~140 buttons per tick. A charge tick can only
-            -- move charge visuals: recharge swipe, count text, charge-aware desat.
-            for _, btn in ipairs(walkBtns) do
-                local action = btn:GetAttribute("action")
-                if action and HasAction(action) then
-                    local fd = EFD(btn)
-                    -- Unconditional fetch: fires only on charge ticks, and
-                    -- this branch is the SOLE owner of charge visuals.
-                    local chargeInfo = C_ActionBar.GetActionCharges(action)
-                    local chargeShown = (chargeInfo and chargeInfo.maxCharges
-                        and chargeInfo.maxCharges > 1) and true or false
-                    if chargeShown then
-                        -- Hoisted out of the occlusion call below: the MAIN
-                        -- cooldown mirrors the recharge at 0 charges, so
-                        -- regaining a charge silently stops it being a real
-                        -- cooldown with no `active` edge mid-GCD. A reduction
-                        -- proc that collapses the recharge lands here first:
-                        -- repaint this one button now (push-or-clear, three C
-                        -- calls) so the old countdown never ticks on a spell
-                        -- back up; push-through walks re-derive the rest.
-                        local ci = C_ActionBar.GetActionCooldown(action)
-                        local cdReal = (ci and ci.isActive and not ci.isOnGCD) and true or false
-                        if cdReal ~= (fd.cdWasReal or false) then
-                            ForceCooldownPaint(btn)
-                            fd.cdWasReal = cdReal
-                        end
-                        local chargeCd = btn.chargeCooldown
-                        if not chargeCd and chargeInfo.isActive then
-                            chargeCd = ns.EnsureChargeCooldown(btn)
-                        end
-                        if chargeCd then
-                            -- Off-GCD charge spends can hit 0 charges without
-                            -- a COOLDOWN walk in between; keep the occlusion
-                            -- rule current from the charge tick too.
-                            ns.UpdateChargeNumbersVisibility(btn, chargeCd, ci, chargeInfo)
-                            if chargeInfo.isActive then
-                                local chargeDur = C_ActionBar.GetActionChargeDuration(action)
-                                if chargeDur then chargeCd:SetCooldownFromDurationObject(chargeDur) end
-                            else
-                                chargeCd:Clear()
-                            end
-                        end
-                        -- nil (not false) cd args: the shared function re-fetches
-                        -- main-cd state itself for these few charge buttons.
-                        RefreshCooldownVisuals(btn, action, nil, nil, chargeInfo)
-                    elseif btn.chargeCooldown then
-                        btn.chargeCooldown:Clear() -- falling edge (temp charge expired, talent swap)
-                    end
-                    -- Count write sits OUTSIDE the chargeShown gate: a proc can grant a
-                    -- TEMPORARY charge to a spell with none by default (e.g. Shadowy
-                    -- Insights), so maxCharges runs 1->2->1 and gating on maxCharges>1
-                    -- switches the write off exactly when the count needs clearing
-                    -- (stranded until the ~2s count sub-pass). This event fires
-                    -- ~0.1/sec, so writing unconditionally costs nothing.
-                    if btn.Count and C_ActionBar.GetActionDisplayCount then
-                        -- Raw read, guard, THEN coerce. The `or ""` used to sit
-                        -- on this line, ahead of the issecretvalue check below,
-                        -- so a restricted-cooldown return (raids, keys) was
-                        -- coerced before anything established it was safe to
-                        -- touch. A throw here aborts the walk, and this handler
-                        -- is the SOLE owner of the count text, so the number
-                        -- freezes at its last value.
-                        local display = C_ActionBar.GetActionDisplayCount(action)
-                        if display == nil then display = "" end
-                        if fd.lastCountText ~= display then
-                            fd.lastCountText = display
-                            btn.Count:SetText(display)
-                        end
-                        ns._EABZeroCountAlpha(fd, btn.Count, display, action)
-                    end
-                    fd.chargeWasLive = (chargeInfo and chargeInfo.isActive) and true or false
-                end
-            end
-        end
         -- Shared per-button icon heal (texture-delta memo). Texture fileID is
         -- the override's visible fingerprint (never secret per the API
         -- docs), so only buttons whose texture actually changed pay the
@@ -4475,8 +4228,7 @@ do
             -- contract (an intra-frame double mutation paints on the next regen tick);
             -- per-BUTTON count-text registrations are separate frames and unaffected,
             -- and any deferred filled-list rebuild rides to the next consuming event.
-            if event == "ACTIONBAR_UPDATE_COOLDOWN" or event == "ACTIONBAR_UPDATE_USABLE"
-               or event == "SPELL_UPDATE_CHARGES" then
+            if event == "ACTIONBAR_UPDATE_COOLDOWN" or event == "ACTIONBAR_UPDATE_USABLE" then
                 local stamps = ns._evStamps
                 if not stamps then stamps = {}; ns._evStamps = stamps end
                 local now = GetTime()
@@ -4545,10 +4297,8 @@ do
                     -- attribute hook (CreateBarFrame). The assist slot's re-stamp spam
                     -- is excluded above: its filledness never changes, and dirtying
                     -- ~10/sec would make the rebuild cost what the lists save.
-                    local _contentEdge = not (event == "SPELL_UPDATE_CHARGES"
-                        or event == "ACTIONBAR_UPDATE_USABLE"
+                    local _contentEdge = not (event == "ACTIONBAR_UPDATE_USABLE"
                         or event == "BAG_UPDATE_DELAYED"
-                        or event == "CVAR_UPDATE"
                         or event == "SPELL_UPDATE_ICON")
                     if _contentEdge then
                         ns._cdFilledDirty = true
@@ -4588,9 +4338,8 @@ do
                     if _contentEdge and event ~= "ACTIONBAR_SLOT_CHANGED" then
                         ns._slotBtnMapDirty = true
                     end
-                    -- Item stacks repaint on their owning edge (charge
-                    -- counts ride SPELL_UPDATE_CHARGES; slot edits clear
-                    -- their own text in the SLOT_CHANGED branch).
+                    -- Item stacks repaint on their owning edge (slot edits
+                    -- clear their own text in the SLOT_CHANGED branch).
                     if event == "BAG_UPDATE_DELAYED" and C_ActionBar.GetActionDisplayCount then
                         for _, info2 in ipairs(BAR_CONFIG) do
                             if not info2.isStance and not info2.isPetBar
@@ -4667,8 +4416,7 @@ do
             -- newly FILLED slot always fires ACTIONBAR_SLOT_CHANGED, repainting it
             -- directly AND marking the lists dirty.
             local _filled
-            if event == "ACTIONBAR_UPDATE_COOLDOWN" or event == "ACTIONBAR_UPDATE_USABLE"
-               or event == "SPELL_UPDATE_CHARGES" then
+            if event == "ACTIONBAR_UPDATE_COOLDOWN" or event == "ACTIONBAR_UPDATE_USABLE" then
                 _filled = ns._cdFilled
                 -- Same-frame rebuild cap: a flip storm can dirty the lists
                 -- again AFTER this frame's rebuild (page attrs settle across
@@ -4743,8 +4491,7 @@ do
                     -- infrequent-events branch still run for hidden bars so
                     -- icons/bindings are correct the moment they show.
                     local _barHidden = (event == "ACTIONBAR_UPDATE_COOLDOWN"
-                        or event == "ACTIONBAR_UPDATE_USABLE"
-                        or event == "SPELL_UPDATE_CHARGES")
+                        or event == "ACTIONBAR_UPDATE_USABLE")
                         and not (barFrames[info.key] and barFrames[info.key]:IsVisible())
                     if btns and not _barHidden then
                         if event == "ACTIONBAR_SLOT_CHANGED" then
@@ -4761,26 +4508,8 @@ do
                             -- Handled entirely by the spell-keyed passes BEFORE this
                             -- loop. This branch exists so the event can never fall
                             -- through to the infrequent full-refresh else below.
-                        elseif event == "CVAR_UPDATE" then
-                            -- "Show numbers for cooldowns" toggled: re-apply
-                            -- recharge-number visibility to every charge cooldown
-                            -- immediately (main cooldown numbers update natively). Only
-                            -- buttons that already own a charge cooldown pay the fetch,
-                            -- so unrelated CVAR_UPDATEs stay near-free.
-                            for _, btn in ipairs(btns) do
-                                local chargeCd = btn.chargeCooldown
-                                if chargeCd then
-                                    local action = btn:GetAttribute("action")
-                                    local ok = action and HasAction(action)
-                                    ns.UpdateChargeNumbersVisibility(btn, chargeCd,
-                                        ok and C_ActionBar.GetActionCooldown(action) or nil,
-                                        ok and C_ActionBar.GetActionCharges(action) or nil)
-                                end
-                            end
                         elseif event == "ACTIONBAR_UPDATE_USABLE" then
                             DispWalkUsable(walkBtns)
-                        elseif event == "SPELL_UPDATE_CHARGES" then
-                            DispWalkCharges(walkBtns)
                         elseif event == "SPELL_UPDATE_ICON" then
                             DispWalkIcon(btns)
                         else
@@ -4824,8 +4553,7 @@ do
                             end
                             local canSetAttr = not InCombatLockdown()
                             for _, btn in ipairs(_infreqDup and ns._eabNoBtns or btns) do
-                                -- Covers SPELL_UPDATE_CHARGES (a regained charge must
-                                -- re-evaluate desat) plus form/stance/world entries;
+                                -- Covers form/stance/world entries;
                                 -- early-outs when both features are off. Target changes
                                 -- share this branch but change NO button content (the
                                 -- mixin handles its own native target reactions), so
@@ -6800,8 +6528,6 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
             -- Unmask cooldown frames and restore default swipe
             if btn.cooldown and not btn.cooldown:IsForbidden() then
             end
-            if btn.chargeCooldown and not btn.chargeCooldown:IsForbidden() then
-            end
             -- Neutralize the mask so a stale reference cannot clip anything
             mask:SetTexture(nil)
             mask:ClearAllPoints()
@@ -6846,8 +6572,6 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
         fd.shapeMaskPath = nil
         -- Restore cooldown edge to default (non-circular, not forced on)
         if btn.cooldown and not btn.cooldown:IsForbidden() then
-        end
-        if btn.chargeCooldown and not btn.chargeCooldown:IsForbidden() then
         end
         -- Restore icon
         local icon = btn.icon or btn.Icon
@@ -6921,8 +6645,6 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
     if fd.slotBG then end
     if fd.iconBg then end
     if btn.cooldown and not btn.cooldown:IsForbidden() then
-    end
-    if btn.chargeCooldown and not btn.chargeCooldown:IsForbidden() then
     end
     do
         -- Remove overlay textures from whichever mask they were on
@@ -7043,8 +6765,6 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
     -- Apply mask to cooldown frames so swipe follows the shape
     if btn.cooldown and not btn.cooldown:IsForbidden() then
     end
-    if btn.chargeCooldown and not btn.chargeCooldown:IsForbidden() then
-    end
 
     -- Store shape tracking flags for cooldown edge system
     fd.shapeApplied = true
@@ -7072,7 +6792,7 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
                 ca = p.cooldownEdgeColor.a or ca
             end
         end
-        for _, cd in ipairs({btn.cooldown, btn.chargeCooldown}) do
+        for _, cd in ipairs({btn.cooldown}) do
             if cd and not cd:IsForbidden() then
                 if cd.SetEdgeColor then pcall(cd.SetEdgeColor, cd, cr, cg, cb, ca) end
             end
@@ -7554,18 +7274,12 @@ function EAB_VTABLE.CooldownFonts.ApplyToButton(btn, fontPath, cdSize, cdOX, cdO
     if not btn then return end
 
     local applied = EAB_VTABLE.CooldownFonts.ApplyToFrame(btn.cooldown, fontPath, cdSize, cdOX, cdOY, cdColor, cdFit)
-    -- Retry when EITHER frame failed: the charge cooldown's FontString is
-    -- created later than the main one's, so a main-only gate would strand the
-    -- recharge countdown in Blizzard's default font permanently.
-    local appliedCharge = (not btn.chargeCooldown)
-        or EAB_VTABLE.CooldownFonts.ApplyToFrame(btn.chargeCooldown, fontPath, cdSize, cdOX, cdOY, cdColor, cdFit)
-    if applied and appliedCharge then return end
+    if applied then return end
 
     -- Some cooldown frames create their countdown FontString lazily on the
     -- first update after SetCooldown(). Retry once on the next frame.
     C_Timer_After(0, function()
         EAB_VTABLE.CooldownFonts.ApplyToFrame(btn.cooldown, fontPath, cdSize, cdOX, cdOY, cdColor, cdFit)
-        EAB_VTABLE.CooldownFonts.ApplyToFrame(btn.chargeCooldown, fontPath, cdSize, cdOX, cdOY, cdColor, cdFit)
     end)
 end
 
@@ -10519,7 +10233,6 @@ local function EnforceShapeEdge(btn)
     local edgeScale = SHAPE_EDGE_SCALES[shapeName] or 0.60
     local useCircular = (shapeName ~= "square" and shapeName ~= "csquare")
     EnforceShapeEdgeSingle(btn.cooldown, edgeScale, useCircular)
-    EnforceShapeEdgeSingle(btn.chargeCooldown, edgeScale, useCircular)
 end
 
 local function ApplyButtonCooldownEdge(btn, edgeSize, cr, cg, cb, ca)
@@ -10530,7 +10243,6 @@ local function ApplyButtonCooldownEdge(btn, edgeSize, cr, cg, cb, ca)
     local sz = edgeSize
     if sn and sn ~= "square" and sn ~= "csquare" then sz = 1.0 end
     ApplySingleCooldownEdge(btn.cooldown, sz, cr, cg, cb, ca)
-    ApplySingleCooldownEdge(btn.chargeCooldown, sz, cr, cg, cb, ca)
     EnforceShapeEdge(btn)
 end
 
@@ -10591,21 +10303,17 @@ local function HookButtonCooldownEdge(btn)
         -- SetCooldown). Skip only when BOTH cooldown frames carry the applied
         -- stamp (set by ApplyToFrame, cleared on settings change): the charge
         -- cooldown can appear after the main one is already stamped.
-        local chargeCd    = btn.chargeCooldown
         local mainNeeds   = not (btn.cooldown and EFD(btn.cooldown).cdFontStamp)
-        local chargeNeeds = chargeCd and not EFD(chargeCd).cdFontStamp
-        if mainNeeds or chargeNeeds then
+        if mainNeeds then
             -- A cooldown showing no countdown numbers has no FontString for
             -- ApplyToFrame to find, so it can never take the stamp; an unconditional
             -- queue would re-arm on EVERY cooldown edge for the rest of the session.
             -- Chase only frames whose numbers are on. Nothing is missed: both un-hide
-            -- paths queue the patch themselves (UpdateChargeNumbersVisibility for the
-            -- charge frame; for the main frame the next SetCooldown after the CVar
-            -- flips lands here with numbersOn true). Deliberately AFTER the stamp test,
+            -- path queues the patch itself (the next SetCooldown after the CVar flips
+            -- lands here with numbersOn true). Deliberately AFTER the stamp test,
             -- so the steady state exits above without paying for the CVar read.
             local numbersOn = GetCVarBool("countdownForCooldowns")
-            if (mainNeeds and numbersOn)
-               or (chargeNeeds and EFD(chargeCd).rechargeNumbersHidden == false) then
+            if numbersOn then
                 EAB_VTABLE.CooldownFonts.pending[btn] = true
                 if not EAB_VTABLE.CooldownFonts.timerScheduled then
                     EAB_VTABLE.CooldownFonts.timerScheduled = true
@@ -10617,9 +10325,6 @@ local function HookButtonCooldownEdge(btn)
 
     if btn.cooldown and btn.cooldown.SetCooldown then
         hooksecurefunc(btn.cooldown, "SetCooldown", OnSetCooldown)
-    end
-    if btn.chargeCooldown and btn.chargeCooldown.SetCooldown then
-        hooksecurefunc(btn.chargeCooldown, "SetCooldown", OnSetCooldown)
     end
 end
 
@@ -10679,7 +10384,6 @@ function EAB:ApplyCooldownEdge()
                 if btn and EFD(btn).squared then
                     -- Clear edge cache so the hook re-applies on next cooldown
                     if btn.cooldown then EFD(btn.cooldown).edgeDone = nil end
-                    if btn.chargeCooldown then EFD(btn.chargeCooldown).edgeDone = nil end
                     ApplyButtonCooldownEdge(btn, sz, cr, cg, cb, ca)
                 end
             end
@@ -10769,30 +10473,6 @@ function EAB:ApplyCheckedTextures()
                         ns._ixRole(btn, s, "ixCast", true)
                     elseif ixEver then
                         ns._ixRole(btn, s, "ixCast", false)
-                    end
-                end
-            end
-        end
-    end
-end
-
--- Re-apply charge-spell recharge-number visibility across all buttons. Same
--- logic the dispatcher's per-tick + CVAR_UPDATE paths use; called when the
--- "Show Cooldown Numbers" cog toggle flips so the change is immediate (a DB
--- toggle does not fire CVAR_UPDATE). Cached per chargeCd, so it is near-free.
-function EAB:RefreshChargeRechargeNumbers()
-    for _, info in ipairs(BAR_CONFIG) do
-        if not info.isStance and not info.isPetBar then
-            local buttons = barButtons[info.key]
-            if buttons then
-                for _, btn in ipairs(buttons) do
-                    local chargeCd = btn.chargeCooldown
-                    if chargeCd then
-                        local action = btn:GetAttribute("action")
-                        local ok = action and HasAction(action)
-                        ns.UpdateChargeNumbersVisibility(btn, chargeCd,
-                            ok and C_ActionBar.GetActionCooldown(action) or nil,
-                            ok and C_ActionBar.GetActionCharges(action) or nil)
                     end
                 end
             end
