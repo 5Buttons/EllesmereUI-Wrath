@@ -67,15 +67,15 @@ local ALIAS = { [5487] = 9634 }   -- Bear Form -> Dire Bear Form
 local MAX_RECORDS = 12     -- the game's pushed copies followed at once
 
 local _, PLAYER_CLASS = UnitClass("player")
--- A retail druid's Action Bar 1 shows Action Bar 10's page in Moonkin Form:
--- the two bars share those 12 buttons, so their ticks go together.
+-- Retail: a druid's Action Bar 1 shows Action Bar 10's page in Moonkin Form
+-- (shared ticks). 3.3.5 has no Bar 10; page 10 is Action Bar 1's own.
 local MOONKIN_TIE = false
 
 -- The pages each bar owns (fixed: the player's paging decides what a bar
 -- shows, never which slots its tick covers).
 local OWN = {}
 for key, page in pairs(EAB_VTABLE.BAR_KEY_TO_PAGE) do OWN[key] = { page } end
-OWN.MainBar = { 1, 7, 8, 9 }
+OWN.MainBar = { 1, 7, 8, 9, 10 }   -- 3.3.5: bonus bars 1-4 (Moonkin = 10)
 if MOONKIN_TIE then OWN.MainBar[5] = 10 end
 
 -- Action Bar 1's form and stance pages by name: [bonusbar:N] shows page 6 + N.

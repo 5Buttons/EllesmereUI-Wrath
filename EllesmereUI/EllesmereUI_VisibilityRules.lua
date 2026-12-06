@@ -55,34 +55,30 @@ EllesmereUI.VIS_ORDER_CDM = { "never", "always", "in_combat", "out_of_combat", "
 
 -- Each class's stance bar pages, as macro conditions: the action bars' paging
 -- states and the CDM's Stance Bar hide. A form pages only where the client
--- gives it a bonus bar: on WoW Forever Berserker Stance has one (3) and
--- Moonkin Form none, on retail the other way round. Tree of Life has none on
--- either client, so it is not listed.
+-- gives it a bonus bar; on 3.3.5 SpellShapeshiftForm.dbc says: Cat 1, Tree of
+-- Life 2, Bear/Dire Bear 3, Moonkin 4; Stealth 1, Shadow Dance 2; Battle 1,
+-- Defensive 2, Berserker 3; Shadowform 1.
 EllesmereUI.CLASS_PAGING_STATES = {
     DRUID = {
         { id = "prowl",   macro = "[bonusbar:1,stealth]", label = "Prowl" },
         { id = "cat",     macro = "[bonusbar:1]",         label = "Cat Form" },
+        { id = "tree",    macro = "[bonusbar:2]",         label = "Tree of Life" },
         { id = "bear",    macro = "[bonusbar:3]",         label = "Bear Form" },
         { id = "moonkin", macro = "[bonusbar:4]",         label = "Moonkin Form" },
     },
     ROGUE = {
-        { id = "stealth", macro = "[bonusbar:1]", label = "Stealth" },
+        { id = "stealth",     macro = "[bonusbar:1]", label = "Stealth" },
+        { id = "shadowdance", macro = "[bonusbar:2]", label = "Shadow Dance" },
     },
     WARRIOR = {
         { id = "battle",    macro = "[bonusbar:1]", label = "Battle Stance" },
         { id = "defensive", macro = "[bonusbar:2]", label = "Defensive Stance" },
+        { id = "berserker", macro = "[bonusbar:3]", label = "Berserker Stance" },
     },
-    EVOKER = {
-        { id = "soar", macro = "[bonusbar:1]", label = "Soar" },
+    PRIEST = {
+        { id = "shadowform", macro = "[bonusbar:1]", label = "Shadowform" },
     },
 }
-do
-    local states = EllesmereUI.CLASS_PAGING_STATES
-    table.insert(states.WARRIOR, { id = "berserker", macro = "[bonusbar:3]", label = "Berserker Stance" })
-    for i = #states.DRUID, 1, -1 do
-        if states.DRUID[i].id == "moonkin" then table.remove(states.DRUID, i) end
-    end
-end
 
 -- Checkbox dropdown 2: Visibility Options (keys match DB fields). Every entry is
 -- evaluated by CheckVisibilityOptions below, so any module using that evaluator

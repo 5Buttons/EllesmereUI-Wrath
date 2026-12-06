@@ -901,7 +901,33 @@ end
 CAB.GetActionBarPage = function() return GetActionBarPage() end
 CAB.UsesActionText = function() return true end
 CAB.IsAssistedCombatAction = retFalse
-CAB.EnableActionRangeCheck = noop
+-- ACTION_RANGE_CHECK_UPDATE(slot, inRange, checksRange) for the slots
+-- EnableActionRangeCheck enables: 3.3.5 has no range event, so a 0.2s poll of
+-- IsActionInRange (1/0, nil = no range check) fires it on every change.
+do
+    local slots, last = {}, {}
+    local acc = 0
+    local function Poll(elapsed)
+        acc = acc + elapsed
+        if acc < 0.2 then return end
+        acc = 0
+        for slot in pairs(slots) do
+            local r = IsActionInRange(slot)
+            local key = (r == nil and -1) or r
+            if last[slot] ~= key then
+                last[slot] = key
+                C.FireSynthetic("ACTION_RANGE_CHECK_UPDATE", slot, r == 1, r ~= nil)
+            end
+        end
+    end
+    C.EVENT_SYNTH.ACTION_RANGE_CHECK_UPDATE = true
+    CAB.EnableActionRangeCheck = function(slot, on)
+        if type(slot) ~= "number" then return end
+        slots[slot] = on and true or nil
+        last[slot] = nil
+        if next(slots) then C.AddPoller("actionRange", Poll) else C.RemovePoller("actionRange") end
+    end
+end
 CAB.RegisterActionUIButton = noop
 -- 3.3.5 has no HasVehicleActionBar: a vehicle (or possess) with its own bar is
 -- the vehicle UI, whose actions sit on bonus bar 5 = page 11.

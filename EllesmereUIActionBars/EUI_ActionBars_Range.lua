@@ -128,7 +128,7 @@ ns._eabRangeSweepBar = function(barKey)
     for _, btn in ipairs(buttons) do
         local slot = GetButtonActionSlot(btn)
         if slot and HasAction(slot) then
-            local isOut = (IsActionInRange(slot) == false)
+            local isOut = (C_ActionBar.IsActionInRange(slot) == false)   -- 3.3.5 global: 1/0/nil
             _range.outOfRange[slot] = isOut or nil
             ApplyRangeTint(btn, isOut, s)
         elseif slot then
@@ -404,7 +404,7 @@ function EAB:ApplyRangeColoring()
                                 for _, btn in ipairs(btns) do
                                     local sl = GetButtonActionSlot(btn)
                                     if sl and HasAction(sl) then
-                                        local inRange = IsActionInRange(sl)
+                                        local inRange = C_ActionBar.IsActionInRange(sl)
                                         local isOut = (inRange == false)
                                         _range.outOfRange[sl] = isOut or nil
                                         ApplyRangeTint(btn, isOut, s)

@@ -47,14 +47,13 @@ local PAGE_SKIN = "Tooltips, Menus & Popups"
 local BUTTONS   = 12          -- button slots named per bar
 local XP        = "XPBar"
 
-local ACTION_KEYS = { "MainBar", "Bar2", "Bar3", "Bar4", "Bar5", "Bar6", "Bar7", "Bar8", "Bar9", "Bar10" }
-local ALL_KEYS = { "MainBar", "Bar2", "Bar3", "Bar4", "Bar5", "Bar6", "Bar7", "Bar8", "Bar9", "Bar10",
+local ACTION_KEYS = { "MainBar", "Bar2", "Bar3", "Bar4", "Bar5", "Bar9" }
+local ALL_KEYS = { "MainBar", "Bar2", "Bar3", "Bar4", "Bar5", "Bar9",
     "StanceBar", "PetBar" }
 -- The module's own bar names (EllesmereUIActionBars.lua BAR_CONFIG / EXTRA_BARS).
 local BAR_LABEL = {
     MainBar = "Action Bar 1 (Main)", Bar2 = "Action Bar 2", Bar3 = "Action Bar 3", Bar4 = "Action Bar 4",
-    Bar5 = "Action Bar 5", Bar6 = "Action Bar 6", Bar7 = "Action Bar 7", Bar8 = "Action Bar 8",
-    Bar9 = "Action Bar 9", Bar10 = "Action Bar 10", StanceBar = "Stance Bar", PetBar = "Pet Bar",
+    Bar5 = "Action Bar 5", Bar9 = "Action Bar 6", StanceBar = "Stance Bar", PetBar = "Pet Bar",
     MicroBar = "Micro Menu Bar", BagBar = "Bag Bar",
 }
 
@@ -372,7 +371,7 @@ local function Chrome(key)
     return nil
 end
 
-local CAPS_KEYS = { "MainBar", "Bar2", "Bar3", "Bar4", "Bar5", "Bar6", "Bar7", "Bar8", "Bar9", "Bar10",
+local CAPS_KEYS = { "MainBar", "Bar2", "Bar3", "Bar4", "Bar5", "Bar9",
     "StanceBar", "PetBar", "MicroBar", "BagBar" }
 local elements = {}
 

@@ -2157,11 +2157,7 @@ local function BuildBarAppearance(parent, y, ctx)
                 { key = "Bar3",    label = "Action Bar 3" },
                 { key = "Bar4",    label = "Action Bar 4" },
                 { key = "Bar5",    label = "Action Bar 5" },
-                { key = "Bar6",    label = "Action Bar 6" },
-                { key = "Bar7",    label = "Action Bar 7" },
-                { key = "Bar8",    label = "Action Bar 8" },
-                { key = "Bar9",    label = "Action Bar 9" },
-                { key = "Bar10",   label = "Action Bar 10" },
+                { key = "Bar9",    label = "Action Bar 6" },
             }
             for _, bl in ipairs(barList) do
                 -- Skip self (can't page a bar to itself)

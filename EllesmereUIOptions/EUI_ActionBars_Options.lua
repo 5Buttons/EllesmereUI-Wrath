@@ -347,9 +347,7 @@ initFrame:SetScript("OnEvent", function(self)
         Bar3     = "Bar 3",
         Bar4     = "Bar 4",
         Bar5     = "Bar 5",
-        Bar6     = "Bar 6",
-        Bar7     = "Bar 7",
-        Bar8     = "Bar 8",
+        Bar9     = "Bar 6",
         StanceBar = "Stance",
         PetBar   = "Pet",
         MicroBar = "Micro",
@@ -774,8 +772,8 @@ initFrame:SetScript("OnEvent", function(self)
                     ShowEditOverlay(v)
                 end,
                 function(key)
-                    -- Bar9/Bar10 default to Hidden visibility but must stay selectable so they can be configured -- never show the disabled effect.
-                    if key == "Bar9" or key == "Bar10" then return nil end
+                    -- Bar9 defaults to Hidden visibility but must stay selectable so it can be configured -- never show the disabled effect.
+                    if key == "Bar9" then return nil end
                     if not IsBarEnabled(key) then return EllesmereUI.DisabledTooltip("this action bar") end
                 end
             )

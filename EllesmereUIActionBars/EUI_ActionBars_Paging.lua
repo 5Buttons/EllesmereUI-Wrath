@@ -27,8 +27,8 @@ local SetPagingFrame = I.SetPagingFrame
 -- Stored on EAB_VTABLE, not in file locals.
 EAB_VTABLE.BAR_KEY_TO_PAGE = {
     MainBar = 1,  Bar2 = 6,  Bar3 = 5,  Bar4 = 3,
-    Bar5 = 4,     Bar6 = 13, Bar7 = 14, Bar8 = 15,
-    Bar9 = 2,     Bar10 = 10,
+    Bar5 = 4,
+    Bar9 = 2,
 }
 EAB_VTABLE.PAGING_STATES = {
     modifier = {
@@ -128,9 +128,16 @@ local FOREVER_DRUID = select(2, UnitClass("player")) == "DRUID"
 local function ForeverFormClauses(pagingConfig, useDefaults)
     if not FOREVER_DRUID then return nil end
     local out
+    -- 3.3.5: GetShapeshiftFormInfo returns no spell id (texture, name,
+    -- isActive, isCastable), so the form is matched by its spell's name.
+    local byName = {}
+    for id, st in pairs(FOREVER_FORM_STATE) do
+        local n = GetSpellInfo(id)
+        if n then byName[n] = st end
+    end
     for i = 1, GetNumShapeshiftForms() do
-        local _, _, _, spellID = GetShapeshiftFormInfo(i)
-        local state = spellID and FOREVER_FORM_STATE[spellID]
+        local _, name = GetShapeshiftFormInfo(i)
+        local state = name and byName[name]
         local page = state and ((pagingConfig and pagingConfig[state]) or (useDefaults and FOREVER_FORM_PAGE[state]))
         if page then
             local clause = (state == "cat" and "[form:%d,nostealth] %s" or "[form:%d] %s"):format(i, tostring(page))
@@ -472,14 +479,14 @@ local function SetupPagingFrame()
     -- ActionBarUpButton -- Blizzard's pager buttons are mouse-dead (KillPagerMouse).
     local upBtn = CreateFrame("Button", "EABPagingUp", f, "SecureActionButtonTemplate")
     upBtn:SetSize(18, 18)
-    upBtn:RegisterForClicks("AnyUp", "AnyDown")
+    upBtn:RegisterForClicks("AnyUp")
     f._upBtn = upBtn
     InitPagingQuickKeybindButton(upBtn, "UI-HUD-ActionBar-PageUpArrow-Mouseover")
 
     -- same: own secure macrotext, not Blizzard's button
     local downBtn = CreateFrame("Button", "EABPagingDown", f, "SecureActionButtonTemplate")
     downBtn:SetSize(18, 18)
-    downBtn:RegisterForClicks("AnyUp", "AnyDown")
+    downBtn:RegisterForClicks("AnyUp")
     f._downBtn = downBtn
     InitPagingQuickKeybindButton(downBtn, "UI-HUD-ActionBar-PageDownArrow-Mouseover")
 

@@ -551,7 +551,7 @@ local function CreateMover(barKey)
     -- Grow direction: action bars 1-8 and CDM bars (both horizontal and vertical)
     local _GROW_KEYS = {
         MainBar = true, Bar2 = true, Bar3 = true, Bar4 = true,
-        Bar5 = true, Bar6 = true, Bar7 = true, Bar8 = true,
+        Bar5 = true,
         StanceBar = true, PetBar = true,
         ERB_TotemBar = true,   -- totem bar: align active icons left/right/center
         EABR_Reminders = true, -- aura buff reminders: align icons left/right/center

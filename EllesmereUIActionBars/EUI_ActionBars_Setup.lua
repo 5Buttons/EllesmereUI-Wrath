@@ -1480,8 +1480,8 @@ function EAB:FinishSetup()
             -- painted here (a pet with no pet bar keeps its actions: see
             -- PaintPetSlot).
             if PetHasActionBar() then
-                if PetActionBar and PetActionBar.Update then
-                    PetActionBar:Update()
+                if PetActionBarFrame and PetActionBar_Update then
+                    PetActionBar_Update(PetActionBarFrame)
                 end
             else
                 local ctA = EAB:GetCheckedAlpha("PetBar")
@@ -1597,11 +1597,11 @@ function EAB:FinishSetup()
         local paintIcons = event ~= "UPDATE_SHAPESHIFT_COOLDOWN" and EllesmereUI.PadGamepadUI()
         local numForms = GetNumShapeshiftForms()
         for i = 1, numForms do
-            local btn = _G["StanceButton" .. i]
+            local btn = _G["ShapeshiftButton" .. i]
             if btn then
                 -- Clicks toggle the checked state optimistically; reconcile it
                 -- from the actual form even when the cooldown has not changed.
-                local texture, isActive, isCastable = GetShapeshiftFormInfo(i)
+                local texture, _, isActive, isCastable = GetShapeshiftFormInfo(i)   -- 3.3.5: name 2nd
                 btn:SetChecked(isActive)
                 local icon = paintIcons and btn.icon
                 if icon then

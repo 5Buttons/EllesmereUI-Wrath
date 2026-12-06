@@ -55,28 +55,6 @@ local function BuildBarVisibilityLayout(parent, y, ctx)
     end
 
     -----------------------------------------------------------------------
-    --  Bar 10 / Moonkin Form caution
-    -----------------------------------------------------------------------
-    -- Action page 10 (Bar 10's slots) is also the Druid Moonkin Form bonus bar, so editing either edits both. Shown for all classes; text self-qualifies.
-    if SelectedKey() == "Bar10" then
-        local PP = EllesmereUI.PanelPP
-        local PAD = EllesmereUI.CONTENT_PAD
-        local warnW = parent:GetWidth() - PAD * 2
-        y = y - 5  -- 5px spacing above the caution
-        local warnHost = CreateFrame("Frame", nil, parent)
-        PP.Point(warnHost, "TOPLEFT", parent, "TOPLEFT", PAD, y)
-        local warnFS = EllesmereUI.MakeFont(warnHost, 14, nil, 1, 0.82, 0)
-        warnFS:SetWidth(warnW)
-        warnFS:SetWordWrap(true)
-        warnFS:SetJustifyH("CENTER")
-        warnFS:SetPoint("TOPLEFT", warnHost, "TOPLEFT", 0, 0)
-        warnFS:SetText(EllesmereUI.L("This Action Bar is also used as the Moonkin Form bar.\nChanging spells on a Druid for this bar will also change them on your Moonkin Form bar."))
-        local warnH = math.ceil(warnFS:GetStringHeight()) + 4
-        PP.Size(warnHost, warnW, warnH)
-        y = y - (warnH + 12)
-    end
-
-    -----------------------------------------------------------------------
     --  VISIBILITY & FADING
     -----------------------------------------------------------------------
     hdr, h = W:SectionHeader(parent, SECTION_VISIBILITY, y);  y = y - h

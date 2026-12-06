@@ -316,9 +316,9 @@ ns.BuildBarButtons = function(info, frame, skipProtected)
         and ns.AB_LayoutShape(EAB.db.profile.bars[key]) or "none"
 
     if info.isStance then
-        -- Stance bar: reuse StanceButton1-N
+        -- Stance bar: reuse ShapeshiftButton1-N
         for i = 1, info.count do
-            local btn = _G["StanceButton" .. i]
+            local btn = _G["ShapeshiftButton" .. i]
             if btn then
                 if not skipProtected then
                     ApplyShapeHitRects(btn, buttonShape)
@@ -402,10 +402,9 @@ ns.BuildBarButtons = function(info, frame, skipProtected)
                 if bindPrefix then
                     btn.commandName = bindPrefix .. i
                 end
-                -- Always register both so empower spells (hold-and-release)
-                -- receive the key-down event even when CVar is key-up mode.
-                -- useOnKeyDown controls which event fires normal spells.
-                btn:RegisterForClicks("AnyDown", "AnyUp")
+                -- 3.3.5: up only. Its SecureActionButton has no useOnKeyDown
+                -- and acts on every registered edge, so down+up cast twice.
+                btn:RegisterForClicks("AnyUp")
                 btn:SetAttribute("useOnKeyDown", GetCVarBool("ActionButtonUseKeyDown"))
                 if btn.EnableMouseWheel then
                     btn:EnableMouseWheel(true)
@@ -492,207 +491,48 @@ local function SetupBar(info, skipProtected)
 end
 
 -------------------------------------------------------------------------------
---  First-Install Capture: no saved vars, so read Blizzard Edit Mode settings
---  for initial bar positions, icon counts, orientation and visibility.
+--  First-Install Capture: no saved vars, so read the stock bars' layout for
+--  initial bar positions, orientation and visibility. 3.3.5 has no Edit Mode:
+--  each bar's rect is the bounding box of its Blizzard buttons (they keep
+--  their stock anchors under hiddenParent), its icon size the stock button
+--  size, and Bars 2-5 are on or off per GetActionBarToggles (Interface
+--  Options > ActionBars).
 -------------------------------------------------------------------------------
 local function CaptureBlizzardDefaults()
     local captured = {}
     local uiW, uiH = UIParent:GetSize()
     local uiScale = UIParent:GetEffectiveScale()
-
-    -- Edit Mode stacks only the bottom bars that are SHOWN and parks a hidden
-    -- one in its default position at UIParent's top-left corner until it
-    -- shows. This returns the CENTER offsets of the slot the stack gives such
-    -- a bar once it shows: right above the last shown bar before it in
-    -- Blizzard's stack order, at the stack's left edge plus the bar's own
-    -- indent (WoW Forever's default anchors carry one). nil when the bar is
-    -- not parked there (moved in Edit Mode, or a layout with no stack).
-    local function StackSlot(bar)
-        local pt, rel, rpt, px, py = bar:GetPoint(1)
-        if pt ~= "TOPLEFT" or rel ~= UIParent or rpt ~= "TOPLEFT" or px ~= 0 or py ~= 0 then return nil end
-        local EU, EM = _G.EditModeUtil, _G.EditModeManagerFrame
-        local ok, list
-        if EU and EU.GetBottomActionBars then
-            ok, list = pcall(EU.GetBottomActionBars, EU)
-        elseif EM and EM.GetBottomActionBars then
-            ok, list = pcall(EM.GetBottomActionBars, EM)
-        end
-        if not ok or type(list) ~= "table" then return nil end
-        local function Anchor(f)
-            if not (EM and EM.GetDefaultAnchor) then return nil end
-            local okA, a = pcall(EM.GetDefaultAnchor, EM, f)
-            return okA and type(a) == "table" and a or nil
-        end
-        local below, listed
-        for i = 1, #list do
-            local f = list[i]
-            if f == bar then listed = true; break end
-            if f and f:IsShown() and not f.skipAutomaticPositioning
-                and (not f.IsInDefaultPosition or f:IsInDefaultPosition()) then
-                local a = Anchor(f)
-                if not (a and a.bottomBarExcludeFromStackIncrement) then below = f end
-            end
-        end
-        if not listed then return nil end
-        below = below or _G.MainActionBar
-        local l, t = below and below:GetLeft(), below and below:GetTop()
-        local w, h = bar:GetWidth(), bar:GetHeight()
-        if not (l and t and w and h) then return nil end
-        local kB = below:GetEffectiveScale() / uiScale
-        local k = bar:GetEffectiveScale() / uiScale
-        local aB, a = Anchor(below), Anchor(bar)
-        local left = (l - (aB and aB.bottomBarOffsetX or 0)) * kB + (a and a.bottomBarOffsetX or 0) * k
-        local bottom = t * kB + (tonumber(_G.BOTTOM_ACTION_BARS_SPACER_Y) or 4) * k
-        return left + w * k / 2 - uiW / 2, bottom + h * k / 2 - uiH / 2
-    end
-
-    -- MainActionBar is the Edit Mode frame for Action Bar 1 (there is no MainMenuBar).
-    -- Chain: ActionButton1 > MainActionBarButtonContainer1 > MainActionBar > UIParent
-    local mainActionBar = _G["MainActionBar"]
+    local toggles = { GetActionBarToggles() }   -- bottom left, bottom right, right, left
+    local TOGGLE = { Bar2 = 1, Bar3 = 2, Bar4 = 3, Bar5 = 4 }
 
     for _, info in ipairs(BAR_CONFIG) do
-        local bar = _G[info.blizzFrame]
-        if info.key == "MainBar" then
-            -- MainBar reads Edit Mode settings + position from MainActionBar.
-            -- Early disposal reparents it to the full-screen hiddenParent, so
-            -- GetCenter still returns valid coordinates.
-            local data = {}
-            local mabPos = mainActionBar
-            if mabPos then
-                local cx, cy = mabPos:GetCenter()
-                if cx and cy then
-                    local bScale = mabPos:GetEffectiveScale()
-                    cx = cx * bScale / uiScale
-                    cy = cy * bScale / uiScale
-                    data.point = "CENTER"
-                    data.relPoint = "CENTER"
-                    data.x = cx - (uiW / 2)
-                    data.y = cy - (uiH / 2)
+        local prefix = info.blizzBtnPrefix
+        if prefix then
+            local l, r, t, b
+            for i = 1, info.count do
+                local btn = _G[prefix .. i]
+                local bl = btn and btn:GetLeft()
+                local br, bt, bb = btn and btn:GetRight(), btn and btn:GetTop(), btn and btn:GetBottom()
+                if bl and br and bt and bb then
+                    local k = btn:GetEffectiveScale() / uiScale
+                    bl, br, bt, bb = bl * k, br * k, bt * k, bb * k
+                    l = l and math.min(l, bl) or bl
+                    r = r and math.max(r, br) or br
+                    t = t and math.max(t, bt) or bt
+                    b = b and math.min(b, bb) or bb
                 end
             end
-
-            local mab = mainActionBar
-            if mab then
-                if mab.numButtonsShowable and mab.numButtonsShowable > 0 then
-                    data.numIcons = mab.numButtonsShowable
-                end
-                if mab.numRows and mab.numRows > 0 then
-                    data.numRows = mab.numRows
-                end
-                if mab.GetSettingValue then
-                    local ok, val = pcall(mab.GetSettingValue, mab, 0)
-                    if ok and val ~= nil then data.orientation = (val == 0) and "horizontal" or "vertical" end
-                    ok, val = pcall(mab.GetSettingValue, mab, 3)
-                    if ok and val ~= nil and val > 0 then data.blizzIconScale = val / 100 end
-                end
+            if l then
+                local data = {
+                    point = "CENTER", relPoint = "CENTER",
+                    x = (l + r) / 2 - uiW / 2, y = (t + b) / 2 - uiH / 2,
+                    orientation = (r - l) >= (t - b) and "horizontal" or "vertical",
+                    blizzIconScale = 1,
+                }
+                local ti = TOGGLE[info.key]
+                if ti and not toggles[ti] then data.visibility = 3 end
+                captured[info.key] = data
             end
-
-            captured["MainBar"] = data
-
-        elseif bar and bar:GetPoint(1) then
-            local data = {}
-
-            -- Position: convert to UIParent-relative CENTER coords.
-            local cx, cy = bar:GetCenter()
-            if cx and cy then
-                local bScale = bar:GetEffectiveScale()
-                cx = cx * bScale / uiScale
-                cy = cy * bScale / uiScale
-                data.point = "CENTER"
-                data.relPoint = "CENTER"
-                data.x = cx - (uiW / 2)
-                data.y = cy - (uiH / 2)
-            end
-
-            -- A stance or pet bar hidden right now (no forms yet, no pet out)
-            -- was never stacked: it takes the slot it gets once it shows.
-            if (info.isStance or info.isPetBar) and not bar:IsShown() then
-                local sx, sy = StackSlot(bar)
-                if sx then
-                    data.point, data.relPoint = "CENTER", "CENTER"
-                    data.x, data.y, data.stackSlot = sx, sy, true
-                end
-            end
-
-            -- Number of visible buttons try Edit Mode setting 2 first
-            if bar.GetSettingValue then
-                local ok, val = pcall(bar.GetSettingValue, bar, 2)
-                if ok and val and val >= 6 and val <= 12 then
-                    data.numIcons = val
-                end
-            end
-            if not data.numIcons and bar.numButtonsShowable and bar.numButtonsShowable > 0 then
-                data.numIcons = bar.numButtonsShowable
-            end
-
-            -- Number of rows try Edit Mode setting 1 first
-            if bar.GetSettingValue then
-                local ok, val = pcall(bar.GetSettingValue, bar, 1)
-                if ok and val and val >= 1 and val <= 4 then
-                    data.numRows = val
-                end
-            end
-            if not data.numRows and bar.numRows and bar.numRows > 0 then
-                data.numRows = bar.numRows
-            end
-
-            -- Orientation
-            if bar.isHorizontal ~= nil then
-                data.orientation = bar.isHorizontal and "horizontal" or "vertical"
-            end
-            if bar.GetSettingValue then
-                local ok, val = pcall(bar.GetSettingValue, bar, 0)
-                if ok and val ~= nil then
-                    data.orientation = (val == 0) and "horizontal" or "vertical"
-                end
-            end
-
-            -- Icon size (Edit Mode setting 3).
-            if bar.GetSettingValue then
-                local ok, val = pcall(bar.GetSettingValue, bar, 3)
-                if ok and val ~= nil and val > 0 then
-                    data.blizzIconScale = val / 100
-                end
-            end
-
-            -- Always Show Buttons (setting 9): 0=off, 1=on
-            if bar.GetSettingValue and info.key ~= "MainBar" and not info.isStance and not info.isPetBar then
-                local ok, val = pcall(bar.GetSettingValue, bar, 9)
-                if ok and val ~= nil then
-                    data.alwaysShowButtons = (val == 1)
-                end
-            end
-
-            -- An empty bar with alwaysShowButtons off would vanish entirely once we take over, so force it on.
-            if data.alwaysShowButtons == false and info.blizzBtnPrefix then
-                local numToCheck = data.numIcons or info.count or 12
-                local hasAny = false
-                for i = 1, numToCheck do
-                    local btn = _G[info.blizzBtnPrefix .. i]
-                    if btn and btn.action and HasAction(btn.action) then
-                        hasAny = true
-                        break
-                    end
-                end
-                if not hasAny then
-                    data.alwaysShowButtons = true
-                end
-            end
-
-            -- Visibility (setting 5, bars 2-8 only): 0=Always, 1=InCombat,
-            -- 2=OutOfCombat, 3=Hidden. A bar disabled via Gameplay > Action
-            -- Bars (CVars) reports IsShown()=false while setting 5 still
-            -- claims "Always Visible"; IsShown=false takes priority.
-            if not bar:IsShown() then
-                data.visibility = 3
-            elseif bar.GetSettingValue and not info.isStance and not info.isPetBar then
-                local ok, val = pcall(bar.GetSettingValue, bar, 5)
-                if ok and val ~= nil then
-                    data.visibility = val
-                end
-            end
-
-            captured[info.key] = data
         end
     end
     return captured

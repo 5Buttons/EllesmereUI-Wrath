@@ -190,8 +190,8 @@ local KEY_PREFIX_FOLDER = {
 -- (e.g. a castbar anchored to "player", a bar anchored to "Bar4") even when the
 -- child carries a stamped folder, so the resolver must know them.
 local AB_BAREWORD = {
-    MainBar=true, Bar2=true, Bar3=true, Bar4=true, Bar5=true, Bar6=true,
-    Bar7=true, Bar8=true, StanceBar=true, PetBar=true, XPBar=true, RepBar=true,
+    MainBar=true, Bar2=true, Bar3=true, Bar4=true, Bar5=true,
+    StanceBar=true, PetBar=true, XPBar=true, RepBar=true,
     ExtraActionButton=true, EncounterBar=true, QueueStatus=true,
     MicroBar=true, BagBar=true,
 }

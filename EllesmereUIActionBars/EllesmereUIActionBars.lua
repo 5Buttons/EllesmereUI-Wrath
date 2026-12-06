@@ -348,20 +348,17 @@ local BAR_CONFIG = {
     { key = "Bar3",      label = "Action Bar 3",        barID = 3,  count = 12, blizzBtnPrefix = "MultiBarBottomRightButton",  blizzFrame = "MultiBarBottomRight", nativeActionPage = 5 },
     { key = "Bar4",      label = "Action Bar 4",        barID = 4,  count = 12, blizzBtnPrefix = "MultiBarRightButton",        blizzFrame = "MultiBarRight",       nativeActionPage = 3 },
     { key = "Bar5",      label = "Action Bar 5",        barID = 5,  count = 12, blizzBtnPrefix = "MultiBarLeftButton",         blizzFrame = "MultiBarLeft",        nativeActionPage = 4 },
-    { key = "Bar6",      label = "Action Bar 6",        barID = 6,  count = 12, blizzBtnPrefix = "MultiBar5Button",          blizzFrame = "MultiBar5",           nativeActionPage = 13 },
-    { key = "Bar7",      label = "Action Bar 7",        barID = 7,  count = 12, blizzBtnPrefix = "MultiBar6Button",          blizzFrame = "MultiBar6",           nativeActionPage = 14 },
-    { key = "Bar8",      label = "Action Bar 8",        barID = 8,  count = 12, blizzBtnPrefix = "MultiBar7Button",          blizzFrame = "MultiBar7",           nativeActionPage = 15 },
-    -- Bar9/Bar10: extra bars with NO native Blizzard frame; our own
-    -- EABButton<slot> buttons, paged like Bars 2-8 via explicit-action +
-    -- _childupdate-eab-page. customPage = the action page the slots live on:
-    -- Bar9 = page 2 (slots 13-24, so converts' existing spells stay placed),
-    -- Bar10 = page 10 (slots 109-120). Neither page has a Blizzard binding
-    -- command, so keys route via SetOverrideBindingClick through the
-    -- EUI_BAR9/10_BUTTON commands in Bindings.xml.
-    { key = "Bar9",      label = "Action Bar 9",        barID = 0,  count = 12, customPage = 2 },
-    { key = "Bar10",     label = "Action Bar 10",       barID = 0,  count = 12, customPage = 10 },
-    { key = "StanceBar", label = "Stance Bar",          barID = 0,  count = 10, blizzBtnPrefix = "StanceButton",               blizzFrame = "StanceBar", isStance = true },
-    { key = "PetBar",    label = "Pet Bar",             barID = 0,  count = 10, blizzBtnPrefix = "PetActionButton",            blizzFrame = "PetActionBar", isPetBar = true },
+    -- 3.3.5 has no MultiBar5-7 (slots past 132 do not exist) and page 10 is
+    -- the moonkin page, so Bars 6-8 and Bar 10 are gone (ElvUI-WotLK set).
+    -- Bar9: the extra bar with NO native Blizzard frame; our own
+    -- EABButton<slot> buttons on action page 2 (slots 13-24, so existing
+    -- spells stay placed), paged like Bars 2-5 via explicit-action +
+    -- _childupdate-eab-page. Page 2 has no Blizzard binding command, so keys
+    -- route via SetOverrideBindingClick through the EUI_BAR9_BUTTON commands
+    -- in Bindings.xml. Key stays "Bar9" for saved profiles; shown as Bar 6.
+    { key = "Bar9",      label = "Action Bar 6",        barID = 0,  count = 12, customPage = 2 },
+    { key = "StanceBar", label = "Stance Bar",          barID = 0,  count = 10, blizzBtnPrefix = "ShapeshiftButton",           blizzFrame = "ShapeshiftBarFrame", isStance = true },
+    { key = "PetBar",    label = "Pet Bar",             barID = 0,  count = 10, blizzBtnPrefix = "PetActionButton",            blizzFrame = "PetActionBarFrame", isPetBar = true },
 }
 
 -- Aliases for the options file (which references these field names)
@@ -783,9 +780,9 @@ for _, info in ipairs(BAR_CONFIG) do
     }
 end
 
--- Bar9/Bar10 default to Hidden visibility (what the Visibility dropdown's
--- Hidden option sets) so they never show until the user picks another mode.
-for _, k in ipairs({ "Bar9", "Bar10" }) do
+-- Bar9 defaults to Hidden visibility (what the Visibility dropdown's
+-- Hidden option sets) so it never shows until the user picks another mode.
+for _, k in ipairs({ "Bar9" }) do
     local b = defaults.profile.bars[k]
     if b then
         b.barVisibility = "never"
@@ -1131,17 +1128,13 @@ end
 -- Stock bar frames to disable. Each entry carries flags for how to handle it:
 --   retainEvents  = true  -> do NOT unregister events (needed for override state)
 local STOCK_BAR_DISPOSAL = {
-    { name = "MainActionBar",       retainEvents = true },
     { name = "MainMenuBar" },
     { name = "MultiBarBottomLeft" },
     { name = "MultiBarBottomRight" },
     { name = "MultiBarRight" },
     { name = "MultiBarLeft" },
-    { name = "MultiBar5" },
-    { name = "MultiBar6" },
-    { name = "MultiBar7" },
-    { name = "StanceBar" },
-    { name = "PetActionBar" },
+    { name = "ShapeshiftBarFrame" },
+    { name = "PetActionBarFrame" },
 }
 
 -- Main-chunk locals the other EUI_ActionBars_*.lua files re-import by name.
