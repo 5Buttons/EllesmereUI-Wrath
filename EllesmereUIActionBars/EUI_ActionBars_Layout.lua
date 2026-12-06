@@ -224,47 +224,6 @@ local function HideSlotArt(btn)
     end
 end
 
--------------------------------------------------------------------------------
---  Party Mode: spinning action bars, on the shared spin engine
---  (EllesmereUI.PartySpin_Create, EllesmereUI_PartyMode.lua). Each bar's
---  shown buttons orbit that bar's centre by re-anchoring, not rotating, so
---  buttons stay upright and clicking, cooldowns and keybinds are unaffected.
---  Frozen in combat, where moving a protected button is blocked; offsets are
---  measured in screen space, so Blizzard style's per-button SetScale holds;
---  every button goes back onto its exact layout anchor when it stops.
---
---  do/end scope, so none of this takes
---  a main-chunk slot; the refresh lives on ns for ApplyAll.
--------------------------------------------------------------------------------
-do
-local groups, groupOf = {}, {}
-ns.PartySpin_Refresh = EllesmereUI.PartySpin_Create({
-    target = "actionBars",
-    collect = function()
-        wipe(groups)
-        for _, info in ipairs(BAR_CONFIG) do
-            local buttons, frame = barButtons[info.key], barFrames[info.key]
-            if buttons and frame then
-                local grp = groupOf[info.key]
-                if not grp then
-                    grp = { frames = {} }
-                    groupOf[info.key] = grp
-                end
-                grp.pivot = frame
-                local list = grp.frames
-                wipe(list)
-                for i = 1, #buttons do
-                    local btn = buttons[i]
-                    if btn and btn:IsShown() then list[#list + 1] = btn end
-                end
-                groups[#groups + 1] = grp
-            end
-        end
-        return groups
-    end,
-})
-end
-
 -- Upvalue for LayoutBar (must be declared before it). ApplyAll sets it during full
 -- rebuilds so edge preservation cannot save stale positions into the new profile.
 local _isApplyingAll = false

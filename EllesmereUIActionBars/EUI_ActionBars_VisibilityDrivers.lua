@@ -217,7 +217,7 @@ function EAB:ApplyExtraBarVisibility()
     if not _extraBarVisProxy then
         _extraBarVisProxy = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
         _extraBarVisProxy:SetAttribute("_onstate-extravis", [[
-            self:CallMethod("OnExtraVisChanged", newstate)
+            control:CallMethod("OnExtraVisChanged", newstate)
         ]])
         _extraBarVisProxy.OnExtraVisChanged = function(_, state)
             -- state is "hide" during pet battle, "show" otherwise

@@ -55,7 +55,7 @@ ActionButtonController:SetAttributeNoHandler("SetShowGrid", [[
     if (prev ~= cur) or force then
         self:SetAttribute("showgrid", cur)
         for btn in pairs(_eabBtnMap) do
-            btn:RunAttribute("SetShowGrid", show, reason)
+            control:RunFor(btn, btn:GetAttribute("SetShowGrid"), show, reason)
         end
     end
 ]])
@@ -64,7 +64,7 @@ ActionButtonController:SetAttributeNoHandler("SetShowGrid", [[
 ActionButtonController:SetAttributeNoHandler("ForActionSlot", [[
     local slot, method = ...
     for btn, act in pairs(_eabBtnMap) do
-        if act == slot then btn:RunAttribute(method) end
+        if act == slot then control:RunFor(btn, btn:GetAttribute(method)) end
     end
 ]])
 
@@ -75,7 +75,7 @@ RegisterAttributeDriver(ActionButtonController, "flush", 1)
 ActionButtonController:SetAttributeNoHandler("_onattributechanged", [[
     if name == "flush" and value == 1 then
         for btn in pairs(_eabPendingVis) do
-            btn:RunAttribute("UpdateShown")
+            control:RunFor(btn, btn:GetAttribute("UpdateShown"))
             _eabPendingVis[btn] = nil
         end
     end
@@ -109,7 +109,7 @@ local BTN_ON_RECEIVE_DRAG_AFTER = [[
 
 -- Re-evaluate on show/hide to catch delayed state changes from the secure environment.
 local BTN_ON_SHOW_HIDE = [[
-    self:RunAttribute("UpdateShown")
+    control:RunFor(self, self:GetAttribute("UpdateShown"))
 ]]
 
 -- Un-park a filled slot (website bug #586): with Always Show Buttons off an
@@ -288,9 +288,6 @@ local function RegisterButtonWithController(btn)
             if vis then
                 if not self:IsShown() then
                     self:SetAlpha(1)
-                    if (self:GetAttribute("eab-click") or 1) ~= 0 then
-                        self:EnableMouse(true)
-                    end
                 end
                 self:Show(true)
             else
@@ -318,9 +315,6 @@ local function RegisterButtonWithController(btn)
         if vis then
             if not self:IsShown() then
                 self:SetAlpha(1)
-                if (self:GetAttribute("eab-click") or 1) ~= 0 then
-                    self:EnableMouse(true)
-                end
             end
             self:Show(true)
         else

@@ -511,7 +511,7 @@ DefMissing("HasTempShapeshiftActionBar", retFalse)
 DefMissing("HasOverrideActionBar", retFalse)
 DefMissing("GetVehicleBarIndex", function() return 11 end)
 DefMissing("GetOverrideBarIndex", function() return 11 end)
-DefMissing("GetTempShapeshiftBarIndex", function() return nil end)
+Def("GetTempShapeshiftBarIndex", function() return 11 end)  -- no temp shapeshift bar; [shapeshift] folds to false
 
 --------------------------------------------------------------------------------
 --  C_Spell / C_SpellBook
@@ -903,11 +903,34 @@ CAB.UsesActionText = function() return true end
 CAB.IsAssistedCombatAction = retFalse
 CAB.EnableActionRangeCheck = noop
 CAB.RegisterActionUIButton = noop
-CAB.HasVehicleActionBar = function() return HasVehicleActionBar and HasVehicleActionBar() or false end
+-- 3.3.5 has no HasVehicleActionBar: a vehicle (or possess) with its own bar is
+-- the vehicle UI, whose actions sit on bonus bar 5 = page 11.
+CAB.HasVehicleActionBar = function() return UnitHasVehicleUI("player") and true or false end
 CAB.HasTempShapeshiftActionBar = retFalse
 CAB.HasOverrideActionBar = retFalse
+CAB.HasExtraActionBar = retFalse
 CAB.GetVehicleBarIndex = function() return 11 end
 CAB.GetOverrideBarIndex = function() return 11 end
+CAB.GetTempShapeshiftBarIndex = function() return 11 end  -- [shapeshift] folds to false (FixMacro)
+CAB.IsEquippedAction = function(slot) return IsEquippedAction(slot) and true or false end
+CAB.IsCurrentAction = function(slot) return IsCurrentAction(slot) and true or false end
+CAB.IsAutoRepeatAction = function(slot) return IsAutoRepeatAction(slot) and true or false end
+CAB.IsAttackAction = function(slot) return IsAttackAction(slot) and true or false end
+CAB.FindSpellActionButtons = retNil
+-- No loss-of-control system on 3.3.5 (no LOSS_OF_CONTROL_* events either).
+CAB.GetActionLossOfControlCooldownInfo = retNil
+CAB.GetActionLossOfControlCooldownDuration = retNil
+-- Top rank = no higher rank of the same chain is known (Compat_SpellRanks).
+CAB.IsHighestSpellRank = function(id)
+    local chain = C.SpellRanks(id)
+    if not chain then return true end
+    local after = false
+    for i = 1, #chain do
+        if after and IsSpellKnown(chain[i]) then return false end
+        if chain[i] == id then after = true end
+    end
+    return true
+end
 CAB.GetBonusBarIndex = function() return GetBonusBarOffset and GetBonusBarOffset() or 0 end
 
 --------------------------------------------------------------------------------
