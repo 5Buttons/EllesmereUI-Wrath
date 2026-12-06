@@ -1816,6 +1816,8 @@ function ns.CC_SetDownClick(enabled)
             frame:RegisterForClicks(dir)
         end
     end
+    if bindProxy then bindProxy:RegisterForClicks(dir) end
+    if globalBtn then globalBtn:RegisterForClicks(dir) end
 end
 
 -- ClickCastFrames hook
@@ -2308,7 +2310,9 @@ function ns.CC_Init()
 
     bindProxy = CreateFrame("Button", "EUIClickCastBindProxy", UIParent,
         "SecureActionButtonTemplate,SecureHandlerBaseTemplate")
-    bindProxy:RegisterForClicks("AnyDown", "AnyUp")
+    -- One phase only: 3.3.5's SecureActionButton_OnClick acts on every
+    -- OnClick, so Down+Up would cast twice per key press.
+    bindProxy:RegisterForClicks(GetClickDirection())
     bindProxy:SetSize(1, 1); bindProxy:SetAlpha(0)
     bindProxy:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -100, 100)
     bindProxy:Show()
@@ -2317,7 +2321,7 @@ function ns.CC_Init()
 
     globalBtn = CreateFrame("Button", "EUIClickCastGlobalBtn", UIParent,
         "SecureActionButtonTemplate,SecureHandlerBaseTemplate")
-    globalBtn:RegisterForClicks("AnyDown", "AnyUp")
+    globalBtn:RegisterForClicks(GetClickDirection())
     globalBtn:EnableMouse(false)
     globalBtn:SetSize(1, 1); globalBtn:SetAlpha(0)
     globalBtn:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -200, 100)

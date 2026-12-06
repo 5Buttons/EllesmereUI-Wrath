@@ -472,7 +472,7 @@ function EllesmereUI.CreatePortalFlyout(opts)
         end
 
         AddHighlights(btn)
-        btn:RegisterForClicks("AnyUp", "AnyDown")
+        btn:RegisterForClicks("AnyUp")
         btn:SetAttribute("type", "spell")
         btn:SetAttribute("spell", spellID)
         btn:SetScript("OnEnter", function(self)
@@ -492,7 +492,7 @@ function EllesmereUI.CreatePortalFlyout(opts)
             hsX,
             -(PADDING + (i - 1) * (HS_H + SPACING)))
         AddHighlights(btn)
-        btn:RegisterForClicks("AnyUp", "AnyDown")
+        btn:RegisterForClicks("AnyUp")
         btn:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             if self._hsType == "spell" then
