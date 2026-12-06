@@ -153,9 +153,7 @@ initFrame:SetScript("OnEvent", function(self)
     local editOverlayFrame = nil  -- reusable overlay frame
 
     local function GetEditOverlayTarget(barKey)
-        -- Data bars: show overlay only if not using Blizzard data bars
         if DATA_BAR[barKey] then
-            if EAB.db.profile.useBlizzardDataBars then return nil end
             local df = ns.dataBarFrames and ns.dataBarFrames[barKey]
             return df
         end
@@ -1405,8 +1403,6 @@ initFrame:SetScript("OnEvent", function(self)
         EllesmereUI:ClearContentHeader()
         parent._showRowDivider = true
 
-        local BLIZZ_DIS_TIP = "This option does not work with Blizzard Bars. Please use Blizzard Edit Mode."
-        local function _blizzDis() return EAB.db.profile.useBlizzardDataBars end
 
         -- Shared visibility row: left vis dropdown + right "Visibility Options" CB dropdown.
         -- trackNeverFlip: data-bar sections hide dependent rows while visibility is Never, so a
@@ -1528,50 +1524,8 @@ initFrame:SetScript("OnEvent", function(self)
         local DATA_BAR_KEYS = { "XPBar", "RepBar" }
 
         _, h = W:DualRow(parent, y,
-            { type="toggle", text="Use Blizzard's XP/Rep Bars",
-              getValue=function() return EAB.db.profile.useBlizzardDataBars end,
-              setValue=function(v)
-                  EAB.db.profile.useBlizzardDataBars = v
-                  if v then
-                      for _, k in ipairs(DATA_BAR_KEYS) do
-                          local frame = ns.dataBarFrames and ns.dataBarFrames[k]
-                          if frame then
-                              frame:Hide()
-                              -- Runs the hidden path (Favor bar disarms its events).
-                              if frame._updateFunc then frame._updateFunc() end
-                          end
-                      end
-                      if StatusTrackingBarManager then
-                          StatusTrackingBarManager:Show()
-                          StatusTrackingBarManager:RegisterAllEvents()
-                      end
-                  else
-                      local anyMissing = false
-                      for _, k in ipairs(DATA_BAR_KEYS) do
-                          local frame = ns.dataBarFrames and ns.dataBarFrames[k]
-                          if frame then
-                              local s = EAB.db.profile.bars[k]
-                              if not s or not s.alwaysHidden then
-                                  frame:Show()
-                                  if frame._updateFunc then frame._updateFunc() end
-                              end
-                          else
-                              anyMissing = true
-                          end
-                      end
-                      if anyMissing then
-                          print("|cff00ccffEllesmere:|r Reload required to create custom bars. Type /reload")
-                      end
-                      if StatusTrackingBarManager then
-                          StatusTrackingBarManager:UnregisterAllEvents()
-                          StatusTrackingBarManager:Hide()
-                      end
-                  end
-                  EllesmereUI:RefreshPage()
-              end },
             { type="dropdown", text="Orientation",
               values=orientValues, order=orientOrder,
-              disabled=_blizzDis, disabledTooltip=BLIZZ_DIS_TIP, rawTooltip=true,
               getValue=function()
                   return EAB.db.profile.bars["XPBar"] and EAB.db.profile.bars["XPBar"].orientation or "HORIZONTAL"
               end,
@@ -1583,12 +1537,13 @@ initFrame:SetScript("OnEvent", function(self)
                           if ns.ApplyDataBarLayout then ns.ApplyDataBarLayout(k) end
                       end
                   end
-              end });  y = y - h
+              end },
+            { type="spacer" });  y = y - h
 
         _, h = W:Spacer(parent, y, 12);  y = y - h
 
         -------------------------------------------------------------------
-        --  EXPERIENCE BAR / REPUTATION BAR / HOUSE FAVOR BAR
+        --  EXPERIENCE BAR / REPUTATION BAR
         -------------------------------------------------------------------
         -- Shared bar-texture dropdown tables (built-ins + SharedMedia) with menu preview backgrounds, same treatment as the nameplate Bar Texture dropdown.
         local dbTexValues, dbTexOrder = {}, {}
@@ -1722,20 +1677,19 @@ initFrame:SetScript("OnEvent", function(self)
             if not BarIsNever(barKey) then
                 customCfg = { type="toggle", text="Custom Border",
                   tooltip="Draws this bar's border in your own border style, size and color instead of the thin black line.",
-                  disabled=_blizzDis, disabledTooltip=BLIZZ_DIS_TIP, rawTooltip=true,
                   getValue=function() return S().customBorder or false end,
                   setValue=EllesmereUI.SectionToggleSetValue(function(v)
                       S().customBorder = v and true or false
                       ns.ApplyDataBarLayout(barKey)
                   end) }
             end
-            visRow = BuildVisRow(barKey, visLabel, _blizzDis, BLIZZ_DIS_TIP, true, customCfg)
+            visRow = BuildVisRow(barKey, visLabel, nil, nil, true, customCfg)
 
             -- Rows below are hidden while visibility is Never (trackNeverFlip rebuilds).
             if BarIsNever(barKey) then return visRow end
 
-            local wDis, wTip, wRaw = EllesmereUI.MatchGuard(barKey, "Width", _blizzDis, BLIZZ_DIS_TIP)
-            local hDis, hTip, hRaw = EllesmereUI.MatchGuard(barKey, "Height", _blizzDis, BLIZZ_DIS_TIP)
+            local wDis, wTip, wRaw = EllesmereUI.MatchGuard(barKey, "Width")
+            local hDis, hTip, hRaw = EllesmereUI.MatchGuard(barKey, "Height")
             sizeRow, h = W:DualRow(parent, y,
                 { type="slider", text="Width", min=50, max=600, step=1,
                   disabled=wDis, disabledTooltip=wTip, rawTooltip=wRaw,
@@ -1809,7 +1763,6 @@ initFrame:SetScript("OnEvent", function(self)
                         end },
                   } },
                 { type="dropdown", text="Bar Texture", values=dbTexValues, order=dbTexOrder,
-                  disabled=_blizzDis, disabledTooltip=BLIZZ_DIS_TIP, rawTooltip=true,
                   getValue=function() return S().barTexture or "none" end,
                   setValue=function(v)
                       S().barTexture = v
@@ -1827,7 +1780,6 @@ initFrame:SetScript("OnEvent", function(self)
                 brdRow, h = W:DualRow(parent, y,
                     { type="dropdown", text="Border Style",
                       tooltip="The border drawn around this bar.",
-                      disabled=_blizzDis, disabledTooltip=BLIZZ_DIS_TIP, rawTooltip=true,
                       values=texValues, order=texOrder,
                       getValue=function() return S().borderTexture or "solid" end,
                       -- The offset row exists only for a textured style, so only a
@@ -1850,7 +1802,6 @@ initFrame:SetScript("OnEvent", function(self)
                           EllesmereUI:RefreshPage()
                       end) },
                     EllesmereUI.BorderPxSliderCfg{ text="Border Size",
-                      disabled=_blizzDis, disabledTooltip=BLIZZ_DIS_TIP, rawTooltip=true,
                       -- The step the bar renders with (ResolveBorderThickness): an
                       -- unknown thickness is thin.
                       getStep=function()
@@ -1874,7 +1825,6 @@ initFrame:SetScript("OnEvent", function(self)
                     local ocfgL, ocfgR = EllesmereUI.BorderOffsetRowCfgs{
                         addonKey="actionbars",
                         tooltip="How far the textured border reaches past the bar's sides (Width) or top and bottom (Height).",
-                        disabled=_blizzDis, disabledTooltip=BLIZZ_DIS_TIP, rawTooltip=true,
                         getTex=function() return S().borderTexture or "solid" end,
                         getStep=function() return (ns.ResolveBorderThickness(S())) end,
                         getSizeKey=function() return S().borderThickness or "thin" end,
@@ -1947,7 +1897,7 @@ initFrame:SetScript("OnEvent", function(self)
                     })
                     if cogBtn then
                         local function UpdateCogVis()
-                            cogBtn:SetShown(Textured() and not _blizzDis())
+                            cogBtn:SetShown(Textured())
                         end
                         EllesmereUI.RegisterWidgetRefresh(UpdateCogVis)
                         UpdateCogVis()
@@ -1968,11 +1918,8 @@ initFrame:SetScript("OnEvent", function(self)
                           end },
                     }, {
                         size = 20,
-                        disabled = function() return _blizzDis() or BorderOff() end,
-                        disabledTooltip = function()
-                            if _blizzDis() then return BLIZZ_DIS_TIP end
-                            return "This option requires a Border Size above 0."
-                        end,
+                        disabled = BorderOff,
+                        disabledTooltip = "This option requires a Border Size above 0.",
                         rawTooltip = true,
                     })
 
@@ -2122,11 +2069,6 @@ initFrame:SetScript("OnEvent", function(self)
         _, h = W:SectionHeader(parent, SECTION_VISIBILITY, y);  y = y - h
 
         do
-            local _visBlizzDis
-            local _VIS_BLIZZ_TIP = "This option does not work with Blizzard Bars. Please use Blizzard Edit Mode."
-            if IsDataBar() then
-                _visBlizzDis = function() return EAB.db.profile.useBlizzardDataBars end
-            end
 
             -- Pet Bar cannot express group modes: lock them with an explanation instead of offering silent no-ops.
             -- noOverrideMouseover: see the caps on the bar row above.
@@ -2152,8 +2094,6 @@ initFrame:SetScript("OnEvent", function(self)
                   legacyKey = "barVisibility",
                   caps = visCaps,
                   applyScalarFn = function(s, mode) ApplyVisibilityKey(s, mode) end,
-                  disabledFn = _visBlizzDis, disabledTooltip = _visBlizzDis and _VIS_BLIZZ_TIP or nil,
-                  rawTooltip = true,
                   onChanged = function()
                       if EAB.ClearVisToggleOverride then EAB:ClearVisToggleOverride(SelectedKey()) end
                       if EAB.RebuildVisToggleBindings then EAB:RebuildVisToggleBindings() end

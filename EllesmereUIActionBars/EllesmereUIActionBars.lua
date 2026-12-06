@@ -711,9 +711,6 @@ for _, info in ipairs(EXTRA_BARS) do
     end
 end
 
--- Blizzard data bar override (let Blizzard control XP + Rep via Edit Mode). WoW
--- Forever keeps Blizzard's own bars by default (the per-client default rule).
-defaults.profile.useBlizzardDataBars = (EllesmereUI.IS_FOREVER == true)
 -- Stock vehicle / override bar suppression. Opt-in, and inert until switched
 -- on: no frame, no events and no hook exist while it is false.
 defaults.profile.hideBlizzardVehicleBar = false
@@ -1738,10 +1735,6 @@ local function SecureSetupHandler_PrepareRefs()
             _secureHandler:SetFrameRef("blizzbar-" .. blizzIdx, bar)
         end
     end
-    if StatusTrackingBarManager and not (EAB.db and EAB.db.profile.useBlizzardDataBars) then
-        blizzIdx = blizzIdx + 1
-        _secureHandler:SetFrameRef("blizzbar-" .. blizzIdx, StatusTrackingBarManager)
-    end
     _secureHandler:SetAttribute("blizzbar-count", blizzIdx)
 end
 
@@ -1859,13 +1852,6 @@ local function HideBlizzardBars()
         ChangeActionBarPage(newPage)
     end
 
-    -- Hide status tracking bar manager (unless user wants Blizzard data bars)
-    if not (EAB.db and EAB.db.profile.useBlizzardDataBars) then
-        if StatusTrackingBarManager then
-            StatusTrackingBarManager:UnregisterAllEvents()
-            StatusTrackingBarManager:Hide()
-        end
-    end
     -- ActionBarParent is hidden at file load; OverrideActionBar visibility is fully
     -- owned by Blizzard's ValidateActionBarTransition(). No RegisterAttributeDriver on
     -- Blizzard-owned frames -- risks tainting protected state OverrideActionBar buttons
@@ -14988,14 +14974,6 @@ function EAB_VTABLE.ExtraBars.BeginManagedDataBarUpdate(barKey)
     local frame = dataBarFrames[barKey]
     if not frame then return nil, nil end
     local info = BAR_LOOKUP[barKey]
-    if EAB.db.profile.useBlizzardDataBars then
-        if info then
-            EAB_VTABLE.ExtraBars.ApplyManagedNonSecurePresentation(info, frame, EAB.db.profile.bars[barKey], false, true)
-        else
-            frame:Hide()
-        end
-        return nil, nil
-    end
 
     local s = EAB.db.profile.bars[barKey]
     if not s then return nil, nil end
@@ -15496,9 +15474,6 @@ function EAB_VTABLE.ExtraBars.EnsureManagedDataBarRuntimeState()
 end
 
 local function SetupDataBars()
-    -- Skip creating custom bars entirely if user wants Blizzard to control them
-    if EAB.db.profile.useBlizzardDataBars then return end
-
     -- Phase 1: create the frames and their update callbacks.
     EAB_VTABLE.ExtraBars.CreateManagedDataBarFrames()
 
