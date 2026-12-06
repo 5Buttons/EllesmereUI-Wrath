@@ -752,6 +752,55 @@ CCont.SetSortBagsRightToLeft = noop
 CCont.GetSortBagsRightToLeft = retFalse
 CCont.ToggleAllBags = function() if ToggleAllBags then ToggleAllBags() else OpenAllBags() end end
 
+-- Item (the retail ItemMixin, only what the suite calls). 3.3.5 has no
+-- GET_ITEM_INFO_RECEIVED: an uncached item is asked for through a hidden
+-- tooltip and polled until GetItemInfo answers (10 s at most, then dropped).
+local itemWaiting, itemPoller, itemTip = {}, nil, nil
+local function PollItems(self, elapsed)
+    local now, n = GetTime(), 0
+    for i = #itemWaiting, 1, -1 do
+        local w = itemWaiting[i]
+        if GetItemInfo(w[1]) or now > w[3] then
+            table.remove(itemWaiting, i)
+            if GetItemInfo(w[1]) then w[2]() end
+        else
+            n = n + 1
+        end
+    end
+    if n == 0 then self:Hide() end
+end
+local ItemObj = {}
+ItemObj.__index = ItemObj
+local function NewItem(id, link)
+    return setmetatable({ id = id, link = link }, ItemObj)
+end
+function ItemObj:GetItemID() return self.id end
+function ItemObj:GetItemLink() return self.link or select(2, GetItemInfo(self.id)) end
+function ItemObj:GetItemName() return (GetItemInfo(self.link or self.id)) end
+function ItemObj:GetItemIcon() return GetItemIcon(self.id) end
+function ItemObj:GetItemQuality() return (select(3, GetItemInfo(self.link or self.id))) end
+function ItemObj:IsItemEmpty() return self.id == nil end
+function ItemObj:IsItemDataCached() return self.id ~= nil and GetItemInfo(self.id) ~= nil end
+function ItemObj:ContinueOnItemLoad(fn)
+    if not self.id then return end
+    if GetItemInfo(self.id) then fn(); return end
+    if not itemTip then
+        itemTip = CreateFrame("GameTooltip", "EUI_ItemQueryTip", UIParent, "GameTooltipTemplate")
+        itemPoller = CreateFrame("Frame")
+        itemPoller:Hide()
+        itemPoller:SetScript("OnUpdate", PollItems)
+    end
+    itemTip:SetOwner(UIParent, "ANCHOR_NONE")
+    itemTip:SetHyperlink("item:" .. self.id)
+    itemTip:Hide()
+    itemWaiting[#itemWaiting + 1] = { self.id, fn, GetTime() + 10 }
+    itemPoller:Show()
+end
+Def("Item", {
+    CreateFromItemID = function(_, id) return NewItem(tonumber(id)) end,
+    CreateFromItemLink = function(_, link) return NewItem(ItemID(link), link) end,
+})
+
 --------------------------------------------------------------------------------
 --  C_CVar (SetCVarBitfield/GetCVarInfo callers go in the module steps)
 --------------------------------------------------------------------------------
