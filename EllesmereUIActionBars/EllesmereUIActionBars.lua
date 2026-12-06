@@ -8263,7 +8263,7 @@ function EAB:ApplyAlwaysShowButtons(barKey)
                 EAB_VTABLE.MainBarPageSync.SetButtonConfig(btn, true, showEmpty)
             end
             local hasAction = ButtonHasAction(btn, info.blizzBtnPrefix)
-            local visible = showEmpty or hasAction or quickKeybindVisible
+            local visible = showEmpty or hasAction
 
             local bfd = EFD(btn)
             if bfd.slotBG then
