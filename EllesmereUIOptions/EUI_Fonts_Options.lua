@@ -503,45 +503,8 @@ local function TileQoL(parent, y, W, tile)
                 if fn then fn() end
             end }
     end
-    local function brDB()
-        local d = _G._EUI_BattleRes_DB and _G._EUI_BattleRes_DB()
-        return d and d.profile and d.profile.battleRes
-    end
-    local function brSize(label, key, minV, maxV, def)
-        return { type = "slider", text = label, min = minV, max = maxV, step = 1,
-            getValue = function()
-                local p = brDB()
-                return (p and p[key]) or def
-            end,
-            setValue = function(v)
-                local p = brDB(); if not p then return end
-                p[key] = v
-                if _G._EUI_BattleRes_Apply then _G._EUI_BattleRes_Apply() end
-            end }
-    end
-    local function blDB()
-        local d = _G._EUI_BattleRes_DB and _G._EUI_BattleRes_DB()
-        return d and d.profile and d.profile.bloodlust
-    end
-    -- Bloodlust writes its own key but reads through the Battle Res value,
-    -- exactly like the module's own sliders.
-    local function blSize(label, key, minV, maxV, def)
-        return { type = "slider", text = label, min = minV, max = maxV, step = 1,
-            getValue = function()
-                local bl, br = blDB(), brDB()
-                return (bl and bl[key]) or (br and br[key]) or def
-            end,
-            setValue = function(v)
-                local bl = blDB(); if not bl then return end
-                bl[key] = v
-                if _G._EUI_Bloodlust_Apply then _G._EUI_Bloodlust_Apply() end
-            end }
-    end
-    -- Slots fill left to right, top to bottom. WoW Forever has no keystone
-    -- popup, no Battle Res indicator and no Bloodlust Tracker, so their slots
-    -- are left out there and the rest close up, with a blank only in an odd
+    -- Slots fill left to right, top to bottom, with a blank only in an odd
     -- last slot.
-    local FOREVER = true
     local slots = {}
     local function add(cfg) slots[#slots + 1] = cfg end
     add(ModuleOutlineCfg(tile.folder, tile.display))
@@ -561,22 +524,6 @@ local function TileQoL(parent, y, W, tile)
           end })
     add(psize("Durability Warning Text Size", "durWarnTextSize", 10, 50, 30, "_durWarnApplySettings"))
     add(psize("Target Distance Text Size", "targetDistanceTextSize", 10, 48, 18, "_applyTargetDistanceFrame"))
-    add({ type = "slider", text = "Movement Alert Text Size", min = 8, max = 72, step = 1,
-          tooltip = "Changing the alert's Display Mode resets this size.",
-          getValue = function()
-              local d = _G._EUI_MovementAlert_DB and _G._EUI_MovementAlert_DB()
-              local ma = d and d.profile and d.profile.movementAlert
-              return (ma and ma.textSize) or 24
-          end,
-          setValue = function(v)
-              local d = _G._EUI_MovementAlert_DB and _G._EUI_MovementAlert_DB()
-              local ma = d and d.profile and d.profile.movementAlert
-              if not ma then return end
-              ma.textSize = v
-              if EllesmereUI._applyMovementAlert then EllesmereUI._applyMovementAlert() end
-              if EllesmereUI._applyTimeSpiral then EllesmereUI._applyTimeSpiral() end
-              if EllesmereUI._applyGateway then EllesmereUI._applyGateway() end
-          end })
     for i = 1, #slots, 2 do
         _, h = W:DualRow(parent, y, slots[i], slots[i + 1] or BLANK());  y = y - h
     end

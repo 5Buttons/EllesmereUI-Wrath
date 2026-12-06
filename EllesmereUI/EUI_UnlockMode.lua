@@ -681,7 +681,6 @@ EllesmereUI._ELEMENT_SETTINGS_MAP = {
 
     -- Battle Res + Bloodlust (bottom of the Quality of Life page)
     ["EUI_CombatAlert"]    = { module = "EllesmereUIQoL",             page = "QoL",   sectionName = "ALERTS",            highlightText = "Combat Alert" },
-    ["EUI_BattleRes"]      = { module = "EllesmereUIQoL",             page = "QoL",   sectionName = "BATTLE RES",        highlightText = "Enable BattleRes Icon" },
     ["EUI_Bloodlust"]      = { module = "EllesmereUIQoL",             page = "QoL",   sectionName = "BLOODLUST TRACKER", highlightText = "Enable Bloodlust Icon" },
     ["EUI_WaypointArrow"]  = { module = "EllesmereUIQoL",             page = "QoL",   sectionName = "WAYPOINTS",         highlightText = "Waypoint Arrow" },
 

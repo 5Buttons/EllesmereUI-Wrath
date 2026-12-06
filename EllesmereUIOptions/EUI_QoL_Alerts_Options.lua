@@ -99,21 +99,6 @@ _G._EUI_BuildAlertsSection = function(parent, yOffset, W, PP)
           end }
     );  y = y - h
 
-    -- WoW Forever: points of the Legacy trees left to spend.
-    local row3
-    row3, h = W:DualRow(parent, y,
-        { type="toggle", text="Unspent Legacy Points Alert",
-          getValue=function()
-              return EllesmereUI.QoLExtrasGet("legacyAlertEnabled") or false
-          end,
-          setValue=function(v)
-              EllesmereUI.QoLExtrasSet("legacyAlertEnabled", v)
-              if EllesmereUI._applyLegacyAlert then EllesmereUI._applyLegacyAlert() end
-              EllesmereUI:RefreshPage()
-          end },
-        EllesmereUI.BlankRowCfg()
-    );  y = y - h
-
     -- Inline cog (text, size, colors, mode) on the Combat Alert toggle.
     do
         local leftRgn = row1._leftRegion
@@ -230,18 +215,6 @@ _G._EUI_BuildAlertsSection = function(parent, yOffset, W, PP)
             disabled = function() return not EllesmereUI.QoLExtrasGet("talentAlertEnabled") end,
             disabledTooltip = "Unspent Talents Alert",
         })
-
-        if row3 then
-            EllesmereUI.BuildInlineCog(row3._leftRegion, {
-                title = "Unspent Legacy Points Alert Settings",
-                minWidth = 300,
-                rows = AlertCogRows("legacyAlert", "_legacyAlertFrame", "_legacyAlertPreview"),
-                footer = { unlockKey = "EUI_CombatAlert" },
-                gap = 9,
-                disabled = function() return not EllesmereUI.QoLExtrasGet("legacyAlertEnabled") end,
-                disabledTooltip = "Unspent Legacy Points Alert",
-            })
-        end
 
         -- Inline cog (Text Size, Sound) on the Announce Group Deaths toggle
         local function deathOff()

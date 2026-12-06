@@ -1378,7 +1378,6 @@ local REFRESH_ADDON_STEPS = {
         if _G._ECL_ApplyCastCircle then _G._ECL_ApplyCastCircle() end
         if EllesmereUI._applyCrosshair then EllesmereUI._applyCrosshair() end
         if EllesmereUI._applySelfCombatText then EllesmereUI._applySelfCombatText() end
-        if EllesmereUI._applyUpgradeTooltips then EllesmereUI._applyUpgradeTooltips() end
         if EllesmereUI._applyFPSDisplay then
             EllesmereUI._applyFPSDisplay()
         elseif EllesmereUI._applySecondaryStats then
@@ -1388,16 +1387,13 @@ local REFRESH_ADDON_STEPS = {
         if EllesmereUI._applyCombatAlert then EllesmereUI._applyCombatAlert() end
         if EllesmereUI._applyPotionAlert then EllesmereUI._applyPotionAlert() end
         if EllesmereUI._applyTalentAlert then EllesmereUI._applyTalentAlert() end
-        if EllesmereUI._applyLegacyAlert then EllesmereUI._applyLegacyAlert() end
         if EllesmereUI._applyAnnounceGroupDeaths then EllesmereUI._applyAnnounceGroupDeaths() end
         if EllesmereUI._applyGroupDeathAlert then EllesmereUI._applyGroupDeathAlert() end
         if EllesmereUI._syncDurWarnEvents then EllesmereUI._syncDurWarnEvents() end
         if EllesmereUI._applyWaypointArrow then EllesmereUI._applyWaypointArrow() end
     end,
-    -- QoL Battle Res and Bloodlust (enable state, visibility, position;
-    -- neither exists on WoW Forever)
+    -- QoL Bloodlust (enable state, visibility, position; not on WoW Forever)
     function()
-        if _G._EUI_BattleRes_Apply then _G._EUI_BattleRes_Apply() end
         if _G._EUI_Bloodlust_Apply then _G._EUI_Bloodlust_Apply() end
     end,
     -- QoL Loot Roll Frame (enable state, style, position; both clients)
@@ -1469,7 +1465,6 @@ local REFRESH_ADDON_STEPS = {
         if _G._ERB_RegisterUnlock then _G._ERB_RegisterUnlock() end
         if _G._EABR_RegisterUnlock then _G._EABR_RegisterUnlock() end
         if _G._ECL_RegisterUnlock then _G._ECL_RegisterUnlock() end
-        if _G._EUI_BattleRes_RegisterUnlock then _G._EUI_BattleRes_RegisterUnlock() end
         if _G._EDB_RegisterUnlock then _G._EDB_RegisterUnlock() end
     end,
 }

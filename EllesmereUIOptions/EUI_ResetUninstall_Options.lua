@@ -74,7 +74,7 @@ local function ResetAllNow()
     -- Preserve QoL settings (stored on EllesmereUIDB root)
     local qolKeys = {
         "autoOpenContainers", "autoSellJunk", "autoRepair",
-        "autoRepairGuild", "hideScreenshotStatus", "autoUnwrapCollections",
+        "autoRepairGuild", "hideScreenshotStatus",
         "trainAllButton", "ahCurrentExpansion", "quickLoot",
         "autoFillDelete", "skipCinematics", "skipCinematicsAuto",
         "bonusRollConfirmation", "bonusRollOnly",

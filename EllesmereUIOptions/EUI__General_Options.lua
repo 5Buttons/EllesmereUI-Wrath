@@ -1326,14 +1326,6 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 nav    = { module = "EllesmereUIQoL", page = "QoL", section = "ALERTS", highlight = "Announce Group Deaths" },
             },
             {
-                -- The Unspent Legacy Points Alert row of ALERTS on the QoL page (WoW Forever only).
-                module  = "Quality of Life",
-                forever = true,
-                title   = "Unspent Legacy Points Alert",
-                desc    = "On-screen text while you have Legacy points to spend; off by default, in the Alerts section",
-                nav     = { module = "EllesmereUIQoL", page = "QoL", section = "ALERTS", highlight = "Unspent Legacy Points Alert" },
-            },
-            {
                 -- Emotes is a kind of the action picker on the Quickdraw page (both clients).
                 module = "Quickdraw",
                 title  = "Emotes",
@@ -2477,7 +2469,6 @@ initFrame:SetScript("OnEvent", function(self)
                     EllesmereUI.QoLExtrasSet("showFPS", false)
                     EllesmereUI.QoLExtrasSet("showSecondaryStats", false)
                 end
-                EllesmereUIDB.guildChatPrivacy = false
                 EllesmereUIDB.repairWarning = nil
                 if EllesmereUI.QoLExtrasSet then EllesmereUI.QoLExtrasSet("repairWarning", nil) end
                 -- Reset UI scale so next reload re-snapshots from Blizzard default
@@ -2514,9 +2505,6 @@ initFrame:SetScript("OnEvent", function(self)
             end
             if EllesmereUI._applyCrosshair then
                 EllesmereUI._applyCrosshair()
-            end
-            if EllesmereUI._applyGuildChatPrivacy then
-                EllesmereUI._applyGuildChatPrivacy()
             end
             -- Apply suppress errors default (on); Debug Mode keeps the error window on.
             if not EllesmereUI.DebugModeActive() then SetCVarSafe("scriptErrors", "0") end
