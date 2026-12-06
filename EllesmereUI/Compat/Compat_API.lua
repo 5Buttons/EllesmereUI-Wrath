@@ -767,7 +767,15 @@ end
 CAB.GetActionCharges = retNil
 CAB.GetActionCooldownDuration = function(slot) return NewDuration(GetActionCooldown(slot)) end
 CAB.GetActionChargeDuration = retNil
-CAB.GetActionDisplayCount = function(slot) return GetActionCount(slot) end
+-- Retail returns the text the button shows: blank unless the action is a
+-- consumable/stackable (ActionButton_UpdateCount: "*" past 9999).
+CAB.GetActionDisplayCount = function(slot)
+    if IsConsumableAction(slot) or IsStackableAction(slot) then
+        local n = GetActionCount(slot)
+        return n > 9999 and "*" or tostring(n)
+    end
+    return ""
+end
 CAB.IsUsableAction = function(slot) return IsUsableAction(slot) end
 CAB.GetActionText = function(slot) return GetActionText(slot) end
 CAB.GetActionTexture = function(slot) return GetActionTexture(slot) end
