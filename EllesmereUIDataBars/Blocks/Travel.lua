@@ -1,6 +1,6 @@
 if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -- Blocks\Travel.lua
--- Travel block factory (hearthstones and M+ teleports).
+-- Travel block factory (hearthstone and travel items).
 
 local ADDON_NAME, ns = ...
 local L = ns.L
@@ -35,33 +35,20 @@ local IconColorOf          = K.IconColorOf
 local ParkSecureFrame      = K.ParkSecureFrame
 
 -------------------------------------------------------------------------------
---  TRAVEL (Hearthstone + M+ teleports; SECURE hearth button)
+--  TRAVEL (Hearthstone + travel items; SECURE hearth button)
 -------------------------------------------------------------------------------
--- Static hearthstone pool (all expansions) shared by every instance.
-local HEARTHSTONE_IDS = {
-    -- Midnight
-    263933, 265100, 263489, 264367,
-    -- The War Within
-    257736, 246565, 245970, 228940, 212337, 209035, 208704, 210455,
-    -- Dragonflight
-    236687, 235016, 200630, 193588,
-    -- Shadowlands
-    190196, 190237, 188952, 184353, 182773, 180290, 183716, 172179,
-    -- Seasonal / Holiday
-    163045, 162973, 165669, 165670, 165802, 166746, 166747,
-    -- Legacy / Misc
-    6948, 64488, 28585, 93672, 142542, 142298, 168907, 54452,
-}
+-- Hearthstone pool (3.3.5 has only the one).
+local HEARTHSTONE_IDS = { 6948 }
 
--- Standalone travel-cooldown entries listed under the Hearthstone tooltip line
--- when owned. Each has its OWN cooldown, separate from the shared hearthstone
--- one -- why Astral Recall is here, not the pool above, despite also returning
--- to the bind point. Spell IDs: Dalaran 222695, Arcantina 1255801, Garrison 171253.
+-- Travel entries listed under the Hearthstone tooltip line when owned, each
+-- with its OWN cooldown, separate from the hearthstone.
 local TRAVEL_EXTRAS = {
-    140192,  -- Dalaran Hearthstone
-    253629,  -- Key to the Arcantina
-    110560,  -- Garrison Hearthstone
     556,     -- Astral Recall (a spell, hence the per-entry kind probe below)
+    -- Kirin Tor rings (Dalaran teleport)
+    40585, 40586, 44934, 44935, 45688, 45689, 45690, 45691,
+    48954, 48955, 48956, 48957, 51557, 51558, 51559, 51560,
+    37863,   -- Direbrew's Remote
+    52251,   -- Jaina's Locket
 }
 
 -- Hearthstones share one cooldown, so polling a single owned one suffices.
@@ -70,9 +57,8 @@ local travelPrimaryHearthId
 
 local function TravelIsUsable(id)
     if not id then return false end
-    if PlayerHasToy(id) then return true end
     if IsPlayerSpell(id) then return true end
-    return (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(id) or 0) > 0
+    return (GetItemCount(id) or 0) > 0 or IsEquippedItem(id)
 end
 
 -- Options-side exports: the hearthstone dropdown lists owned pool entries.
@@ -85,14 +71,11 @@ ns.TravelIsUsable = TravelIsUsable
 local function TravelGetRemainingCooldown(id, isSpell)
     local startTime, duration
     if isSpell then
-        local info = C_Spell.GetSpellCooldown(id)
-        if info then startTime, duration = info.startTime, info.duration end
+        -- 3.3.5 GetSpellCooldown wants the spell name (a number reads as a spellbook slot).
+        local name = GetSpellInfo(id)
+        if name then startTime, duration = GetSpellCooldown(name) end
     else
-        if C_Item and C_Item.GetItemCooldown then
-            startTime, duration = C_Item.GetItemCooldown(id)
-        elseif C_Container and C_Container.GetItemCooldown then
-            startTime, duration = C_Container.GetItemCooldown(id)
-        end
+        startTime, duration = GetItemCooldown(id)
     end
     if type(startTime) == "number" and type(duration) == "number" and duration > 0 then
         return max(0, startTime + duration - GetTime()), true
@@ -115,10 +98,9 @@ local function TravelGetAvailableHearthstones()
 end
 
 local function TravelBuildMacro(id)
-    if PlayerHasToy(id) then return "/use item:" .. id end
     if IsPlayerSpell(id) then
-        local info = C_Spell.GetSpellInfo(id)
-        if info and info.name then return "/cast " .. info.name end
+        local name = GetSpellInfo(id)
+        if name then return "/cast " .. name end
     end
     return "/use item:" .. id
 end
@@ -154,25 +136,6 @@ local function TravelGetPrimaryCooldown()
     return TravelGetRemainingCooldown(travelPrimaryHearthId, false)
 end
 
-local function TravelResolveMythicId(idOrTable)
-    if type(idOrTable) == "table" then
-        for _, id in ipairs(idOrTable) do if IsPlayerSpell(id) then return id end end
-        return nil
-    end
-    if IsPlayerSpell(idOrTable) then return idOrTable end
-    return nil
-end
-
--- Season M+ teleports from the shared season list (one update per season).
-local SEASON_TELEPORTS = {}
-for _, e in ipairs(EllesmereUI.SEASON_PORTALS) do
-    local ids = e.spellID
-    if e.altSpellIDs then
-        ids = { e.spellID }
-        for _, a in ipairs(e.altSpellIDs) do ids[#ids + 1] = a end
-    end
-    SEASON_TELEPORTS[#SEASON_TELEPORTS + 1] = { spellIds = ids, dungeonId = e.dungeonID }
-end
 
 ns.BlockFactories.travel = function(blockCfg, slot, content, barCtx)
     local inst = { cfg = blockCfg, slot = slot, content = content, ctx = barCtx }
@@ -195,10 +158,6 @@ ns.BlockFactories.travel = function(blockCfg, slot, content, barCtx)
     local ticking = false
     local TravelSyncTicker -- forward declaration, filled in after TravelTick
 
-    -- Pre-allocated tooltip line buffers (no per-show garbage). `spellId` is the static teleport spell ID (click overlay attribute), not the shown `name`.
-    local _mythicLinesBuf = {}
-    for i = 1, #SEASON_TELEPORTS do _mythicLinesBuf[i] = { name = "", cd = 0, cdKnown = true, spellId = nil } end
-    local _mythicLineCount = 0
 
     local function D() return blockCfg.settings or {} end
     local function BC() return barCtx.cfg end
@@ -227,7 +186,7 @@ ns.BlockFactories.travel = function(blockCfg, slot, content, barCtx)
         if ready then rr, rg, rb = 0, 1, 0 end
         -- Hearthstone row is click-to-use when ready, firing the same macro the block's
         -- click seeds (selected or random) through the shared overlay. White while ready,
-        -- M+ "On Cooldown" gray otherwise; plain label (no embedded codes) so state and hover
+        -- gray otherwise; plain label (no embedded codes) so state and hover
         -- color the whole line; the plain-state row is pad-marked to match the clickable row's spacing.
         local hsLabel = L["HEARTHSTONE"] .. " (" .. (GetBindLocation() or "?") .. ")"
         local hsMacro
@@ -255,21 +214,13 @@ ns.BlockFactories.travel = function(blockCfg, slot, content, barCtx)
         -- takes the spell-side name/cooldown/click overlay, and IsPlayerSpell gates it to its
         -- class. Name lookups can be nil on a cold cache: the row appears on the next tooltip refresh.
         for _, entryId in ipairs(TRAVEL_EXTRAS) do
-            local isToy   = PlayerHasToy(entryId)
-            local isSpell = not isToy and IsPlayerSpell(entryId)
-            if isToy or isSpell then
+            local isSpell = IsPlayerSpell(entryId)
+            if isSpell or TravelIsUsable(entryId) then
                 local entryName
                 if isSpell then
-                    local sInfo = C_Spell.GetSpellInfo(entryId)
-                    entryName = sInfo and sInfo.name
+                    entryName = GetSpellInfo(entryId)
                 else
-                    if C_ToyBox and C_ToyBox.GetToyInfo then
-                        local _, tn = C_ToyBox.GetToyInfo(entryId)
-                        entryName = tn
-                    end
-                    if not entryName and C_Item and C_Item.GetItemInfo then
-                        entryName = C_Item.GetItemInfo(entryId)
-                    end
+                    entryName = GetItemInfo(entryId)
                 end
                 if entryName then
                     local tcd, tKnown = TravelGetRemainingCooldown(entryId, isSpell)
@@ -284,80 +235,20 @@ ns.BlockFactories.travel = function(blockCfg, slot, content, barCtx)
                     local tr, tg, tb = 0.5, 0.5, 0.5
                     if tready then tr, tg, tb = 0, 1, 0 end
                     if tready then
-                        -- Ready: click-to-use, same secure overlay contract as the M+ rows
-                        -- (degrades to text in combat). Both helpers take the same args; only the seeded secure attribute differs.
-                        local AddActionRow = isSpell and ns.Tip_AddActionDouble
-                                                      or ns.Tip_AddToyActionDouble
-                        AddActionRow(entryName, tstr, entryId, 1, 1, 1, tr, tg, tb)
+                        -- Ready: click-to-use through the secure overlay (degrades to text in combat).
+                        if isSpell then
+                            ns.Tip_AddActionDouble(entryName, tstr, entryId, 1, 1, 1, tr, tg, tb)
+                        else
+                            ns.Tip_AddMacroActionDouble(entryName, tstr, "/use item:" .. entryId, 1, 1, 1, tr, tg, tb)
+                        end
                     else
-                        -- On cooldown: same gray as the M+ "On Cooldown" label.
+                        -- On cooldown: gray.
                         ns.Tip_AddDouble(entryName, tstr, 0.65, 0.65, 0.65, tr, tg, tb)
                     end
                 end
             end
         end
 
-        -- Show M+ Portals: nil reads as shown (no migration needed). OFF skips the section and its spell-resolution work entirely.
-        -- WoW Forever has no Mythic+ teleports: the section never builds there.
-        _mythicLineCount = 0
-        if not EllesmereUI.IS_FOREVER and D().clickableTeleports ~= false then
-            for _, entry in ipairs(SEASON_TELEPORTS) do
-                local spellId = TravelResolveMythicId(entry.spellIds)
-                if spellId then
-                    local dName = nil
-                    if entry.dungeonId and GetLFGDungeonInfo then dName = GetLFGDungeonInfo(entry.dungeonId) end
-                    local spInfo = C_Spell.GetSpellInfo(spellId)
-                    local spName = spInfo and spInfo.name
-                    local name2 = dName
-                    if not name2 then name2 = spName end
-                    if not name2 then name2 = tostring(spellId) end
-                    _mythicLineCount = _mythicLineCount + 1
-                    local mcd, mKnown = TravelGetRemainingCooldown(spellId, true)
-                    _mythicLinesBuf[_mythicLineCount].name    = name2
-                    _mythicLinesBuf[_mythicLineCount].cd      = mcd
-                    _mythicLinesBuf[_mythicLineCount].cdKnown = mKnown
-                    _mythicLinesBuf[_mythicLineCount].spellId = spellId
-                end
-            end
-        end
-        if _mythicLineCount > 0 then
-            ns.Tip_AddLine(" ")
-            ns.Tip_AddLine(L["MYTHIC_TELEPORTS"], ar, ag, ab)
-            -- Insertion sort on active entries only (max ~8)
-            for i = 2, _mythicLineCount do
-                local j = i
-                while j > 1 and _mythicLinesBuf[j].name < _mythicLinesBuf[j - 1].name do
-                    _mythicLinesBuf[j].name,    _mythicLinesBuf[j - 1].name    = _mythicLinesBuf[j - 1].name,    _mythicLinesBuf[j].name
-                    _mythicLinesBuf[j].cd,      _mythicLinesBuf[j - 1].cd      = _mythicLinesBuf[j - 1].cd,      _mythicLinesBuf[j].cd
-                    _mythicLinesBuf[j].cdKnown, _mythicLinesBuf[j - 1].cdKnown = _mythicLinesBuf[j - 1].cdKnown, _mythicLinesBuf[j].cdKnown
-                    _mythicLinesBuf[j].spellId, _mythicLinesBuf[j - 1].spellId = _mythicLinesBuf[j - 1].spellId, _mythicLinesBuf[j].spellId
-                    j = j - 1
-                end
-            end
-            -- Ready rows are always click-to-teleport (not configurable). On-cooldown teleports share one group, collapsing into one "On Cooldown" line (soonest remaining).
-            local cdMin, cdUnknown
-            for i = 1, _mythicLineCount do
-                local e = _mythicLinesBuf[i]
-                if not e.cdKnown then
-                    -- Secret cooldown (restricted combat): state unknowable,
-                    -- fold into the collapsed On Cooldown line below.
-                    cdUnknown = true
-                elseif e.cd <= 0 then
-                    -- Ready teleport: left-click casts it (secure overlay button
-                    -- keyed to the static spell ID; row highlights on hover).
-                    ns.Tip_AddActionDouble(e.name, L["READY"], e.spellId, 0.8, 0.8, 0.8, 0, 1, 0)
-                elseif not cdMin or e.cd < cdMin then
-                    cdMin = e.cd
-                end
-            end
-            if cdMin then
-                local cs = ns.FormatCooldown(cdMin)
-                if not cs then cs = L["READY"] end
-                ns.Tip_AddDouble(L["ON_COOLDOWN"], cs, 0.65, 0.65, 0.65, 0.5, 0.5, 0.5)
-            elseif cdUnknown then
-                ns.Tip_AddDouble(L["ON_COOLDOWN"], "-", 0.65, 0.65, 0.65, 0.5, 0.5, 0.5)
-            end
-        end
         ns.Tip_AddLine(" ")
         ns.Tip_AddDouble(L["LEFT_CLICK"], L["USE_HEARTHSTONE"], 1, 1, 1, ar, ag, ab)
         ns.Tip_AddDouble(L["RIGHT_CLICK"], L["RANDOM_HEARTHSTONE"], 1, 1, 1, ar, ag, ab)
@@ -424,7 +315,7 @@ ns.BlockFactories.travel = function(blockCfg, slot, content, barCtx)
         end)
         hearthButton:SetScript("OnLeave", function()
             mouseOver = false
-            -- Interactive tip (clickable M+ rows): the keep-alive poll owns
+            -- Interactive tip (clickable rows): the keep-alive poll owns
             -- dismissal so the cursor can travel onto the tip to click a row.
             ns.Tip_HideUnlessInteractive(hearthButton)
             inst:Refresh()
