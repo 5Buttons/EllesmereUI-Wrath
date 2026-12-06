@@ -111,6 +111,8 @@ return {
     disabled  = { },                            -- present but disabled
     savedVariables = { wtf = "C:/Games/X/WTF" },  -- newest account/char with SVs of `enable` (read only)
     -- or: savedVariables = { account = ".../SavedVariables", character = ".../SavedVariables" },
+    -- plus edit = function(var, G) ... end: runs per restored variable before ADDON_LOADED
+    --   (turn on options that are read at load), e.g. if var == "MyAddonDB" then G.MyAddonDB.x = true end
     player = { name = "Tester", class = "Mage", classFile = "MAGE", classId = 8, level = 80 },
     cvars  = { uiScale = "0.8" },
     stubs  = { GetMoney = function() return 100 end },  -- override any C function

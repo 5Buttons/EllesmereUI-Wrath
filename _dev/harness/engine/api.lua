@@ -510,6 +510,14 @@ function G.IsControlKeyDown() return nil end
 function G.IsAltKeyDown() return nil end
 function G.IsModifierKeyDown() return nil end
 function G.GetNetStats() return 0, 0, 20 end
+-- Bags: a 16-slot backpack, no other bags, all empty (client: always a number; bank -1 = 28,
+-- keyring -2 = 32)
+function G.GetContainerNumSlots(bag)
+    if type(bag) ~= "number" then error("Usage: GetContainerNumSlots(index)", 2) end
+    if bag == 0 then return 16 elseif bag == -1 then return 28 elseif bag == -2 then return 32 end
+    return 0
+end
+function G.GetContainerNumFreeSlots(bag) return G.GetContainerNumSlots(bag), 0 end
 function G.GetAddOnMemoryUsage() return 1024 end
 function G.GetAddOnCPUUsage() return 0 end
 function G.GetNumShapeshiftForms() return 0 end

@@ -1046,9 +1046,9 @@ qolFrame:SetScript("OnEvent", function(self)
                         end
                     end)
                 end
-                lootFrame:RegisterEvent("LOOT_READY")
+                lootFrame:RegisterEvent("LOOT_OPENED")  -- 3.3.5 has no LOOT_READY
             elseif lootFrame then
-                lootFrame:UnregisterEvent("LOOT_READY")
+                lootFrame:UnregisterEvent("LOOT_OPENED")
             end
         end
         EllesmereUI._applyQuickLoot()
@@ -1071,12 +1071,12 @@ qolFrame:SetScript("OnEvent", function(self)
             if db.autoGossipShiftSkip ~= false and IsShiftKeyDown() then return end
             if db.autoGossipDisableInstance ~= false and IsInInstance() then return end
 
-            local options = C_GossipInfo.GetOptions()
-            if not options or #options ~= 1 then return end
-            local option = options[1]
-            -- A locked or unavailable option would only fail again.
-            if option.status ~= Enum.GossipOptionStatus.Available then return end
-            local key = (C_GossipInfo.GetText() or "") .. "\0" .. (option.gossipOptionID or option.name)
+            -- 3.3.5: GetGossipOptions() is (text, type) pairs, the quest lists
+            -- are flat too: available (title, level, lowLevel, daily, repeatable),
+            -- active (title, level, lowLevel, complete).
+            if GetNumGossipOptions() ~= 1 then return end
+            local text = GetGossipOptions()
+            local key = (GetGossipText() or "") .. " " .. (text or "")
             if picked[key] then return end
 
             -- Trivial quests only stay ignorable if Quest Tracker auto-accept also ignores them.
@@ -1084,20 +1084,17 @@ qolFrame:SetScript("OnEvent", function(self)
             local qt = qtDB and qtDB.profile and qtDB.profile.questTracker
             local ignoreTrivial = db.autoGossipIgnoreTrivial
                 and not (qt and qt.enabled ~= false and qt.autoAccept and not qt.autoAcceptIgnoreTrivial)
-            for _, quest in ipairs(C_GossipInfo.GetAvailableQuests()) do
-                if not (ignoreTrivial and quest.isTrivial) then return end
+            local avail = { GetGossipAvailableQuests() }
+            for q = 1, #avail, 5 do
+                if not (ignoreTrivial and avail[q + 2]) then return end
             end
-            local active = C_GossipInfo.GetActiveQuests()
-            for _, quest in ipairs(active) do
-                if quest.isComplete then return end
+            local active = { GetGossipActiveQuests() }
+            for q = 1, #active, 4 do
+                if active[q + 3] then return end
             end
-
-            -- Blizzard already auto-selects this case itself.
-            if #active == 0 and C_GossipInfo.GetNumAvailableQuests() == 0
-                and option.selectOptionWhenOnlyOption then return end
 
             picked[key] = true
-            C_GossipInfo.SelectOptionByIndex(option.orderIndex)
+            SelectGossipOption(1)
         end
 
         local function OnGossipEvent(_, event)
@@ -1796,7 +1793,9 @@ do
             local showWorld, showLocal = LatencySources()
             if showWorld or showLocal then
                 local hideLabel = EllesmereUI.QoLExtrasGet("fpsHideLabel")
-                local _, _, latHome, latWorld = GetNetStats()
+                -- 3.3.5 reports one latency (third return): it stands for both.
+                local latHome = select(3, GetNetStats())
+                local latWorld = latHome
                 local parts = {}
                 if showWorld then
                     parts[#parts + 1] = VAL .. latWorld .. " ms|r"
@@ -1912,22 +1911,15 @@ do
         -- Unit-scoped events filter at the engine (player only); a plain RegisterEvent would deliver every raid member's stat changes.
         for _, ev in ipairs({
             "UNIT_STATS", "UNIT_ATTACK_POWER", "UNIT_RANGED_ATTACK_POWER",
-            "UNIT_SPELL_HASTE",
+            -- 3.3.5: haste changes come with these, and auras move regen,
+            -- armor, resistances and run speed with no stat event of their
+            -- own; the character pane listens to the same ones.
+            "UNIT_ATTACK_SPEED", "UNIT_RANGEDDAMAGE", "UNIT_AURA", "UNIT_RESISTANCES",
         }) do
             statsFrame:RegisterUnitEvent(ev, "player")
         end
-        -- WoW Forever: melee and ranged haste change without UNIT_SPELL_HASTE,
-        -- and auras move regen, armor, resistances and run speed with no stat
-        -- event of their own; the character pane listens to the same pair.
-        if FV then
-            statsFrame:RegisterUnitEvent("UNIT_ATTACK_SPEED", "player")
-            statsFrame:RegisterUnitEvent("UNIT_RANGEDDAMAGE", "player")
-            statsFrame:RegisterUnitEvent("UNIT_AURA", "player")
-            statsFrame:RegisterUnitEvent("UNIT_RESISTANCES", "player")
-        end
         for _, ev in ipairs({
-            "COMBAT_RATING_UPDATE", "PLAYER_EQUIPMENT_CHANGED",
-            "MASTERY_UPDATE", "SPELL_POWER_CHANGED", "PLAYER_DAMAGE_DONE_MODS",
+            "COMBAT_RATING_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_DAMAGE_DONE_MODS",
             "PLAYER_SPECIALIZATION_CHANGED", "PLAYER_ENTERING_WORLD",
             -- Combat-scoped stat secrecy lifts here. The figures themselves
             -- stay live through a fight (they render as arguments), but the
@@ -2073,7 +2065,9 @@ do
             local _localMS = EllesmereUI.QoLExtrasGet("fpsShowLocalMS")
             local showLocal = (_localMS == nil) and true or _localMS
             local hideLabel = EllesmereUI.QoLExtrasGet("fpsHideLabel")
-            local _, _, latHome, latWorld = GetNetStats()
+            -- 3.3.5 reports one latency (third return): it stands for both.
+            local latHome = select(3, GetNetStats())
+            local latWorld = latHome
 
             fsFps:ClearAllPoints()
             fsFps:SetPoint("LEFT", fpsFrame, "LEFT", 0, 0)

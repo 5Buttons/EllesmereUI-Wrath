@@ -248,6 +248,11 @@ function H.restoreSV(var, perChar)
         end
     end
     if H.svCache and H.svCache[var] ~= nil then H.G[var] = H.svCache[var] end
+    -- savedVariables.edit(var, G): change a restored variable (or create it) before ADDON_LOADED
+    if sv and sv.edit then
+        local ok, err = pcall(sv.edit, var, H.G)
+        if not ok then H.warn("savedVariables.edit(" .. var .. "): " .. tostring(err)) end
+    end
 end
 
 -- Events / time --------------------------------------------------------------------------------
