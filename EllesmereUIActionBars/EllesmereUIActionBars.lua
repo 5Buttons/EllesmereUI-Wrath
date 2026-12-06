@@ -544,10 +544,6 @@ local defaults = {
         -- so applying them is a no-op until customized.
         cdSwipeColor = { r = 0, g = 0, b = 0 },
         cdSwipeAlpha = 80,
-        procGlowType = 1,
-        procGlowColor = { r = 1, g = 0.776, b = 0.376 },
-        procGlowUseClassColor = false,
-        procGlowEnabled = false,
         useBlizzardStyle = false,
         useClassicStyle = false,
         showBlizzIconBg = false,
@@ -3398,9 +3394,6 @@ ns.ApplyBarDormancy = function(key, dormant)
     -- Range acquisition follows the same edges (defined later, hence the ns
     -- indirection): hidden bars stop generating range traffic.
     if ns._eabRangeBarDormancy then ns._eabRangeBarDormancy(key, dormant) end
-    -- Reveal: restore any proc glow that fired while dormant (GLOW_SHOW skipped this
-    -- bar). Runs after the map flip so the queued rescan sees the bar as live.
-    if not dormant and ns._eabQueueGlowRescan then ns._eabQueueGlowRescan() end
     if dormant then
         -- Strip the mixin event list: a hidden bar's buttons otherwise keep running
         -- Blizzard's full mixin OnEvent per event (state/usable/ target/charges x 12
@@ -6098,7 +6091,6 @@ local function LayoutBar(key)
             tostring(showES), tostring(s.mouseoverEnabled),
             ns.AB_Forever() and "forever" or ns.AB_Style(),
             ns.AB_ChromeStamp(key),
-            tostring(p.procGlowEnabled),
             pos and tostring(pos.point) or "-", pos and tostring(pos.relPoint) or "-",
             pos and tostring(pos.x) or "-", pos and tostring(pos.y) or "-",
             base0 and tostring(base0.w) or "-", base0 and tostring(base0.h) or "-",
@@ -6263,17 +6255,6 @@ local function LayoutBar(key)
             end
             HideSlotArt(btn)
 
-            -- Stock styles: counter-scale SpellActivationAlert so the native
-            -- proc glow renders at screen size despite the button's SetScale.
-            if abStyle ~= "eui" and btn.SpellActivationAlert then
-                local base = barBaseSize[key]
-                local nativeW = base and base.w or 45
-                local sc = thisBtnW / nativeW
-                if sc > 0 then
-                    btn.SpellActivationAlert:SetScale(1 / sc)
-                end
-            end
-
             -- Resize the autocast overlay to match the button size
             if btn.AutoCastOverlay then
                 btn.AutoCastOverlay:SetAllPoints(btn)
@@ -6283,13 +6264,6 @@ local function LayoutBar(key)
             -- button, so btnW/45 keeps the visual proportions.
             if btn.TargetReticleAnimFrame then
                 btn.TargetReticleAnimFrame:SetScale(btnW / 45)
-            end
-
-            -- Pin SpellActivationAlert to button bounds for custom proc glows;
-            -- with custom glows off or a stock style on, leave it untouched.
-            if btn.SpellActivationAlert and EAB.db.profile.procGlowEnabled and abStyle == "eui" then
-                btn.SpellActivationAlert:SetAllPoints(btn)
-                btn.SpellActivationAlert:SetScale(1)
             end
 
             -- Profession quality diamonds: EAB paints its own rank icon (the
@@ -7034,18 +7008,6 @@ end
 -------------------------------------------------------------------------------
 --  Shape Masking
 -------------------------------------------------------------------------------
-local function MaskFrameTextures(frame, mask)
-    if not frame or not mask then return end
-    for _, region in ipairs({frame:GetRegions()}) do
-    end
-end
-
-local function UnmaskFrameTextures(frame, mask)
-    if not frame or not mask then return end
-    for _, region in ipairs({frame:GetRegions()}) do
-    end
-end
-
 local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brdSize, zoom)
     local fd = EFD(btn)
 
@@ -7080,10 +7042,6 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
             if btn.Border then end
             local nt = btn.NormalTexture or btn:GetNormalTexture()
             if nt then end
-            if btn.SpellActivationAlert then
-                UnmaskFrameTextures(btn.SpellActivationAlert, omask)
-                EFD(btn.SpellActivationAlert).shapeMasked = nil
-            end
             omask:SetTexture(nil)
             omask:ClearAllPoints()
             omask:SetSize(0.001, 0.001)
@@ -7099,20 +7057,6 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
             if btn.Border then end
             local nt = btn.NormalTexture or btn:GetNormalTexture()
             if nt then end
-            if btn.SpellActivationAlert then
-                UnmaskFrameTextures(btn.SpellActivationAlert, mask)
-                EFD(btn.SpellActivationAlert).shapeMasked = nil
-            end
-        end
-        -- Clean up glow wrapper mask
-        if fd.glowWrapper then
-            local mask = fd.shapeMask
-            if mask then UnmaskFrameTextures(fd.glowWrapper, mask) end
-            local wfd = EFD(fd.glowWrapper)
-            if wfd.ownMask then
-                UnmaskFrameTextures(fd.glowWrapper, wfd.ownMask)
-                wfd.ownMask:Hide()
-            end
         end
         if fd.shapeBorder then
             fd.shapeBorder:Hide()
@@ -7214,10 +7158,6 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
         if btn.Border then end
         local nt2 = btn.NormalTexture or btn:GetNormalTexture()
         if nt2 then end
-        if btn.SpellActivationAlert then
-            UnmaskFrameTextures(btn.SpellActivationAlert, omask)
-            EFD(btn.SpellActivationAlert).shapeMasked = nil
-        end
         -- Also clean from main mask if overlay mask was separate
         if fd.overlayMask and fd.overlayMask ~= mask then
             if btn.HighlightTexture then end
@@ -7227,13 +7167,6 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
             if btn.Flash then end
             if btn.Border then end
             if nt2 then end
-        end
-        if fd.glowWrapper then
-            UnmaskFrameTextures(fd.glowWrapper, mask)
-            local wfd = EFD(fd.glowWrapper)
-            if wfd.ownMask then
-                UnmaskFrameTextures(fd.glowWrapper, wfd.ownMask)
-            end
         end
     end
 
@@ -7334,25 +7267,6 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
     if btn.cooldown and not btn.cooldown:IsForbidden() then
     end
     if btn.chargeCooldown and not btn.chargeCooldown:IsForbidden() then
-    end
-
-    -- Mask proc glow animation frames
-    if btn.SpellActivationAlert then
-        MaskFrameTextures(btn.SpellActivationAlert, overlayMask)
-        EFD(btn.SpellActivationAlert).shapeMasked = true
-    end
-    if fd.glowWrapper then
-        local w = fd.glowWrapper
-        local wfd = EFD(w)
-        if not wfd.ownMask then
-            wfd.ownMask = w:CreateMaskTexture()
-        end
-        wfd.ownMask:ClearAllPoints()
-        PP.Point(wfd.ownMask, "TOPLEFT", btn, "TOPLEFT", 1, -1)
-        PP.Point(wfd.ownMask, "BOTTOMRIGHT", btn, "BOTTOMRIGHT", -1, 1)
-        wfd.ownMask:SetTexture(maskTex, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-        wfd.ownMask:Show()
-        MaskFrameTextures(w, wfd.ownMask)
     end
 
     -- Store shape tracking flags for cooldown edge system
@@ -10867,447 +10781,6 @@ function EAB:ApplyHighlightTextures()
     end
 end
 
--------------------------------------------------------------------------------
---  Custom Proc Glow (FlipBook-based, no LibCustomGlow)
---  Hooks Blizzard's SpellActivationAlert to reconfigure the FlipBook
---  textures/animations with user-selected glow styles.
--------------------------------------------------------------------------------
-
--- Loop glow types: the shared glow styles in their shared order (saved procGlowType
--- values are shared indices).
-local LOOP_GLOW_TYPES = EllesmereUI.Glows.MakeView({ 1, 2, 3, 4, 5, 6, 7 }).list
-
--- Proc start types: the initial burst animation
-local PROC_START_TYPES = {
-    { name = "Modern Blizzard Proc",  atlas = "UI-HUD-ActionBar-Proc-Start-Flipbook" },
-    { name = "Blue Proc",             atlas = "RotationHelper-ProcStartBlue-Flipbook-2x" },
-    { name = "Hide",                  hide = true },
-}
-ns.PROC_START_TYPES = PROC_START_TYPES
-
--------------------------------------------------------------------------------
---  Glow Engines provided by shared EllesmereUI_Glows.lua
--------------------------------------------------------------------------------
-local _G_Glows = EllesmereUI.Glows
-ns.Glows = _G_Glows
-
-local function StopAllProceduralGlows(wrapper)
-    _G_Glows.StopAllGlows(wrapper)
-end
-
-local _procState = { hooked = false, active = {} }
-
-local function UpdateFlipbook(btn)
-    local region = btn.SpellActivationAlert
-    local fd = EFD(btn)
-    if region and fd.shapeMask and fd.shapeApplied and not EFD(region).shapeMasked then
-        for _, tex in ipairs({region:GetRegions()}) do
-        end
-        EFD(region).shapeMasked = true
-    end
-
-    local p = EAB.db and EAB.db.profile
-    if not p then return end
-
-    -- Size from profile settings, not btn:GetWidth(): on initial login the
-    -- frame may not be sized by LayoutBar yet and GetWidth returns the
-    -- default 45. Replicates LayoutBar's shape expansion/cropped math so the
-    -- ratio matches the actual rendered size.
-    local _ufBtnW, _ufBtnH
-    do
-        local bk = fd.barKey
-        if not bk then
-            local bi = buttonToBar[btn]
-            if bi then bk = bi.barKey end
-        end
-        local resolved
-        if bk and p.bars and p.bars[bk] then
-            local s = p.bars[bk]
-            local base = barBaseSize[bk]
-            local bW = base and base.w or 45
-            local bH = base and base.h or 45
-            local w = (s.buttonWidth and s.buttonWidth > 0) and s.buttonWidth or bW
-            local h = (s.buttonHeight and s.buttonHeight > 0) and s.buttonHeight or bH
-            local shape = ns.AB_LayoutShape(s)
-            if shape ~= "none" and shape ~= "cropped" then
-                w = w + SHAPE_BTN_EXPAND
-                h = h + SHAPE_BTN_EXPAND
-            end
-            if shape == "cropped" then
-                h = h * 0.80
-            end
-            _ufBtnW, _ufBtnH = w, h
-            resolved = true
-        end
-        if not resolved then
-            _ufBtnW = btn:GetWidth() or 45
-            _ufBtnH = btn:GetHeight() or 45
-        end
-    end
-
-    if not p.procGlowEnabled then
-        -- "Default" glow: use our glow library with Modern WoW Glow (#6)
-        if not (fd.shapeMask and fd.shapeApplied) then
-            if not fd.glowWrapper then
-                local wrapper = CreateFrame("Frame", nil, btn:GetParent() or btn)
-                wrapper:SetAllPoints(btn)
-                wrapper:SetAlpha(0)
-                fd.glowWrapper = wrapper
-            end
-            local wrapper = fd.glowWrapper
-            wrapper:SetFrameLevel(btn:GetFrameLevel() + 10)
-            _G_Glows.StopAllGlows(wrapper)
-            wrapper:SetAlpha(1)
-            wrapper:Show()
-            _G_Glows.StartGlow(wrapper, 6, _ufBtnW, 1, 0.788, 0.137, nil, _ufBtnH)
-            if region then region:SetAlpha(0) end
-            fd.customizedFlipbook = true
-            return
-        end
-    end
-
-    -- Color mode: the class flag alone decides Class (legacy profiles and older
-    -- spec overrides carry only the flag); the mode key tells Default from
-    -- Custom. The options getter reads the same rule.
-    local c = p.procGlowColor or { r = 1, g = 0.776, b = 0.376 }
-    local cr, cg, cb = _G_Glows.ResolveColor(p.procGlowUseClassColor and "class"
-        or (p.procGlowColorMode == "default" and "default" or "custom"), c.r, c.g, c.b)
-
-    local loopIdx = p.procGlowType or 1
-    if loopIdx < 1 or loopIdx > #LOOP_GLOW_TYPES then loopIdx = 1 end
-    -- Force Shape Glow for custom shapes regardless of user selection
-    if fd.shapeMask and fd.shapeApplied then
-        for si, entry in ipairs(LOOP_GLOW_TYPES) do
-            if entry.shapeGlow then loopIdx = si; break end
-        end
-    end
-    local loopEntry = LOOP_GLOW_TYPES[loopIdx]
-    -- Default mode (nil color): the drawn engines use the suite gold; FlipBooks
-    -- keep the atlas's own untinted look.
-    if cr == nil and (loopEntry.procedural or loopEntry.buttonGlow or loopEntry.autocast or loopEntry.shapeGlow) then
-        local d = _G_Glows.DEFAULT_COLOR
-        cr, cg, cb = d.r, d.g, d.b
-    end
-
-    if not fd.glowWrapper then
-        local wrapper = CreateFrame("Frame", nil, btn:GetParent() or btn)
-        wrapper:SetAllPoints(btn)
-        fd.glowWrapper = wrapper
-    end
-    local wrapper = fd.glowWrapper
-    wrapper:SetFrameLevel(btn:GetFrameLevel() + 10)
-
-    local wfd = EFD(wrapper)
-    if fd.shapeMask and fd.shapeApplied and fd.shapeMaskPath then
-        if not wfd.ownMask then
-            wfd.ownMask = wrapper:CreateMaskTexture()
-        end
-        wfd.ownMask:ClearAllPoints()
-        PP.Point(wfd.ownMask, "TOPLEFT", btn, "TOPLEFT", 1, -1)
-        PP.Point(wfd.ownMask, "BOTTOMRIGHT", btn, "BOTTOMRIGHT", -1, 1)
-        wfd.ownMask:SetTexture(fd.shapeMaskPath, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-        wfd.ownMask:Show()
-    elseif wfd.ownMask then
-        wfd.ownMask:Hide()
-    end
-
-    if loopEntry.procedural or loopEntry.buttonGlow or loopEntry.autocast or loopEntry.shapeGlow then
-        fd.customizedFlipbook = true
-        -- Suppress Blizzard's native flipbook visuals (hide textures, not durations)
-        if region then region:SetAlpha(0) end
-
-        StopAllProceduralGlows(wrapper)
-        wrapper:Show()
-
-        local bW, bH = _ufBtnW, _ufBtnH
-
-        if loopEntry.procedural then
-            local N = p.procGlowLines or 8
-            local th = p.procGlowThickness or 2
-            local period = p.procGlowSpeed or 4
-            local lineLen = floor((bW + bH) * (2 / N - 0.1))
-            lineLen = min(lineLen, min(bW, bH))
-            if lineLen < 1 then lineLen = 1 end
-            -- No fallback table per proc: an unset background color reads as black.
-            local bgOn, bgc = p.procGlowBackground, p.procGlowBackgroundColor
-            _G_Glows.StartProceduralAnts(wrapper, N, th, period, lineLen, cr, cg, cb, bW, bH,
-                bgOn and (bgc and bgc.r or 0) or nil, bgOn and (bgc and bgc.g or 0) or nil,
-                bgOn and (bgc and bgc.b or 0) or nil, bgOn and 1 or nil)
-        elseif loopEntry.buttonGlow then
-            _G_Glows.StartButtonGlow(wrapper, bW, cr, cg, cb, nil, bH)
-        elseif loopEntry.autocast then
-            _G_Glows.StartAutoCastShine(wrapper, bW, cr, cg, cb, 1.0, bH)
-        elseif loopEntry.shapeGlow then
-            local maskPath = fd.shapeMaskPath or SHAPE_MASKS[fd.shapeName or ""]
-            local borderPath = SHAPE_BORDERS[fd.shapeName or ""]
-            _G_Glows.StartShapeGlow(wrapper, min(bW, bH), cr, cg, cb, 1.20, {
-                maskPath    = maskPath,
-                borderPath  = borderPath,
-                shapeMask   = fd.shapeMask,
-                anchorFrame = btn,
-            })
-        end
-        if wfd.ownMask then
-            MaskFrameTextures(wrapper, wfd.ownMask)
-        end
-    else
-        -- FlipBook styles render on our own wrapper (SetAllPoints on btn) so the
-        -- glow matches button size with no scale math; Blizzard's is suppressed.
-        fd.customizedFlipbook = true
-        if region then region:SetAlpha(0) end
-
-        _G_Glows.StopAllGlows(wrapper)
-        wrapper:Show()
-        _G_Glows.StartFlipBookGlow(wrapper, _ufBtnW, loopEntry, cr, cg, cb, _ufBtnH)
-        if wfd.ownMask then
-            MaskFrameTextures(wrapper, wfd.ownMask)
-        end
-    end
-
-    if region and fd.shapeMask and fd.shapeApplied then
-        MaskFrameTextures(region, fd.shapeMask)
-        EFD(region).shapeMasked = true
-    end
-end
-
--- Resolve the spellID for a button.
--- Stored on _procState to avoid adding a top-level local (200 limit).
-_procState.GetButtonSpellID = function(btn)
-    local slot = GetButtonActionSlot(btn)
-    if not slot or not HasAction or not HasAction(slot) then return nil end
-    local actionType, id, subType = GetActionInfo(slot)
-    if actionType == "spell" then
-        return id
-    elseif actionType == "macro" then
-        if subType == "spell" then
-            return id
-        elseif subType == "item" then
-            return nil
-        end
-        local macroName = GetActionText(slot)
-        local macroIndex = macroName and GetMacroIndexByName(macroName)
-        if macroIndex and macroIndex > 0 then
-            if GetMacroItem and GetMacroItem(macroIndex) then
-                return nil
-            end
-            return GetMacroSpell(macroIndex)
-        end
-    end
-    return nil
-end
-
--- Proc glow via SPELL_ACTIVATION_OVERLAY_GLOW_SHOW/HIDE events.
--- Loops all buttons to find matches by spellID.
-function EAB:HookProcGlow()
-    if _procState.hooked then return end
-    _procState.hooked = true
-
-    -- Stock art (Blizzard or Classic): the native glow shows on its own.
-    local function IsBlizzStyle()
-        return ns.AB_Style() ~= "eui"
-    end
-
-    local function ShowGlow(btn)
-        _procState.active[btn] = true
-        UpdateFlipbook(btn)
-    end
-
-    local function HideGlow(btn)
-        _procState.active[btn] = nil
-        local gw = EFD(btn).glowWrapper
-        if gw then
-            StopAllProceduralGlows(gw)
-            gw:Hide()
-        end
-        local sa = btn.SpellActivationAlert
-        if sa then sa:SetAlpha(1); sa:Hide() end
-    end
-    local GetButtonSpellID = _procState.GetButtonSpellID
-
-    -- IsSpellOverlayed ground truth for one button: check ONLY the button's
-    -- current spell. A base/override fallback causes false positives (Tempest
-    -- glowing because its base Lightning Bolt was overlayed by Stormkeeper).
-    local function UpdateOverlayGlow(btn)
-        local spellID = GetButtonSpellID(btn)
-        if not spellID then
-            if _procState.active[btn] then HideGlow(btn) end
-            return
-        end
-        local ISO = C_SpellActivationOverlay and C_SpellActivationOverlay.IsSpellOverlayed
-        if not ISO then return end
-        if ISO(spellID) then
-            ShowGlow(btn)
-        elseif _procState.active[btn] then
-            HideGlow(btn)
-        end
-    end
-
-    local glowFrame = ns.TakeShell()
-    glowFrame:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_SHOW")
-    glowFrame:RegisterEvent("SPELL_ACTIVATION_OVERLAY_GLOW_HIDE")
-    glowFrame:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
-    glowFrame:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
-    glowFrame:RegisterEvent("UPDATE_BONUS_ACTIONBAR")
-    glowFrame:RegisterEvent("SPELL_UPDATE_ICON")
-    -- Deferred full re-scan, coalesced: mouseover-conditional macros
-    -- re-resolve on every mouseover flip and fire ACTIONBAR_SLOT_CHANGED
-    -- storms (dozens/sec sweeping nameplates). One pending scan covers it.
-    local _glowRescanPending = false
-    local _glowLastScan = 0
-    local function GlowRescan()
-        _glowRescanPending = false
-        _glowLastScan = GetTime()
-        -- Clear glows that no longer match, add new ones
-        for btn in pairs(_procState.active) do
-            local id = GetButtonSpellID(btn)
-            if not id or not C_SpellActivationOverlay.IsSpellOverlayed(id) then
-                HideGlow(btn)
-            end
-        end
-        local blizz = IsBlizzStyle()
-        for _, info in ipairs(BAR_CONFIG) do
-            -- Dormant bars skip the IsSpellOverlayed walk; their show edge
-            -- queues a rescan (ApplyBarDormancy), which runs after the
-            -- dormancy map flipped, so a revealed bar is covered here.
-            local buttons = (not ns._eabBarDormant[info.key]) and barButtons[info.key] or nil
-            if buttons then
-                for _, btn in ipairs(buttons) do
-                    if btn and (EFD(btn).squared or blizz) and not _procState.active[btn] then
-                        UpdateOverlayGlow(btn)
-                    end
-                end
-            end
-        end
-    end
-    -- Bar-reveal reconcile (ApplyBarDormancy show edge): a proc that fired
-    -- while the bar was dormant was skipped by the GLOW_SHOW scan; queue the
-    -- same coalesced rescan the slot/page edges use to restore it.
-    ns._eabQueueGlowRescan = function()
-        if not _glowRescanPending then
-            _glowRescanPending = true
-            local elapsed = GetTime() - _glowLastScan
-            C_Timer_After(elapsed >= 0.25 and 0 or (0.25 - elapsed), GlowRescan)
-        end
-    end
-    glowFrame:SetScript("OnEvent", function(_, event, arg1)
-        if event == "ACTIONBAR_SLOT_CHANGED" or event == "ACTIONBAR_PAGE_CHANGED" or event == "UPDATE_BONUS_ACTIONBAR" or event == "SPELL_UPDATE_ICON" then
-            -- Defer the re-scan: paging may not have finished when the event
-            -- fires, so slot->spell mappings are stale. Min 0.25s between
-            -- scans on top of coalescing -- the assist slot's re-stamp storm
-            -- (SLOT_CHANGED + SPELL_UPDATE_ICON) would otherwise queue a full
-            -- IsSpellOverlayed walk every frame. An isolated event still
-            -- scans next frame; proc edges stay instant via GLOW_SHOW/HIDE below.
-            if not _glowRescanPending then
-                _glowRescanPending = true
-                local elapsed = GetTime() - _glowLastScan
-                C_Timer_After(elapsed >= 0.25 and 0 or (0.25 - elapsed), GlowRescan)
-            end
-            return
-        end
-        local isShow = (event == "SPELL_ACTIVATION_OVERLAY_GLOW_SHOW")
-        if not isShow then
-            -- HIDE: only need to check buttons with active glows (small set).
-            -- Collect first to avoid modifying _procState.active during iteration.
-            local toHide
-            for btn in pairs(_procState.active) do
-                local id = GetButtonSpellID(btn)
-                if (id and id == arg1) or not id or not C_SpellActivationOverlay.IsSpellOverlayed(id) then
-                    if not toHide then toHide = {} end
-                    toHide[#toHide + 1] = btn
-                end
-            end
-            if toHide then
-                for i = 1, #toHide do HideGlow(toHide[i]) end
-            end
-        else
-            -- SHOW: scan all buttons for the matching spellID. Dormant bars
-            -- skip (nobody can see the glow); the show-edge rescan restores
-            -- any proc glow that is still live when the bar reveals.
-            local blizz2 = IsBlizzStyle()
-            for _, info in ipairs(BAR_CONFIG) do
-                local buttons = (not ns._eabBarDormant[info.key]) and barButtons[info.key] or nil
-                if buttons then
-                    for _, btn in ipairs(buttons) do
-                        if btn and (EFD(btn).squared or blizz2) then
-                            local id = GetButtonSpellID(btn)
-                            if id and id == arg1 then
-                                ShowGlow(btn)
-                            end
-                        end
-                    end
-                end
-            end
-        end
-    end)
-
-    -- Suppress Blizzard's native SpellActivationAlert on our buttons (we render
-    -- our own glow via UpdateFlipbook). Skipped when our custom glow is active
-    -- (both use SpellActivationAlert) and for Blizzard-styled bars, whose
-    -- native glows must show normally.
-    if ActionButtonSpellAlertManager and ActionButtonSpellAlertManager.ShowAlert then
-        hooksecurefunc(ActionButtonSpellAlertManager, "ShowAlert", function(_, btn)
-            if btn and EFD(btn).squared and not IsBlizzStyle()
-               and not _procState.active[btn]
-               and btn.SpellActivationAlert then
-                btn.SpellActivationAlert:SetAlpha(0)
-            end
-        end)
-    end
-end
-
--- Per-button usability updates are native: UNIT_POWER_FREQUENT and
--- PLAYER_TARGET_CHANGED live in BUTTON_EVENT_LISTS.action, so each button
--- reacts on its own through Blizzard's C-side dispatcher. No global walk here.
-
-function EAB:RefreshProcGlows()
-    for _, info in ipairs(BAR_CONFIG) do
-        local buttons = barButtons[info.key]
-        if buttons then
-            for i = 1, #buttons do
-                local btn = buttons[i]
-                if btn and _procState.active[btn] then
-                    UpdateFlipbook(btn)
-                end
-            end
-        end
-    end
-end
-
-function EAB:ScanExistingProcs()
-    local found = 0
-    local total = 0
-    local blizz = ns.AB_Style() ~= "eui"
-    for _, info in ipairs(BAR_CONFIG) do
-        local buttons = barButtons[info.key]
-        if buttons then
-            for i = 1, #buttons do
-                local btn = buttons[i]
-                if btn and (EFD(btn).squared or blizz) then
-                    total = total + 1
-                    local spellID = _procState.GetButtonSpellID(btn)
-                    local ISO = C_SpellActivationOverlay and C_SpellActivationOverlay.IsSpellOverlayed
-                    local overlayed = spellID and ISO and ISO(spellID)
-                    if not overlayed and spellID and ISO then
-                        if C_SpellBook and C_SpellBook.FindSpellOverrideByID then
-                            local ovr = C_SpellBook.FindSpellOverrideByID(spellID)
-                            if ovr and ovr > 0 and ovr ~= spellID then overlayed = ISO(ovr) end
-                        end
-                        if not overlayed and C_Spell and C_Spell.GetBaseSpell then
-                            local base = C_Spell.GetBaseSpell(spellID)
-                            if base and base > 0 and base ~= spellID then overlayed = ISO(base) end
-                        end
-                    end
-                    if overlayed then
-                        found = found + 1
-                        _procState.active[btn] = true
-                        UpdateFlipbook(btn)
-                    end
-                end
-            end
-        end
-    end
-end
-
 local EDGE_TEXTURE = "Interface\\AddOns\\EllesmereUIActionBars\\Media\\edge.tga"
 
 local function GetClassColor()
@@ -12415,7 +11888,6 @@ local function ApplyAll()
     if not inCombat then EAB:ApplyCombatVisibility() end
     if not inCombat then EAB:RefreshRuntimeVisibility() end
     EAB:RefreshMouseover()
-    EAB:RefreshProcGlows()
     EAB:ApplyRangeColoring()
 
     -- A full apply that ran DURING combat skipped every `not inCombat` step
@@ -13310,10 +12782,6 @@ function EAB:FinishSetup()
                 C_Timer_After(1.5, EllesmereUI._applySavedPositions)
             end
             ApplyKeyDownCVar()
-            self:HookProcGlow()
-            self:ScanExistingProcs()
-            -- Re-scan after a delay to catch procs that Blizzard populates late
-            C_Timer_After(2, function() self:ScanExistingProcs() end)
             -- Clear stale count text when a slot becomes empty. The central
             -- dispatcher's ACTIONBAR_SLOT_CHANGED branch handles this for our
             -- fresh EABButton frames; the UpdateCount hook covers Blizzard
