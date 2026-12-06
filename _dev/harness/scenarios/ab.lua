@@ -47,6 +47,24 @@ return {
         end
         H.call(G.VehicleMenuBar_MoveMicroButtons)
         H.expect(G.CharacterMicroButton:GetParent() == mb, "micro buttons not re-docked after vehicle exit")
+        -- Totem bar: in our container; neither the position manager nor the
+        -- slide moves it; the slide still ends shown / hidden.
+        local tb, mc = G.EABTotemBar, G.MultiCastActionBarFrame
+        H.expect(tb and mc:GetParent() == tb, "MultiCastActionBarFrame not in EABTotemBar")
+        if tb then
+            local function docked()
+                local p, rel, rp, x, y = mc:GetPoint(1)
+                return mc:GetNumPoints() == 1 and p == "BOTTOMLEFT" and rel == tb and rp == "BOTTOMLEFT" and x == 0 and y == 0
+            end
+            H.call(G.UIParent_ManageFramePositions)
+            H.expect(docked(), "position manager moved the totem bar")
+            H.call(G.ShowMultiCastActionBar)
+            H.run(0.5)
+            H.expect(docked() and mc:IsShown() and mc.state == "top", "totem slide-in: not docked/shown/top")
+            H.call(G.HideMultiCastActionBar)
+            H.run(0.5)
+            H.expect(docked() and not mc:IsShown() and mc.state == "bottom", "totem slide-out: not docked/hidden")
+        end
 
         -- First-install capture reads the stock 3.3.5 layout.
         local cap = H.call(I.CaptureBlizzardDefaults)

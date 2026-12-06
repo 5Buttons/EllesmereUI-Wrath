@@ -377,6 +377,11 @@ local EXTRA_BARS = {
     { key = "XPBar",    label = "XP Bar",         visibilityOnly = true, isDataBar = true },
     { key = "RepBar",   label = "Reputation Bar",  visibilityOnly = true, isDataBar = true },
 }
+-- The shaman totem bar in our container (EUI_ActionBars_TotemBar.lua).
+if select(2, UnitClass("player")) == "SHAMAN" then
+    table.insert(EXTRA_BARS, 3, { key = "TotemBar", label = "Totem Bar", frameName = "EABTotemBar",
+        visibilityOnly = true, blizzOwnedVisibility = true })
+end
 local ALL_BARS = {}
 for _, info in ipairs(BAR_CONFIG) do ALL_BARS[#ALL_BARS + 1] = info end
 for _, info in ipairs(EXTRA_BARS) do ALL_BARS[#ALL_BARS + 1] = info end
@@ -393,7 +398,7 @@ for _, info in ipairs(BAR_CONFIG) do EllesmereUI._abBarKeys[info.key] = true end
 local BAR_DROPDOWN_VALUES = {}
 local BAR_DROPDOWN_ORDER = {}
 do
-    local _DROPDOWN_EXCLUDE = { ExtraActionButton = true, EncounterBar = true, QueueStatus = true }
+    local _DROPDOWN_EXCLUDE = { ExtraActionButton = true, EncounterBar = true, QueueStatus = true, TotemBar = true }
     for _, info in ipairs(ALL_BARS) do
         if not _DROPDOWN_EXCLUDE[info.key] then
             BAR_DROPDOWN_VALUES[info.key] = info.label
