@@ -720,9 +720,6 @@ function V.Open()
     sh:RegisterEvent("PLAYER_ENTERING_WORLD")
     sh:RegisterEvent("UPDATE_OVERRIDE_ACTIONBAR")
     sh:RegisterUnitEvent("UNIT_ENTERED_VEHICLE", "player")
-    if not EllesmereUI.IS_FOREVER then
-        sh:RegisterUnitEvent("PLAYER_SPECIALIZATION_CHANGED", "player")
-    end
     return true
 end
 

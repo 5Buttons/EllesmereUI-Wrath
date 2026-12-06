@@ -1103,18 +1103,6 @@ function EllesmereUI.ApplyGlobalFontToGameText()
     -- takes the global one at its own size. Nothing to do under Blizzard Default (the
     -- same face) or on WoW Forever (no such window, so the wait would never end).
     local old = EllesmereUI._clientFontPath
-    if swap and path ~= old and not EllesmereUI.IS_FOREVER and EventUtil and EventUtil.ContinueOnAddOnLoaded then
-        EventUtil.ContinueOnAddOnLoaded("Blizzard_GroupFinder", function()
-            if not LFGListCategorySelection_AddButton then return end
-            hooksecurefunc("LFGListCategorySelection_AddButton", function(cs, i)
-                local b = cs and type(cs.CategoryButtons) == "table" and cs.CategoryButtons[i]
-                local label = b and b.Label
-                if not (label and label.GetFont) then return end
-                local face, size, flags = label:GetFont()  -- not in an and-chain, that keeps only face
-                if face == old and size then label:SetFont(path, size, flags or "") end
-            end)
-        end)
-    end
 end
 
 -- Module-scoped font failsafe (always on, independent of "Apply to All Game Text"). Chat,

@@ -712,7 +712,7 @@ local NPF_SUNDER_IDS = {
 }
 local _, playerClass = UnitClass("player")
 local function NPF_SunderOn()
-    return EllesmereUI.IS_FOREVER and playerClass == "WARRIOR"
+    return playerClass == "WARRIOR"
         and PVal("showSunderArmor") == true
 end
 
@@ -1053,7 +1053,7 @@ end
 -- Show All never reads it).
 local function BuffDispelByMe()
     local mode = BuffMode()
-    return not EllesmereUI.IS_FOREVER and RAID_DISPELLABLE ~= nil and mode ~= "showall"
+    return false
         and PVal("npEnemyBuffDispelByMe") == true
 end
 

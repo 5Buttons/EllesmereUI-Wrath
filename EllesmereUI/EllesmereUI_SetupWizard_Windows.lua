@@ -30,7 +30,7 @@ local W = EllesmereUI._SetupWizard
 if not W then return end
 
 local BS_FOLDER = "EllesmereUIBlizzardSkin"
-local IS_FOREVER = EllesmereUI.IS_FOREVER == true
+local IS_FOREVER = true
 
 -- Card measures in panel units (the step area is ctx.W x ctx.H). The card is
 -- its stage plus CARD_EXTRA_H (title, tag, caption, button); its IN USE
@@ -128,7 +128,7 @@ end
 local function TabLabels()
     local L = EllesmereUI.L
     local third
-    if IS_FOREVER then third = _G.SKILLS or L("Skills") else third = _G.CURRENCY or L("Currency") end
+    third = _G.SKILLS or L("Skills")
     return {
         _G.CHARACTER or L("Character"),
         _G.REPUTATION or L("Reputation"),

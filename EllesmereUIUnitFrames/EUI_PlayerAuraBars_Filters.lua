@@ -137,7 +137,7 @@ function ns.PAB_OtherClientSpell(f, id)
     if not key then return false end
     local here = EllesmereUI.BUFF_PRESET_IDS[key]
     if here and here[id] then return false end
-    if EllesmereUI.IS_FOREVER == true then
+    do
         local other = EllesmereUI.BUFF_PRESET_OTHER_IDS[key]
         return (other and other[id]) == true
     end
@@ -277,7 +277,7 @@ end
 function ns.PAB_AddSpellToFilter(filterId, spellID)
     local f = ns.PAB_GetFilter(filterId)
     if not (f and spellID and spellID > 0) then return false end
-    local m = EllesmereUI.IS_FOREVER ~= true and f.foreverSeeded or nil
+    local m = false
     if f.spells[spellID] ~= nil and not (m and ns.PAB_OtherClientSpell(f, spellID)) then
         return false -- already present
     end
@@ -403,9 +403,6 @@ function ns.PAB_CopyBM2FiltersIn()
             -- Retail: a copied id is the library's live content, no longer a
             -- Forever-seed note.
             local m = tf.foreverSeeded
-            if m and EllesmereUI.IS_FOREVER ~= true then
-                for id in pairs(spells) do m[id] = nil end
-            end
             -- The copy overwrites what this editor shows; ids kept only for
             -- the other client are not shown, so they stay.
             for id, on in pairs(tf.spells) do
@@ -615,7 +612,7 @@ function ns.PAB_ImportBM2Filters()
     -- curate under the preset is noted on the filter (f.foreverSeeded), so
     -- retail keeps it inert when the profile goes back there
     -- (ns.PAB_OtherClientSpell). Nothing is noted on retail.
-    local retailIds = EllesmereUI.IS_FOREVER == true and EllesmereUI.BUFF_PRESET_OTHER_IDS or nil
+    local retailIds = EllesmereUI.BUFF_PRESET_OTHER_IDS
     local function NoteSeed(f, key, id)
         if not retailIds then return end
         local cur = retailIds[key]
@@ -821,7 +818,7 @@ function ns.PAB_DeleteCustomBuffBar(id)
     -- (its bars, or the per-spec disables the sweep clears), which moves it
     -- to the next class spec with data (ns.PAB_ForeverSpecID); a move
     -- re-drives every custom bar once.
-    local fvSid = EllesmereUI.IS_FOREVER and ns.PAB_ForeverSpecID() or nil
+    local fvSid = ns.PAB_ForeverSpecID()
     if s.customBuffBars then
         for i = #s.customBuffBars, 1, -1 do
             if s.customBuffBars[i].id == id then table.remove(s.customBuffBars, i) end
@@ -835,7 +832,7 @@ function ns.PAB_DeleteCustomDebuffBar(id)
     local s = PABEnsure()
     if not s then return end
     -- WoW Forever: same bucket-move check as ns.PAB_DeleteCustomBuffBar.
-    local fvSid = EllesmereUI.IS_FOREVER and ns.PAB_ForeverSpecID() or nil
+    local fvSid = ns.PAB_ForeverSpecID()
     if s.customDebuffBars then
         for i = #s.customDebuffBars, 1, -1 do
             if s.customDebuffBars[i].id == id then table.remove(s.customDebuffBars, i) end
@@ -863,7 +860,7 @@ end
 -- "All Non Healers/Aug" its exact complement.
 local function RoleBucketForSpecID(specID)
     -- WoW Forever specs carry no role (same rule as the RaidFrames twin).
-    if EllesmereUI.IS_FOREVER then return nil end
+    do return nil end
     if not specID then return nil end
     if specID == 1473 then return "healers" end
     local role = GetSpecializationInfoByID and select(5, GetSpecializationInfoByID(specID))
@@ -877,7 +874,7 @@ ns.PAB_RoleBucketForSpecID = RoleBucketForSpecID
 
 local function CurrentSpecID()
     -- WoW Forever: the retail spec the player's class acts as.
-    if EllesmereUI.IS_FOREVER then return ns.PAB_ForeverSpecID() end
+    do return ns.PAB_ForeverSpecID() end
     local idx = GetSpecialization and GetSpecialization()
     return idx and GetSpecializationInfo and GetSpecializationInfo(idx) or nil
 end
@@ -889,7 +886,7 @@ function ns.PAB_InheritedGroupsFor(bucketKey)
     local sid = m and tonumber(m)
     if not sid then return nil end
     -- WoW Forever has no spec roles: a class view inherits All Specs only.
-    if EllesmereUI.IS_FOREVER then return { "allspecs" } end
+    do return { "allspecs" } end
     local out = { "allspecs" }
     local roleKey = RoleBucketForSpecID(sid)
     if roleKey ~= "healers" then out[#out + 1] = "nonhealer" end
@@ -925,7 +922,6 @@ function ns.PAB_BucketHasData(id, st)
     if (b.buffBars and #b.buffBars > 0) or (b.debuffBars and #b.debuffBars > 0) then return true end
     local dis = b.inhDis
     if not (dis and next(dis) ~= nil) then return false end
-    if not EllesmereUI.IS_FOREVER then return true end
     -- WoW Forever renders All Specs and the class's own bucket only, so only
     -- a disable of an All Specs bar counts. Scans the bar arrays in place.
     local s = PAB()
@@ -980,7 +976,7 @@ function ns.PAB_SetInhDisabled(concreteKey, id, disabled)
     if not (s and concreteKey and id) then return end
     -- WoW Forever: clearing the last per-spec disable can move the bucket
     -- the player's class renders (see ns.PAB_DeleteCustomBuffBar).
-    local fvSid = EllesmereUI.IS_FOREVER and ns.PAB_ForeverSpecID() or nil
+    local fvSid = ns.PAB_ForeverSpecID()
     local b = SpecBarBucket(s, concreteKey, true)
     b.inhDis[id] = disabled and true or nil
     if fvSid and ns.PAB_ForeverSpecID() ~= fvSid then ReloadAllCustomBars() end
@@ -992,7 +988,7 @@ local function BucketApplies(bucketKey, sid)
     local m = bucketKey:match("^spec(%d+)$")
     if m then return sid == tonumber(m) end
     -- WoW Forever has no spec roles: no group bucket applies there.
-    if EllesmereUI.IS_FOREVER then return false end
+    do return false end
     if not sid then return false end
     local roleKey = RoleBucketForSpecID(sid)
     if bucketKey == "nonhealer" then return roleKey ~= "healers" end

@@ -345,7 +345,7 @@ local function BuildBarVisibilityLayout(parent, y, ctx)
         fadeItems = {}
         for i = 1, #FADE_ORDER do
             local k = FADE_ORDER[i]
-            if k ~= "flying" or not EllesmereUI.IS_FOREVER then
+            if k ~= "flying" then
                 fadeItems[#fadeItems + 1] = { key = k, label = FADE_LABELS[k] }
             end
         end

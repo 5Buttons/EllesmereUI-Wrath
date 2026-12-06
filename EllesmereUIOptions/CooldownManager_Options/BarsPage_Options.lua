@@ -388,7 +388,7 @@ local function BuildCDMBarsPage(pageName, parent, yOffset)
                 if n and n ~= "" then srcName = n end
             end
             -- WoW Forever: a key names a whole class there.
-            if EllesmereUI.IS_FOREVER then
+            do
                 local t = EllesmereUI.SpecClassOf(tonumber(sourceKey))
                 if t then srcName = EllesmereUI.ForeverClassName(t) end
             end
@@ -453,7 +453,7 @@ local function BuildCDMBarsPage(pageName, parent, yOffset)
             subtitle    = "Uncheck a spec to remove it from the sync. Removed specs keep their current trinkets, pots, racials & buff presets.",
             confirmText = "Save",
             specs       = specs,
-            foreverActiveKey = EllesmereUI.IS_FOREVER and ns.GetActiveSpecKey and ns.GetActiveSpecKey() or nil,
+            foreverActiveKey = ns.GetActiveSpecKey and ns.GetActiveSpecKey(),
             onConfirm   = function(selectedSpecs)
                 local cnt = 0
                 for _, v in pairs(selectedSpecs) do if v then cnt = cnt + 1 end end
@@ -3423,29 +3423,7 @@ local function BuildCDMBarsPage(pageName, parent, yOffset)
               BD().showPassiveTrinkets = v
               if ns.FullCDMRebuild then ns.FullCDMRebuild("trinket_toggle") end
           end }
-    if not EllesmereUI.IS_FOREVER then
-    _, h = W:DualRow(parent, y,
-        trinketCfg,
-        { type="toggle", text="Show Rotation Helper",
-          tooltip = "Highlights Blizzard's next recommended ability. It never casts for you.",
-          disabled=function() return not ns.RotationAssistAvailable() end,
-          disabledTooltip="This option requires Blizzard's Assisted Highlight to be enabled",
-          rawTooltip=true,
-          getValue=function()
-              local p = DB()
-              return p and p.cdmBars and not p.cdmBars.hideRotationHelper and ns.RotationAssistAvailable()
-          end,
-          setValue=function(v)
-              local p = DB()
-              if p and p.cdmBars then
-                  p.cdmBars.hideRotationHelper = not v
-                  if ns.UpdateRotationHighlights then ns.UpdateRotationHighlights() end
-                  -- The Style and Thickness rows below exist only while this
-                  -- is on (the Glows page rebuilds its listing on every return).
-                  EllesmereUI:RefreshPage(true)
-              end
-          end });  y = y - h
-    end -- not IS_FOREVER
+     -- not IS_FOREVER
 
     -- Rotation Assist styling is profile-wide (not tied to the selected
     -- bar). Keeping it on this override-eligible page lets the existing
@@ -3731,16 +3709,10 @@ local function BuildCDMBarsPage(pageName, parent, yOffset)
               ns.BuildAllCDMBars(); Refresh()
           end }
     _, h = W:DualRow(parent, y, strataCfg, edgeCfg);  y = y - h
-    if EllesmereUI.IS_FOREVER then
-        _, h = W:DualRow(parent, y, glowCombatCfg, trinketCfg);  y = y - h
-    else
-        _, h = W:DualRow(parent, y, glowCombatCfg, EllesmereUI.BlankRowCfg());  y = y - h
-    end
+    _, h = W:DualRow(parent, y, glowCombatCfg, trinketCfg);  y = y - h
     else
     _, h = W:DualRow(parent, y, strataCfg, glowCombatCfg);  y = y - h
-    if EllesmereUI.IS_FOREVER then
-        _, h = W:DualRow(parent, y, trinketCfg, EllesmereUI.BlankRowCfg());  y = y - h
-    end
+    _, h = W:DualRow(parent, y, trinketCfg, EllesmereUI.BlankRowCfg());  y = y - h
     end
 
     end -- custom_buff extras guard

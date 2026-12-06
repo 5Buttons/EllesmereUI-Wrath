@@ -86,7 +86,7 @@ local function ZoneShouldBeLogged()
     -- key only that client offers, off until the player turns it on). Retail
     -- map thresholds, difficulties, Mythic+, arenas and scenarios do not
     -- apply there.
-    if EllesmereUI.IS_FOREVER then
+    do
         if zoneType == "raid" then return GetTrigger(c, "logNormal") end
         if zoneType == "party" then return c.logDungeon == true end
         return false
@@ -183,9 +183,6 @@ local events = {
 }
 -- Retail: re-check when a battleground match goes live, in case the rated /
 -- Blitz flags were not yet set when the zone-in check ran.
-if not EllesmereUI.IS_FOREVER then
-    events.PVP_MATCH_ACTIVE = function() ApplyLoggingState() end
-end
 
 -- Zone events are registered only while the feature is enabled, so a disabled
 -- feature costs nothing on zone changes. The options toggle calls

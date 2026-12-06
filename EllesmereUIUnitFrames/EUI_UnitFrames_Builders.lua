@@ -989,7 +989,7 @@ end
 -- WoW Forever pets have power (hunter pet focus, warlock pet mana), so there the
 -- pet frame carries a power bar driven by the pet's own power settings, laid out
 -- like the boss frames'. A plain boolean, fixed per session.
-ns.UF_PetHasPower = (EllesmereUI.IS_FOREVER == true)
+ns.UF_PetHasPower = true
 -- Small frames with an EUI power bar: ToT, FoT, and the pet on WoW Forever.
 function ns.UF_MiniHasPower(unit)
     if unit == "pet" then return ns.UF_PetHasPower end

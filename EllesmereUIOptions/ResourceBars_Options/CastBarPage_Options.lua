@@ -942,7 +942,6 @@ function ns.ERB_BuildCastBarPage(pageName, parent, yOffset)
               p.castBar.fullCraftTime = v == "text"
               p.castBar.mergeCrafts = v == "merge"
           end },
-        EllesmereUI.IS_FOREVER and
         { type = "toggle", text = "Show Spell Rank",
           disabled = function()
               local p = DB()
@@ -954,7 +953,6 @@ function ns.ERB_BuildCastBarPage(pageName, parent, yOffset)
               local p = DB(); if not p then return end
               p.castBar.showSpellRank = v
           end }
-        or EllesmereUI.BlankRowCfg()
     );  y = y - h
 
 

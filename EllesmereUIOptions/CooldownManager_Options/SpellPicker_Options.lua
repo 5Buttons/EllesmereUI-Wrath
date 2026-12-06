@@ -212,7 +212,7 @@ end
 -- A per-icon menu state when this icon's settings follow its slot's own spell,
 -- else nil (the menu stays keyed by the bar's entry).
 function RankSlot.Open(barKey, sd, store, spellID, slotIndex)
-    if not (EllesmereUI.IS_FOREVER and ns.CDMRankName and store and sd) then return nil end
+    if not (ns.CDMRankName and store and sd) then return nil end
     if not RankSlotID(spellID) or barKey == ns.FOCUSKICK_BAR_KEY then return nil end
     local bdS = ns.barDataByKey and ns.barDataByKey[barKey]
     if bdS and bdS.isGhostBar then return nil end
@@ -3041,9 +3041,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                                   if s > 0 then return base .. " (" .. s .. "s)" end
                                   return base
                               end,
-                              tooltip = EllesmereUI.IS_FOREVER
-                                  and "Also shows the buff for its last seconds. In combat it shows once combat ends."
-                                  or "Also shows the buff for its last seconds. Stays hidden in instances.",
+                              tooltip = "Also shows the buff for its last seconds. In combat it shows once combat ends.",
                               toggleGet = function() return (tonumber(ss.missingShowBelow) or 0) > 0 end,
                               applyKeys = { "missingShowBelow" },
                               applyWrite = function(t, v)

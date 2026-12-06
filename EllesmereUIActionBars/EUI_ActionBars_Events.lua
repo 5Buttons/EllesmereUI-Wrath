@@ -2677,7 +2677,7 @@ do
             end
             -- WoW Forever never adds the tick set back, so a shown vehicle or
             -- override bar takes its cooldowns from here too.
-            if event == "ACTIONBAR_UPDATE_COOLDOWN" and EllesmereUI.IS_FOREVER then
+            if event == "ACTIONBAR_UPDATE_COOLDOWN" then
                 local ob = OverrideActionBar
                 if ob and ob:IsShown() then
                     local list = ns._abOverrideBtns

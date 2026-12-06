@@ -101,20 +101,18 @@ _G._EUI_BuildAlertsSection = function(parent, yOffset, W, PP)
 
     -- WoW Forever: points of the Legacy trees left to spend.
     local row3
-    if EllesmereUI.IS_FOREVER then
-        row3, h = W:DualRow(parent, y,
-            { type="toggle", text="Unspent Legacy Points Alert",
-              getValue=function()
-                  return EllesmereUI.QoLExtrasGet("legacyAlertEnabled") or false
-              end,
-              setValue=function(v)
-                  EllesmereUI.QoLExtrasSet("legacyAlertEnabled", v)
-                  if EllesmereUI._applyLegacyAlert then EllesmereUI._applyLegacyAlert() end
-                  EllesmereUI:RefreshPage()
-              end },
-            EllesmereUI.BlankRowCfg()
-        );  y = y - h
-    end
+    row3, h = W:DualRow(parent, y,
+        { type="toggle", text="Unspent Legacy Points Alert",
+          getValue=function()
+              return EllesmereUI.QoLExtrasGet("legacyAlertEnabled") or false
+          end,
+          setValue=function(v)
+              EllesmereUI.QoLExtrasSet("legacyAlertEnabled", v)
+              if EllesmereUI._applyLegacyAlert then EllesmereUI._applyLegacyAlert() end
+              EllesmereUI:RefreshPage()
+          end },
+        EllesmereUI.BlankRowCfg()
+    );  y = y - h
 
     -- Inline cog (text, size, colors, mode) on the Combat Alert toggle.
     do

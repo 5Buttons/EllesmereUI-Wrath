@@ -2213,7 +2213,6 @@ do
     -- released (AK.ReleaseContainer: no unit) leaves it, and the last one to
     -- leave takes the watch off the event (the next one seeds it again).
     FvWatchPlayer = function(container, unitToken)
-        if EllesmereUI.IS_FOREVER ~= true then return end
         if unitToken ~= "player" then
             if listening and containers[container] then
                 containers[container] = nil

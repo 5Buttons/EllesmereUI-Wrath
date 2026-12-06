@@ -468,7 +468,7 @@ local function StartAddon()
                 -- WoW Forever: the Gamepad interface style was switched on
                 -- since login. Its D-pad cannot reach our bags, so they stay
                 -- closed until a reload.
-                if EUI.IS_FOREVER and EUI.PadGamepadUI() then
+                if EUI.PadGamepadUI() then
                     ns.PadStyleChanged()
                     return
                 end
@@ -571,7 +571,7 @@ local function StartAddon()
     -- WoW Forever's keyring (bag -1) has no place in our bag window, so its
     -- button keeps opening Blizzard's own keyring window: the one bag frame
     -- let back out of the hidden container while it shows.
-    local KEYRING = EUI.IS_FOREVER and Enum.BagIndex and Enum.BagIndex.Keyring or nil
+    local KEYRING = Enum.BagIndex and Enum.BagIndex.Keyring
     local function IsKeyringFrame(f)
         return KEYRING ~= nil and f:IsShown() and f.MatchesBagID ~= nil and f:MatchesBagID(KEYRING)
     end

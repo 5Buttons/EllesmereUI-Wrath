@@ -20,7 +20,7 @@ local Enum = Enum
 local _, PLAYER_CLASS = UnitClass("player")
 -- The energy bar beside the combo pips is WoW Forever's alone (rogues and druids):
 -- every other client builds, registers and shows none of it.
-ns.NP_ENERGY_BAR = EllesmereUI.IS_FOREVER == true and (PLAYER_CLASS == "ROGUE" or PLAYER_CLASS == "DRUID")
+ns.NP_ENERGY_BAR = (PLAYER_CLASS == "ROGUE" or PLAYER_CLASS == "DRUID")
 
 local defaults, GetClassPowerClassColors = I.defaults, I.GetClassPowerClassColors
 local GetClassPowerCustomColor = I.GetClassPowerCustomColor
@@ -552,7 +552,7 @@ local function UpdateClassPowerOnPlate(plate)
         -- the previous target's count at the moment PLAYER_TARGET_CHANGED fires
         -- (measured on 1.60.1: up=3 while gcp=0 on the swap), with no later power
         -- event to correct it. Blizzard's own ComboFrame reads GetComboPoints.
-        if EllesmereUI.IS_FOREVER == true and classPowerType == Enum.PowerType.ComboPoints
+        if classPowerType == Enum.PowerType.ComboPoints
            and GetComboPoints then
             cur = GetComboPoints("player", "target") or 0
         else
@@ -967,10 +967,8 @@ local function EnableClassPowerWatcher()
     -- Vanilla content has no specializations, so the spec-keyed entries above never
     -- resolve on Forever, and the flat ones name resources that client does not
     -- have. This is the whole set that exists there.
-    if EllesmereUI.IS_FOREVER == true then
-        info = (PLAYER_CLASS == "ROGUE" or PLAYER_CLASS == "DRUID")
-            and { Enum.PowerType.ComboPoints, 5 } or nil
-    end
+    info = (PLAYER_CLASS == "ROGUE" or PLAYER_CLASS == "DRUID")
+        and { Enum.PowerType.ComboPoints, 5 } or nil
     if not info then return end  -- class has no trackable resource
 
     -- Resolve spec-specific entries: if info has numeric specID keys, look up current spec
@@ -986,13 +984,7 @@ local function EnableClassPowerWatcher()
     classPowerMax = info[2]
     -- Druid Resto: cat form required. Feral always shows. On Forever there are no
     -- specs to tell them apart and combo points are cat-only for every druid.
-    if EllesmereUI.IS_FOREVER == true then
-        classPowerFormReq = (PLAYER_CLASS == "DRUID") and (DRUID_CAT_FORM or 1) or nil
-    else
-        local specIdx = C_SpecializationInfo and C_SpecializationInfo.GetSpecialization()
-        local isResto = (PLAYER_CLASS == "DRUID" and specIdx == 4)
-        classPowerFormReq = isResto and (DRUID_CAT_FORM or 1) or nil
-    end
+    classPowerFormReq = (PLAYER_CLASS == "DRUID") and (DRUID_CAT_FORM or 1) or nil
     -- Every spec change and setting toggle runs Disable + Enable: the one frame is
     -- reused, since WoW never frees a frame.
     classPowerWatcherFrame = classPowerWatcherFrame or CreateFrame("Frame")
@@ -1050,7 +1042,7 @@ local function EnableClassPowerWatcher()
         end
         -- WoW Forever: combo points moving to a new target keep their count, so no
         -- power event fires; the light refresh below repaints the target plate.
-        if EllesmereUI.IS_FOREVER == true and classPowerType == Enum.PowerType.ComboPoints then
+        if classPowerType == Enum.PowerType.ComboPoints then
             classPowerWatcher:RegisterEvent("COMBO_TARGET_CHANGED")
         end
         -- Runes need their own event for per-rune cooldown changes

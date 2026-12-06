@@ -1845,10 +1845,8 @@ initFrame:SetScript("OnEvent", function(self)
             { key = "iconHideOutOfInstance",   label = "Hide out of Instances" },
         }
         -- No delves on WoW Forever: the list drops its Delves entry there.
-        if EllesmereUI.IS_FOREVER then
-            for i = #SH_ICON_VIS_ITEMS, 1, -1 do
-                if SH_ICON_VIS_ITEMS[i].key == "iconHideInDelve" then table.remove(SH_ICON_VIS_ITEMS, i) end
-            end
+        for i = #SH_ICON_VIS_ITEMS, 1, -1 do
+            if SH_ICON_VIS_ITEMS[i].key == "iconHideInDelve" then table.remove(SH_ICON_VIS_ITEMS, i) end
         end
         local iconVisRow
         iconVisRow, h = W:DualRow(parent, y,
@@ -1956,10 +1954,8 @@ initFrame:SetScript("OnEvent", function(self)
             { key = "barHideOutOfInstance",   label = "Hide out of Instances" },
         }
         -- No delves on WoW Forever: the list drops its Delves entry there.
-        if EllesmereUI.IS_FOREVER then
-            for i = #SH_BAR_VIS_ITEMS, 1, -1 do
-                if SH_BAR_VIS_ITEMS[i].key == "barHideInDelve" then table.remove(SH_BAR_VIS_ITEMS, i) end
-            end
+        for i = #SH_BAR_VIS_ITEMS, 1, -1 do
+            if SH_BAR_VIS_ITEMS[i].key == "barHideInDelve" then table.remove(SH_BAR_VIS_ITEMS, i) end
         end
         local barVisRow
         barVisRow, h = W:DualRow(parent, y,

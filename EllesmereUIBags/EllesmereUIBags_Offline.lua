@@ -93,7 +93,7 @@ end
 Offline.ClassHex = ClassHex
 
 -- forever has no warband bank
-function Offline.HasWarband() return not EUI.IS_FOREVER end
+function Offline.HasWarband() return false end
 
 -------------------------------------------------------------------------------
 --  Syndicator containers -> ours
@@ -174,9 +174,7 @@ end
 
 local function BuildBank(src, list)
     local tabs = src.bankTabs
-    if EUI.IS_FOREVER or type(tabs) ~= "table" or #tabs == 0 then
-        if type(src.bank) == "table" and #src.bank > 0 then tabs = src.bank end
-    end
+    if type(src.bank) == "table" and #src.bank > 0 then tabs = src.bank end
     BuildTabs(tabs, list)
 end
 

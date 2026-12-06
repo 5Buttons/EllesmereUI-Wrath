@@ -197,7 +197,7 @@ local AB_BAREWORD = {
 }
 -- WoW Forever never registers the House Favor bar: classify it statically
 -- there so its anchor and size-match links keep travelling in exports.
-if EllesmereUI.IS_FOREVER == true then AB_BAREWORD.FavorBar = true end
+AB_BAREWORD.FavorBar = true
 local UF_BAREWORD = {
     player=true, target=true, focus=true, pet=true, targettarget=true,
     focustarget=true, boss=true, classPower=true,
@@ -1864,7 +1864,7 @@ local function StyleKeyOfFlags(p, f)
     if type(p) ~= "table" then return "eui" end
     if p[f.classic] then return "classic" end
     if p[f.key] then
-        if f.forever and EllesmereUI.IS_FOREVER and p[f.forever] then return "forever" end
+        if f.forever and p[f.forever] then return "forever" end
         return "blizzard"
     end
     return "eui"
@@ -1880,7 +1880,7 @@ local function RenderedStyleOf(f, mns)
         local cur = fn()
         if cur ~= "blizzard" and cur ~= "classic" then cur = "eui" end
         -- The WoW Forever variant renders under a "blizzard" latch.
-        if cur == "blizzard" and f.foreverActive and EllesmereUI.IS_FOREVER then
+        if cur == "blizzard" and f.foreverActive then
             local ff = mns[f.foreverActive]
             if ff and ff() then cur = "forever" end
         end
@@ -1897,7 +1897,7 @@ function EllesmereUI.ProfileChangesStyle(profileData)
     if not reg then return false end
     -- Bags' WoW Forever style: the incoming profile's own Bags pick, else the
     -- look most of its modules use (BagsForeverWanted).
-    local bags = EllesmereUI.IS_FOREVER and reg.EllesmereUIBags
+    local bags = reg.EllesmereUIBags
     if bags and bags.BagsForeverWanted then
         local incoming = profileData.addons.EllesmereUIBags
         local want = bags.BagsForeverWanted(type(incoming) == "table" and incoming or nil, profileData.addons)
@@ -1906,7 +1906,7 @@ function EllesmereUI.ProfileChangesStyle(profileData)
     for i = 1, #STYLE_FLAGS do
         local f = STYLE_FLAGS[i]
         local mns = reg[f.folder]
-        if mns and not (f.retailOnly and EllesmereUI.IS_FOREVER) then
+        if mns and not f.retailOnly then
             local cur = RenderedStyleOf(f, mns)
             if cur ~= nil then
                 local incoming = profileData.addons[f.data or f.folder]
@@ -1937,9 +1937,9 @@ function EllesmereUI.RenderedLook()
     for i = 1, #STYLE_FLAGS do
         local f = STYLE_FLAGS[i]
         local mns = reg[f.folder]
-        if mns and not (f.retailOnly and EllesmereUI.IS_FOREVER) then
+        if mns and not f.retailOnly then
             local cur = RenderedStyleOf(f, mns)
-            if cur == "blizzard" and not f.forever and EllesmereUI.IS_FOREVER then
+            if cur == "blizzard" and not f.forever then
                 eitherBlizz = f
             elseif cur ~= nil then
                 if look == nil then look = cur elseif look ~= cur then return false end
@@ -1968,7 +1968,6 @@ end
 --- follows it while the profile has no Bags style picked. false off the Forever
 --- client and with no loaded surface. Reads settings only.
 function EllesmereUI.ForeverLookMajority(addons)
-    if not EllesmereUI.IS_FOREVER then return false end
     if addons == nil then
         local p = EllesmereUI.GetActiveProfileData()
         addons = p and p.addons
@@ -2004,7 +2003,7 @@ local EXPORT_PREFIX = "!EUI_"
 --- "forever" on WoW Forever, nothing on retail, so every older string reads
 --- as retail. Transport only: no import ever stores it in a profile.
 function EllesmereUI.StampPayloadClient(payload)
-    if EllesmereUI.IS_FOREVER then payload.client = "forever" end
+    payload.client = "forever"
     return payload
 end
 
@@ -2013,7 +2012,7 @@ end
 --- imported: the import runs exactly as for a string that carries none.
 function EllesmereUI.PayloadFromOtherClient(payload)
     local from = type(payload) == "table" and payload.client or nil
-    return (from or "retail") ~= (EllesmereUI.IS_FOREVER and "forever" or "retail")
+    return (from or "retail") ~= "forever"
 end
 
 --- The screen a profile string is made on: payload.meta, at the payload ROOT
@@ -2032,11 +2031,6 @@ function EllesmereUI.ScreenStamp(withLook)
     if type(scale) ~= "number" then scale = UIParent and UIParent:GetScale() or 1 end
     local _, class = UnitClass("player")
     local spec
-    if not EllesmereUI.IS_FOREVER then
-        local si = C_SpecializationInfo.GetSpecialization()
-        spec = si and si > 0 and C_SpecializationInfo.GetSpecializationInfo(si) or nil
-        if EllesmereUI.IsSecret(spec) or type(spec) ~= "number" then spec = nil end
-    end
     local look
     if withLook then
         look = EllesmereUI.RenderedLook()
@@ -2070,7 +2064,7 @@ end
 --- the class's first retail key, which retail reads and Forever resolves.
 --- Modifies the caller's own snapshot table in place. Retail: no-op.
 function EllesmereUI.ForeverAliasCDMSpecs(snap)
-    if not EllesmereUI.IS_FOREVER or type(snap) ~= "table" then return end
+    if type(snap) ~= "table" then return end
     local classes = EllesmereUI.ForeverClasses()
     for c = 1, #classes do
         local token = classes[c]
@@ -2089,7 +2083,7 @@ end
 --- Inherited keys after that one, and classes the string does not carry, are
 --- kept. Touches only the new bucket the import is building. Retail: no-op.
 function EllesmereUI.ForeverDropShadowedLegacy(inherited, incoming)
-    if not EllesmereUI.IS_FOREVER or type(inherited) ~= "table" or type(incoming) ~= "table" then return end
+    if type(inherited) ~= "table" or type(incoming) ~= "table" then return end
     local classes = EllesmereUI.ForeverClasses()
     for c = 1, #classes do
         local token = classes[c]
@@ -2965,7 +2959,7 @@ function EllesmereUI.ImportFullAccountData(payload)
     end
     -- WoW Forever: the imported account carries its own look, so an import
     -- also settles the first-install style picker (a carried stamp included).
-    if EllesmereUI.IS_FOREVER then EllesmereUIDB.styleChoicePending = nil end
+    EllesmereUIDB.styleChoicePending = nil
 
     -- 2) The carried profile. The recipient's OTHER profiles survive; a
     --    same-named profile is replaced (that is the import).
@@ -3675,11 +3669,9 @@ do
         end
         -- WoW Forever: the grid has one row per class, so a key saved under a
         -- class's Forever spec ID ticks, locks or disables that class's row.
-        if EllesmereUI.IS_FOREVER then
-            preCheckedSpecs = EllesmereUI.ForeverExpandSpecSet(preCheckedSpecs)
-            lockedOnSpecs   = EllesmereUI.ForeverExpandSpecSet(lockedOnSpecs)
-            disabledSpecs   = EllesmereUI.ForeverExpandSpecSet(disabledSpecs)
-        end
+        preCheckedSpecs = EllesmereUI.ForeverExpandSpecSet(preCheckedSpecs)
+        lockedOnSpecs   = EllesmereUI.ForeverExpandSpecSet(lockedOnSpecs)
+        disabledSpecs   = EllesmereUI.ForeverExpandSpecSet(disabledSpecs)
 
         EllesmereUI:ShowSpecAssignPopup({
             db              = dummyDB,
@@ -3700,10 +3692,8 @@ do
                     selected[tostring(specID)] = true
                 end
                 -- WoW Forever: class rows -> the store keys each class uses.
-                if EllesmereUI.IS_FOREVER then
-                    wipe(selected)
-                    EllesmereUI.ForeverCDMSelection(assignments, opts, selected)
-                end
+                wipe(selected)
+                EllesmereUI.ForeverCDMSelection(assignments, opts, selected)
                 opts.onConfirm(selected)
             end,
             onCancel        = opts.onCancel,
@@ -4686,7 +4676,7 @@ function EllesmereUI.ImportProfile(importStr, profileName)
         if EllesmereUI._SetupWizard then EllesmereUI._SetupWizard.Settle() end
         -- WoW Forever: the imported profile carries its own look, so an
         -- import also settles the first-install style picker.
-        if EllesmereUI.IS_FOREVER then db.styleChoicePending = nil end
+        db.styleChoicePending = nil
         -- Don't ReloadUI() here: the caller (options panel import flow)
         -- reloads unconditionally right after this returns. (The old CDM
         -- spec-picker popup flow is gone -- CDM spells import as-is.)

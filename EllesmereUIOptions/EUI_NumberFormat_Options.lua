@@ -53,9 +53,7 @@ local PRECISION_TIPS = {
     bossHealth = "Current and maximum health on the Unit Frames boss frames. Smart shows three digits (1.23M, 12.3M, 123M).",
     power = "Current and maximum power values on Unit Frames, Raid Frames and the Resource Bars power bar. Smart shows three digits (1.23M, 12.3M, 123M).",
     -- WoW Forever has no Mythic+ run summary; its threat meter takes this type.
-    meter = EllesmereUI.IS_FOREVER
-        and "Damage Meters and the threat meter. Smart shows three digits (1.23M, 12.3M, 123M)."
-        or "Damage Meters and the Mythic+ run summary. Smart shows three digits (1.23M, 12.3M, 123M).",
+    meter = "Damage Meters and the threat meter. Smart shows three digits (1.23M, 12.3M, 123M).",
 }
 
 -- The type the section shows; also set by a search jump (each type's

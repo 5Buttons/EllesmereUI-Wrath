@@ -822,20 +822,18 @@ initFrame:SetScript("OnEvent", function(self)
                     if info and not info.isPassive and not info.isOffSpec then
                         if info.itemType == Enum.SpellBookItemType.Spell then
                             local rankText
-                            if EllesmereUI.IS_FOREVER then
-                                rankText = info.subName
-                                if not rankText or rankText == "" then
-                                    rankText = C_Spell.GetSpellSubtext(info.actionID)
-                                end
-                                if rankText == "" then rankText = nil end
+                            rankText = info.subName
+                            if not rankText or rankText == "" then
+                                rankText = C_Spell.GetSpellSubtext(info.actionID)
                             end
+                            if rankText == "" then rankText = nil end
                             -- actionID, not spellID: for a spell actionID is the
                             -- BASE id while spellID is whatever override is up
                             -- right now, and the base is what the game resolves
                             -- overrides from when the button fires. A lower rank
                             -- whose text has not loaded would only repeat its
                             -- spell's row.
-                            if EllesmereUI.IS_FOREVER and C_SpellBook.IsSpellBookItemLowRank(i, bank) then
+                            if C_SpellBook.IsSpellBookItemLowRank(i, bank) then
                                 if rankText then
                                     Add(info.actionID, info.name, info.iconID, rankText)
                                     ranked[info.name] = true
@@ -1158,7 +1156,7 @@ initFrame:SetScript("OnEvent", function(self)
             local icon = ns.SlotDisplay(slot)
             out[#out + 1] = { icon = icon, name = ns.ProfessionPositionName(i, true), slot = slot }
         end
-        for i = 1, EllesmereUI.IS_FOREVER and 0 or 2 do
+        for i = 1, 0 do
             local slot = { kind = "dynamicprofession", index = i, specialization = true }
             local icon = ns.SlotDisplay(slot)
             out[#out + 1] = {
@@ -3288,7 +3286,7 @@ initFrame:SetScript("OnEvent", function(self)
                 local specs = ns.PaletteSpecs(palIdx)
                 if key == ALL then return specs == nil end
                 if roles[key] then return false end
-                local ids = EllesmereUI.IS_FOREVER and EllesmereUI.ForeverClassSpecIDs(key)
+                local ids = EllesmereUI.ForeverClassSpecIDs(key)
                 if ids then
                     if not specs then return false end
                     for i = 1, #ids do
@@ -3312,7 +3310,7 @@ initFrame:SetScript("OnEvent", function(self)
                     cbDD:Click()  -- close, as the Resource Bars picker does
                 else
                     local set = pal.specs or {}
-                    local ids = EllesmereUI.IS_FOREVER and EllesmereUI.ForeverClassSpecIDs(key)
+                    local ids = EllesmereUI.ForeverClassSpecIDs(key)
                     if ids then
                         for i = 1, #ids do set[ids[i]] = val and true or nil end
                     else

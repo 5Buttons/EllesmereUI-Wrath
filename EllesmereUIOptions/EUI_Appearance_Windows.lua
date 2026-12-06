@@ -164,7 +164,7 @@ local function PerModuleExtra(parent, y, W)
     local _, h = W:SectionHeader(parent, "EACH MODULE'S OWN TEXTURES", y);  y = y - h
     y = _G._EUI_BuildTextureCards(parent, y, WINDOW_TEXTURE_CARDS)
     -- Right-click menus round with the popups since 2026-11-30: WoW Forever has nothing left to name.
-    if EllesmereUI.IS_FOREVER then return y end
+    do return y end
     return EllesmereUI.BuildNoteRow(parent, y, EllesmereUI.L("Stay square whatever is set: the Character Sheet, Inspect, Great Vault and Flag Carriers windows, and Group Finder's own panels."))
 end
 

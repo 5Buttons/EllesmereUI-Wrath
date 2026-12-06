@@ -766,7 +766,7 @@ do
         -- WoW Forever never gets the retail launch guide. A session the
         -- first-install picker owns is a fresh install whatever the profile
         -- store holds (the picker's loader runs first and seeds data on Forever).
-        if EllesmereUI.IS_FOREVER or EllesmereUI._firstInstallPending then return "new" end
+        do return "new" end
         if not EllesmereUIDB then return "new" end
         if HasSeen("midnight_121") then return "done" end
         local profiles = EllesmereUIDB.profiles

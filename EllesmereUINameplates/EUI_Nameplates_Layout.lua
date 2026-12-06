@@ -117,7 +117,7 @@ end
 ns.GetPandemicGlowSpeed = GetPandemicGlowSpeed
 -- WoW Forever has no pandemic window (a refresh carries no time over there, so the game
 -- never opens one): the glow is off whatever is saved, and its options are not built.
-ns.NP_PANDEMIC_NONE = EllesmereUI.IS_FOREVER == true
+ns.NP_PANDEMIC_NONE = true
 function ns.GetPandemicGlow()
     if ns.NP_PANDEMIC_NONE then return false end
     local v = p and p.pandemicGlow

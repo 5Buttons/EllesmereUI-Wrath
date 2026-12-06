@@ -233,7 +233,7 @@ end
 -- a surname, as the sample's two words do.
 local function SampleName(mode)
     local name = EllesmereUI.L("Friendly Player")
-    if not mode or (not EllesmereUI.IS_FOREVER and type(mode) ~= "number") then return name end
+    if not mode then return name end
     return EllesmereUI.ShortName(name, mode)
 end
 

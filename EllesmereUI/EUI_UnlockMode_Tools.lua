@@ -1235,7 +1235,7 @@ local BLIZZ_OWNED_OVERLAY_DEFS = {
     { label = "Bags",          frame = function() return _G.BagsBar end },
     -- On WoW Forever only while the bar itself shows: no stand-in box over an
     -- empty spot.
-    { label = "Encounter Bar", frame = function() return _G.PlayerPowerBarAlt end, showAlways = EllesmereUI.IS_FOREVER ~= true, fallbackW = 240, fallbackH = 36, yOffset = 44 },
+    { label = "Encounter Bar", frame = function() return _G.PlayerPowerBarAlt end, showAlways = false, fallbackW = 240, fallbackH = 36, yOffset = 44 },
     -- Breath, fatigue and feign death bars: only with the Timer Bars reskin on.
     -- Mostly hidden, so the fallback box is one timer frame at the container's anchor.
     { label = "Timer Bars",    frame = function()

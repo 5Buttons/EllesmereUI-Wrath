@@ -348,7 +348,6 @@ end
 
 -- WoW Forever alone has the custom tracker: nothing of it is built elsewhere.
 local function CustomPart(id, label, find, nav, detached)
-    if EllesmereUI.IS_FOREVER ~= true then return end
     Add({ id = id, label = label, element = "EQT_Tracker",
           find = function(frame)
               if not Custom() then return nil end

@@ -18,7 +18,7 @@ EllesmereUI.Lite = EUILite
 EllesmereUI.IS_FOREVER = (EUI_CLIENT_FOREVER == true)
 -- Global cooldown reference spell: Forever reports nothing on 61304 and uses
 -- Classic's 29515.
-EllesmereUI.GCD_SPELL = EllesmereUI.IS_FOREVER and 29515 or 61304
+EllesmereUI.GCD_SPELL = 29515
 
 -- 3.3.5 addon-list helpers (the in-game API has no GetAddOnEnableState or
 -- IsAddOnLoadable). GetAddOnInfo: name, title, notes, enabled (this

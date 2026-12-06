@@ -18,13 +18,12 @@ if not ns then return end  -- module disabled: no options page
 ---------------------------------------------------------------------------
 
 -- The data bars this client builds (WoW Forever has no House Favor bar).
-local DATA_BAR_KEYS = EllesmereUI.IS_FOREVER and { "XPBar", "RepBar" }
-    or { "XPBar", "RepBar", "FavorBar" }
+local DATA_BAR_KEYS = { "XPBar", "RepBar" }
 local DATA_BAR_LABELS = { XPBar = "XP Bar", RepBar = "Reputation Bar", FavorBar = "House Favor Bar" }
 -- The bars whose borders sync with each other: the rep bars. The XP bar's
 -- border is its own and never syncs (a lone rep bar, on Forever, has nothing
 -- to sync with).
-local BORDER_SYNC_KEYS = EllesmereUI.IS_FOREVER and { "RepBar" } or { "RepBar", "FavorBar" }
+local BORDER_SYNC_KEYS = { "RepBar" }
 local BORDER_SYNCS = {}
 for _, k in ipairs(BORDER_SYNC_KEYS) do BORDER_SYNCS[k] = #BORDER_SYNC_KEYS > 1 end
 local ORIENT_VALUES = { HORIZONTAL = "Horizontal", VERTICAL = "Vertical" }
@@ -1056,7 +1055,7 @@ local function BuildMenuBagsRepPage(pageName, parent, yOffset)
             "Same setting as the Bag Bar card on Blizzard Skins+ > Window Skins.")
         -- Retail Bag Skin (WoW Forever only) dresses the bag bar itself, so
         -- the Bag Bar Skin greys while it is on.
-        if bagSkin and EllesmereUI.IS_FOREVER then
+        if bagSkin then
             local killed = bagSkin.disabled
             bagSkin.disabled = function()
                 if EAB.db.profile.retailBagSkin == true then return true end
@@ -1101,23 +1100,21 @@ local function BuildMenuBagsRepPage(pageName, parent, yOffset)
         end
         -- Retail Bag Skin (WoW Forever only, EUI_ActionBars_RetailBags.lua):
         -- read at login, so a change asks for a reload.
-        if EllesmereUI.IS_FOREVER then
-            _, h = W:DualRow(parent, y,
-                { type="toggle", text="Retail Bag Skin", undoReload=true,
-                  tooltip="Shows the bag bar the way retail does: a round backpack, smaller round bag slots and the arrow that collapses them.",
-                  getValue=function() return EAB.db.profile.retailBagSkin == true end,
-                  setValue=function(v)
-                      EAB.db.profile.retailBagSkin = v and true or false
-                      EllesmereUI:RefreshPage()
-                      EllesmereUI:ShowConfirmPopup({
-                          title = "Reload Required",
-                          message = "Retail Bag Skin changes after a UI reload.",
-                          confirmText = "Reload Now", cancelText = "Later",
-                          reload = true,
-                      })
-                  end },
-                EllesmereUI.BlankRowCfg());  y = y - h
-        end
+        _, h = W:DualRow(parent, y,
+            { type="toggle", text="Retail Bag Skin", undoReload=true,
+              tooltip="Shows the bag bar the way retail does: a round backpack, smaller round bag slots and the arrow that collapses them.",
+              getValue=function() return EAB.db.profile.retailBagSkin == true end,
+              setValue=function(v)
+                  EAB.db.profile.retailBagSkin = v and true or false
+                  EllesmereUI:RefreshPage()
+                  EllesmereUI:ShowConfirmPopup({
+                      title = "Reload Required",
+                      message = "Retail Bag Skin changes after a UI reload.",
+                      confirmText = "Reload Now", cancelText = "Later",
+                      reload = true,
+                  })
+              end },
+            EllesmereUI.BlankRowCfg());  y = y - h
     end
 
     _, h = W:Spacer(parent, y, 12);  y = y - h
@@ -1137,10 +1134,7 @@ local function BuildMenuBagsRepPage(pageName, parent, yOffset)
               setValue=function(v) K.AfterSwitch(ns.SetUseBlizzardDataBars(v)) end },
             { "RepBar", "FavorBar" })
     end)
-    if not EllesmereUI.IS_FOREVER then
-    _, h = W:Spacer(parent, y, 12);  y = y - h
-    y = K.Section(y, "FavorBar", "HOUSE FAVOR BAR", "Favor Bar Visibility")
-    end -- not IS_FOREVER
+     -- not IS_FOREVER
 
     _, h = W:Spacer(parent, y, 12);  y = y - h
 

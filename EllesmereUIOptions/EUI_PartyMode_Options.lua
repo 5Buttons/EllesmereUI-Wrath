@@ -332,46 +332,14 @@ do
                 if rl then for i = 1, #rl do rl[i]() end end
             end }
 
-        if EllesmereUI.IS_FOREVER then
-            -- WoW Forever has no keystones, no rated PvP, no Sated or Exhaustion
-            -- debuffs for the Bloodlust trigger and no Mythic, Heroic or Raid
-            -- Finder difficulties, and its vanilla raids report difficulty 9 or
-            -- 148, which no boss kill trigger maps. Show only what can fire there.
-            _, h = W:TripleRow(parent, y,
-                randomlyCheckbox, levelUpCheckbox, waypointCheckbox,
-                CB_SPLITS
-            );  y = y - h
-        else
-            -- Row 1: Randomly | Timed Keystone | Mythic Boss Kill
-            _, h = W:TripleRow(parent, y,
-                randomlyCheckbox,
-                { type = "checkbox", text = "Timed Keystone",     getValue = TriggerGet("partyModeTriggerKeystone"),   setValue = TriggerSet("partyModeTriggerKeystone") },
-                { type = "checkbox", text = "Mythic Boss Kill",   getValue = TriggerGet("partyModeTriggerMythicBoss"), setValue = TriggerSet("partyModeTriggerMythicBoss") },
-                CB_SPLITS
-            );  y = y - h
-
-            -- Row 2: Rated Arena Win | Rated BG Win | Heroic Boss Kill
-            _, h = W:TripleRow(parent, y,
-                { type = "checkbox", text = "Rated Arena Win",    getValue = TriggerGet("partyModeTriggerRatedArena"), setValue = TriggerSet("partyModeTriggerRatedArena") },
-                { type = "checkbox", text = "Rated BG Win",       getValue = TriggerGet("partyModeTriggerRatedBG"),    setValue = TriggerSet("partyModeTriggerRatedBG") },
-                { type = "checkbox", text = "Heroic Boss Kill",   getValue = TriggerGet("partyModeTriggerHeroicBoss"), setValue = TriggerSet("partyModeTriggerHeroicBoss") },
-                CB_SPLITS
-            );  y = y - h
-
-            -- Row 3: Normal Boss Kill | Raid Finder Boss Kill | Mythic 0 Completion
-            _, h = W:TripleRow(parent, y,
-                { type = "checkbox", text = "Normal Boss Kill",       getValue = TriggerGet("partyModeTriggerNormalBoss"),  setValue = TriggerSet("partyModeTriggerNormalBoss") },
-                { type = "checkbox", text = "Raid Finder Boss Kill",  getValue = TriggerGet("partyModeTriggerLFRBoss"),     setValue = TriggerSet("partyModeTriggerLFRBoss") },
-                { type = "checkbox", text = "Mythic 0 Completion",    getValue = TriggerGet("partyModeTriggerMythic0"),     setValue = TriggerSet("partyModeTriggerMythic0") },
-                CB_SPLITS
-            );  y = y - h
-
-            -- Row 4: Bloodlust | Level Up | Waypoint Arrival
-            _, h = W:TripleRow(parent, y,
-                bloodlustCheckbox, levelUpCheckbox, waypointCheckbox,
-                CB_SPLITS
-            );  y = y - h
-        end
+        -- WoW Forever has no keystones, no rated PvP, no Sated or Exhaustion
+        -- debuffs for the Bloodlust trigger and no Mythic, Heroic or Raid
+        -- Finder difficulties, and its vanilla raids report difficulty 9 or
+        -- 148, which no boss kill trigger maps. Show only what can fire there.
+        _, h = W:TripleRow(parent, y,
+            randomlyCheckbox, levelUpCheckbox, waypointCheckbox,
+            CB_SPLITS
+        );  y = y - h
 
         -- Bottom border for the checkbox grid (matches SectionHeader separator style)
         -- Placed 1px above current y so the next row's background doesn't cover it

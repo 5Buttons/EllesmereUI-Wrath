@@ -330,7 +330,7 @@ function ns.UF_Style()
         -- The WoW Forever variant of Blizzard Style, latched with it: the
         -- Forever client, Blizzard Style, and the sibling useForeverStyle
         -- flag set together with the Blizzard one.
-        ns._ufForever = v == "blizzard" and EllesmereUI.IS_FOREVER == true
+        ns._ufForever = v == "blizzard"
             and p.useForeverStyle == true
         if v == "classic" then ns.UF_BLIZZ = ns.UF_KITS.classic end
         if ns._ufForever then ns.UF_BLIZZ = ns.UF_ForeverKit() end
@@ -349,29 +349,27 @@ end
 -- has no Blizzard class resource bar to adopt, so a saved "blizzard" builds
 -- as modern there. Read-side only: the saved style is never rewritten.
 -- nil on every other client (readers test the field).
-if EllesmereUI.IS_FOREVER == true then
-    -- Rogues under the EllesmereUI look keep a class resource style of their
-    -- own, hidden until picked, so a rogue's choice
-    -- and the other classes' player.classPowerStyle never overwrite each
-    -- other on a shared profile. The key to write, or nil when the shared one
-    -- applies.
-    function ns.UF_RogueCPKey()
-        if ns.UF_Blizz() then return nil end
-        local _, classFile = UnitClass("player")
-        if classFile ~= "ROGUE" then return nil end
-        return "foreverRogueClassPowerStyle"
+-- Rogues under the EllesmereUI look keep a class resource style of their
+-- own, hidden until picked, so a rogue's choice
+-- and the other classes' player.classPowerStyle never overwrite each
+-- other on a shared profile. The key to write, or nil when the shared one
+-- applies.
+function ns.UF_RogueCPKey()
+    if ns.UF_Blizz() then return nil end
+    local _, classFile = UnitClass("player")
+    if classFile ~= "ROGUE" then return nil end
+    return "foreverRogueClassPowerStyle"
+end
+-- The player's built style: for a rogue it replaces the argument with the
+-- rogue's own saved style, so call it for the player frame only.
+function ns.UF_ForeverCPStyle(style)
+    local rogueKey = ns.UF_RogueCPKey()
+    if rogueKey then
+        local p = db and db.profile and db.profile.player
+        style = (p and p[rogueKey]) or "none"
     end
-    -- The player's built style: for a rogue it replaces the argument with the
-    -- rogue's own saved style, so call it for the player frame only.
-    function ns.UF_ForeverCPStyle(style)
-        local rogueKey = ns.UF_RogueCPKey()
-        if rogueKey then
-            local p = db and db.profile and db.profile.player
-            style = (p and p[rogueKey]) or "none"
-        end
-        if style == "blizzard" and not ns.UF_Forever() then return "modern" end
-        return style
-    end
+    if style == "blizzard" and not ns.UF_Forever() then return "modern" end
+    return style
 end
 -- A custom frame border Color Custom Borders can copy (the player's Dispel
 -- Overlay cog): a Border Style other than Solid with a size, under the

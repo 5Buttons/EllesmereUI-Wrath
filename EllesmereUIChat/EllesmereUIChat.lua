@@ -93,7 +93,7 @@ local CHAT_DEFAULTS = {
             activeTabBorder = true,
             tabBorderColorActive = { r=1, g=1, b=1, a=0.18 },
             -- WoW Forever: tabs inside one continuous chat panel (per-client default).
-            extendBgBehindTabs = (EllesmereUI.IS_FOREVER == true),
+            extendBgBehindTabs = true,
             panelBorderTexture = "solid",
             panelBorderThickness = "none",
             panelBorderColorMode = "custom",
@@ -123,7 +123,7 @@ local CHAT_DEFAULTS = {
             showGuild = false,
             -- Opt-in: online members of the chosen communities (EllesmereUI.Communities).
             showCommunities = false,
-            showDurability = (EllesmereUI.IS_FOREVER == true),
+            showDurability = true,
             showCopy = true,
             showPortals = true,
             showVoice = false,
@@ -150,7 +150,7 @@ local CHAT_DEFAULTS = {
             -- "textured" = Slim Textured, the default there (an unset value
             -- reads the same, EllesmereUI.ForeverBorderKind), "slim" = Slim,
             -- "heavy" = Heavy Bronze. Nil on every other client.
-            foreverBorder = (EllesmereUI.IS_FOREVER == true) and "textured" or nil,
+            foreverBorder = "textured",
             lockChatSize = false,
             abbreviateChannels = true,  -- same key as live: saved settings carry over
             abbreviateChannelLetters = false,  -- world channels as letters (Ge, T, LD, WD, LFG) instead of their numbers
@@ -219,7 +219,7 @@ function ns.ChatStyle()
         -- the other modules' Forever latches it also asks for the kit's
         -- frame (EllesmereUI.ForeverBorderOK): a client that cannot draw it
         -- renders plain Blizzard Style.
-        ns._chatForeverFlag = v == "blizzard" and EllesmereUI.IS_FOREVER == true
+        ns._chatForeverFlag = v == "blizzard"
             and c.useForeverStyle == true
         ns._chatForever = ns._chatForeverFlag and EllesmereUI.ForeverBorderOK()
         -- Its Border Style (Chat page), latched with it: "slim" (the shipped
@@ -260,8 +260,7 @@ end
 -- for a reload.
 function ns.ChatFvBorderChanged(c)
     local kind
-    if type(c) == "table" and not c.useClassicStyle and c.useBlizzardStyle
-        and EllesmereUI.IS_FOREVER == true and c.useForeverStyle == true
+    if type(c) == "table" and not c.useClassicStyle and c.useBlizzardStyle and c.useForeverStyle == true
         and EllesmereUI.ForeverBorderOK() then
         kind = EllesmereUI.ForeverBorderKind(c.foreverBorder)
     end

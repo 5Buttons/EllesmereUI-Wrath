@@ -543,9 +543,7 @@ local QUERY_SYNONYMS = {
     { "compact",         { "bag display", "bank display" } },
 }
 -- WoW Forever's Name Format (first or last names; Forever Essentials > General).
-if EllesmereUI.IS_FOREVER then
-    QUERY_SYNONYMS[#QUERY_SYNONYMS + 1] = { "surname", { "name format" } }
-end
+QUERY_SYNONYMS[#QUERY_SYNONYMS + 1] = { "surname", { "name format" } }
 local SYNONYM_MIN_PREFIX = 3
 
 -- Multi-word queries: every word must appear in the label, tooltip or the

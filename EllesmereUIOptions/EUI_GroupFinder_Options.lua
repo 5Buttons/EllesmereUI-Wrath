@@ -114,8 +114,7 @@ initFrame:SetScript("OnEvent", function(self)
             { type = "toggle", text = "Enable Group Finder",
               disabled = function() return PGFLoaded() and not ns.Enabled() end,
               disabledTooltip = "Premade Groups Filter", requireState = "disabled",
-              tooltip = EUI.IS_FOREVER and "Requires a reload."
-                  or "Requires a reload.",
+              tooltip = "Requires a reload.",
               getValue = function() return ns.Enabled() end,
               setValue = function(v)
                   v = v and true or false
@@ -133,7 +132,7 @@ initFrame:SetScript("OnEvent", function(self)
                   })
               end },
             -- the window look and the signup options are retail's (forever has no sign ups)
-            EUI.IS_FOREVER and EUI.BlankRowCfg() or { type = "slider", text = "Background", min = 0, max = 100, step = 5,
+            EUI.BlankRowCfg() or { type = "slider", text = "Background", min = 0, max = 100, step = 5,
               getValue = BgOpacity,
               setValue = function(v)
                   local was = BgOpacity() == 0
@@ -141,85 +140,6 @@ initFrame:SetScript("OnEvent", function(self)
                   -- the swatch greys out at 0
                   if was ~= (v == 0) then EUI:RefreshPage() end
               end });  y = y - h
-        if not EUI._prebuilding and not EUI.IS_FOREVER then
-            EUI.BuildInlineSwatches(bgRow._rightRegion, {
-                { tooltip = "Background tint color and strength.",
-                  hasAlpha = true,
-                  disabled = function() return BgOpacity() == 0 end,
-                  disabledTooltip = "Background above 0",
-                  getValue = function()
-                      local c = ns.OwnListGet("windowBgColor")
-                      if c then return c.r, c.g, c.b, c.a or 0.62 end
-                      return 0, 0, 0, 0.62
-                  end,
-                  setValue = function(r, g, b, a)
-                      ns.SetWindowLook("windowBgColor", { r = r, g = g, b = b, a = a })
-                  end },
-            })
-        end
-        if not EUI.IS_FOREVER then
-            -- both account-wide
-            local noteRow
-            noteRow, h = W:DualRow(parent, y,
-                -- one dropdown over the account-wide quickSignup switch and this
-                -- profile's click count
-                { type = "dropdown", text = "Quick Signup",
-                  tooltip = "Hold Shift to keep the note box open.",
-                  values = { disabled = "Disabled", single = "Single-click", double = "Double-click", triple = "Triple-click" },
-                  order = { "disabled", "single", "double", "triple" },
-                  getValue = function()
-                      if not QuickOn() then return "disabled" end
-                      return ns.OwnListGet("signupClicks")
-                  end,
-                  setValue = function(v)
-                      if v == "disabled" then
-                          EllesmereUIDB.quickSignup = false
-                      else
-                          EllesmereUIDB.quickSignup = true
-                          ns.SetOwnListValue("signupClicks", v)
-                      end
-                      if EUI._applyQuickSignup then EUI._applyQuickSignup() end
-                  end },
-                { type = "toggle", text = "Persistent Signup Note",
-                  tooltip = "A saved note you can copy into the Sign Up dialog.",
-                  getValue = function() return EllesmereUIDB and EllesmereUIDB.persistSignupNote or false end,
-                  setValue = function(v)
-                      EllesmereUIDB.persistSignupNote = v
-                      if EUI._applyPersistSignupNote then EUI._applyPersistSignupNote() end
-                      EUI:RefreshPage()
-                  end });  y = y - h
-            do
-                EUI.BuildInlineCog(noteRow._rightRegion, {
-                    gap = 9, tip = "Edit the saved signup note.",
-                    disabled = function() return not (EllesmereUIDB and EllesmereUIDB.persistSignupNote) end,
-                    disabledTooltip = "Persistent Signup Note",
-                    show = function()
-                        EUI:ShowInputPopup({
-                            title = "Signup Note",
-                            message = "Saved between reloads and relogs. In Group Finder, choose Copy, press Ctrl+C, then Ctrl+V.",
-                            placeholder = "Enter signup note...",
-                            initialText = EUI.GetPersistentSignupNote(),
-                            maxLetters = 63,
-                            inputHeight = 70,
-                            multiline = true,
-                            showCount = true,
-                            allowEmpty = true,
-                            confirmText = "Save",
-                            onConfirm = function(note) EUI.SetPersistentSignupNote(note or "") end,
-                        })
-                    end,
-                })
-            end
-            _, h = W:DualRow(parent, y,
-                { type = "toggle", text = "Cancel Oldest Application",
-                  tooltip = "At the application limit, cancels your oldest one to make room.",
-                  getValue = function() return ns.Cfg().cancelOldest == true end,
-                  setValue = function(v) ns.Cfg().cancelOldest = v and true or false end },
-                { type = "toggle", text = "Cancel Mismatched Applications",
-                  tooltip = "Cancels applications that no longer match your filters.",
-                  getValue = function() return ns.Cfg().autoCancelMismatch == true end,
-                  setValue = function(v) ns.Cfg().autoCancelMismatch = v and true or nil end });  y = y - h
-        end
         if PGFLoaded() then
             _, h = W:DualRow(parent, y,
                 { type = "label", text = EUI.COLOR_CODES.ERROR
@@ -227,7 +147,7 @@ initFrame:SetScript("OnEvent", function(self)
                 EUI.BlankRowCfg());  y = y - h
         end
 
-        if EUI.IS_FOREVER then y = AddForeverSections(parent, y) else y = AddListSections(parent, y) end
+        y = AddForeverSections(parent, y)
 
         _, h = W:Spacer(parent, y, 20); y = y - h
         parent:SetHeight(math.abs(y - yOffset))
@@ -748,10 +668,9 @@ initFrame:SetScript("OnEvent", function(self)
 
     EUI:RegisterModule(ADDON_NAME, {
         title       = "Group Finder",
-        description = EUI.IS_FOREVER and "Group list and search filters in the Looking For Group window."
-            or "Premade Groups search filters, group list, applicant list and application tools in the Dungeons & Raids window.",
+        description = "Group list and search filters in the Looking For Group window.",
         -- no applications on forever
-        pages       = EUI.IS_FOREVER and { PAGE_SEARCH } or { PAGE_SEARCH, PAGE_APPS },
+        pages       = { PAGE_SEARCH },
         buildPage   = function(pageName, parent, yOffset)
             if pageName == PAGE_APPS then return BuildAppsPage(parent, yOffset) end
             return BuildSearchPage(pageName, parent, yOffset)
@@ -771,7 +690,7 @@ initFrame:SetScript("OnEvent", function(self)
             if EUI._applyQuickSignup then EUI._applyQuickSignup() end
             if EUI._applyPersistSignupNote then EUI._applyPersistSignupNote() end
             if ns.ResetOwnList then ns.ResetOwnList() end
-            if ns.Enabled() and not EUI.IS_FOREVER then
+            if ns.Enabled() and false then
                 ns.Search_Layout()
                 ns.ApplyApplications()
             end

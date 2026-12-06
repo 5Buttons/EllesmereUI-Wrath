@@ -20,7 +20,7 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 local _, ns = ...
 local EllesmereUI = _G.EllesmereUI
 -- WoW Forever: no number under 10,000 abbreviates (EllesmereUI_NumberFormat.lua)
-local AbbreviateNumbers = (EllesmereUI.IS_FOREVER and EllesmereUI.ForeverAbbreviateNumbers) or AbbreviateNumbers
+local AbbreviateNumbers = EllesmereUI.ForeverAbbreviateNumbers or AbbreviateNumbers
 local IsSecret, PlainString, IsZeroValue = EllesmereUI.IsSecret, EllesmereUI.PlainString, EllesmereUI.IsZeroValue
 
 local POOL_SIZE  = 12

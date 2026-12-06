@@ -9,7 +9,7 @@ local math_floor, math_ceil, math_max, math_min, math_abs =
 local string_format = string.format
 -- WoW Forever: no number under 10,000 abbreviates (EllesmereUI_NumberFormat.lua).
 -- Also on ns for the options preview, whose builder is near its upvalue cap.
-local AbbreviateNumbers = (EllesmereUI.IS_FOREVER and EllesmereUI.ForeverAbbreviateNumbers) or AbbreviateNumbers
+local AbbreviateNumbers = EllesmereUI.ForeverAbbreviateNumbers or AbbreviateNumbers
 ns.AbbreviateNumbers = AbbreviateNumbers
 
 local PP = EllesmereUI.PP
@@ -272,7 +272,7 @@ local defaults = {
         -- Targeting Sound Effects: Blizzard's target / lost-target sounds,
         -- which its parked TargetFrame no longer plays (Lifecycle). On by
         -- default on WoW Forever only.
-        targetSounds = (EllesmereUI.IS_FOREVER == true) and true or false,
+        targetSounds = true,
         player = {
             frameWidth = 181,
             healthHeight = 46,
@@ -325,7 +325,7 @@ local defaults = {
             namePosition = "left",
             healthTextPosition = "right",
             leftTextContent = "name",
-            rightTextContent = (EllesmereUI.IS_FOREVER == true) and "perhp" or "both",  -- WoW Forever: Health % (retail: Health # | %)
+            rightTextContent = "perhp",  -- WoW Forever: Health % (retail: Health # | %)
             leftTextSize = 12,
             leftTextX = 0,
             leftTextY = 0,
@@ -473,13 +473,13 @@ local defaults = {
             -- there (Forever combo points belong to the target and Blizzard's
             -- classic ComboFrame cannot follow our target frame); the 8 default
             -- lands at a 3px sliver. Per-client defaults, never seeded.
-            showClassPowerBar = (EllesmereUI.IS_FOREVER == true) and true or false,
+            showClassPowerBar = true,
             lockClassPowerToFrame = true,
-            classPowerStyle = (EllesmereUI.IS_FOREVER == true) and "modern" or "none",
-            classPowerPosition = (EllesmereUI.IS_FOREVER == true) and "above" or "top",
+            classPowerStyle = "modern",
+            classPowerPosition = "above",
             classPowerBarX = 0,
             classPowerBarY = 0,
-            classPowerSize = (EllesmereUI.IS_FOREVER == true) and 16 or 8,
+            classPowerSize = 16,
             classPowerSpacing = 2,
             classPowerClassColor = true,
             classPowerCustomColor = { r = 1, g = 0.82, b = 0 },
@@ -489,7 +489,7 @@ local defaults = {
             -- resource (the combo point arc) shows -- "target" (the stock
             -- spot), "player" or "never". Player only; nil on every other
             -- client.
-            foreverComboLocation = (EllesmereUI.IS_FOREVER == true) and "target" or nil,
+            foreverComboLocation = "target",
             borderSize = 1,
             borderClassColored = false,
             borderGradientEnabled = false,
@@ -652,8 +652,8 @@ local defaults = {
             namePosition = "left",
             healthTextPosition = "right",
             -- WoW Forever shows level and name on the left (retail: name only).
-            leftTextContent = (EllesmereUI.IS_FOREVER == true) and "levelname" or "name",
-            rightTextContent = (EllesmereUI.IS_FOREVER == true) and "perhp" or "both",  -- WoW Forever: Health % (retail: Health # | %)
+            leftTextContent = "levelname",
+            rightTextContent = "perhp",  -- WoW Forever: Health % (retail: Health # | %)
             leftTextSize = 12,
             leftTextX = 0,
             leftTextY = 0,
@@ -780,7 +780,7 @@ local defaults = {
             eliteIndicatorPosition = "topleft",
             eliteIndicatorX = 0,
             eliteIndicatorY = 0,
-            eliteIndicatorShowInInstances = (EllesmereUI.IS_FOREVER == true) and true or false,  -- WoW Forever: on
+            eliteIndicatorShowInInstances = true,  -- WoW Forever: on
             eliteIndicatorStyle = "badge",  -- "badge" | "pixelsDragon"
             -- A saved "wingless" style and these five keys read as the Portrait
             -- Dragon (ns.UF_DragonSettings) until a setter pins them over.
@@ -1016,7 +1016,7 @@ local defaults = {
             castbarIconInWidth = true,
             -- WoW Forever pets have power (hunter pet focus, warlock pet mana), so
             -- the pet frame carries a power bar there (retail: none).
-            powerPosition = (EllesmereUI.IS_FOREVER == true) and "below" or "none",
+            powerPosition = "below",
             powerHeight = 6,
             powerWidth = 0,
             powerX = 0,
@@ -1112,7 +1112,7 @@ local defaults = {
             castBorderBehind = false,
             healthDisplay = "perhp",
             -- WoW Forever shows level and name on the left (retail: name only).
-            leftTextContent = (EllesmereUI.IS_FOREVER == true) and "levelname" or "name",
+            leftTextContent = "levelname",
             rightTextContent = "perhp",
             leftTextSize = 12,
             leftTextX = 0,
@@ -3048,7 +3048,7 @@ end
 --- it answers before InitializeFrames and while a change waits to apply.
 --- On ns for the 200-locals cap.
 function ns.UF_OwnsBlizzClassPower()
-    if EllesmereUI.IS_FOREVER == true then return false end
+    do return false end
     -- Held right now (runtime), even while the config says otherwise: a style or
     -- source change not applied yet (combat, a pending reload) keeps it ours.
     if ns._ufBlizzCPHeld then return true end
@@ -3108,7 +3108,7 @@ local FOREVER_CLASS_POWER = {
 }
 
 local function ClassPowerEntry(playerClass)
-    if EllesmereUI.IS_FOREVER == true then
+    do
         -- Druid: no combo points until Cat Form is learned, so no empty row.
         if EllesmereUI.ForeverDruidLacksCat() then return nil end
         return FOREVER_CLASS_POWER[playerClass]
@@ -3122,7 +3122,7 @@ local function DruidNeedsCatForm(playerClass, powerType)
     if playerClass ~= "DRUID" or powerType ~= Enum.PowerType.ComboPoints then
         return false
     end
-    if EllesmereUI.IS_FOREVER == true then return true end
+    do return true end
     local spec = C_SpecializationInfo and C_SpecializationInfo.GetSpecialization()
     local specID = spec and C_SpecializationInfo.GetSpecializationInfo(spec)
     return specID == 104 or specID == 105

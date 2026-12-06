@@ -370,7 +370,7 @@ function ns.NP_Style()
         -- The WoW Forever variant of Blizzard Style, latched with it: the
         -- Forever client, Blizzard Style, and the sibling useForeverStyle
         -- flag set together with the Blizzard one.
-        ns._npForever = v == "blizzard" and EllesmereUI.IS_FOREVER == true
+        ns._npForever = v == "blizzard"
             and p.useForeverStyle == true
     end
     return v
@@ -774,7 +774,7 @@ end
 -- so the events bill to this module, and is armed only while the variant's
 -- box shows: enable arms it, and every full settings refresh re-checks it
 -- (Show Level Box is per profile). Returns true when the state flipped.
-if EllesmereUI.IS_FOREVER == true then ns._npFvLevelEv = CreateFrame("Frame") end
+ns._npFvLevelEv = CreateFrame("Frame")
 function ns.NP_ForeverWatchLevels()
     local f = ns._npFvLevelEv
     if not f then return false end

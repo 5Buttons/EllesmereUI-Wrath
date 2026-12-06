@@ -450,7 +450,7 @@ local function ShowNameIconPopup(specIDs, editing)
             -- Apply it before the session opens, so every exit of that session
             -- (and a create the page lock refuses) sees it. While a session is
             -- open this stands down and that session's user exit applies it.
-            if EllesmereUI.IS_FOREVER then EllesmereUI._SO_ForeverConverge() end
+            EllesmereUI._SO_ForeverConverge()
             -- Auto-activate: a new group goes straight into its "Editing as"
             -- session. EnterGroupEdit self-guards the BM page lock and tears
             -- down any active session.
@@ -825,7 +825,7 @@ local function SetGroupSpecs(g, newSpecs)
     -- the converge banks the live layers and values into the outgoing state,
     -- then applies the new spec (one apply). While an editing session or a
     -- spec transition is open it stands down, and that exit applies it.
-    local r = EllesmereUI.IS_FOREVER and CurrentSpecID()
+    local r = CurrentSpecID()
     if r and r ~= _activeSpec then
         EllesmereUI._SO_ForeverConverge()
     else
@@ -927,7 +927,7 @@ RefreshCardsPopup = function()
             names[#names + 1] = SpecName(id)
             if id == curSpec then isMember = true end
         end
-        if EllesmereUI.IS_FOREVER then names = EllesmereUI._SO_ForeverGroupNames(g.specs, curSpec) end
+        names = EllesmereUI._SO_ForeverGroupNames(g.specs, curSpec)
         local ownerLocked = (isMember and curOwnerGid and curOwnerGid ~= g.id) or false
         add(BuildCardRow(p, y, {
             name = g.name or "?",
@@ -1015,7 +1015,7 @@ RefreshCardsPopup = function()
                         RebuildFKeyIndex()
                         RequestGoldWalk()
                         -- WoW Forever: the delete can move the spec the class acts as.
-                        if EllesmereUI.IS_FOREVER then EllesmereUI._SO_ForeverConverge() end
+                        EllesmereUI._SO_ForeverConverge()
                         UpdateIndicator()   -- current spec may have been a member
                         RefreshCardsPopup()
                         RefreshGroupListingPage()

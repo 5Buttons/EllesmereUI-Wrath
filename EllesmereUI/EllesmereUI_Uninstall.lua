@@ -403,7 +403,7 @@ end
 -- nameplateMaxDistance at its own default, and a value above the cap is not
 -- clamped: nameplates show at a shorter range.
 local function HarmsClient(key, cur)
-    if EllesmereUI.IS_FOREVER ~= true or key ~= "nameplatemaxdistance" then return false end
+    if key ~= "nameplatemaxdistance" then return false end
     local def = tonumber(C_CVar.GetCVarDefault(key))
     cur = tonumber(cur)
     return def ~= nil and cur ~= nil and cur > def

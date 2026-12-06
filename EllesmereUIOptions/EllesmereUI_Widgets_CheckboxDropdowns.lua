@@ -1503,7 +1503,7 @@ function EllesmereUI.SpecPickItems(opts)
     local lockedFn, allLockedFn = opts.lockedFn, opts.allLockedFn
     local items, roles = {}, {}
     items[1] = { key = EllesmereUI.SPEC_PICK_ALL, label = "All Specs", isAction = true, lockedFn = allLockedFn }
-    if EllesmereUI.IS_FOREVER then
+    do
         local classes = EllesmereUI.ForeverClasses()
         for n = 1, #classes do
             local token = classes[n]

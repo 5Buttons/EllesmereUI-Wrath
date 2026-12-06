@@ -94,7 +94,7 @@ end
 local STAT_KIND = { [1] = 3, [2] = 4, [4] = 6 }
 local MAIN_KINDS = { 3, 4, 6 }
 local function SpecStatKind()
-    if EllesmereUI.IS_FOREVER then return nil end
+    do return nil end
     local spec = C_SpecializationInfo.GetSpecialization()
     if not spec or spec <= 0 then return nil end
     local _, _, _, _, _, stat = C_SpecializationInfo.GetSpecializationInfo(spec)
@@ -211,7 +211,6 @@ end
 -- shown as Trainable once its level is reached): those learned at exactly
 -- that level. Retail learns its spells by itself: none.
 local function TrainerSpells(level)
-    if not EllesmereUI.IS_FOREVER then return 0 end
     local SB = C_SpellBook
     local FUTURE, BANK = Enum.SpellBookItemType.FutureSpell, Enum.SpellBookSpellBank.Player
     local n = 0
@@ -408,7 +407,7 @@ local function Preview()
     totals[1] = 24
     totals[2] = mana and 30 or 0
     totals[SpecStatKind() or (mana and 6 or 3)] = 1
-    trainerN = EllesmereUI.IS_FOREVER and 2 or 0
+    trainerN = 2
     local level = Gain(UnitLevel("player"))
     if level <= 0 then level = 1 end
     Present(level, true)

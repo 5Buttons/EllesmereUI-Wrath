@@ -37,9 +37,9 @@ local PAGE_SKYRIDING = "Dragon Riding"
 local CARDS = {
     { key = "charsheet", title = "Character Sheet",
       desc = "Equipment panel with stat categories, item level, enchants, gems, and the inspect sheet.",
-      search = EUI.IS_FOREVER and { "Use Side Tabs" } or nil, names = { "CharacterFrame", "InspectFrame" } },
-    { key = "lfg", title = EUI.IS_FOREVER and "Looking For Group (LFG)" or "LFG Menu",
-      desc = EUI.IS_FOREVER and "Looking For Group window: group listing, group browser and who list, plus the group tooltip." or "Group Finder and Premade Groups window, plus browsing quality-of-life extras.",
+      search = { "Use Side Tabs" }, names = { "CharacterFrame", "InspectFrame" } },
+    { key = "lfg", title = "Looking For Group (LFG)",
+      desc = "Looking For Group window: group listing, group browser and who list, plus the group tooltip.",
       names = { "PVEFrame", "LFGParentFrame" } },
     { key = "legacysystem", title = "Progress Legacy",
       desc = "Restyles the Progress Legacy window (reward track, challenges and the legacy tree) in the EllesmereUI style.",
@@ -153,8 +153,8 @@ local CARDS = {
       desc = "Brann's configuration window: role and trinket slots, abilities, and the ability list.",
       names = { "DelvesCompanionConfigurationFrame" } },
     { key = "socialui", title = "Friends List",
-      desc = EUI.IS_FOREVER and "The Social window frame, border, title bar, Battle.net bar, search boxes, filter dropdowns and buttons, and the friend tiles with class icons, class-colored names and region icons. The side tab icons stay untouched." or "The friends window backdrop, frame border, tabs, search boxes, bottom buttons and close button. Friend entries stay untouched; Blizz Default keeps the Friends List module's own flat look.",
-      search = EUI.IS_FOREVER and { "Custom Friends List Tiles", "Tile Height", "Tile Features" } or nil, names = { "FriendsFrame", "SocialUIFrame" } },
+      desc = "The Social window frame, border, title bar, Battle.net bar, search boxes, filter dropdowns and buttons, and the friend tiles with class icons, class-colored names and region icons. The side tab icons stay untouched.",
+      search = { "Custom Friends List Tiles", "Tile Height", "Tile Features" }, names = { "FriendsFrame", "SocialUIFrame" } },
     { key = "queuestatus", title = "Queue Status",
       desc = "The panel the minimap Group Finder eye shows on hover: queue titles, role icons and counts, and time in queue.",
       names = { "QueueStatusFrame" } },
@@ -278,7 +278,7 @@ local SLOT_TEXTS = {
 }
 local function SlotText(slotName, field)
     return function(frame)
-        if EUI.IS_FOREVER or frame ~= _G.CharacterFrame then return nil end
+        do return nil end
         local data = NS.CS_FrameData
         local slot = _G[slotName]
         local d = type(data) == "table" and slot and data[slot]

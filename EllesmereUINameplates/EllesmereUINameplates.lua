@@ -165,7 +165,7 @@ local defaults = {
     threatColorName   = false,
     -- Show Threat Colors: where the threat colors apply -- "never", "instances" (party/raid
     -- instances and delves) or "always". Per client: WoW Forever defaults to "always".
-    threatColorMode = (EllesmereUI.IS_FOREVER == true) and "always" or "instances",
+    threatColorMode = "always",
     tankHasAggro = { r = 0.05, g = 0.82, b = 0.62 },
     tankHasAggroEnabled = false,
     tankHasAggroOverrideMobType = false,  -- on: overrides Mini-Boss/Caster (above priority step 7); off = stays low
@@ -306,7 +306,7 @@ local defaults = {
     textSlotTop = "enemyName",
     textSlotRight = "healthPercent",
     -- WoW Forever shows the level by default (retail leaves the slot empty).
-    textSlotLeft = (EllesmereUI.IS_FOREVER == true) and "level" or "none",
+    textSlotLeft = "level",
     textSlotCenter = "none",
     textSlotBottomLeft = "none",
     textSlotBottomRight = "none",
@@ -324,7 +324,7 @@ local defaults = {
     -- The 8x3 base pip is reported as too small to read on Forever, where this is
     -- the target-side display rather than a second one. The Size slider (0.5 to
     -- 4.0) still overrides it.
-    classPowerScale = (EllesmereUI.IS_FOREVER == true) and 1.8 or 1.0,
+    classPowerScale = 1.8,
     classPowerClassColors = true,
     classPowerCustomColor = { r = 1.00, g = 0.84, b = 0.30 },
     classPowerBgColor = { r = 0.082, g = 0.082, b = 0.082, a = 1.0 },
@@ -408,7 +408,7 @@ local defaults = {
     -- The fallback of the Elite/Rare, Quest and Quest Objective Text Show In Instances
     -- keys (rareShowInInstances / questShowInInstances / questTextShowInInstances, no
     -- defaults: ns.NP_ShowInInstances). WoW Forever: on.
-    classificationShowInInstances = (EllesmereUI.IS_FOREVER == true) and true or false,
+    classificationShowInInstances = true,
     -- Faction badge (Horde/Alliance), a Core Positions slot element; rules in ns.NP_FactionBadge.
     factionSlot = "none",
     factionStyle = "pvp",  -- Icon Style: a key of EllesmereUI.FACTION_ART
@@ -518,7 +518,7 @@ local defaults = {
     dispelGlowUseTypeColor = false,
     -- Enemy Buff Filter ("important" | "dispellable" | "showall"): unset reads
     -- as Important; WoW Forever shows every enemy buff by default.
-    npEnemyBuffFilter = (EllesmereUI.IS_FOREVER == true) and "showall" or nil,
+    npEnemyBuffFilter = "showall",
     castScale = 100,
     focusCastHeight = 100,
     questMobColorEnabled = false,
@@ -526,7 +526,7 @@ local defaults = {
     -- Read only by the Quest Objective Text view (ns.NP_LegacyQuestText) while questTextSlot
     -- is unset: on, the text takes the Quest Indicator's slot. Its WoW Forever default is
     -- what shows the text on a fresh Forever profile. No UI writes it.
-    replaceQuestIconWithObjective = (EllesmereUI.IS_FOREVER == true) and true or false,
+    replaceQuestIconWithObjective = true,
     questObjectiveTextSize = 14,  -- the Quest Objective Text element's Text Size
     showQuestObjectiveTypeIcon = false,
     questObjectiveTypeIconScale = 100,
@@ -587,9 +587,9 @@ local defaults = {
     bottomSlotSize = 26,     bottomSlotXOffset = 0,   bottomSlotYOffset = 0,   bottomSlotRaiseStrata = false,
     -- Core Text Positions: slot-based size + XY offsets (WoW Forever: a larger
     -- top text, raised 3px; retail keeps 10 / 0)
-    textSlotTopSize = (EllesmereUI.IS_FOREVER == true) and 12 or 10,
+    textSlotTopSize = 12,
     textSlotTopXOffset = 0,
-    textSlotTopYOffset = (EllesmereUI.IS_FOREVER == true) and 3 or 0,
+    textSlotTopYOffset = 3,
     textSlotRightSize = 10,  textSlotRightXOffset = 0, textSlotRightYOffset = 0,
     textSlotLeftSize = 10,   textSlotLeftXOffset = 0,  textSlotLeftYOffset = 0,
     textSlotCenterSize = 10, textSlotCenterXOffset = 0, textSlotCenterYOffset = 0,

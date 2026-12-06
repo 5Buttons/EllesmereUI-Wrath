@@ -3563,7 +3563,6 @@ function ns.DM_BucketHasData(id, st)
     if (b.tiles and #b.tiles > 0) or b.baseOff == true then return true end
     local dis = b.inhDis
     if not (dis and next(dis) ~= nil) then return false end
-    if not EllesmereUI.IS_FOREVER then return true end
     -- WoW Forever renders All Specs and the class's own bucket only, so only
     -- a disable of an All Specs tile counts. Scans dm.tiles in place and
     -- never creates it.
@@ -3643,7 +3642,7 @@ function ns.DM_CurrentSpecBaseOff()
     if not st then return false end
     local idx = GetSpecialization and GetSpecialization()
     local sid = idx and GetSpecializationInfo and GetSpecializationInfo(idx) or nil
-    if EllesmereUI.IS_FOREVER then sid = ns.DM_ForeverSpecID() end
+    sid = ns.DM_ForeverSpecID()
     local b = sid and st["spec" .. sid] or nil
     return (b and b.baseOff) and true or false
 end
@@ -3686,7 +3685,7 @@ local function UnionFor(dm, sid)
         end
         -- WoW Forever: a class renders All Specs and its own bucket only
         -- (group buckets are not offered there).
-        if not EllesmereUI.IS_FOREVER and not (ns.BM_SpecKeyForSpecID and ns.BM_SpecKeyForSpecID(sid)) then
+        if false and not (ns.BM_SpecKeyForSpecID and ns.BM_SpecKeyForSpecID(sid)) then
             AddBucket("nonhealer", true)
         end
         local roleKey = ns.BM_RoleBucketForSpecID and ns.BM_RoleBucketForSpecID(sid)
@@ -3702,7 +3701,7 @@ function ns.DM_ActiveTiles()
     if not dm then return nil end
     local idx = GetSpecialization and GetSpecialization()
     local sid = idx and GetSpecializationInfo and GetSpecializationInfo(idx) or nil
-    if EllesmereUI.IS_FOREVER then sid = ns.DM_ForeverSpecID() end
+    sid = ns.DM_ForeverSpecID()
     return UnionFor(dm, sid)
 end
 

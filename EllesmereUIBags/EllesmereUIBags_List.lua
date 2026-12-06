@@ -439,7 +439,7 @@ local function ShowColumnMenu(owner, id)
         for _, cid in ipairs(COLUMN_ORDER) do
             -- WoW Forever has no upgrade tracks: Track is offered there only
             -- to switch off a column an imported profile brought in
-            if cid ~= "track" or not EUI.IS_FOREVER or IndexOf(GetColumns(), cid) then
+            if cid ~= "track" or IndexOf(GetColumns(), cid) then
                 local def = COLUMNS[cid]
                 root:CreateCheckbox(L(def.menuLabel or def.label),
                     function() return IndexOf(GetColumns(), cid) ~= nil end,

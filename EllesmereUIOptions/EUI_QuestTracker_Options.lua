@@ -114,10 +114,10 @@ initFrame:SetScript("OnEvent", function(self)
         parent._showRowDivider = true
         -- WoW Forever: our own tracker frame is the one in use (latched until reload).
         local CUSTOM = ns.UseCustomTracker()
-        local FOREVER = EllesmereUI.IS_FOREVER
+        local FOREVER = true
         -- The EUI Quest Tracker page (WoW Forever); any other build of this
         -- function is Blizzard's tracker's page.
-        local EUI_TAB = FOREVER and pageName == PAGE_EUI
+        local EUI_TAB = pageName == PAGE_EUI
         -- The EUI tracker's own rows grey out while it is not the one in use.
         local function Off() return not CUSTOM end
         local OFF_TIP = "Enable EUI Quest Tracker"
@@ -630,7 +630,7 @@ initFrame:SetScript("OnEvent", function(self)
                   getValue=function() return Cfg("objectiveFontSize") or 10 end,
                   setValue=function(v) Set("objectiveFontSize", v); RefreshAll() end }
 
-            if FOREVER then
+            do
                 -- Title Difficulty Colors | Title Text Size. The toggle is the
                 -- game's own showQuestDifficultyColor option (EQT.TitleDifficultyOn),
                 -- which Blizzard's tracker and quest log follow and the custom
@@ -699,19 +699,6 @@ initFrame:SetScript("OnEvent", function(self)
                     },
                 })
                 y = y - h
-            else
-                -- Title Color | Title Text Size, then Objective Text Size.
-                local r
-                r, h = W:DualRow(parent, y, { type="label", text="Title Color" }, titleSizeCfg)
-                if not EllesmereUI._prebuilding then
-                    local sw, swRefresh = EllesmereUI.BuildColorSwatch(
-                        r._leftRegion, r:GetFrameLevel() + 3, ColorGetter(TITLE_KEYS, TITLE_DEFAULT), ColorSetter(TITLE_KEYS),
-                        false, EllesmereUI.INLINE_SWATCH_SIZE)
-                    PP.Point(sw, "RIGHT", r._leftRegion, "RIGHT", -20, 0)
-                    EllesmereUI.RegisterWidgetRefresh(function() swRefresh() end)
-                end
-                y = y - h
-                _, h = W:DualRow(parent, y, objSizeCfg, BLANK()); y = y - h
             end
 
             y = y - 10
@@ -1128,11 +1115,6 @@ initFrame:SetScript("OnEvent", function(self)
                   set=function(v) Set("autoAcceptIgnoreTrivial", v) end },
             }
             -- WoW Forever has no older expansions to skip.
-            if not FOREVER then
-                acceptRows[#acceptRows + 1] = { type="toggle", label="Ignore Older Expansion Quests",
-                    get=function() return Cfg("autoAcceptIgnoreOldExpansion") or false end,
-                    set=function(v) Set("autoAcceptIgnoreOldExpansion", v) end }
-            end
             EllesmereUI.BuildInlineCog(row._leftRegion, {
                 title = "Auto Accept Settings",
                 rows = acceptRows,
@@ -1215,7 +1197,7 @@ initFrame:SetScript("OnEvent", function(self)
             BuildQuestList()
             BuildTracking()
         else
-            if FOREVER then BuildTracking() end
+            BuildTracking()
             if not STOCK then BuildQuestText() end
         end
         BuildExtras()
@@ -1225,18 +1207,18 @@ initFrame:SetScript("OnEvent", function(self)
 
     _G._EBS_BuildQuestTrackerPage = BuildPage
 
-    local FOREVER = EllesmereUI.IS_FOREVER
+    local FOREVER = true
     EllesmereUI:RegisterModule("EllesmereUIQuestTracker", {
         title       = "Quest Tracker",
         description = "Blizzard tracker skin, visibility rules, auto-accept/turn-in, quest-item hotkey.",
         -- WoW Forever: the EUI tracker's page first, then Blizzard's (the
         -- retail page's identity, relabelled).
-        pages       = FOREVER and { PAGE_EUI, PAGE_BLIZZ } or { PAGE_BLIZZ },
-        tabLabels   = FOREVER and { [PAGE_BLIZZ] = "Blizzard Quest Tracker" } or nil,
+        pages       = { PAGE_EUI, PAGE_BLIZZ },
+        tabLabels   = { [PAGE_BLIZZ] = "Blizzard Quest Tracker" },
         -- A Spec or Conditional Override entry saved under the old one-page
         -- layout's CUSTOM TRACKER section is listed, and opened by Go to
         -- Setting, on the EUI page that holds its row (EUI_NS.EntryPage).
-        movedSections = FOREVER and { [PAGE_BLIZZ] = { ["CUSTOM TRACKER"] = PAGE_EUI } } or nil,
+        movedSections = { [PAGE_BLIZZ] = { ["CUSTOM TRACKER"] = PAGE_EUI } },
         buildPage   = function(pageName, p, yOffset) return BuildPage(pageName, p, yOffset) end,
         onReset = function()
             local d = _G._EQT_DB

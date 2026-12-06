@@ -377,7 +377,7 @@ ns.BlockFactories.gold = function(blockCfg, slot, content, barCtx)
             -- Hovered with Shift held, it shows every character, with no floor and no row cap.
             local all = IsShiftKeyDown()
             local minCopper = 10000 * 10000
-            local noFloor = all or EllesmereUI.IS_FOREVER
+            local noFloor = true
             local total, charList = 0, {}
             for key, cdata in pairs(store) do
                 -- The ledger only ever stores usable numbers (secrets are refused on write).

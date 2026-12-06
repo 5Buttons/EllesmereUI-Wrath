@@ -43,7 +43,7 @@ local BAGS_DEFAULTS = {
         -- bagShowRecentItems, bagHidePinnedInCategories and bagDefaultBagType
         -- (EllesmereUI_Migration.lua: bags_hide_pinned_existing_off_v1, and on
         -- WoW Forever bags_forever_defaults_existing_v1).
-        bagShowRecentItems    = EllesmereUI.IS_FOREVER ~= true,   -- off on WoW Forever
+        bagShowRecentItems    = false,   -- off on WoW Forever
         bagPinnedInOneBag     = true,
         bagHidePinnedInCategories = true,
         bagDimPinnedInOneBag  = false,   -- Dim Items in OneBag/MultiBag (the Pinned Items cog)
@@ -60,9 +60,9 @@ local BAGS_DEFAULTS = {
         bagSortToBottom       = false,
         -- Show Coins: the coins the gold summary shows, "gold" | "silver" (gold and silver) |
         -- "copper" (all three); Gold and Silver on WoW Forever
-        bagGoldCoins          = (EllesmereUI.IS_FOREVER == true) and "silver" or "gold",
+        bagGoldCoins          = "silver",
         -- "all" | "onebag" | "multibag"; MultiBag on WoW Forever
-        bagDefaultBagType     = (EllesmereUI.IS_FOREVER == true) and "multibag" or "all",
+        bagDefaultBagType     = "multibag",
         bagDefaultOneBag      = false,   -- legacy; migrated to bagDefaultBagType
         bagNestByExpansion    = false,
         bankNestByExpansion   = false,

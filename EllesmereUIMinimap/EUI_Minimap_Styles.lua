@@ -317,7 +317,7 @@ EBS._MinimapStyle = function()
         -- The WoW Forever variant of Blizzard Style, latched with it: the
         -- Forever client, Blizzard Style, and the sibling useForeverStyle
         -- flag set together with the Blizzard one.
-        local fv = v == "blizzard" and EllesmereUI.IS_FOREVER == true
+        local fv = v == "blizzard"
             and m.useForeverStyle == true
         -- Its Border Style Forever Square (where the heavy bronze art
         -- exists): the EllesmereUI look's square map in that frame, so the
@@ -334,9 +334,9 @@ EBS._MinimapStyle = function()
         -- (EBS._bzCircle: the variant's pieces render, while the published
         -- getters still name Blizzard Style). EBS._fvSquare reads true under
         -- either square. The variant's own Slim Square is that slim square.
-        EBS._sqSlim = (fvSlim or (v == "blizzard" and not fv and EllesmereUI.IS_FOREVER == true
-            and m.blizzBorder ~= "circle")) and EllesmereUI.ForeverBorderOK() or false
-        EBS._bzCircle = v == "blizzard" and not fv and EllesmereUI.IS_FOREVER == true and not EBS._sqSlim
+        EBS._sqSlim = (fvSlim or (v == "blizzard" and not fv
+            and m.blizzBorder ~= "circle")) and EllesmereUI.ForeverBorderOK()
+        EBS._bzCircle = v == "blizzard" and not fv and not EBS._sqSlim
         -- The look the profile's flags name (published MinimapForever), before
         -- a square renders it as the EllesmereUI layout.
         EBS._fvLook = fv
@@ -412,8 +412,7 @@ end
 -- unset Border Style is the square there too.
 EllesmereUI._ModuleNS[ADDON_NAME].MinimapFvBorderChanged = function(m)
     local sq = nil
-    if type(m) == "table" and not m.useClassicStyle and m.useBlizzardStyle
-       and EllesmereUI.IS_FOREVER == true then
+    if type(m) == "table" and not m.useClassicStyle and m.useBlizzardStyle then
         if m.useForeverStyle == true then
             if m.foreverBorder == "slim" then
                 if EllesmereUI.ForeverBorderOK() then sq = "slim" end
@@ -719,7 +718,6 @@ end
 -- bottom-left corner (the 45px eye's top-right corner on the frame's outer
 -- corner), clear of the rows the EllesmereUI layout hangs along the edges.
 EBS._QueueEyeSpot = function()
-    if not EllesmereUI.IS_FOREVER then return nil end
     local sq = EBS._MinimapFvSquare()
     if not sq and EBS._MinimapStyle() ~= "blizzard" then return nil end
     local size = EBS.db.profile.minimap.mapSize or 140

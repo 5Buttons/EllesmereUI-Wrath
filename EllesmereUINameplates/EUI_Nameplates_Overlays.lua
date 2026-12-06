@@ -565,7 +565,7 @@ ns._npTptOn = false
 ns._npTgapOn = false
 
 function ns.NP_RefreshThreatPctFlag()
-    ns._npTptOn = EllesmereUI.IS_FOREVER == true and p ~= nil and p.threatPctEnabled == true
+    ns._npTptOn = p ~= nil and p.threatPctEnabled == true
     ns._npTgapOn = ns._npTptOn and p.threatPctMode == "gap"
 end
 

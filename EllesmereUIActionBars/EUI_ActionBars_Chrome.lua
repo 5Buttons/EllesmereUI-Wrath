@@ -98,7 +98,7 @@ end
 -- "blizzard", "classic", or "forever" -- the Forever client's own art, which
 -- retail does not ship.
 function ns.AB_CapsArtOK(art)
-    return art == "blizzard" or art == "classic" or (art == "forever" and EllesmereUI.IS_FOREVER == true)
+    return art == "blizzard" or art == "classic" or (art == "forever")
 end
 
 -- One of a bar's end cap settings (endCapArt, endCapScale, endCapOffsetX,
@@ -567,7 +567,6 @@ function ns.AB_ExtraCapsPadFlush()
     ns.AB_ExtraCapsShown("BagBar")
 end
 function ns.AB_ExtraCapsPad()
-    if not EllesmereUI.IS_FOREVER then return end
     local all = ns._abChrome
     local on = all and ((all.MicroBar and all.MicroBar.capsOn) or (all.BagBar and all.BagBar.capsOn))
     local ev = ns._abCapStyleEv

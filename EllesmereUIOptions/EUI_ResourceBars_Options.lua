@@ -73,10 +73,8 @@ end
 -- WoW Forever shows the first tab as "Main Resources" and the totem tab as
 -- "Totem Bars" (it holds the Call Totem Bar too). Display only: the page
 -- identity above stays the same for nav targets, unlock and saved state.
-if EllesmereUI.IS_FOREVER then
-    EllesmereUI.TAB_LABEL_OVERRIDES[PAGE_DISPLAY] = "Main Resources"
-    EllesmereUI.TAB_LABEL_OVERRIDES[PAGE_TOTEM] = "Totem Bars"
-end
+EllesmereUI.TAB_LABEL_OVERRIDES[PAGE_DISPLAY] = "Main Resources"
+EllesmereUI.TAB_LABEL_OVERRIDES[PAGE_TOTEM] = "Totem Bars"
 
 -- Classic WoW UI: each bar's Border Size slot sizes the vanilla frame round
 -- the bar (stockBorderScale, a percentage of the frame's full size; nil =
@@ -1871,31 +1869,6 @@ initFrame:SetScript("OnEvent", function(self)
         -- it); the watcher keeps the on-screen sample running while this
         -- header shows.
         _previewFrames.arcaneSoul, _previewFrames.asDivider = nil, nil
-        if classFile == "MAGE" and not EllesmereUI.IS_FOREVER then
-            local asf = CreateFrame("Frame", nil, container)
-            asf._fs = asf:CreateFontString(nil, "OVERLAY")
-            asf._fs:SetPoint("CENTER", asf, "CENTER", 0, 0)
-            asf._fs._asStamp = nil  -- a reused font string is reset: style it again
-            asf:SetSize(1, 1)
-            if _G._ERB_ArcaneSoulDemoOnUpdate then asf:SetScript("OnUpdate", _G._ERB_ArcaneSoulDemoOnUpdate) end
-            _previewFrames.arcaneSoul = asf
-
-            local div = container:CreateTexture(nil, "ARTWORK")
-            div:SetTexture(1, 1, 1, 0.10)
-            UnsnapTex(div)
-            div:Hide()
-            _previewFrames.asDivider = div
-
-            local screenDemo = _G._ERB_ArcaneSoulScreenDemo
-            if screenDemo then
-                local watch = CreateFrame("Frame", nil, container)
-                watch:SetSize(1, 1)
-                watch:SetPoint("CENTER")
-                watch:SetScript("OnShow", function(self) screenDemo(self, true) end)
-                watch:SetScript("OnHide", function(self) screenDemo(self, false) end)
-                if watch:IsVisible() then screenDemo(watch, true) end
-            end
-        end
         -- Element titles at header scale (the hint's size), on a child frame so
         -- the header cache stashes them with the rest.
         do
@@ -3375,15 +3348,13 @@ initFrame:SetScript("OnEvent", function(self)
                 local curIdx = C_SpecializationInfo.GetSpecialization()
                 local curSpecID = curIdx and C_SpecializationInfo.GetSpecializationInfo(curIdx)
                 -- WoW Forever: the entry covers the player when it names a spec of the class.
-                if curSpecID or EllesmereUI.IS_FOREVER then
-                    for _, sid in ipairs(ids) do
-                        if sid == 0 or sid == curSpecID or (EllesmereUI.IS_FOREVER and EllesmereUI.IsPlayerSpec(sid)) then
-                            local _, token = UnitPowerType("player")
-                            if token == "MANA" or token == "FOCUS" or token == "ENERGY" then
-                                newEntry.thresholdPartialOnly = true
-                            end
-                            break
+                for _, sid in ipairs(ids) do
+                    if sid == 0 or sid == curSpecID or EllesmereUI.IsPlayerSpec(sid) then
+                        local _, token = UnitPowerType("player")
+                        if token == "MANA" or token == "FOCUS" or token == "ENERGY" then
+                            newEntry.thresholdPartialOnly = true
                         end
+                        break
                     end
                 end
             end
@@ -3564,7 +3535,7 @@ initFrame:SetScript("OnEvent", function(self)
                         -- Role shortcuts never show as "checked"
                         if _roleSpecs[key] then return false end
                         -- WoW Forever class row: checked while every spec of the class is selected
-                        local fvIDs = EllesmereUI.IS_FOREVER and EllesmereUI.ForeverClassSpecIDs(key)
+                        local fvIDs = EllesmereUI.ForeverClassSpecIDs(key)
                         if fvIDs then
                             for i = 1, #fvIDs do
                                 if not _tempSpecSel[fvIDs[i]] then return false end
@@ -3591,7 +3562,7 @@ initFrame:SetScript("OnEvent", function(self)
                             return
                         end
                         -- WoW Forever class row: selects or clears every spec of the class
-                        local fvIDs = EllesmereUI.IS_FOREVER and EllesmereUI.ForeverClassSpecIDs(key)
+                        local fvIDs = EllesmereUI.ForeverClassSpecIDs(key)
                         if fvIDs then
                             if val then _tempSpecSel[0] = nil end
                             for i = 1, #fvIDs do _tempSpecSel[fvIDs[i]] = val and true or nil end
@@ -4331,7 +4302,7 @@ initFrame:SetScript("OnEvent", function(self)
                     if GetSpecializationInfoByID then
                         local _, _, _, _, _, classFile = GetSpecializationInfoByID(ids[1])
                         talentClassOK = (classFile == _playerClassFile)
-                    elseif EllesmereUI.IS_FOREVER then
+                    else
                         talentClassOK = (EllesmereUI.SpecClassOf(ids[1]) == _playerClassFile)
                     end
                     talentRow._dis:SetShown(not talentClassOK)
@@ -4577,7 +4548,7 @@ initFrame:SetScript("OnEvent", function(self)
                 elseif firstSID and GetSpecializationInfoByID then
                     local _, _, _, _, _, cf = GetSpecializationInfoByID(firstSID)
                     classFile = cf
-                elseif firstSID and EllesmereUI.IS_FOREVER then
+                elseif firstSID then
                     classFile = EllesmereUI.SpecClassOf(firstSID)
                 end
                 local cc = classFile and CLASS_COLORS[classFile]

@@ -1409,7 +1409,7 @@ end
 -- (" (*)") from 12.1.7 on, so the names we write carry the bare form; inside
 -- instances the plates are Blizzard's and off reads "Name (*)" there.
 local function UnitRealmText(unit)
-    if EllesmereUI.IS_FOREVER then return nil end
+    do return nil end
     local _, realm = UnitName(unit)
     if realm == nil or realm == "" then return nil end
     return realm

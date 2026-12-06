@@ -132,8 +132,8 @@ local function TrimTiers(rows, threshold)
 end
 
 -- Precision "standard" on WoW Forever keeps its 10,000 cut; nil elsewhere.
-local STANDARD_THRESHOLD = EllesmereUI.IS_FOREVER and 10000 or nil
-local DEFAULT_THRESHOLD = EllesmereUI.IS_FOREVER and 10000 or 1000
+local STANDARD_THRESHOLD = 10000
+local DEFAULT_THRESHOLD = 10000
 
 local function NewConfig(rows, threshold)
     if threshold then rows = TrimTiers(rows, threshold) end
@@ -418,12 +418,12 @@ end
 --   (capNumericDisplay): AbbreviateLargeNumbers without options (3,595 /
 --   83,284 / 832 K); the separators only come from that call without options.
 --   v goes straight to the C function, so a secret value stays secret-safe.
-local IS_FOREVER = EllesmereUI.IS_FOREVER
+local IS_FOREVER = true
 function EllesmereUI.AbbreviateValue(v, valueType)
     local opts = CachedOptions(valueType)
     if opts == BLIZZARD then return AbbreviateLargeNumbers(v) end
     if opts then return AbbreviateNumbers(v, opts) end
-    if IS_FOREVER then return AbbreviateNumbers(v, BuildConfig(false)) end
+    do return AbbreviateNumbers(v, BuildConfig(false)) end
     return AbbreviateNumbers(v)
 end
 
@@ -498,7 +498,7 @@ end
 --------------------------------------------------------------------------------
 --  WoW Forever only: helpers for modules that call the client function directly.
 --------------------------------------------------------------------------------
-if EllesmereUI.IS_FOREVER then
+do
     -- For a module's own breakpoint table (Unit Frames' decimal bands).
     EllesmereUI.ForeverAbbrevTiers = function(rows)
         return TrimTiers(rows, 10000)

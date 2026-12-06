@@ -806,7 +806,7 @@ function ns.XPBarAtMaxLevel()
 end
 
 -- WoW Forever: raw XP under 10,000 is not abbreviated (EllesmereUI_NumberFormat.lua).
-ns.AbbreviateLargeNumbers = (EllesmereUI.IS_FOREVER and EllesmereUI.ForeverAbbreviateLargeNumbers) or AbbreviateLargeNumbers
+ns.AbbreviateLargeNumbers = EllesmereUI.ForeverAbbreviateLargeNumbers or AbbreviateLargeNumbers
 
 -------------------------------------------------------------------------------
 --  Text positions (the XP Bar tab's CORE TEXT POSITIONS section). Seven positions,

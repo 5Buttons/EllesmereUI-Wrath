@@ -1249,7 +1249,7 @@ ExitGroupEdit = function(noRecheck)
     -- WoW Forever: a group created or deleted while this session was open can
     -- move the spec the class acts as; the user finishing applies it (never a
     -- preamble exit).
-    if EllesmereUI.IS_FOREVER and not noRecheck then EllesmereUI._SO_ForeverConverge() end
+    if not noRecheck then EllesmereUI._SO_ForeverConverge() end
 end
 SetExitGroupEdit(ExitGroupEdit)
 
@@ -1463,7 +1463,7 @@ Cond.ExitEdit = function(noRestore, noRecheck)
         -- Only with the panel shown: the panel-hide hook also ends this session
         -- when a Customize Unlock Mode click hides the panel, and unlock mode
         -- opens before an apply's layer flush lands.
-        if EllesmereUI.IS_FOREVER and not noRecheck and PanelShown() then
+        if not noRecheck and PanelShown() then
             EllesmereUI._SO_ForeverConverge()
         end
     else

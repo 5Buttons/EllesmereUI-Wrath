@@ -295,10 +295,6 @@ local function BuildCustomIndicators(minimap)
     -- Great Vault + M+ Portal buttons: built once, anchored in LayoutIndicatorFrames.
     -- Neither exists on WoW Forever (no vault, no keystone portals): the buttons are
     -- never built there, every reader guards on nil, and the options drop their rows.
-    if not EllesmereUI.IS_FOREVER then
-        _greatVaultBtn = CreateGreatVaultBtn(minimap)
-        _portalBtn = CreatePortalBtn(minimap)
-    end
 end
 
 -- Gamepad UI only: Blizzard's tracking button takes the clicks on ours, so its menu
@@ -1150,7 +1146,7 @@ local function LayoutIndicatorFrames(minimap, p, circleMode)
         -- WoW Forever: a row starting at the bottom-left corner starts past
         -- the queue eye Action Bars parks there (half the 45px eye, the gap
         -- and half a ring button, as arc length).
-        if arcR and EllesmereUI.IS_FOREVER and rowMode.arc == 225 then
+        if arcR and rowMode.arc == 225 then
             local ab = EllesmereUI._ModuleNS.EllesmereUIActionBars
             if ab and ab.AB_ForeverEyeParked() then
                 arcT = arcT + arcDir * (22.5 + rowGap + arcGap + flyoutToggle:GetWidth() / 2) / arcR
@@ -1373,7 +1369,7 @@ local function CaptureBlizzardMinimap()
     -- addon's (its LibDBIcon name; an absent button costs nothing), on the
     -- button row out of the group. A first-capture seed, not a default: a
     -- player's regroup clears the entry for good.
-    if EllesmereUI.IS_FOREVER == true then
+    do
         local ug = p.ungroupedButtons
         if type(ug) ~= "table" then ug = {}; p.ungroupedButtons = ug end
         if next(ug) == nil then
@@ -1407,7 +1403,7 @@ end
 -- Folio mode with legacy fallback: pre-dropdown data carries showOmniumFolio (default ON; only false is ever stored).
 local function GetOmniumFolioMode(mp)
     -- No expansion landing page on WoW Forever: every folio path reads "never".
-    if EllesmereUI.IS_FOREVER then return "never" end
+    do return "never" end
     if not mp then return "always" end
     if mp.omniumFolioMode then return mp.omniumFolioMode end
     if mp.showOmniumFolio == false then return "never" end
@@ -1574,7 +1570,7 @@ end
 local function ApplyOmniumFolio()
     -- No expansion landing page on WoW Forever: the button is left to
     -- Blizzard entirely (its own refresh path errors there), no hooks either.
-    if EllesmereUI.IS_FOREVER then return end
+    do return end
     local btn = _G.ExpansionLandingPageMinimapButton
     if not btn or not Minimap then return end
     local mp = EBS.db and EBS.db.profile and EBS.db.profile.minimap

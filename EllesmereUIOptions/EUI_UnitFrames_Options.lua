@@ -28,11 +28,9 @@ local PAGE_UNLOCK    = "Unlock Mode"
 -- Main Frames page builder is near its 60-upvalue cap, and the Forever
 -- Essentials Threat page reads the same lists. Outside = beside the whole
 -- frame, clear of an attached portrait.
-if EllesmereUI.IS_FOREVER then
-    ns._threatPctPositions = { RIGHT = "Inside Right", LEFT = "Inside Left", CENTER = "Inside Center",
-        OUTRIGHT = "Outside Right", OUTLEFT = "Outside Left" }
-    ns._threatPctPositionOrder = { "RIGHT", "LEFT", "CENTER", "OUTRIGHT", "OUTLEFT" }
-end
+ns._threatPctPositions = { RIGHT = "Inside Right", LEFT = "Inside Left", CENTER = "Inside Center",
+    OUTRIGHT = "Outside Right", OUTLEFT = "Outside Left" }
+ns._threatPctPositionOrder = { "RIGHT", "LEFT", "CENTER", "OUTRIGHT", "OUTLEFT" }
 
 -------------------------------------------------------------------------------
 --  Border picks: what a Border Style or Border Color pick writes on one
@@ -216,7 +214,7 @@ end
 
 -- The same slots for the Forever Essentials NAME FORMAT section, a page that
 -- exists on WoW Forever only.
-if EllesmereUI.IS_FOREVER then
+do
     local MAIN = { "leftText", "rightText", "centerText", "extraText", "btbLeft", "btbRight", "btbCenter" }
     local BOSS = { "leftText", "rightText", "centerText", "extraText" }
     local MINI = { "leftText", "rightText", "centerText" }

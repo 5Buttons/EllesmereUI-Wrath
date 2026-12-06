@@ -13,42 +13,40 @@ local CreateFrame = EllesmereUI._Pool.CreateFrame
 
 -- The nameplate Threat % cog's rows (WoW Forever): get(key) reads the
 -- profile, set(key, v) writes it and refreshes the text.
-if EllesmereUI.IS_FOREVER then
-    function ns.NPO_ThreatPctRows(get, set)
-        local function Slider(key, label, lo, hi)
-            return { type="slider", label=label, min=lo, max=hi, step=1,
-              get=function() return get(key) end,
-              set=function(v) set(key, v) end }
-        end
-        -- The gap colors show while the gap is picked and colored.
-        local function GapColorOff()
-            return get("threatPctMode") ~= "gap" or not get("threatPctColorByThreat")
-        end
-        local function GapColor(key, label, tip)
-            return { type="colorpicker", label=label, tooltip=tip, hidden=GapColorOff,
-              get=function()
-                local c = get(key)
-                if c then return c.r, c.g, c.b end
-                return 1, 1, 1
-              end,
-              set=function(r, g, b) set(key, { r = r, g = g, b = b }) end }
-        end
-        return {
-            { type="dropdown", label="Text Shows",
-              values={ percent = "Threat %", gap = "Threat Gap" }, order={ "percent", "gap" },
-              tooltip="Threat Gap shows on your target's plate only.",
-              get=function() return get("threatPctMode") or "percent" end,
-              set=function(v) set("threatPctMode", v) end },
-            { type="toggle", label="Color by Threat",
-              get=function() return get("threatPctColorByThreat") end,
-              set=function(v) set("threatPctColorByThreat", v) end },
-            GapColor("threatGapAheadColor", "Ahead Color", "When your threat is higher."),
-            GapColor("threatGapBehindColor", "Behind Color", "When theirs is higher."),
-            Slider("threatPctSize", "Size", 6, 20),
-            Slider("threatPctXOffset", "X Offset", -300, 300),
-            Slider("threatPctYOffset", "Y Offset", -300, 300),
-        }
+function ns.NPO_ThreatPctRows(get, set)
+    local function Slider(key, label, lo, hi)
+        return { type="slider", label=label, min=lo, max=hi, step=1,
+          get=function() return get(key) end,
+          set=function(v) set(key, v) end }
     end
+    -- The gap colors show while the gap is picked and colored.
+    local function GapColorOff()
+        return get("threatPctMode") ~= "gap" or not get("threatPctColorByThreat")
+    end
+    local function GapColor(key, label, tip)
+        return { type="colorpicker", label=label, tooltip=tip, hidden=GapColorOff,
+          get=function()
+            local c = get(key)
+            if c then return c.r, c.g, c.b end
+            return 1, 1, 1
+          end,
+          set=function(r, g, b) set(key, { r = r, g = g, b = b }) end }
+    end
+    return {
+        { type="dropdown", label="Text Shows",
+          values={ percent = "Threat %", gap = "Threat Gap" }, order={ "percent", "gap" },
+          tooltip="Threat Gap shows on your target's plate only.",
+          get=function() return get("threatPctMode") or "percent" end,
+          set=function(v) set("threatPctMode", v) end },
+        { type="toggle", label="Color by Threat",
+          get=function() return get("threatPctColorByThreat") end,
+          set=function(v) set("threatPctColorByThreat", v) end },
+        GapColor("threatGapAheadColor", "Ahead Color", "When your threat is higher."),
+        GapColor("threatGapBehindColor", "Behind Color", "When theirs is higher."),
+        Slider("threatPctSize", "Size", 6, 20),
+        Slider("threatPctXOffset", "X Offset", -300, 300),
+        Slider("threatPctYOffset", "Y Offset", -300, 300),
+    }
 end
 
 -- EUI_DEBUFF_COLORS: the per-class debuff lists (the list kit lives in
@@ -131,19 +129,9 @@ function ns.NP_BuildDebuffColorsOptions(parent, y)
     -- classes this client has (a class's saved list elsewhere stays as is).
     local _, playerClass = UnitClass("player")
     local NAME, ORDER = {}, {}
-    if EllesmereUI.IS_FOREVER then
-        for _, file in ipairs(EllesmereUI.ForeverClasses()) do
-            NAME[file] = EllesmereUI.ForeverClassName(file)
-            ORDER[#ORDER + 1] = file
-        end
-    else
-        for i = 1, (GetNumClasses and GetNumClasses() or 0) do
-            local name, file = GetClassInfo(i)
-            if name and file then
-                NAME[file] = name
-                ORDER[#ORDER + 1] = file
-            end
-        end
+    for _, file in ipairs(EllesmereUI.ForeverClasses()) do
+        NAME[file] = EllesmereUI.ForeverClassName(file)
+        ORDER[#ORDER + 1] = file
     end
     table.sort(ORDER, function(a, b)
         if (a == playerClass) ~= (b == playerClass) then return a == playerClass end
@@ -159,19 +147,6 @@ function ns.NP_BuildDebuffColorsOptions(parent, y)
     -- retail spell IDs). A debuff row offers only its own class's presets, in
     -- the preset table's order; any other spell it holds reads as custom.
     local classPresets = {}
-    if not EllesmereUI.IS_FOREVER then
-        for _, spell in ipairs(ns.DebuffColorPresets) do
-            local token = spell[3]:gsub("%s", ""):upper()
-            local set = classPresets[token]
-            if not set then
-                set = { order = { "remove", "custom" }, byKey = {} }
-                classPresets[token] = set
-            end
-            local key = tostring(spell[1])
-            set.order[#set.order + 1] = key
-            set.byKey[key] = { id = spell[1], name = SpellName(spell[1], spell[2]), class = spell[3] }
-        end
-    end
     local NO_PRESETS = { order = { "remove", "custom" }, byKey = {} }
     local function Presets(class) return classPresets[class] or NO_PRESETS end
     -- A class's custom spells: every spell its lists hold that is not one of
@@ -845,15 +820,8 @@ function ns.NP_BuildDebuffColorsOptions(parent, y)
         local icon = box:CreateTexture(nil, "ARTWORK")
         icon:SetAllPoints()
         local coords = CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[class]
-        if EllesmereUI.IS_FOREVER then
-            icon:SetTexture(EllesmereUI.ForeverClassIcon(class))
-            icon:SetTexCoord(.08, .92, .08, .92)
-        elseif coords then
-            local du = (coords[2] - coords[1]) * ICON_CROP
-            local dv = (coords[4] - coords[3]) * ICON_CROP
-            icon:SetTexture(CLASS_ICONS)
-            icon:SetTexCoord(coords[1] + du, coords[2] - du, coords[3] + dv, coords[4] - dv)
-        end
+        icon:SetTexture(EllesmereUI.ForeverClassIcon(class))
+        icon:SetTexCoord(.08, .92, .08, .92)
         EllesmereUI.MakeBorder(box, 0, 0, 0, 1, PP)
     end
 
@@ -1505,21 +1473,17 @@ local function BuildColorsPage(pageName, parent, yOffset)
     -- WoW Forever Threat % helpers and toggle (nil on retail, where Show Threat On
     -- takes the Off-Tank row's right slot instead).
     local threatPctOff, ThreatPctSet, offTankRightCfg
-    if EllesmereUI.IS_FOREVER then
-        threatPctOff = function() return not DBVal("threatPctEnabled") end
-        ThreatPctSet = function(key, v)
-            DB()[key] = v
-            ns.RefreshThreatPct()
-        end
-        offTankRightCfg = { type="toggle", text="Show Threat % on Nameplates",
-              getValue=function() return DBVal("threatPctEnabled") end,
-              setValue=function(v)
-                ThreatPctSet("threatPctEnabled", v)
-                EllesmereUI:RefreshPage()
-              end }
-    else
-        offTankRightCfg = chanCfg
+    threatPctOff = function() return not DBVal("threatPctEnabled") end
+    ThreatPctSet = function(key, v)
+        DB()[key] = v
+        ns.RefreshThreatPct()
     end
+    offTankRightCfg = { type="toggle", text="Show Threat % on Nameplates",
+          getValue=function() return DBVal("threatPctEnabled") end,
+          setValue=function(v)
+            ThreatPctSet("threatPctEnabled", v)
+            EllesmereUI:RefreshPage()
+          end }
 
     -- Row 4: Tank: Show Special "Off-Tank" Color (left) ---- Show Threat On (right);
     -- on WoW Forever the right slot is Show Threat % on Nameplates.
@@ -1555,7 +1519,7 @@ local function BuildColorsPage(pageName, parent, yOffset)
 
     -- Row 5 (WoW Forever only): Threat % Position (left) ---- Show Threat On (right).
     local chanRow = offTankRow
-    if EllesmereUI.IS_FOREVER then
+    do
         local threatPctRow
         threatPctRow, h = W:DualRow(parent, y,
             { type="dropdown", text="Threat % Position",

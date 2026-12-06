@@ -34,7 +34,7 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 -------------------------------------------------------------------------------
 
 local EllesmereUI = _G.EllesmereUI
-if not (EllesmereUI and EllesmereUI.IS_FOREVER) then return end
+if not EllesmereUI then return end
 local _, PLAYER_CLASS = UnitClass("player")
 if PLAYER_CLASS == "WARRIOR" or PLAYER_CLASS == "ROGUE" then return end
 

@@ -1,5 +1,5 @@
 if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
-if EllesmereUI.IS_FOREVER then return end -- no premade group list on WoW Forever: no hooks, no API (the option rows are not built there)
+do return end -- no premade group list on WoW Forever: no hooks, no API (the option rows are not built there)
 -------------------------------------------------------------------------------
 --  EllesmereUI_SignupHelpers.lua
 --  Premade group sign-up helpers. Quality of Life's and Group Finder's option

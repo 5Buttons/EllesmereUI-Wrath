@@ -252,7 +252,7 @@ do
 
         -- WoW Forever reports the generic "Channeling" as a channel's display
         -- text; the spell name is the first return.
-        if element.channeling and EllesmereUI.IS_FOREVER then text = name end
+        if element.channeling then text = name end
         text = EllesmereUI.CleanCastName(text)
 
         element.delay = 0
@@ -1042,7 +1042,7 @@ globalFrame:RegisterEvent("INSTANCE_ENCOUNTER_ENGAGE_UNIT")
 -- boss 2; Blizzard's own boss frames update on this event too). Listened to once a boss
 -- frame is attached (Engine.Attach), and not on WoW Forever.
 function Engine.WatchBossSlots()
-    if EllesmereUI.IS_FOREVER then return end
+    do return end
     globalFrame:RegisterEvent("UNIT_TARGETABLE_CHANGED")
 end
 -- One identity repaint of the boss frames on screen, on the next frame, however many

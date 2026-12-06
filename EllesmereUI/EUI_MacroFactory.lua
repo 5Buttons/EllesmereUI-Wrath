@@ -180,7 +180,7 @@ local GENERAL_DEFS = {
 -- WoW Forever: its own item macros (best first) and, instead of spec sets, class macros.
 local CLASS_DEFS = {}
 
-if EllesmereUI.IS_FOREVER == true then
+do
     local function Options(list)
         local cbs = {}
         for i, e in ipairs(list) do
@@ -584,7 +584,7 @@ end
 local function ArmItemUpkeep()
     itemUpkeep:RegisterEvent("BAG_UPDATE_DELAYED")
     itemUpkeep:RegisterEvent("PLAYER_REGEN_ENABLED")
-    if EllesmereUI.IS_FOREVER then itemUpkeep:RegisterEvent("PLAYER_LEVEL_UP") end
+    itemUpkeep:RegisterEvent("PLAYER_LEVEL_UP")
     SyncSpellUpkeep()
 end
 
@@ -969,15 +969,9 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
     -- All spec macro bodies use spell-ID {n} tokens (localized at build time via
     -- ResolveSpellTokens), so they work on every client locale.
     local activeSpecDefs, rightTitle, emptyText
-    if EllesmereUI.IS_FOREVER then
-        activeSpecDefs = CLASS_DEFS
-        rightTitle = activeClassName .. " " .. EllesmereUI.L("Macro Factory")
-        emptyText = EllesmereUI.Lf("No class macros for %1$s", activeClassName)
-    else
-        activeSpecDefs = activeSpecID and SPEC_DEFS[activeSpecID] or {}
-        rightTitle = (activeSpecName or EllesmereUI.L("Spec")) .. " " .. activeClassName .. " " .. EllesmereUI.L("Macro Factory")
-        emptyText = EllesmereUI.L("No spec macros for ") .. (activeSpecName or EllesmereUI.L("this spec"))
-    end
+    activeSpecDefs = CLASS_DEFS
+    rightTitle = activeClassName .. " " .. EllesmereUI.L("Macro Factory")
+    emptyText = EllesmereUI.Lf("No class macros for %1$s", activeClassName)
 
     ---------------------------------------------------------------------------
     --  Layout

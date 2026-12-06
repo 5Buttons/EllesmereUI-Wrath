@@ -458,7 +458,7 @@ do
         end
         if not specID or specID == 0 then return nil end
         -- WoW Forever: the spec the class acts as for Spec Overrides.
-        if EllesmereUI.IS_FOREVER and EllesmereUI.SpecOverrides_CurrentSpecID then
+        if EllesmereUI.SpecOverrides_CurrentSpecID then
             specID = EllesmereUI.SpecOverrides_CurrentSpecID() or specID
         end
         local groups = Groups()

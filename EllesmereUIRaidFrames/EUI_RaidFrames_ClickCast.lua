@@ -122,9 +122,7 @@ end
 -- fresh table per call, so it is cut in place.
 local function DispelPresetSpells(class)
     local list = ClassPresetSpells(DISPEL_SPELLS, class)
-    if EllesmereUI.IS_FOREVER then
-        for i = #list, 2, -1 do list[i] = nil end
-    end
+    for i = #list, 2, -1 do list[i] = nil end
     return list
 end
 
@@ -153,34 +151,32 @@ local REZ_ITEMS = { 269586, 248486 }
 -- could never fire (the others can be bound as spell bindings). Paladin is the
 -- only class with an external, and there is no group rez, no Warlock entry and
 -- no combat rez item.
-if EllesmereUI.IS_FOREVER then
-    DISPEL_SPELLS = {
-        { id = 527,   name = "Dispel Magic",        class = "PRIEST", alts = { 988 } },
-        { id = 552,   name = "Abolish Disease",     class = "PRIEST" },
-        { id = 528,   name = "Cure Disease",        class = "PRIEST" },   -- before Dispel Magic is learned
-        { id = 4987,  name = "Cleanse",             class = "PALADIN" },
-        { id = 1152,  name = "Purify",              class = "PALADIN" },  -- before Cleanse is learned
-        { id = 2782,  name = "Remove Curse",        class = "DRUID" },
-        { id = 2893,  name = "Abolish Poison",      class = "DRUID" },
-        { id = 8946,  name = "Cure Poison",         class = "DRUID" },    -- before Remove Curse is learned
-        { id = 526,   name = "Cure Poison",         class = "SHAMAN" },
-        { id = 2870,  name = "Cure Disease",        class = "SHAMAN" },
-        { id = 475,   name = "Remove Lesser Curse", class = "MAGE" },
-        { id = 19505, name = "Devour Magic",        class = "WARLOCK", pet = true, alts = { 19731, 19734, 19736 } }, -- Felhunter
-    }
-    EXTERNAL_SPELLS = {
-        { id = 6940, name = "Blessing of Sacrifice",  class = "PALADIN", alts = { 20729 } },
-        { id = 1022, name = "Blessing of Protection", class = "PALADIN", alts = { 5599, 10278 } },
-    }
-    REZ_BY_CLASS = {
-        PRIEST  = { single = { 2006, 2010, 10880, 10881, 20770 } },
-        PALADIN = { single = { 7328, 10322, 10324, 20772, 20773 } },
-        SHAMAN  = { single = { 2008, 20609, 20610, 20776, 20777 } },
-        DRUID   = { single = { 437138, 1237948, 1237949, 1237950, 1237951 },  -- Revive
-                    battle = { 20484, 20739, 20742, 20747, 20748 } },
-    }
-    REZ_ITEMS = {}
-end
+DISPEL_SPELLS = {
+    { id = 527,   name = "Dispel Magic",        class = "PRIEST", alts = { 988 } },
+    { id = 552,   name = "Abolish Disease",     class = "PRIEST" },
+    { id = 528,   name = "Cure Disease",        class = "PRIEST" },   -- before Dispel Magic is learned
+    { id = 4987,  name = "Cleanse",             class = "PALADIN" },
+    { id = 1152,  name = "Purify",              class = "PALADIN" },  -- before Cleanse is learned
+    { id = 2782,  name = "Remove Curse",        class = "DRUID" },
+    { id = 2893,  name = "Abolish Poison",      class = "DRUID" },
+    { id = 8946,  name = "Cure Poison",         class = "DRUID" },    -- before Remove Curse is learned
+    { id = 526,   name = "Cure Poison",         class = "SHAMAN" },
+    { id = 2870,  name = "Cure Disease",        class = "SHAMAN" },
+    { id = 475,   name = "Remove Lesser Curse", class = "MAGE" },
+    { id = 19505, name = "Devour Magic",        class = "WARLOCK", pet = true, alts = { 19731, 19734, 19736 } }, -- Felhunter
+}
+EXTERNAL_SPELLS = {
+    { id = 6940, name = "Blessing of Sacrifice",  class = "PALADIN", alts = { 20729 } },
+    { id = 1022, name = "Blessing of Protection", class = "PALADIN", alts = { 5599, 10278 } },
+}
+REZ_BY_CLASS = {
+    PRIEST  = { single = { 2006, 2010, 10880, 10881, 20770 } },
+    PALADIN = { single = { 7328, 10322, 10324, 20772, 20773 } },
+    SHAMAN  = { single = { 2008, 20609, 20610, 20776, 20777 } },
+    DRUID   = { single = { 437138, 1237948, 1237949, 1237950, 1237951 },  -- Revive
+                battle = { 20484, 20739, 20742, 20747, 20748 } },
+}
+REZ_ITEMS = {}
 
 -- Every rez spell ID across all classes; exempt from the exists/nodead corpse
 -- filter in macro building (corpses are a rez's only valid target). A kit slot
@@ -640,7 +636,7 @@ local function ComputeKnownSignature()
     end
     -- WoW Forever: the Dispels key casts the first dispel the character knows,
     -- so learning a better one (or the book filling in after login) rebuilds it.
-    if hasDispel and EllesmereUI.IS_FOREVER then
+    if hasDispel then
         local sp = DispelPresetSpells(select(2, UnitClass("player")))[1]
         sigParts[#sigParts + 1] = "|d" .. (sp and sp.id or 0)
     end
@@ -792,7 +788,7 @@ end
 -- "/click [conditions] <proxy>" line so every macro condition still applies.
 -- A binding picked from the top rank stays unpinned and follows the highest
 -- rank as the character learns more. Never set and never read off Forever.
-local RANKS = EllesmereUI.IS_FOREVER == true
+local RANKS = true
 local rankProxies = {}
 local function PinnedRankID(binding, harmful)
     if not RANKS then return nil end
@@ -2775,7 +2771,7 @@ local specReadyTicker
 local function ReapplyWhenSpecReady()
     if InCombatLockdown() then pendingApply = true; return end
     -- WoW Forever characters have no spec to wait for.
-    if GetCurrentSpecID() or EllesmereUI.IS_FOREVER then ns.CC_ApplyBindings(); return end
+    if true then ns.CC_ApplyBindings(); return end
     -- Spec not ready: only start the readiness poll when enabled -- a disabled
     -- install has nothing to re-apply, so polling would be idle cost otherwise.
     local cc = GetClickCastDB()

@@ -394,7 +394,7 @@ local _decision
 local function ComputeDecision()
     -- A session the first-install picker owns is a fresh install whatever the
     -- profile store holds (the picker's loader runs first and seeds data).
-    if EllesmereUI.IS_FOREVER or EllesmereUI._firstInstallPending then return "new" end
+    do return "new" end
     if not EllesmereUIDB then
         -- No SavedVariables at all -> brand-new first session.
         return "new"

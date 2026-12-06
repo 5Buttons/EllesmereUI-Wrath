@@ -344,7 +344,7 @@ end
 -- names carry no realm): off reads "Name (*)" there, and the names our code
 -- writes carry the bare form outside instances.
 function ns.FriendlyRealmCVar(db)
-    if EllesmereUI.IS_FOREVER then return nil end
+    do return nil end
     return db.friendlyShowRealmName == true and 1 or 0
 end
 
@@ -418,7 +418,7 @@ local function SetupAuraCVars()
         EllesmereUI.SetCVar("nameplateMinAlpha", 0.6, "EllesmereUINameplates")
         EllesmereUI.SetCVar("nameplateMinAlphaDistance", -100000, "EllesmereUINameplates")
         -- Forever caps this cvar at 45; a higher value shortens its plate range
-        EllesmereUI.SetCVar("nameplateMaxDistance", EllesmereUI.IS_FOREVER and 45 or 60, "EllesmereUINameplates")
+        EllesmereUI.SetCVar("nameplateMaxDistance", 45, "EllesmereUINameplates")
         EllesmereUI.SetCVar("nameplateMaxScale", 1, "EllesmereUINameplates")
         -- Neutralize Blizzard's selected-target scaling: the EUI plate is a child of the base
         -- nameplate, so Blizzard's scaling shows through our own SetScale (min/max pinned to 1

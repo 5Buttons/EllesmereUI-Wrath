@@ -324,7 +324,7 @@ do
         tab = "icons", id = "battleres", order = 70, folder = QOL,
         label = EllesmereUI.L("Battle Res & Bloodlust"),
         open = { QOL, "Raid Tools", "BATTLE RES" },
-        available = function() return B() ~= nil and not EllesmereUI.IS_FOREVER and Profile() ~= nil end,
+        available = function() return B() ~= nil and false and Profile() ~= nil end,
         profile = Profile,
         instances = function(out)
             local L = B()
@@ -1024,7 +1024,7 @@ do
         tab = "windows", id = "questtracker", order = 50, folder = QT,
         label = EllesmereUI.L("Quest Tracker"),
         open = function()
-            return QT, (EllesmereUI.IS_FOREVER and Custom_()) and "EUI Quest Tracker" or "Quest Tracker", "DISPLAY"
+            return QT, Custom_() and "EUI Quest Tracker" or "Quest Tracker", "DISPLAY"
         end,
         available = function() return Look() ~= nil and DB() ~= nil end,
         profile = Profile,
@@ -1203,7 +1203,7 @@ end
 --  is missing an instance is the nearest table above it with the key a
 --  write makes.
 -------------------------------------------------------------------------------
-if EllesmereUI.IS_FOREVER then
+do
     local FE = "EllesmereUIForeverEssentials"
     local function TM() local m = MNS(FE); return m and m.ThreatMeter end
     local function Look() local t = TM(); return t and t.TM_Look end

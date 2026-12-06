@@ -140,7 +140,7 @@ local InCombatLockdown      = InCombatLockdown
 local GetNumGroupMembers    = GetNumGroupMembers
 local C_Timer               = C_Timer
 -- WoW Forever: no number under 10,000 abbreviates (EllesmereUI_NumberFormat.lua).
-local AbbreviateNumbers     = (EllesmereUI.IS_FOREVER and EllesmereUI.ForeverAbbreviateNumbers) or AbbreviateNumbers
+local AbbreviateNumbers     = EllesmereUI.ForeverAbbreviateNumbers or AbbreviateNumbers
 local CreateFrame           = CreateFrame
 
 -- Absorb shield textures (must match UnitFrames exactly)
@@ -300,7 +300,7 @@ local REZ_SPELL_BY_CLASS = {
     EVOKER      = 361227,  -- Return
 }
 -- WoW Forever has no Intercession; Redemption rank 1 is the Paladin's rez there.
-if EllesmereUI.IS_FOREVER then REZ_SPELL_BY_CLASS.PALADIN = 7328 end
+REZ_SPELL_BY_CLASS.PALADIN = 7328
 local _, playerClassToken = UnitClass("player")
 local playerRezSpell = REZ_SPELL_BY_CLASS[playerClassToken]
 
@@ -325,7 +325,7 @@ ns._COMBAT_CLASS_COORDS = EllesmereUI.CLASS_ICON_SPRITE_COORDS
 -------------------------------------------------------------------------------
 -- Level Text's default position: attached to the name on WoW Forever, None on
 -- retail (the per-client default rule; every fallback below reads it).
-ns.RF_LEVEL_DEFAULT = (EllesmereUI.IS_FOREVER == true) and "name" or "none"
+ns.RF_LEVEL_DEFAULT = "name"
 local defaults = {
     profile = {
         -- Size & layout
@@ -559,7 +559,7 @@ local defaults = {
         healAbsorbColor  = { r = 0.8, g = 0.15, b = 0.15 },
         -- On for WoW Forever only (per-client default); profiles made before keep
         -- it off (rf_heal_prediction_forever_existing_v1, EllesmereUI_Migration.lua).
-        healPrediction   = (EllesmereUI.IS_FOREVER == true),
+        healPrediction   = true,
         healPredOpacity  = 75,
         healPredColor    = { r = 102/255, g = 243/255, b = 102/255 },
         -- Absorb / heal absorb placement, independent per bar: "overlay" (over
@@ -620,14 +620,14 @@ local defaults = {
         pingMarkerOffsetY  = 0,
         -- WoW Forever: Missing Buffs (EUI_RaidFrames_ForeverMissingBuffs.lua).
         -- Forever-only defaults, absent on every other client.
-        showMissingBuffs     = (EllesmereUI.IS_FOREVER == true) and true or nil,
-        missingBuffsSize     = (EllesmereUI.IS_FOREVER == true) and 22 or nil,
-        missingBuffsPosition = (EllesmereUI.IS_FOREVER == true) and "top" or nil,
-        missingBuffsOffsetX  = (EllesmereUI.IS_FOREVER == true) and 0 or nil,
-        missingBuffsOffsetY  = (EllesmereUI.IS_FOREVER == true) and 0 or nil,
+        showMissingBuffs     = true,
+        missingBuffsSize     = 22,
+        missingBuffsPosition = "top",
+        missingBuffsOffsetX  = 0,
+        missingBuffsOffsetY  = 0,
         -- Its icons' glow (shared prefix schema; 2 = Action Button Glow).
-        missingBuffsGlowType      = (EllesmereUI.IS_FOREVER == true) and 2 or nil,
-        missingBuffsGlowColorMode = (EllesmereUI.IS_FOREVER == true) and "default" or nil,
+        missingBuffsGlowType      = 2,
+        missingBuffsGlowColorMode = "default",
         showReadyCheck   = true,
         showSummonPending = true,
         showIncomingRez  = true,

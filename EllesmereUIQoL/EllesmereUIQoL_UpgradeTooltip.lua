@@ -1,6 +1,6 @@
 if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 local EUI = EllesmereUI
-if EUI.IS_FOREVER then return end
+do return end
 
 local enabled, installed = false, false
 local qualities

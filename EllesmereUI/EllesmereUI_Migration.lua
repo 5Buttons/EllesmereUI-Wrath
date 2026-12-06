@@ -2474,7 +2474,6 @@ EllesmereUI.RegisterMigration({
 -- start with Recent Items off; every already-existing profile keeps All Items and
 -- Recent Items on unless its user had changed them. Registered on the Forever
 -- client only, the one whose defaults changed.
-if EllesmereUI.IS_FOREVER == true then
 EllesmereUI.RegisterMigration({
     id          = "bags_forever_defaults_existing_v1",
     scope       = "global",
@@ -2496,7 +2495,6 @@ EllesmereUI.RegisterMigration({
         end
     end,
 })
-end
 
 -- Chat's sidebar icons: fresh installs and future profiles start with Friends,
 -- Copy Chat, M+ Portals (retail) or Durability (WoW Forever) and Chat Menu;
@@ -2509,7 +2507,7 @@ EllesmereUI.RegisterMigration({
     body = function(ctx)
         local db = ctx.db
         if not db or not db.profiles then return end
-        local forever = EllesmereUI.IS_FOREVER == true
+        local forever = true
         for _, profData in pairs(db.profiles) do
             if type(profData) == "table" and type(profData.addons) == "table"
                and next(profData.addons) then
@@ -2532,7 +2530,6 @@ EllesmereUI.RegisterMigration({
 -- future profiles; every already-existing profile keeps it off unless its user
 -- had turned it on. Registered on the Forever client only, the one whose
 -- default changed.
-if EllesmereUI.IS_FOREVER == true then
 EllesmereUI.RegisterMigration({
     id          = "rf_heal_prediction_forever_existing_v1",
     scope       = "global",
@@ -2553,7 +2550,6 @@ EllesmereUI.RegisterMigration({
         end
     end,
 })
-end
 
 -- Guardian Druid Ironfur bar ships ON (DEFAULTS.secondary.guardianIronfurBar=true)
 -- for new installs; existing users expect no class resource bar, so pin every
@@ -3725,7 +3721,6 @@ EllesmereUI.RegisterMigration({
 -- Once only: data that already has selfWhereToShow was split, by this or by the page (its Where to Show
 -- dropdown writes it on build), so a re-run (an imported string without ABR data replaces the stamps) or a
 -- first-session edit is never overwritten.
-if EllesmereUI.IS_FOREVER == true then
 EllesmereUI.RegisterMigration({
     id          = "abr_forever_self_buffs_split_v1",
     scope       = "profile",
@@ -3740,7 +3735,6 @@ EllesmereUI.RegisterMigration({
         if fo.weaponImbue == nil then fo.weaponImbue = fo.weapon == true end
     end,
 })
-end
 
 local migrationFrame = CreateFrame("Frame")
 migrationFrame:RegisterEvent("ADDON_LOADED")
@@ -4305,7 +4299,7 @@ local function LiftIdentity(c)
         end
     end
     -- WoW Forever mails within a ruleset: its realm is the mail key there
-    if EllesmereUI.IS_FOREVER and c.realmKey == nil then c.realmKey = c.realm end
+    if c.realmKey == nil then c.realmKey = c.realm end
 end
 
 local function RosterKey(key)
@@ -4873,7 +4867,6 @@ EllesmereUI.RegisterMigration({
 -- already on Classic gets at its first load with this build); a slot without
 -- it restores the default. Existing accounts only: a fresh install stamps it
 -- without running.
-if EllesmereUI.IS_FOREVER == true then
 EllesmereUI.RegisterMigration({
     id          = "swing_timer_style_slots_v1",
     scope       = "global",
@@ -4897,7 +4890,6 @@ EllesmereUI.RegisterMigration({
         end
     end,
 })
-end
 
 -- Spell ID on Tooltip became on by default (an unset showSpellID reads as on,
 -- EllesmereUI.SpellIDOn). An account from before keeps it off: its unset value
@@ -4937,7 +4929,6 @@ EllesmereUI.RegisterMigration({
 -- Confirmation for White Items became Delete Without Confirming. An account
 -- with either on keeps it as Common; both old keys go. Registered on the
 -- Forever client only, where Junk Items exists.
-if EllesmereUI.IS_FOREVER == true then
 EllesmereUI.RegisterMigration({
     id          = "junk_items_quality_settings_v1",
     scope       = "global",
@@ -4951,14 +4942,12 @@ EllesmereUI.RegisterMigration({
         c.includeWhite, c.skipWhiteConfirm = nil, nil
     end,
 })
-end
 
 -- WoW Forever EUI Quest Tracker: Quest Click Behavior became Open Quest Log by
 -- default (owner 2026-12-01, "create a one time migration to force everyone to
 -- that setting once"), so every profile's saved pick is cleared once and reads
 -- the new default; a pick made afterwards stays. Registered on the Forever
 -- client only, where the EUI Quest Tracker exists.
-if EllesmereUI.IS_FOREVER == true then
 EllesmereUI.RegisterMigration({
     id          = "qt_quest_click_open_log_v1",
     scope       = "profile",
@@ -4969,10 +4958,9 @@ EllesmereUI.RegisterMigration({
         if type(qt) == "table" then qt.customQuestClick = nil end
     end,
 })
-end
 
 -- WoW Forever CDM spell store repairs for imported and switched profiles.
-if EllesmereUI.IS_FOREVER == true then
+do
     local GHOST_CD = "__ghost_cd"
     local DEFAULT_BARS = {
         { key = "cooldowns", barType = "cooldowns" },
@@ -5286,7 +5274,7 @@ do
     -- Two independent client checks: the suite's flag and the raw interface
     -- number. Tested here and again inside every function that writes.
     local function ClientOK()
-        return EllesmereUI ~= nil and EllesmereUI.IS_FOREVER == true and TocForever()
+        return EllesmereUI ~= nil and TocForever()
     end
 
     if ClientOK() then
@@ -5858,7 +5846,7 @@ do
 
     local function ClientOK()
         local toc = select(4, GetBuildInfo())
-        return EllesmereUI ~= nil and EllesmereUI.IS_FOREVER == true
+        return EllesmereUI ~= nil
             and type(toc) == "number" and toc >= 16000 and toc < 20000
     end
 
@@ -5957,7 +5945,7 @@ do
 
     local function ClientOK()
         local toc = select(4, GetBuildInfo())
-        return EllesmereUI ~= nil and EllesmereUI.IS_FOREVER == true
+        return EllesmereUI ~= nil
             and type(toc) == "number" and toc >= 16000 and toc < 20000
     end
 
@@ -6026,7 +6014,7 @@ do
 
     local function ClientOK()
         local toc = select(4, GetBuildInfo())
-        return EllesmereUI ~= nil and EllesmereUI.IS_FOREVER == true
+        return EllesmereUI ~= nil
             and type(toc) == "number" and toc >= 16000 and toc < 20000
     end
 
@@ -6093,7 +6081,7 @@ do
 
     local function ClientOK()
         local toc = select(4, GetBuildInfo())
-        return EllesmereUI ~= nil and EllesmereUI.IS_FOREVER == true
+        return EllesmereUI ~= nil
             and type(toc) == "number" and toc >= 16000 and toc < 20000
     end
 

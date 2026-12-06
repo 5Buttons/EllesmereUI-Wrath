@@ -180,7 +180,6 @@ function LS.Offered(id, look)
     if s == nil then return false end
     -- A set built round one client's own frames (Forever Classic: WoW
     -- Forever's Edit Mode spots), read live so a harness can switch clients.
-    if s.foreverOnly and EllesmereUI.IS_FOREVER ~= true then return false end
     return s.looks == nil or s.looks[look] == true
 end
 

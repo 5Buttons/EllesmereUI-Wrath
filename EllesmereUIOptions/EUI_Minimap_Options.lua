@@ -206,7 +206,7 @@ initFrame:SetScript("OnEvent", function(self)
                     reload      = true,
                 })
               end }
-        elseif EllesmereUI.IS_FOREVER and EllesmereUI.BlizzStyle.Active("minimap") == "blizzard" then
+        elseif EllesmereUI.BlizzStyle.Active("minimap") == "blizzard" then
             -- Blizzard Style on the Forever client: a Border Style of its own,
             -- Circle (the WoW Forever look's Forever Circle exactly) or Square
             -- (the default there: the same square layout in the slim bronze
@@ -900,10 +900,8 @@ initFrame:SetScript("OnEvent", function(self)
             -- WoW Forever has no Great Vault and no keystone portals: the module
             -- never builds those two buttons there, so the list offers Friends
             -- Online only (a saved order still carrying the keys is skipped below).
-            if EllesmereUI.IS_FOREVER then
-                EXTRA_BTN_LABELS.greatVault, EXTRA_BTN_LABELS.portals = nil, nil
-                EXTRA_BTN_DEFAULT_ORDER = { "friendsOnline" }
-            end
+            EXTRA_BTN_LABELS.greatVault, EXTRA_BTN_LABELS.portals = nil, nil
+            EXTRA_BTN_DEFAULT_ORDER = { "friendsOnline" }
             local function GetExtraBtnItems()
                 local m = MinimapDB()
                 local order = m and m.extraBtnOrder
@@ -969,11 +967,7 @@ initFrame:SetScript("OnEvent", function(self)
                 local m = MinimapDB(); if not m then return end
                 m.openMicroMenuOnMiddleClick = v
               end }
-        if EllesmereUI.IS_FOREVER then
-            _, h = W:DualRow(parent, y, middleClickCfg, { type="label", text="" })
-        else
-            _, h = W:DualRow(parent, y, portalsScaleCfg, middleClickCfg)
-        end
+        _, h = W:DualRow(parent, y, middleClickCfg, { type="label", text="" })
         y = y - h
 
         -- Friends Tooltip Cap (+ cog: Show Notes) | Custom Tooltip Size
@@ -1191,61 +1185,7 @@ initFrame:SetScript("OnEvent", function(self)
         -- Legacy fallback mirrors the runtime: pre-dropdown data carries the
         -- showOmniumFolio toggle (default ON; only false is ever stored).
         -- No expansion landing page on WoW Forever: the row is not built there.
-        if not EllesmereUI.IS_FOREVER then
-        local function OmniumMode()
-            local m = MinimapDB()
-            if not m then return "always" end
-            if m.omniumFolioMode then return m.omniumFolioMode end
-            if m.showOmniumFolio == false then return "never" end
-            return "always"
-        end
-        local omniumRow
-        omniumRow, h = W:DualRow(parent, y,
-            { type="dropdown", text="Show Omnium Folio",
-              values = { never = "Never", hover = "On Hover", always = "Always" },
-              order  = { "never", "hover", "always" },
-              getValue=OmniumMode,
-              setValue=function(v)
-                  local m = MinimapDB(); if not m then return end
-                  m.omniumFolioMode = v
-                  RefreshMinimap()
-                  EllesmereUI:RefreshPage()
-              end },
-            { type="slider", text="Omnium Folio Scale", min=0.5, max=1.5, step=0.05,
-              disabled=function() return OmniumMode() == "never" end,
-              disabledTooltip="Show Omnium Folio",
-              getValue=function() local m = MinimapDB(); return (m and m.omniumFolioScale) or 0.75 end,
-              setValue=function(v)
-                  local m = MinimapDB(); if not m then return end
-                  m.omniumFolioScale = v
-                  RefreshMinimap()
-              end });  y = y - h
-        do
-            local rgn = omniumRow._leftRegion
-            local function omniumOff() return OmniumMode() == "never" end
-            EllesmereUI.BuildInlineCog(rgn, {
-                disabled = omniumOff,
-                disabledTooltip = "Show Omnium Folio",
-                title = "Omnium Folio Position",
-                rows = {
-                    { type="dropdown", label="Corner",
-                      values={ ["BOTTOMLEFT"]="Bottom Left", ["BOTTOMRIGHT"]="Bottom Right", ["TOPLEFT"]="Top Left", ["TOPRIGHT"]="Top Right" },
-                      order={ "BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT", "TOPRIGHT" },
-                      get=function() local m=MinimapDB(); return (m and m.omniumFolioCorner) or "BOTTOMLEFT" end,
-                      set=function(v) local m=MinimapDB(); if not m then return end m.omniumFolioCorner=v; RefreshMinimap() end },
-                    -- "X Offset" / "Y Offset" (not "X" / "Y"): labels under ~10px wide make
-                    -- BuildCogPopup fall back to a 60px label column, which left the old cog
-                    -- with a big gap before the sliders. Longer labels avoid that fallback.
-                    { type="slider", label="X Offset", min=-1000, max=1000, step=1,
-                      get=function() local m=MinimapDB(); return (m and m.omniumFolioX) or 0 end,
-                      set=function(v) local m=MinimapDB(); if not m then return end m.omniumFolioX=v; RefreshMinimap() end },
-                    { type="slider", label="Y Offset", min=-1000, max=1000, step=1,
-                      get=function() local m=MinimapDB(); return (m and m.omniumFolioY) or 0 end,
-                      set=function(v) local m=MinimapDB(); if not m then return end m.omniumFolioY=v; RefreshMinimap() end },
-                },
-            })
-        end
-        end -- not IS_FOREVER
+         -- not IS_FOREVER
 
         -- Show Addon Compartment (Blizzard's addon menu button) | inline cog.
         -- Blizzard parents it into MinimapCluster, which this module hides, so
@@ -1844,10 +1784,8 @@ initFrame:SetScript("OnEvent", function(self)
         local HOVER_TT_ORDER = { "none", "lockouts", "vault" }
         -- No Great Vault on WoW Forever: the entry is dropped and a saved "vault"
         -- shows as None (the module reads it as none too and never rewrites it).
-        if EllesmereUI.IS_FOREVER then
-            HOVER_TT_VALUES.vault = nil
-            HOVER_TT_ORDER = { "none", "lockouts" }
-        end
+        HOVER_TT_VALUES.vault = nil
+        HOVER_TT_ORDER = { "none", "lockouts" }
         _, h = W:DualRow(parent, y,
             { type="dropdown", text="Show on FPS/MS Hover",
               values = HOVER_TT_VALUES, order = HOVER_TT_ORDER,
@@ -1855,7 +1793,7 @@ initFrame:SetScript("OnEvent", function(self)
               disabledTooltip="Show FPS/MS",
               getValue=function()
                 local m = MinimapDB(); local v = m and m.fpsHoverTooltip or "none"
-                if EllesmereUI.IS_FOREVER and v == "vault" then v = "none" end
+                if v == "vault" then v = "none" end
                 return v
               end,
               setValue=function(v)
@@ -1869,7 +1807,7 @@ initFrame:SetScript("OnEvent", function(self)
               disabledTooltip="Clock Style",
               getValue=function()
                 local m = MinimapDB(); local v = m and m.clockHoverTooltip or "none"
-                if EllesmereUI.IS_FOREVER and v == "vault" then v = "none" end
+                if v == "vault" then v = "none" end
                 return v
               end,
               setValue=function(v)

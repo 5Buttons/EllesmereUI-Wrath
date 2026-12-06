@@ -622,12 +622,9 @@ function ns.ERB_BuildPowerSection(parent, y, ctx)
         -- energy and focus share one setting (a class has one of them), mana has its
         -- own. WoW Forever hunters use mana.
         local _, cls = UnitClass("player")
-        local fv = EllesmereUI.IS_FOREVER
+        local fv = true
         local restLabel, restTip
-        if cls == "HUNTER" and not fv then
-            restLabel = "Show When Focus Missing"
-            restTip = "Shows the bar while focus is below full, even if Visibility hides it."
-        elseif cls == "ROGUE" or cls == "DRUID" or cls == "MONK" then
+        if cls == "ROGUE" or cls == "DRUID" or cls == "MONK" then
             restLabel = "Show When Energy Missing"
             restTip = "Shows the bar while energy is below full, even if Visibility hides it."
         end
@@ -640,9 +637,9 @@ function ns.ERB_BuildPowerSection(parent, y, ctx)
               end }
         end
         if cls == "PALADIN" or cls == "PRIEST" or cls == "SHAMAN" or cls == "MAGE" or cls == "WARLOCK"
-            or cls == "DRUID" or cls == "MONK" or cls == "EVOKER" or (cls == "HUNTER" and fv) then
+            or cls == "DRUID" or cls == "MONK" or cls == "EVOKER" or (cls == "HUNTER") then
             rows[#rows + 1] = { type = "toggle", label = "Show When Mana Missing",
-              tooltip = (fv and cls == "DRUID")
+              tooltip = (cls == "DRUID")
                   and "Shows the power or shapeshifted mana bar while mana is below full, even if Visibility hides it."
                   or "Shows the bar while mana is below full, even if Visibility hides it.",
               get = function() local c = cfg(); return c and c.showManaWhenMissing == true end,

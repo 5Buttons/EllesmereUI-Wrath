@@ -437,7 +437,7 @@ end
 local FV_BAG_ART = { "actionbar-frame", "iconframe-background" }
 local fvBagArt
 local function FadeForeverBarArt(barKey)
-    if not (EllesmereUI.IS_FOREVER and ns.AB_Style() == "blizzard" and not ns.AB_Forever()) then return end
+    if not (ns.AB_Style() == "blizzard" and not ns.AB_Forever()) then return end
     if barKey == "MicroBar" then
         local mm = _G.MicroMenu
         if mm and mm.BackgroundArt then mm.BackgroundArt:SetAlpha(0) end

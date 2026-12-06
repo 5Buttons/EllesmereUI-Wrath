@@ -26,7 +26,7 @@ local FOREVER_R, FOREVER_G, FOREVER_B = 0.47, 0.75, 0.95
 local EUI_TEAL = EllesmereUI.THEME_PRESETS["EllesmereUI"]
 -- A card not in use under opts.stateColors: light gray.
 local IDLE_R, IDLE_G, IDLE_B = 0.78, 0.78, 0.78
-local IS_FOREVER = EllesmereUI.IS_FOREVER == true
+local IS_FOREVER = true
 -- The vanilla frame sheet: the player frame samples it flipped (portrait on
 -- the left); 193x77 of visible art at 1x.
 local CLASSIC_FRAME = "Interface\\TargetingFrame\\UI-TargetingFrame"
@@ -42,7 +42,7 @@ EllesmereUI.STYLE_CARD_H = CARD_H
 EllesmereUI.STYLE_CARD_DISPLAY_H = DISPLAY_CARD_H
 -- The row of pick cards (four on the WoW Forever client), for callers that
 -- size a host round it; display cards stay three.
-local PICK_CARDS = IS_FOREVER and 4 or 3
+local PICK_CARDS = 4
 EllesmereUI.STYLE_CARDS_W = PICK_CARDS * CARD_W + (PICK_CARDS - 1) * CARD_GAP
 
 local function AtlasOK(name)
@@ -439,7 +439,7 @@ function EllesmereUI.BuildStyleCards(parent, topY, opts)
     local inUseAlpha = opts.inUseAlpha or 1
     -- WoW Forever: its own pick card on that client, second in the row (the
     -- announcement cards never show there).
-    if IS_FOREVER and not display and not custom then
+    if not display and not custom then
         table.insert(DEFS, 2, { key = "forever", r = FOREVER_R, g = FOREVER_G, b = FOREVER_B,
           title = "WoW Forever", tag = "FOREVER ART",
           caption = "Forever's bronze frames, gryphons and round badges, with EllesmereUI's features.",

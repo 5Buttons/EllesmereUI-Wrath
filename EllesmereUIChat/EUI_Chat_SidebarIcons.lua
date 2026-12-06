@@ -148,10 +148,8 @@ end
 -- No keystones on Forever, so no season portals (the Minimap button is never
 -- built there either): the M+ Portals icon leaves the chain, which also drops
 -- it from creation and from the options icon list. Every button reader guards.
-if EllesmereUI.IS_FOREVER then
-    for i = #SIDEBAR_CHAIN_KEYS, 1, -1 do
-        if SIDEBAR_CHAIN_KEYS[i] == "showPortals" then table.remove(SIDEBAR_CHAIN_KEYS, i) end
-    end
+for i = #SIDEBAR_CHAIN_KEYS, 1, -1 do
+    if SIDEBAR_CHAIN_KEYS[i] == "showPortals" then table.remove(SIDEBAR_CHAIN_KEYS, i) end
 end
 -- Chat Menu leaves the chain under WoW Forever's Gamepad interface style
 -- (EllesmereUI.PadGamepadUI): Blizzard hides each chat window's button frame

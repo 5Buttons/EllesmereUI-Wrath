@@ -618,12 +618,12 @@ local function FinishRefresh(curY, gridContentW, sidebarW, regularUsed, regularT
     local currencyFooterH = UpdateCurrencyDisplays(totalW) or FOOTER_H
 
     -- A grip-set height overrides WoW Forever's grow-only content fit (Auto-Size hides the grip)
-    if autoSize or (EUI.IS_FOREVER and not userH) then
+    if autoSize or (not userH) then
         -- Screen cap (95%, or Auto-Size's Max Height); taller content scrolls
         local maxH, userCap = EUI_Bags.AutoSizeMaxH(not autoSize)
         local fitH = contentH + headerH + currencyFooterH + 2
         local neededH
-        if EUI.IS_FOREVER or EUI_Bags.IsCompactMode() then
+        if true then
             -- Fit the content instead of flooring at FIXED_H (WoW Forever bags hold far fewer slots, and the Compact
             -- display packs them tight), never shorter than the category list; on WoW Forever without Auto-Size the
             -- normal height stays the cap (taller content scrolls).
@@ -653,8 +653,8 @@ local function FinishRefresh(curY, gridContentW, sidebarW, regularUsed, regularT
         -- Retail: Separate Reagent Slots, the reagent bag on a second line.
         -- WoW Forever: Separate 5th Bag Slot Counter, the fifth bag on the same
         -- line (its header keeps one).
-        local fifth = EllesmereUI.IS_FOREVER and BP().bagSeparateFifthSlot == true
-        local separate = fifth or (not EllesmereUI.IS_FOREVER and BP().bagSeparateReagentSlots == true)
+        local fifth = BP().bagSeparateFifthSlot == true
+        local separate = fifth or (false and BP().bagSeparateReagentSlots == true)
         local countText
         -- A virtual view shows the whole bag, so it counts slots as All Items does.
         if not separate and format ~= "free" and format ~= "free_total"
@@ -750,14 +750,14 @@ function EUI_Bags:RefreshInventory()
     local reagentUsed, reagentTotal = 0, 0
     local special = ns.SpecialBags()
     -- Separate 5th Bag Slot Counter: the fifth bag counts apart whatever it holds.
-    local fifthApart = EllesmereUI.IS_FOREVER and BP().bagSeparateFifthSlot == true
+    local fifthApart = BP().bagSeparateFifthSlot == true
     -- the option read first: an off pass makes no Hold call
     local holdOn = BP().bagHoldLayout == true and ns.Hold.On("bags")
 
     for bag = 0, 5 do
         local numSlots = C_Container.GetContainerNumSlots(bag)
         local restricted = special and special[bag]
-        if bag == 5 and EllesmereUI.IS_FOREVER and not fifthApart then
+        if bag == 5 and not fifthApart then
             -- The fifth slot is the reagent bag slot, so a bag that takes
             -- materials counts there: a reagent bag (family 0) and a profession
             -- bag alike. Only one that holds nothing but arrows (1), bullets (2)

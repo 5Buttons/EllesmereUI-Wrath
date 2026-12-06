@@ -112,8 +112,7 @@ do
     local function KeepBlizzBroadcasters()
         if _keepBlizz == nil then
             local _, cls = UnitClass("player")
-            _keepBlizz = EllesmereUI.IS_FOREVER == true
-                and (cls == "SHAMAN" or EllesmereUI.PadGamepadUI())
+            _keepBlizz = (cls == "SHAMAN" or EllesmereUI.PadGamepadUI())
         end
         return _keepBlizz
     end
@@ -135,7 +134,7 @@ do
     -- for login, where the interface style it decides on is settled, and from
     -- then on asks for a reload when the player switches to the Gamepad style
     -- with the broadcasters already quiet (its bars would stay unpainted).
-    if EllesmereUI.IS_FOREVER and not IsLoggedIn() then
+    if not IsLoggedIn() then
         local loginFrame = ns.TakeShell()
         local styleAsked = false
         local function StyleCheck()
@@ -205,7 +204,7 @@ do
         local want = (_vehNeed or _extraNeed) and "full" or "off"
         -- Folded into `want` so the mode comparison below sees the change and
         -- re-applies; PLAYER_ENTERING_WORLD and the REGEN edges re-run this.
-        if want == "full" and (EllesmereUI.IS_FOREVER or CooldownsSecret()) then
+        if want == "full" then
             want = "off"
         end
         if want == _broadcasterMode then return end
@@ -257,10 +256,6 @@ do
     barFrame:RegisterEvent("UPDATE_EXTRA_ACTIONBAR")
     barFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
     -- The combat edges only re-check secrecy, and WoW Forever never re-registers.
-    if not EllesmereUI.IS_FOREVER then
-        barFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
-        barFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
-    end
     barFrame:SetScript("OnEvent", function(_, event, unit)
         if event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
             -- Undeferred, and a secrecy re-check only: the needs are unchanged

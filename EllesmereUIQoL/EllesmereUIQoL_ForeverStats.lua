@@ -1,5 +1,5 @@
 if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
-if not (EllesmereUI and EllesmereUI.IS_FOREVER) then return end
+if not EllesmereUI then return end
 -------------------------------------------------------------------------------
 --  EllesmereUIQoL_ForeverStats.lua
 --  WoW Forever has none of retail's ratings, so its Secondary Stats block

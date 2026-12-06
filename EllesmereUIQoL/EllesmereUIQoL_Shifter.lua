@@ -127,7 +127,7 @@ local EXTRA_DRAG_TARGETS = {
 -- would carry the bags after it along. Read from that order, not from the
 -- anchors, which Blizzard is rewriting while our hooks run. Bags kept shown
 -- but out of sight (EUI Bags parks Blizzard's) do not count.
-local KEYRING = EllesmereUI.IS_FOREVER and Enum.BagIndex and Enum.BagIndex.Keyring or nil
+local KEYRING = Enum.BagIndex and Enum.BagIndex.Keyring
 local KEYRING_NAME = "Keyring"
 
 local function HoldsKeyring(frame)

@@ -47,14 +47,14 @@ local HEADER_H, FOOTER_H = 70, 56
 local SIDE_PAD, PANEL_GAP = 16, 12
 -- One panel per tree: the class tree and the spec tree, or on WoW Forever the
 -- three vanilla trees (sparse grids, so their talents draw larger).
-local PANELS = EllesmereUI.IS_FOREVER and 3 or 2
+local PANELS = 3
 local PANEL_W = (POPUP_W - SIDE_PAD * 2 - PANEL_GAP * (PANELS - 1)) / PANELS
 local PANEL_H = POPUP_H - HEADER_H - FOOTER_H
 local PANEL_LABEL_H = 24
 local AREA_PAD = 12
 local AREA_W = PANEL_W - AREA_PAD * 2
 local AREA_H = PANEL_H - PANEL_LABEL_H - AREA_PAD
-local NODE = EllesmereUI.IS_FOREVER and 32 or 26
+local NODE = 32
 local BORDER_PX, MARK_PX = 1, 3
 local NOT_TAKEN_R, NOT_TAKEN_G, NOT_TAKEN_B = 0.95, 0.30, 0.30
 -- Footer buttons (MakeActionButton rows are 38 tall, their labels 15).
@@ -733,19 +733,13 @@ function EllesmereUI.ShowTalentConditionsPopup(opts)
     popup._saveBtn:SetShown(not pick)
     popup._clearBtn:SetShown(not pick)
 
-    if EllesmereUI.IS_FOREVER then
+    do
         local trees, span = ReadForeverTrees()
         for i, panel in ipairs(panels) do
             local t = trees and trees[i]
             panel.label:SetText(t and t.name or "")
             LayoutPanel(panel, t and t.nodes, span)
         end
-    else
-        local halves, specName = ReadTree()
-        panels[CLASS_HALF].label:SetText((UnitClass("player")) or "")
-        panels[SPEC_HALF].label:SetText(specName or "")
-        LayoutPanel(panels[CLASS_HALF], halves and halves[CLASS_HALF])
-        LayoutPanel(panels[SPEC_HALF], halves and halves[SPEC_HALF])
     end
 
     -- Seed the edit copy. A condition no drawn button can show (a talent a patch

@@ -427,16 +427,6 @@ initFrame:SetScript("OnEvent", function(self)
         -- page comes back without a rebuild. Drop the cached CDM pages and rebuild
         -- the one on screen (a closed panel rebuilds on its next show); the Glows
         -- page lists this site per build. Not on Forever.
-        if not EllesmereUI.IS_FOREVER then
-            EventRegistry:RegisterCallback("AssistedCombatManager.OnSetUseAssistedHighlight", function()
-                EllesmereUI:InvalidateModulePageCache("EllesmereUICooldownManager")
-                local m = EllesmereUI:GetActiveModule()
-                if m == "EllesmereUICooldownManager"
-                    or (m == EllesmereUI.APPEARANCE_KEY and EllesmereUI:GetActivePage() == "Glows") then
-                    EllesmereUI:RefreshPage(true)
-                end
-            end, "ECME_Options_AssistedHighlight")
-        end
         local function RotationDesc()
             local desc = {
                 host = "icon", noNone = true,
@@ -501,23 +491,6 @@ initFrame:SetScript("OnEvent", function(self)
             -- show, the row reads None and Off, stays locked and opens Show
             -- Rotation Helper (the style has no None of its own, so only that
             -- listing offers one). Not on Forever: no Assisted Highlight there.
-            if not EllesmereUI.IS_FOREVER then
-                local rotOn = { { label = "Rotation Assist Style", desc = RotationDesc() } }
-                local offDesc = RotationDesc()
-                offDesc.noNone = nil
-                -- Locked for good: a cached page keeps this listing until it rebuilds.
-                offDesc.disabled = function() return true end
-                local rotOff = { { label = "Rotation Assist Style", desc = offDesc,
-                    nav = BarNav("cooldowns", "EXTRAS", "Show Rotation Helper") } }
-                -- sub: the group heading on the Glows page card (General, one
-                -- per bar, Tracking Bars); labels stay short beneath it.
-                GO.RegisterSite({ id = "cdm_rotation", label = "Rotation Assist Style", group = "bar",
-                    sub = EllesmereUI.L("General"),
-                    module = "EllesmereUICooldownManager",
-                    page = PAGE_CDM_BARS, section = "EXTRAS", highlight = "Rotation Assist Style",
-                    preSelect = BarNav("cooldowns").preSelect,
-                    list = function() return RotationHelperOff() and rotOff or rotOn end })
-            end
             -- Per-icon glows and Bar Glows stay per entry (never template targets):
             -- hint entries counting the active spec's own settings. Read-only, raw
             -- entry values only (inherited bar tiers and explicit false don't count).
@@ -1675,16 +1648,12 @@ initFrame:SetScript("OnEvent", function(self)
                             end,
                         }
                         local colorRow, colorRgn, removeRgn
-                        if EllesmereUI.IS_FOREVER then
+                        do
                             colorRow, h = W:DualRow(parent, y, ns.BarGlowCombatCfg(entry, Refresh), glowColorCfg);  y = y - h
                             colorRgn = colorRow._rightRegion
                             local removeRow
                             removeRow, h = W:DualRow(parent, y, removeCfg, EllesmereUI.BlankRowCfg());  y = y - h
                             removeRgn = removeRow._leftRegion
-                        else
-                            y = ns.BuildBarGlowCombatRow(W, parent, y, entry, Refresh)
-                            colorRow, h = W:DualRow(parent, y, glowColorCfg, removeCfg);  y = y - h
-                            colorRgn, removeRgn = colorRow._leftRegion, colorRow._rightRegion
                         end
 
                         -- Inline color swatch for glow color
@@ -2291,8 +2260,7 @@ initFrame:SetScript("OnEvent", function(self)
         description = "CDM bar customization, action bar glows, and buff bars.",
         -- Rotation Assist Icon: the far-right tab; none on Forever (no Assisted
         -- Highlight there).
-        pages       = EllesmereUI.IS_FOREVER and { PAGE_CDM_BARS, PAGE_BAR_GLOWS, PAGE_BUFF_BARS }
-                      or { PAGE_CDM_BARS, PAGE_BAR_GLOWS, PAGE_BUFF_BARS, PAGE_ROTATION_ICON },
+        pages       = { PAGE_CDM_BARS, PAGE_BAR_GLOWS, PAGE_BUFF_BARS },
         disabledPages = {},
         disabledPageTooltips = {},
         buildPage   = function(pageName, parent, yOffset)
@@ -2452,7 +2420,7 @@ initFrame:SetScript("OnEvent", function(self)
                     -- WoW Forever: the class reads one of several keys (its
                     -- Forever spec key, then its retail specs); clear them all
                     -- so the reload starts the class fresh.
-                    if EllesmereUI.IS_FOREVER then
+                    do
                         local token = select(2, UnitClass("player"))
                         local ids = EllesmereUI.ForeverClassSpecIDs(token)
                         for i = 1, (ids and #ids or 0) do sp[tostring(ids[i])] = nil end

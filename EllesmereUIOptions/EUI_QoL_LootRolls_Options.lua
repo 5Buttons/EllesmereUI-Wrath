@@ -86,9 +86,7 @@ local HIDE_ROW_ORDER = { "rollEnd", "pick", "pass" }
 -- Whole sentences per client, so each is one translation key (WoW Forever has no transmog
 -- roll, and its gamepad style has its own roll frame).
 local TIP_ROLL_LIST = "Hover a roll's bar to list everyone's pick and roll."
-local TIP_ENABLE = EllesmereUI.IS_FOREVER
-    and "Replaces Blizzard's roll popups. Turning it off needs a reload. Off under the Gamepad style."
-    or "Replaces Blizzard's roll popups. Turning it off needs a reload."
+local TIP_ENABLE = "Replaces Blizzard's roll popups. Turning it off needs a reload. Off under the Gamepad style."
 
 -- The page's writes over the lootRolls table p (LR.Cfg()). Its rows and the
 -- Appearance look controls (EUI_Appearance_Adapters_Skins.lua) call these, so

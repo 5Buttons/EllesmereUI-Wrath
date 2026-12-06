@@ -51,7 +51,7 @@ local function MakeProfessionBlock(blockCfg, slot, content, barCtx, secondary)
 
     local MEDIA_PROF = MEDIA .. "profession\\"
     local entries = { { data = {} }, { data = {} } }
-    if secondary and EllesmereUI.IS_FOREVER then entries[3] = { data = {} } end
+    if secondary then entries[3] = { data = {} } end
 
     local function BC() return barCtx.cfg end
 

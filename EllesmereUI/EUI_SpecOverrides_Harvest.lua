@@ -459,7 +459,7 @@ end
 function EllesmereUI.SpecOverrides_ApplyValues(specID)
     -- WoW Forever: re-resolve the spec the class acts as against the groups
     -- of the profile now active (a profile swap or import can move it).
-    if EllesmereUI.IS_FOREVER then specID = CurrentSpecID() or specID end
+    specID = CurrentSpecID() or specID
     ApplyValuesFor(specID or _activeSpec or CurrentSpecID())
     -- Unlock layout overrides ride the same hook: stores must hold the current
     -- spec's effective layout before every module refresh that follows. Always
@@ -544,7 +544,7 @@ function EllesmereUI.SpecOverrides_Apply(specID, deferLogin)
     end
     -- WoW Forever: every caller means "the current spec"; the client's own
     -- spec ID never keys a group, so resolve the spec the class acts as.
-    if specID and EllesmereUI.IS_FOREVER then specID = CurrentSpecID() or specID end
+    if specID then specID = CurrentSpecID() or specID end
     local touched = ApplyValuesFor(specID)
     -- The applied conditional over the new spec's values (it wins the fkeys the
     -- new spec holds none of its own for); a session's or the Default view's
@@ -622,10 +622,8 @@ end
 function EllesmereUI.SpecOverrides_OnSpecChanged(oldSpecID, newSpecID)
     -- WoW Forever: the outgoing spec is the one whose values are live, the
     -- incoming one the spec the class acts as.
-    if EllesmereUI.IS_FOREVER then
-        if oldSpecID then oldSpecID = _activeSpec end
-        if newSpecID then newSpecID = CurrentSpecID() or newSpecID end
-    end
+    if oldSpecID then oldSpecID = _activeSpec end
+    if newSpecID then newSpecID = CurrentSpecID() or newSpecID end
     -- Unlock layout: bank live into the outgoing layer FIRST, while live still
     -- belongs to the old state (the new spec's values/refreshers have not run
     -- yet). The per-spec layer apply rides ApplyUnlock later.
@@ -713,7 +711,7 @@ function EllesmereUI.SpecOverrides_HarvestCurrent()
         EllesmereUI._CondOv.ExitEdit(nil, true)
         if not _defaultView then
             -- WoW Forever banks only a spec an apply made live.
-            Harvest(_activeSpec or ((not EllesmereUI.IS_FOREVER) and CurrentSpecID() or nil))
+            Harvest(_activeSpec or (false and CurrentSpecID()))
             return
         end
     end
@@ -752,7 +750,7 @@ function EllesmereUI.SpecOverrides_HarvestCurrent()
     BankCond()
     -- WoW Forever banks only a spec an apply made live: before the first
     -- apply no resolved spec owns the live values.
-    Harvest(_activeSpec or ((not EllesmereUI.IS_FOREVER) and CurrentSpecID() or nil))
+    Harvest(_activeSpec or (false and CurrentSpecID()))
 end
 
 -------------------------------------------------------------------------------

@@ -20,6 +20,7 @@ SECRETS_TRUE = {"CanCompareUnitTokens"}          # C_Secrets.X -> true
 NIL_NAMES = set()                                 # --nilname=x: locals/globals that are nil/false
 NIL_FIELDS = set()                                # --nil=Tbl.f: removed functions (nil)
 TRUE_FIELDS = set()                               # --truefield=Tbl.f: fields that are always true
+TRUE_NAMES = set()                                # --truename=x: locals/globals that are always true
 PURE_FUNCS = {"type", "tonumber", "tostring", "select", "rawget", "rawequal", "next", "unpack"}
 DEL = "\x00"                                      # deletion marker (removed in post-pass)
 TARGET_RE = re.compile(r"\b(issecretvalue|issecrettable|hasanysecretvalues|canaccess(?:value|table|allvalues)|C_Secrets)\b")
@@ -136,6 +137,8 @@ class Folder:
             return True
         if isinstance(n, A.Index) and self.dotted(n) in TRUE_FIELDS:
             return True
+        if isinstance(n, A.Name) and n.id in TRUE_NAMES:
+            return True
         return False
 
     def has_target(self, n):
@@ -165,6 +168,8 @@ class Folder:
         if isinstance(n, (A.Name, A.Index)) and self.is_nil(n):
             return False           # the function was removed
         if isinstance(n, A.Index) and self.dotted(n) in TRUE_FIELDS:
+            return True
+        if isinstance(n, A.Name) and n.id in TRUE_NAMES:
             return True
         if isinstance(n, (A.EqToOp, A.NotEqToOp)):
             for a, b in ((n.left, n.right), (n.right, n.left)):
@@ -457,8 +462,10 @@ def main():
             NIL_FIELDS.update(a[6:].split(","))
         elif a.startswith("--truefield="):
             TRUE_FIELDS.update(a[12:].split(","))
+        elif a.startswith("--truename="):
+            TRUE_NAMES.update(a[11:].split(","))
     global TARGET_RE
-    names = "|".join(re.escape(x) for x in sorted(FALSE_FUNCS | TRUE_FUNCS | NIL_FIELDS | NIL_NAMES | TRUE_FIELDS))
+    names = "|".join(re.escape(x) for x in sorted(FALSE_FUNCS | TRUE_FUNCS | NIL_FIELDS | NIL_NAMES | TRUE_FIELDS | TRUE_NAMES))
     TARGET_RE = re.compile(r"\b(" + names + r"|C_Secrets)\b")
     files = [a for a in sys.argv[1:] if not a.startswith("--")]
     total = 0

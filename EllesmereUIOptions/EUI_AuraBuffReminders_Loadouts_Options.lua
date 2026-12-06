@@ -20,7 +20,7 @@ local LM = ns and ns.Loadouts
 if not LM then return end  -- module disabled: no tab
 
 local PAGE_NAME = "Loadout Manager"
-local FOREVER = EllesmereUI.IS_FOREVER == true
+local FOREVER = true
 local PP = EllesmereUI.PanelPP
 
 -- The add row's picks and the open cards, kept for the session across the
@@ -128,15 +128,7 @@ local function ActivitiesText(acts, skip)
             if acts[key] then out[#out + 1] = LM.ActivityLabel(key) end
         end
     end
-    if FOREVER then
-        Keys(LM.ActivityOrder())
-    else
-        GroupText(out, acts, GROUPS[1], skip)
-        Keys(RAID_KEYS)
-        GroupText(out, acts, GROUPS[2], skip)
-        GroupText(out, acts, GROUPS[3], skip)
-        Keys(OTHER_KEYS)
-    end
+    Keys(LM.ActivityOrder())
     return table.concat(out, ", ")
 end
 
@@ -333,7 +325,7 @@ end
 -- Every activity the checklist lists, in its order.
 local function ActivityKeys()
     local keys = {}
-    if FOREVER then
+    do
         for _, k in ipairs(LM.ActivityOrder()) do keys[#keys + 1] = k end
         return keys
     end
@@ -404,7 +396,7 @@ local function BuildActivityChecklist(parent, w, level, spec)
             items[#items + 1] = { isTopAction = true, label = t.label, onClick = t.onClick,
                 undo = t.undo, undoDeep = t.undoDeep, undoAfter = t.undoAfter }
         end
-        if FOREVER then
+        do
             for _, key in ipairs(LM.ActivityOrder()) do items[#items + 1] = Item(key, LM.ActivityLabel(key)) end
             return items
         end
@@ -607,8 +599,7 @@ function ns._BuildLoadoutPage(_, parent, yOffset)
         function(v) pend.talentKey = (v ~= NONE) and v or nil end)
     PP.Size(talentDD, DD_W, DD_H)
     PP.Point(talentDD, "TOPLEFT", addRow, "TOPLEFT", startX + (DD_W + DD_GAP) * 2, 0)
-    talentDD._ttText = FOREVER and "The spec (Primary or Secondary) this loadout switches to."
-        or "The talent loadout to load. Your current spec's are listed."
+    talentDD._ttText = "The spec (Primary or Secondary) this loadout switches to."
     talentAttach(talentDD)
     -- The pickers' lists refill first (registered above), then their labels:
     -- a pick renamed or deleted in the game reads as none.
@@ -729,7 +720,6 @@ function ns._BuildLoadoutPage(_, parent, yOffset)
         end
     end
     -- WoW Forever keeps Primary above Secondary, whichever is active.
-    if not FOREVER then Take(current) end
     for _, spec in ipairs(LM.GetSpecList()) do Take(spec.id) end
     for key in pairs(buckets) do Take(key) end
 
@@ -746,25 +736,16 @@ function ns._BuildLoadoutPage(_, parent, yOffset)
     -- Your spec's card starts open, the others closed (WoW Forever: the shared
     -- card while your spec group has no card of its own).
     local openKey = current
-    if FOREVER and not taken[current] and taken[0] then openKey = 0 end
+    if not taken[current] and taken[0] then openKey = 0 end
     if openKey ~= nil and cardOpen[openKey] == nil then cardOpen[openKey] = true end
 
     local _, playerClass = UnitClass("player")
     for _, key in ipairs(ordered) do
         local list = buckets[key]
         local display, specIcon, class = nil, nil, playerClass
-        if FOREVER then
-            -- A spec group's card carries its name; the shared card the class.
-            display = key ~= 0 and LM.SpecName(key)
-                or LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[playerClass] or tostring(playerClass)
-        else
-            local _, specName, _, icon, _, classFile, className
-            if GetSpecializationInfoByID then
-                _, specName, _, icon, _, classFile, className = GetSpecializationInfoByID(key)
-            end
-            specIcon, class = icon, classFile or playerClass
-            display = (specName and className) and (specName .. " " .. className) or tostring(LM.SpecName(key))
-        end
+        -- A spec group's card carries its name; the shared card the class.
+        display = key ~= 0 and LM.SpecName(key)
+            or LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[playerClass] or tostring(playerClass)
         local tile = { key = key, display = display,
             desc = EllesmereUI.L("Loadouts") .. ": " .. #list,
             buildContent = function(_, cy)
