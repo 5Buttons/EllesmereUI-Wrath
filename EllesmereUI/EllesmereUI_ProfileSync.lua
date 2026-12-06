@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_ProfileSync.lua
 --  Profile sync mirror groups, per-module sync exclusions, and the sync
@@ -727,7 +727,7 @@ do
             closeBtn:SetFrameLevel(f:GetFrameLevel() + 1)
             local closeTex = closeBtn:CreateTexture(nil, "OVERLAY")
             closeTex:SetAllPoints()
-            closeTex:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.png")
+            closeTex:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.tga")
             closeBtn:SetAlpha(0.5)
             closeBtn:SetScript("OnEnter", function(self) self:SetAlpha(0.9) end)
             closeBtn:SetScript("OnLeave", function(self) self:SetAlpha(0.5) end)
@@ -978,7 +978,7 @@ do
         if not ui.iconTex then
             local iconTex = popup:CreateTexture(nil, "ARTWORK")
             iconTex:SetSize(19, 19)
-            iconTex:SetTexture(MEDIA_PATH .. "icons\\linked.png")
+            iconTex:SetTexture(MEDIA_PATH .. "icons\\linked.tga")
             ui.iconTex = iconTex
             ui.title = MakeFont(popup, 14, 1, 1, 1, 0.9)
             local subtitle = MakeFont(popup, 10, 1, 1, 1, 0.45)
@@ -992,7 +992,7 @@ do
             closeBtn:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -PAD, -PAD - 1)
             local closeTex = closeBtn:CreateTexture(nil, "OVERLAY")
             closeTex:SetAllPoints()
-            closeTex:SetTexture(MEDIA_PATH .. "icons\\eui-close.png")
+            closeTex:SetTexture(MEDIA_PATH .. "icons\\eui-close.tga")
             closeBtn:SetAlpha(0.5)
             closeBtn:SetScript("OnEnter", function(self) self:SetAlpha(0.9) end)
             closeBtn:SetScript("OnLeave", function(self) self:SetAlpha(0.5) end)

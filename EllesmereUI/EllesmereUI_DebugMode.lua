@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -- Debug Mode (Global Settings > General): turns other addons off for this character,
 -- noted at EllesmereUIDB.debugAddOns[GUID] so exiting restores only those.
 local ADDON_NAME = ...

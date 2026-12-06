@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_FriendsList.lua
 --  The custom friends list: rows of our own drawn over Blizzard's Social UI
@@ -1475,10 +1475,10 @@ local function MakeHeader(slot)
     h.label = h:CreateFontString(nil, "OVERLAY")
     h.label:SetPoint("CENTER", h, "CENTER", 0, 0)
 
-    h.up = HeaderIcon(h, "eui-arrow-up3.png", HeaderUp, "Move Up")
-    h.down = HeaderIcon(h, "eui-arrow-down3.png", HeaderDown, "Move Down")
-    h.edit = HeaderIcon(h, "eui-edit.png", HeaderEdit, EditTip)
-    h.x = HeaderIcon(h, "eui-close.png", HeaderDelete, "Delete Group")
+    h.up = HeaderIcon(h, "eui-arrow-up3.tga", HeaderUp, "Move Up")
+    h.down = HeaderIcon(h, "eui-arrow-down3.tga", HeaderDown, "Move Down")
+    h.edit = HeaderIcon(h, "eui-edit.tga", HeaderEdit, EditTip)
+    h.x = HeaderIcon(h, "eui-close.tga", HeaderDelete, "Delete Group")
     h.up:SetPoint("LEFT", h, "LEFT", 8, 0)
     h.down:SetPoint("RIGHT", h, "RIGHT", -8, 0)
     h.edit:SetPoint("LEFT", h.up, "RIGHT", 4, 0)

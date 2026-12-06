@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  CooldownManager_Options\LivePreview_Options.lua
 --  Cooldown Manager options: the interactive bar preview in the content header
@@ -181,8 +181,8 @@ local function BuildCDMLivePreview(parent, yOff)
             b:SetPoint(dir < 0 and "BOTTOMLEFT" or "BOTTOMRIGHT")
             b:SetFrameLevel(wrapper:GetFrameLevel() + 3)
             b._tex = b:CreateTexture(nil, "ARTWORK")
-            b._tex:SetTexture(dir < 0 and "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-left.png"
-                or "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-right.png")
+            b._tex:SetTexture(dir < 0 and "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-left.tga"
+                or "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-right.tga")
             b._tex:SetSize(16, 16)
             b._tex:SetPoint("CENTER")
             b:Hide()

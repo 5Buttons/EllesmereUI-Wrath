@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  CooldownManager_Options\BuffBarsPage_Options.lua
 --  Cooldown Manager options: the Tracking Bars page with its state, preview
@@ -1460,7 +1460,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
     --  ShowStackThreshEditor() rebinds per calling bar.
     ---------------------------------------------------------------------------
     local STACK_THRESH_MAX = 5
-    local _stCloseIcon = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.png"
+    local _stCloseIcon = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.tga"
     local stPopup
     local _stRows = {}
     local _stGetCfg, _stRefreshFn
@@ -2104,7 +2104,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                     local arrow = row:CreateTexture(nil, "ARTWORK")
                     arrow:SetSize(10, 10)
                     arrow:SetPoint("RIGHT", row, "RIGHT", -8, 0)
-                    arrow:SetTexture(MEDIA .. "icons\\right-arrow.png")
+                    arrow:SetTexture(MEDIA .. "icons\\right-arrow.tga")
                     arrow:SetAlpha(0.7)
                     local val = row:CreateFontString(nil, "OVERLAY")
                     val:SetFont(FONT_PATH, 10, GetCDMOptOutline())
@@ -2395,7 +2395,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                         delIcon:SetSize(ICON_SZ, ICON_SZ)
                         delIcon:SetPoint("CENTER")
                         if delIcon.SetSnapToPixelGrid then delIcon:SetSnapToPixelGrid(false); delIcon:SetTexelSnappingBias(0) end
-                        delIcon:SetTexture(MEDIA .. "icons\\eui-close.png")
+                        delIcon:SetTexture(MEDIA .. "icons\\eui-close.tga")
                         delBtn:SetAlpha(0.6)
                         delBtn:SetScript("OnEnter", function()
                             delBtn:SetAlpha(1)
@@ -2508,7 +2508,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                     delIcon:SetSize(ICON_SZ, ICON_SZ)
                     delIcon:SetPoint("CENTER")
                     if delIcon.SetSnapToPixelGrid then delIcon:SetSnapToPixelGrid(false); delIcon:SetTexelSnappingBias(0) end
-                    delIcon:SetTexture(MEDIA .. "icons\\eui-close.png")
+                    delIcon:SetTexture(MEDIA .. "icons\\eui-close.tga")
                     delBtn:SetAlpha(0.75)
                     iLbl:SetPoint("RIGHT", delBtn, "LEFT", -4, 0)
 
@@ -2911,7 +2911,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
             end
 
             local MEDIA_ICONS = "Interface\\AddOns\\EllesmereUI\\media\\icons\\"
-            MakeActionCard(0, MEDIA_ICONS .. "power.png",
+            MakeActionCard(0, MEDIA_ICONS .. "power.tga",
                 "Use Blizzard CDM Bars", "Switch back to Blizzard's bars.", function()
                     EllesmereUI:ShowConfirmPopup({
                         title = "Use Blizzard Bars",
@@ -2927,13 +2927,13 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                         end,
                     })
                 end)
-            MakeActionCard(CARD_W + CARD_GAP, MEDIA_ICONS .. "eui-open.png",
+            MakeActionCard(CARD_W + CARD_GAP, MEDIA_ICONS .. "eui-open.tga",
                 "Open Blizzard CDM", "Manage your tracked bars.", function()
                     if ns.OpenBlizzardCDMTab then
                         ns.OpenBlizzardCDMTab(true)
                     end
                 end)
-            MakeActionCard((CARD_W + CARD_GAP) * 2, MEDIA_ICONS .. "sync.png",
+            MakeActionCard((CARD_W + CARD_GAP) * 2, MEDIA_ICONS .. "sync.tga",
                 _broadcastLabel, "Copy this bar to every spec.", function()
                     local sel = SelectedTBB()
                     if _tbbSelectedGroup or not ns.IsTrackedBuffBarBroadcastable(sel) then return end
@@ -3111,7 +3111,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                         local xIcon = xBtn:CreateTexture(nil, "OVERLAY")
                         xIcon:SetAllPoints()
                         if xIcon.SetSnapToPixelGrid then xIcon:SetSnapToPixelGrid(false); xIcon:SetTexelSnappingBias(0) end
-                        xIcon:SetTexture(MEDIA_PR .. "eui-close.png")
+                        xIcon:SetTexture(MEDIA_PR .. "eui-close.tga")
                         xBtn:SetAlpha(0.4)
                         itm._xBtn = xBtn
 
@@ -3122,7 +3122,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                         local editIcon = editBtn:CreateTexture(nil, "OVERLAY")
                         editIcon:SetAllPoints()
                         if editIcon.SetSnapToPixelGrid then editIcon:SetSnapToPixelGrid(false); editIcon:SetTexelSnappingBias(0) end
-                        editIcon:SetTexture(MEDIA_PR .. "eui-edit.png")
+                        editIcon:SetTexture(MEDIA_PR .. "eui-edit.tga")
                         editBtn:SetAlpha(0.4)
                         itm._editBtn = editBtn
 

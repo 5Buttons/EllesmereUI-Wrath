@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  UnitFrames_Options\SharedAppearance_Options.lua
 --  Unit Frames options: Display, Portrait, Text Bar and Extras sections of the
@@ -3086,9 +3086,9 @@ function ns.UFO_BuildExtrasSection(parent, y, ctx)
                 if not ct then return nil end
                 local coords = CLASS_FULL_COORDS[ct]
                 if not coords then return nil end
-                return COMBAT_MEDIA_P .. "combat-indicator-class-custom.png", coords[1], coords[2], coords[3], coords[4]
+                return COMBAT_MEDIA_P .. "combat-indicator-class-custom.tga", coords[1], coords[2], coords[3], coords[4]
             elseif key == "standard" then
-                return COMBAT_MEDIA_P .. "combat-indicator-custom.png", 0, 1, 0, 1
+                return COMBAT_MEDIA_P .. "combat-indicator-custom.tga", 0, 1, 0, 1
             else
                 -- New full-color combat icons (combat0..combat5), shown as-is.
                 return COMBAT_MEDIA_P .. key .. ".tga", 0, 1, 0, 1

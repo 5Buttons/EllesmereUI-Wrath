@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_RaidFrames_Update.lua
 --
@@ -391,7 +391,7 @@ ns._UpdateCombatIcon = function(d, s, unit)
         if not classToken then local _, ct = UnitClass(unit); classToken = ct end
         if classToken and issecretvalue(classToken) then classToken = nil end
         if style == "class" then
-            icon:SetTexture(MEDIA .. "combat-indicator-class-custom.png")
+            icon:SetTexture(MEDIA .. "combat-indicator-class-custom.tga")
             local coords = classToken and ns._COMBAT_CLASS_COORDS[classToken]
             if coords then
                 icon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
@@ -399,7 +399,7 @@ ns._UpdateCombatIcon = function(d, s, unit)
                 icon:SetTexCoord(0, 1, 0, 1)
             end
         else
-            icon:SetTexture(MEDIA .. "combat-indicator-custom.png")
+            icon:SetTexture(MEDIA .. "combat-indicator-custom.tga")
             icon:SetTexCoord(0, 1, 0, 1)
         end
         local colorMode = s.combatIndicatorColor or "custom"

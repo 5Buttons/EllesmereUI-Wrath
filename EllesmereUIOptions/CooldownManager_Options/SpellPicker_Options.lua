@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  CooldownManager_Options\SpellPicker_Options.lua
 --  Cooldown Manager options: the per-bar spell picker (ShowSpellPicker).
@@ -2198,7 +2198,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                     local arrow = row:CreateTexture(nil, "ARTWORK")
                     arrow:SetSize(10, 10)
                     arrow:SetPoint("RIGHT", row, "RIGHT", -8, 0)
-                    arrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\right-arrow.png")
+                    arrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\right-arrow.tga")
                     arrow:SetAlpha(RowDisabled() and 0.2 or 0.7)
 
                     local hl = row:CreateTexture(nil, "ARTWORK")
@@ -2423,7 +2423,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                             local sArrow = si:CreateTexture(nil, "ARTWORK")
                             sArrow:SetSize(10, 10)
                             sArrow:SetPoint("RIGHT", si, "RIGHT", -8, 0)
-                            sArrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\right-arrow.png")
+                            sArrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\right-arrow.tga")
                             sArrow:SetAlpha(0.7)
                             sArrow:Hide()
                             local function updateArrow()
@@ -3268,7 +3268,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                         UpdateLabel()
                         local arrow = row:CreateTexture(nil, "ARTWORK")
                         arrow:SetSize(10, 10); arrow:SetPoint("RIGHT", row, "RIGHT", -8, 0)
-                        arrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\right-arrow.png")
+                        arrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\right-arrow.tga")
                         arrow:SetAlpha(0.7)
                         local hl = row:CreateTexture(nil, "ARTWORK")
                         hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0); hl:SetAlpha(0)
@@ -3776,7 +3776,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
                         local arrow = row:CreateTexture(nil, "ARTWORK")
                         arrow:SetSize(10, 10)
                         arrow:SetPoint("RIGHT", row, "RIGHT", -8, 0)
-                        arrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\right-arrow.png")
+                        arrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\right-arrow.tga")
                         arrow:SetAlpha(0.7)
                         local hl = row:CreateTexture(nil, "ARTWORK")
                         hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 0); hl:SetAlpha(0)
@@ -5701,7 +5701,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
         local ctArrow = ctItem:CreateTexture(nil, "ARTWORK")
         ctArrow:SetSize(10, 10)
         ctArrow:SetPoint("RIGHT", ctItem, "RIGHT", -8, 0)
-        ctArrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\right-arrow.png")
+        ctArrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\right-arrow.tga")
         ctArrow:SetAlpha(0.7)
 
         local function ShowCustomTrackingSub()
@@ -6027,7 +6027,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
             local potArrow = potItem:CreateTexture(nil, "ARTWORK")
             potArrow:SetSize(10, 10)
             potArrow:SetPoint("RIGHT", potItem, "RIGHT", -8, 0)
-            potArrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\right-arrow.png")
+            potArrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\right-arrow.tga")
             potArrow:SetAlpha(0.7)
 
             local function ShowPotionsSub()

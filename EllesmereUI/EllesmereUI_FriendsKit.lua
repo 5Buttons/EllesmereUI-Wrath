@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_FriendsKit.lua
 --  The friends list pieces two modules share, so neither keeps a copy: the
@@ -725,7 +725,7 @@ end
 -- Get the icon path for a mini region
 local function GetRegionIcon(miniRegion)
     if not miniRegion then return nil end
-    return REGION_ICON_PATH .. miniRegion .. ".png"
+    return REGION_ICON_PATH .. miniRegion .. ".tga"
 end
 
 -- Public API
@@ -856,7 +856,7 @@ local TILE_LINE_GAP  = -5
 -- Blizzard picks. The block is centred per paint from its measured height (the
 -- line count varies), so there is no fixed vertical offset any more.
 
-local MODERN_BLIZZ_TEX = "Interface\\AddOns\\EllesmereUI\\media\\modern_blizz.png"
+local MODERN_BLIZZ_TEX = "Interface\\AddOns\\EllesmereUI\\media\\modern_blizz.tga"
 local TEX_BASE         = "Interface\\AddOns\\EllesmereUI\\media\\textures\\"
 local MB_L, MB_R, MB_T, MB_B = 0.25, 1, 0, 0.75
 
@@ -868,10 +868,10 @@ local TILE_HOVER_ALPHA     = 0.2
 -- a selected row that is also hovered shows both and reads brighter.
 local TILE_SEL_ALPHA       = 0.4
 
-local OFFLINE_ICON         = MEDIA .. "offline.png"
-local FACTION_TEX_ALLIANCE = MEDIA .. "alliance.png"
-local FACTION_TEX_HORDE    = MEDIA .. "horde.png"
-local FACTION_TEX_NEUTRAL  = MEDIA .. "neutral.png"
+local OFFLINE_ICON         = MEDIA .. "offline.tga"
+local FACTION_TEX_ALLIANCE = MEDIA .. "alliance.tga"
+local FACTION_TEX_HORDE    = MEDIA .. "horde.tga"
+local FACTION_TEX_NEUTRAL  = MEDIA .. "neutral.tga"
 
 local CLASS_ICON_SPRITE_BASE = "Interface\\AddOns\\EllesmereUI\\media\\icons\\class-full\\"
 local CLASS_ICON_SPRITE_TEX = {}

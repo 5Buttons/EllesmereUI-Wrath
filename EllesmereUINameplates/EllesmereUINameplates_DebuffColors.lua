@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 local _, ns = ...
 
 -- EUI_DEBUFF_COLORS: declarative aura slots own visibility. Never read aura

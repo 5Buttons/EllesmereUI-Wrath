@@ -1,4 +1,4 @@
-## Interface: 120000, 120001, 120005, 120007, 120100, 120105, 120107, 16001
+## Interface: 30300
 ## Title: |cff0cd29fEllesmereUI|r Nameplates
 ## Category: |cff0cd29fEllesmere|rUI
 ## Group: EllesmereUI
@@ -7,7 +7,6 @@
 ## Version: 10.0.7
 ## Dependencies: EllesmereUI
 ## SavedVariables: EllesmereUINameplatesDB
-## IconTexture: Interface\AddOns\EllesmereUI\media\eg-logo.tga
 
 # Main Luas
 EllesmereUINameplates.lua

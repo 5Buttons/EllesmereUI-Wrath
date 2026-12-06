@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_Chat_Position.lua
 --
@@ -769,7 +769,7 @@ local function BuildMainChatResizeGrip(cf)
     grip:SetFrameStrata("HIGH")
     local tex = grip:CreateTexture(nil, "ARTWORK")
     tex:SetAllPoints()
-    tex:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\resize_element.png")
+    tex:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\resize_element.tga")
     tex:SetDesaturated(true)
     tex:SetVertexColor(1, 1, 1)
     grip:SetAlpha(0.4)

@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_Widgets.lua -- Shared Widget Helpers + Widget Factory
 --  Constants & utilities live in EllesmereUI.lua.
@@ -642,7 +642,7 @@ local function BuildDropdownMenu(ddBtn, menuW, order, values, getValue, setValue
                 local arrowTex = item:CreateTexture(nil, 'ARTWORK')
                 arrowTex:SetSize(10, 10)
                 arrowTex:SetPoint('RIGHT', item, 'RIGHT', -8, 0)
-                arrowTex:SetTexture(MEDIA_PATH .. 'icons/right-arrow.png')
+                arrowTex:SetTexture(MEDIA_PATH .. 'icons/right-arrow.tga')
                 arrowTex:SetAlpha(0.7)
                 local iHl = SolidTex(item, 'ARTWORK', 1, 1, 1, 1); iHl:SetAlpha(0)
                 iHl:SetAllPoints()
@@ -1204,7 +1204,7 @@ local function BuildDropdownMenu(ddBtn, menuW, order, values, getValue, setValue
                 local arrow = b:CreateTexture(nil, "OVERLAY")
                 arrow:SetSize(18, 18)
                 arrow:SetPoint("CENTER")
-                arrow:SetTexture(MEDIA_PATH .. "icons/eui-arrow.png")
+                arrow:SetTexture(MEDIA_PATH .. "icons/eui-arrow.tga")
                 if dir < 0 then arrow:SetRotation(math.pi) end
                 arrow:SetAlpha(0.6)
                 b:SetScript("OnEnter", function() hl:SetAlpha(DD_ITEM_HL_A); arrow:SetAlpha(1) end)

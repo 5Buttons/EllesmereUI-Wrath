@@ -1,14 +1,11 @@
-## Interface: 120000, 120001, 120005, 120007, 120100, 120105, 120107, 16001
+## Interface: 30300
 ## Title: |cff0cd29fEllesmereUI|r
 ## Notes: Shared framework for the EllesmereUI addon suite
 ## Author: Ellesmere
 ## Version: 10.0.7
 ## SavedVariables: EllesmereUIDB
-## IconTexture: Interface\AddOns\EllesmereUI\media\eg-logo.tga
-## X-Curse-Project-ID: 1477613
-## X-Wago-ID: ZKbxbRN1
 
-# Pre-12.1 client failsafe -- MUST load first (arms the per-file guard line)
+# 3.3.5a client gate -- MUST load first (arms the per-file guard line)
 EllesmereUI_ClientGate.lua
 
 # Libraries
@@ -17,8 +14,27 @@ Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua
 Libs\LibDataBroker-1.1\LibDataBroker-1.1.lua
 Libs\LibSharedMedia-3.0\LibSharedMedia-3.0.lua
 Libs\LibDeflate\LibDeflate.lua
-Libs\LibKeystone\LibKeystone.lua [AllowLoadGameType standard]
-Libs\LibSpecialization\LibSpecialization.lua
+# Heal prediction + absorbs (3.3.5 backports, as used by WeakAuras-WotLK)
+Libs\AceComm-3.0\ChatThrottleLib.lua
+Libs\AceComm-3.0\AceComm-3.0.lua
+Libs\AceTimer-3.0\AceTimer-3.0.lua
+Libs\AceSerializer-3.0\AceSerializer-3.0.lua
+Libs\LibHealComm-4.0\LibHealComm-4.0.lua
+Libs\SpecializedAbsorbs-1.0\SpecializedAbsorbs-1.0.lua
+# Role detection from talents (as used by WeakAuras-WotLK)
+Libs\LibGroupTalents-1.0\LibTalentQuery-1.0.lua
+Libs\LibGroupTalents-1.0\LibGroupTalents-1.0.lua
+
+# 3.3.5a compat layer: private global environment for every suite file
+# (retail API shims visible to EllesmereUI only; see Compat\Compat_Env.lua)
+Compat\Compat_Env.lua
+Compat\Compat_Lua.lua
+Compat\Compat_Widgets.lua
+Compat\Compat_Timer.lua
+Compat\Compat_Events.lua
+Compat\Compat_API.lua
+Compat\Compat_HealPrediction.lua
+
 
 # Lightweight addon framework (replaces Ace3)
 EllesmereUI_Lite.lua

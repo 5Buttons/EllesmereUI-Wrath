@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_Options_Undo.lua  -- eui-style: allow comment-budget (file header below the client gate)
 --  Step-by-step undo for the options panel. The widget factory brackets each
@@ -1278,8 +1278,8 @@ local GREY, GREEN = "|cff8c8c8c", "|cff0cd29f"
 -- Icons tinted grey, so the source stays ASCII. The y offsets (negative = down)
 -- seat them on the text's middle. ARROW between two values, SEP (the suite's
 -- chevron, cropped to the glyph) between module and section.
-local ARROW = "|T" .. EllesmereUI.MEDIA_PATH .. "icons\\eui-arrow-long-right.png:11:11:0:-4:20:20:0:20:0:20:140:140:140|t"
-local SEP = " |T" .. EllesmereUI.MEDIA_PATH .. "icons\\right-arrow.png:7:5:0:-5:20:20:3:17:0:20:140:140:140|t "
+local ARROW = "|T" .. EllesmereUI.MEDIA_PATH .. "icons\\eui-arrow-long-right.tga:11:11:0:-4:20:20:0:20:0:20:140:140:140|t"
+local SEP = " |T" .. EllesmereUI.MEDIA_PATH .. "icons\\right-arrow.tga:7:5:0:-5:20:20:3:17:0:20:140:140:140|t "
 
 local function Crumb(e)
     local parts = {}

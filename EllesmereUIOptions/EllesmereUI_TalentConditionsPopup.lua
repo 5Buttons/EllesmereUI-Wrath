@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_TalentConditionsPopup.lua
 --  The Talent Conditions picker, EllesmereUI.ShowTalentConditionsPopup(opts).
@@ -62,7 +62,7 @@ local BTN_W, BTN_GAP, BTN_BOTTOM, BTN_H, BTN_FONT = 110, 8, 9, 38, 15
 -- Off-tree strip: one chip per condition no drawn node shows, four per row.
 local OFF_PAD, OFF_LABEL_H = 10, 22
 local CHIP_COLS, CHIP_W, CHIP_H, CHIP_GAP_X, CHIP_GAP_Y = 4, 218, 26, 12, 6
-local CLOSE_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.png"
+local CLOSE_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.tga"
 
 local CLASS_HALF, SPEC_HALF = 1, 2
 local EMPTY = {}

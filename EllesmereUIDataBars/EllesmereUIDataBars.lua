@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -- EllesmereUIDataBars: user-created multi-bar engine.
 --
 -- ENGINE FILE. Owns DB + fresh profile shape (bars array, monotonic never-reused
@@ -1820,7 +1820,7 @@ end
 -------------------------------------------------------------------------------
 --  Theme rendering (self-contained window-skin recipe; no BlizzardSkin dep)
 --  Three pre-built textures per host, swapped by alpha only:
---    bgAtlas   modern_blizz.png cover-fit          (eui style)
+--    bgAtlas   modern_blizz.tga cover-fit          (eui style)
 --    bgOverlay black overlay, alpha = theme.euiAlpha (eui style)
 --    modernBg  flat user color                      (modern style)
 -------------------------------------------------------------------------------
@@ -1836,7 +1836,7 @@ local function EnsureThemeTextures(host)
     local gen = POOL.Gen and POOL.Gen(host)
     if host._edbBgAtlas and host._edbThemeGen == gen then return end
     local bgAtlas = host:CreateTexture(nil, "BACKGROUND", nil, -8)
-    bgAtlas:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\modern_blizz.png")
+    bgAtlas:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\modern_blizz.tga")
     bgAtlas:SetAllPoints(host)
     local bgOverlay = host:CreateTexture(nil, "BACKGROUND", nil, -7)
     bgOverlay:SetColorTexture(0, 0, 0, 0.5)

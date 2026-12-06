@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_UnlockMode_Filter.lua
 --  Unlock Mode element filter: a funnel icon and a box right of the top
@@ -42,14 +42,14 @@ local function FilterKeeps(words, label)
     return shown ~= label and HasAllWords(words, shown) or false
 end
 
--- Banner art (media/eui-unlocked-banner-2*.png, 1144x120): slanted ends in
+-- Banner art (media/eui-unlocked-banner-2*.tga, 1144x120): slanted ends in
 -- columns 0-58 and 1085-1143, the logo in 519-621, plain bar (identical
 -- columns with the accent line) in 59-518 and 622-1084.
 local BANNER_W, BANNER_H = 1144, 120
 local END_W, LOGO_L, LOGO_R = 59, 519, 622
 local FLAT_L1, FLAT_L2, FLAT_R1, FLAT_R2 = 100, 500, 650, 1050
-local BANNER_TEX = "Interface\\AddOns\\EllesmereUI\\media\\eui-unlocked-banner-2.png"
-local FILTER_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\filter.png"
+local BANNER_TEX = "Interface\\AddOns\\EllesmereUI\\media\\eui-unlocked-banner-2.tga"
+local FILTER_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\filter.tga"
 -- The bar's own numbers (toggle edges and gaps, the clearance before Exit /
 -- Save & Exit, the - and + reach, the scale range) come from CreateHUD
 -- (EUI_UnlockMode_Session.lua) as hud._hudLayout.

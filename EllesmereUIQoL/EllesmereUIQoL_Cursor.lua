@@ -1,11 +1,11 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 local ADDON_NAME = ...
 
 local ECL = EllesmereUI.Lite.NewAddon("EllesmereUICursor")
 
 -- Shared with the Quickdraw hub: the full Ellesmere logo in the parent's
 -- media folder.
-local TEX_CUSTOM = "Interface\\AddOns\\EllesmereUI\\media\\logo-full-thin-2.png"
+local TEX_CUSTOM = "Interface\\AddOns\\EllesmereUI\\media\\logo-full-thin-2.tga"
 
 local RING_TEXTURES = {
     thin   = "Interface\\AddOns\\EllesmereUIQoL\\Media\\ring_thin.tga",

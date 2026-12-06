@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUIDataBars_Options.lua
 --  The "DataBars" options page for the multi-bar engine.
@@ -291,13 +291,13 @@ initFrame:SetScript("OnEvent", function(self)
     --  Template cards (header strip + zero-bars empty state)
     ---------------------------------------------------------------------------
     local TEMPLATE_CARDS = {
-        { key = "empty",      icon = "eui-edit.png",    title = "Start Empty",
+        { key = "empty",      icon = "eui-edit.tga",    title = "Start Empty",
           desc = "A blank bar to build from scratch." },
-        { key = "bottom",     icon = "grid.png",        title = "Top/Bottom Info Bar",
+        { key = "bottom",     icon = "grid.tga",        title = "Top/Bottom Info Bar",
           desc = "Full-width bar with the classic info blocks." },
-        { key = "minimapc",   icon = "coordinates.png", title = "Minimap Companion",
+        { key = "minimapc",   icon = "coordinates.tga", title = "Minimap Companion",
           desc = "Compact clock and FPS readout." },
-        { key = "microstrip", icon = "cogs.png",        title = "Micro Menu Strip",
+        { key = "microstrip", icon = "cogs.tga",        title = "Micro Menu Strip",
           desc = "Just the micro menu buttons." },
     }
     local MEDIA_ICONS = "Interface\\AddOns\\EllesmereUI\\media\\icons\\"
@@ -524,7 +524,7 @@ initFrame:SetScript("OnEvent", function(self)
                     delIcon:SetSize(ICON_SZ, ICON_SZ)
                     delIcon:SetPoint("CENTER", delBtn, "CENTER", 0, 0)
                     if delIcon.SetSnapToPixelGrid then delIcon:SetSnapToPixelGrid(false); delIcon:SetTexelSnappingBias(0) end
-                    delIcon:SetTexture(MEDIA_ICONS .. "eui-close.png")
+                    delIcon:SetTexture(MEDIA_ICONS .. "eui-close.tga")
 
                     local editBtn = CreateFrame("Button", nil, item)
                     editBtn:SetSize(ICON_SZ, ICON_SZ)
@@ -534,7 +534,7 @@ initFrame:SetScript("OnEvent", function(self)
                     edIcon:SetSize(ICON_SZ, ICON_SZ)
                     edIcon:SetPoint("CENTER", editBtn, "CENTER", 0, 0)
                     if edIcon.SetSnapToPixelGrid then edIcon:SetSnapToPixelGrid(false); edIcon:SetTexelSnappingBias(0) end
-                    edIcon:SetTexture(MEDIA_ICONS .. "eui-edit.png")
+                    edIcon:SetTexture(MEDIA_ICONS .. "eui-edit.tga")
 
                     iLbl:SetPoint("RIGHT", editBtn, "LEFT", -4, 0)
 

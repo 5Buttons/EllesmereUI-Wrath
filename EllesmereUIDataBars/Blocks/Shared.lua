@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -- Blocks\Shared.lua
 -- Shared scaffolding for the DataBars block factories. Loads before every other
 -- Blocks\*.lua file; each block file lives in its own file and imports helpers
@@ -254,17 +254,17 @@ local ICON_DEFAULTS = {
 -- `wow` have no stock equivalent and always show the custom art.
 local MEDIA, MM = ns.MEDIA, ns.MICROMENU_MEDIA
 local ICON_ART = {
-    audio      = { custom = MEDIA .. "audio.png",           wow = "Interface\\Common\\VoiceChat-Speaker" },
-    bags       = { custom = MM .. "menu-bags.png",          wow = "Interface\\Buttons\\Button-Backpack-Up" },
-    gold       = { custom = MM .. "menu-bags.png",          wow = "Interface\\MoneyFrame\\UI-GoldIcon" },
-    ilvl       = { custom = MM .. "menu-character.png",     wow = "Interface\\Icons\\INV_Chest_Chain" },
-    location   = { custom = MM .. "menu-map.png",           wow = "Interface\\Icons\\INV_Misc_Map09" },
-    coords     = { custom = MEDIA .. "coordinates.png",     wow = "Interface\\Icons\\INV_Misc_Spyglass_02" },
-    durability = { custom = MM .. "menu-professions.png",   wow = "Interface\\Minimap\\Tracking\\Repair" },
-    travel     = { custom = MEDIA .. "hearthstone.png",     wow = 134414 },  -- Hearthstone item icon
-    greatvault = { custom = MM .. "menu-vault.png" },
-    home       = { custom = MEDIA .. "home_latency.png" },
-    world      = { custom = MEDIA .. "world_latency.png" },
+    audio      = { custom = MEDIA .. "audio.tga",           wow = "Interface\\Common\\VoiceChat-Speaker" },
+    bags       = { custom = MM .. "menu-bags.tga",          wow = "Interface\\Buttons\\Button-Backpack-Up" },
+    gold       = { custom = MM .. "menu-bags.tga",          wow = "Interface\\MoneyFrame\\UI-GoldIcon" },
+    ilvl       = { custom = MM .. "menu-character.tga",     wow = "Interface\\Icons\\INV_Chest_Chain" },
+    location   = { custom = MM .. "menu-map.tga",           wow = "Interface\\Icons\\INV_Misc_Map09" },
+    coords     = { custom = MEDIA .. "coordinates.tga",     wow = "Interface\\Icons\\INV_Misc_Spyglass_02" },
+    durability = { custom = MM .. "menu-professions.tga",   wow = "Interface\\Minimap\\Tracking\\Repair" },
+    travel     = { custom = MEDIA .. "hearthstone.tga",     wow = 134414 },  -- Hearthstone item icon
+    greatvault = { custom = MM .. "menu-vault.tga" },
+    home       = { custom = MEDIA .. "home_latency.tga" },
+    world      = { custom = MEDIA .. "world_latency.tga" },
 }
 -- Blocks that resolve their Blizzard art themselves (API icons per spec,
 -- profession or micro button); they read settings.iconStyle directly.

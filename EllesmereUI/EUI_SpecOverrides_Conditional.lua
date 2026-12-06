@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_SpecOverrides_Conditional.lua
 --
@@ -106,13 +106,13 @@ EllesmereUI._CondOv = Cond
 -- art; the toolbar button rests on the dungeons icon.
 Cond.ICON_DIR = "Interface\\AddOns\\EllesmereUI\\media\\icons\\overrides\\"
 Cond.ICONS = {
-    keybind      = "override-keybinds.png",
-    dungeon      = "override-dungeons.png",
-    raid         = "override-raid.png",
-    arena        = "override-arena.png",
-    battleground = "override-horde.png",
-    solo         = "override-solo.png",
-    gamepad      = "override-gamepad.png",
+    keybind      = "override-keybinds.tga",
+    dungeon      = "override-dungeons.tga",
+    raid         = "override-raid.tga",
+    arena        = "override-arena.tga",
+    battleground = "override-horde.tga",
+    solo         = "override-solo.tga",
+    gamepad      = "override-gamepad.tga",
 }
 
 --- True while EITHER override editing session (spec or conditional) is live.

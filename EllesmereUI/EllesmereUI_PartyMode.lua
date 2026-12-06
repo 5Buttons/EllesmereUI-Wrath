@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_PartyMode.lua
 --  Full-screen disco spotlight overlay -- toggled from Global Settings.
@@ -21,7 +21,7 @@ if _G._EllesmereUIPartyModeLoaded then return end
 _G._EllesmereUIPartyModeLoaded = true
 
 local ADDON_NAME = ...
-local GRADIENT_TEX = "Interface\\AddOns\\EllesmereUI\\media\\party.png"
+local GRADIENT_TEX = "Interface\\AddOns\\EllesmereUI\\media\\party.tga"
 
 local BASE_OVERLAY_ALPHA = 0.30
 local function OVERLAY_ALPHA()

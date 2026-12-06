@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 if not EllesmereUI.IS_FOREVER then return end
 -- Dual Spec block (WoW Forever): the active spec group by its leading talent
 -- tree, or the player's own name for it, and both groups in the tooltip. Left
@@ -193,7 +193,7 @@ ns.BlockFactories.dualspec = function(blockCfg, slot, content, barCtx)
         local showIcon = s.showIcon ~= false and file ~= nil
         local drawSz, inset = iconSz, 0
         if showIcon then
-            icon:SetTexture(SPEC_MEDIA .. file .. ".png")
+            icon:SetTexture(SPEC_MEDIA .. file .. ".tga")
             icon:SetTexCoord(0, 1, 0, 1)
             drawSz = floor(iconSz * (ICON_SCALE[file] or 1) + 0.5)
             inset = floor((iconSz - drawSz) / 2)

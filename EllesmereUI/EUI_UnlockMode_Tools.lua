@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_UnlockMode_Tools.lua
 --  Unlock Mode tools: accent color, grid overlay, alignment guides, snap,
@@ -177,7 +177,7 @@ local function CreateGrid(parent)
     local LIGHT_DIAMETER = LIGHT_RADIUS * 2
     local LIGHT_BOOST    = 0.55
     local NUM_SEGS       = 5
-    local FLASH_PATH = "Interface\\AddOns\\EllesmereUI\\media\\unlock-flash.png"
+    local FLASH_PATH = "Interface\\AddOns\\EllesmereUI\\media\\unlock-flash.tga"
 
     -- Ambient glow texture (soft circle behind lines)
     local flashTex = UM.gridFrame:CreateTexture(nil, "BACKGROUND", nil, -8)

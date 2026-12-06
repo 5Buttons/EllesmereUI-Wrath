@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_Panel.lua
 --  The options panel shell: main frame, sidebar, header, tabs, content
@@ -55,8 +55,8 @@ local NAV_DISABLED_ICON_A = 0.20
 local NAV_HOVER_ENABLED_TEXT  = { r = 1, g = 1, b = 1, a = 0.86 }
 local NAV_HOVER_DISABLED_TEXT = { r = 1, g = 1, b = 1, a = 0.39 }
 -- The Click to Edit Anything row's icon art (media/icons/sidebar).
-local EDIT_ICON_ON  = "click-to-edit-on.png"
-local EDIT_ICON_OFF = "click-to-edit-off.png"
+local EDIT_ICON_ON  = "click-to-edit-on.tga"
+local EDIT_ICON_OFF = "click-to-edit-off.tga"
 
 local BG_WIDTH, BG_HEIGHT = 1500, 1154
 local CLICK_W, CLICK_H    = 1300, 946
@@ -293,7 +293,7 @@ local function BuildFrame()
 
     -- Permanent base background: backdrop shadow (always visible behind everything)
     local bgBase = bgFrame:CreateTexture(nil, "BACKGROUND", nil, -1)
-    bgBase:SetTexture(MEDIA_PATH .. "backgrounds\\eui-bg.png")
+    bgBase:SetTexture(MEDIA_PATH .. "backgrounds\\eui-bg.tga")
     bgBase:SetAllPoints()
     bgBase:SetAlpha(1)
 
@@ -746,7 +746,7 @@ local function BuildFrame()
 
         -- Shadow: the panel shadow around the same corner (rows 24-135) and those
         -- rows flipped below, symmetric about the bar's middle; the cut end fades.
-        local shadowFile = MEDIA_PATH .. "backgrounds\\eui-bg.png"
+        local shadowFile = MEDIA_PATH .. "backgrounds\\eui-bg.tga"
         local fadeFrom, fadeTo = CreateColor(1, 1, 1, 0), CreateColor(1, 1, 1, 1)
         for half = 0, 1 do
             for piece = 0, 1 do
@@ -1050,7 +1050,7 @@ local function BuildSidebar()
 
         -- Glow layer (behind icon): tinted version of the -on texture
         local iconGlow = btn:CreateTexture(nil, "ARTWORK", nil, 0)
-        iconGlow:SetTexture(ICONS_PATH .. "sidebar\\unlockmode-ig-on.png")
+        iconGlow:SetTexture(ICONS_PATH .. "sidebar\\unlockmode-ig-on.tga")
         iconGlow:SetSize(NAV_ICON_W, NAV_ICON_H)
         iconGlow:SetPoint("LEFT", btn, "LEFT", NAV_LEFT, 0)
         iconGlow:SetDesaturated(true)
@@ -1061,12 +1061,12 @@ local function BuildSidebar()
 
         -- Icon layer (on top of glow): always the white off texture
         local icon = btn:CreateTexture(nil, "ARTWORK", nil, 1)
-        icon:SetTexture(ICONS_PATH .. "sidebar\\unlockmode-ig.png")
+        icon:SetTexture(ICONS_PATH .. "sidebar\\unlockmode-ig.tga")
         icon:SetSize(NAV_ICON_W, NAV_ICON_H)
         icon:SetPoint("LEFT", btn, "LEFT", NAV_LEFT, 0)
         btn._icon    = icon
-        btn._iconOn  = ICONS_PATH .. "sidebar\\unlockmode-ig-on.png"
-        btn._iconOff = ICONS_PATH .. "sidebar\\unlockmode-ig.png"
+        btn._iconOn  = ICONS_PATH .. "sidebar\\unlockmode-ig-on.tga"
+        btn._iconOff = ICONS_PATH .. "sidebar\\unlockmode-ig.tga"
 
         local label = MakeFont(btn, 14, nil, TEXT_DIM.r, TEXT_DIM.g, TEXT_DIM.b, TEXT_DIM.a)
         label:SetPoint("LEFT", icon, "RIGHT", NAV_TXT_GAP, 0)
@@ -1289,7 +1289,7 @@ local function BuildSidebar()
     end
 
     MakeFixedModuleRow(2, "_EUIGlobal", EllesmereUI.L("Global Settings"),
-        SidebarIcon("settings-ig-on-2.png"), SidebarIcon("settings-ig-2.png"))
+        SidebarIcon("settings-ig-on-2.tga"), SidebarIcon("settings-ig-2.tga"))
 
     -------------------------------------------------------------------
     --  Appearance, with a NEW badge beside its label until Appearance is
@@ -1298,7 +1298,7 @@ local function BuildSidebar()
     -------------------------------------------------------------------
     do
         local btn = MakeFixedModuleRow(3, EllesmereUI.APPEARANCE_KEY, EllesmereUI.L("Appearance"),
-            SidebarIcon("appearance-on.png"), SidebarIcon("appearance-off.png"))
+            SidebarIcon("appearance-on.tga"), SidebarIcon("appearance-off.tga"))
         local badge
         EllesmereUI._UpdateAppearanceNew = function()
             local show = not (EllesmereUIDB and EllesmereUIDB.appearanceNewSeen)
@@ -1328,7 +1328,7 @@ local function BuildSidebar()
     -------------------------------------------------------------------
     do
         local btn = MakeFixedModuleRow(4, "_EUIPatchNotes", EllesmereUI.L("Patch Notes"),
-            SidebarIcon("notes-on.png"), SidebarIcon("notes-off.png"), function()
+            SidebarIcon("notes-on.tga"), SidebarIcon("notes-off.tga"), function()
                 if EllesmereUIDB and EllesmereUIDB.patchDotPending then
                     EllesmereUIDB.patchDotPending = nil
                     if EllesmereUI._UpdatePatchDot then EllesmereUI._UpdatePatchDot() end
@@ -1376,7 +1376,7 @@ local function BuildSidebar()
     end
 
     EllesmereUI._profilesSidebarBtn = MakeFixedModuleRow(5, "_EUIProfiles", EllesmereUI.L("Profiles & Presets"),
-        SidebarIcon("profiles-on.png"), SidebarIcon("profiles-off.png"))
+        SidebarIcon("profiles-on.tga"), SidebarIcon("profiles-off.tga"))
 
     -- First addon starts below the fixed rows (Unlock, Click to Edit Anything,
     -- Global, Appearance, Patch Notes, Profiles & Presets; EUI Legends is a Global
@@ -1515,7 +1515,7 @@ local function BuildSidebar()
     arrowBtn._atBottom = false
     do
         local t = arrowBtn:CreateTexture(nil, "ARTWORK")
-        t:SetTexture(ICONS_PATH .. "eui-arrow-down3.png")
+        t:SetTexture(ICONS_PATH .. "eui-arrow-down3.tga")
         t:SetAllPoints()
     end
     arrowBtn:SetAlpha(arrowBtn._aEnabled)
@@ -1783,7 +1783,7 @@ local function BuildSidebar()
         local dlIcon = btn:CreateTexture(nil, "ARTWORK")
         dlIcon:SetSize(18, 18)
         dlIcon:SetPoint("RIGHT", btn, "RIGHT", -14, 0)
-        dlIcon:SetTexture(ICONS_PATH .. "eui-download.png")
+        dlIcon:SetTexture(ICONS_PATH .. "eui-download.tga")
         dlIcon:SetDesaturated(true)
         dlIcon:SetAlpha(0.6)
         dlIcon:Hide()
@@ -1798,7 +1798,7 @@ local function BuildSidebar()
             pwrBtn:SetFrameLevel(btn:GetFrameLevel() + 5)
             local pwrTex = pwrBtn:CreateTexture(nil, "ARTWORK")
             pwrTex:SetAllPoints()
-            pwrTex:SetTexture(ICONS_PATH .. "power.png")
+            pwrTex:SetTexture(ICONS_PATH .. "power.tga")
             pwrTex:SetAlpha(0.75)
             pwrBtn._tex = pwrTex
             pwrBtn._folder = info.folder
@@ -2102,7 +2102,7 @@ local function BuildSidebar()
 
     -- Class art (decorative, purely visual -- does not affect layout of any other element)
     do
-        local artFile = CLASS_ART_MAP[playerClass] or "warrior.png"
+        local artFile = CLASS_ART_MAP[playerClass] or "warrior.tga"
         local classArt = sidebar:CreateTexture(nil, "BACKGROUND", nil, -1)
         classArt:SetTexture(ICONS_PATH .. "sidebar\\class-accent\\" .. artFile)
         classArt:SetSize(156, 145)
@@ -3158,10 +3158,10 @@ local function BuildFooter(rightW, rightX)
         EllesmereUI.ShowLinkPopup = ShowLinkPopup
 
         local socialDefs = {
-            { icon = ICONS_PATH .. "twitch-2.png",  url = EllesmereUI.TWITCH_URL,                tooltip = "Twitch" },
-            { icon = ICONS_PATH .. "discord-2.png", url = "https://discord.gg/FtCsUSC",             tooltip = "Discord" },
-            { icon = ICONS_PATH .. "donate-3.png",  url = "https://www.patreon.com/ellesmere",       tooltip = "Patreon" },
-            { icon = ICONS_PATH .. "paypal.png",    url = "https://www.paypal.biz/ellesmeregaming",  tooltip = "PayPal" },
+            { icon = ICONS_PATH .. "twitch-2.tga",  url = EllesmereUI.TWITCH_URL,                tooltip = "Twitch" },
+            { icon = ICONS_PATH .. "discord-2.tga", url = "https://discord.gg/FtCsUSC",             tooltip = "Discord" },
+            { icon = ICONS_PATH .. "donate-3.tga",  url = "https://www.patreon.com/ellesmere",       tooltip = "Patreon" },
+            { icon = ICONS_PATH .. "paypal.tga",    url = "https://www.paypal.biz/ellesmeregaming",  tooltip = "PayPal" },
         }
 
         -- Anchor: rightmost icon sits SOCIAL_GAP to the left of where Done starts
@@ -3991,7 +3991,7 @@ do
             linkFS:SetPoint("LEFT")
             linkFS:SetText(EllesmereUI.L("Search all modules"))
             local arrow = link:CreateTexture(nil, "ARTWORK")
-            arrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-right.png")
+            arrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-right.tga")
             arrow:SetVertexColor(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
             PanelPP.Size(arrow, 12, 12)
             PanelPP.Point(arrow, "LEFT", linkFS, "RIGHT", 4, 0)

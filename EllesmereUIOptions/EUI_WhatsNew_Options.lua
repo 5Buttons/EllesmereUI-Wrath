@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -- Patch Notes and EUI Legends page builders; their content tables stay in EUI__General_Options.lua.
 
 -- Options page pool (EllesmereUI_FramePool.lua): frames made here on a pool
@@ -26,7 +26,7 @@ end
 --  session (the newest starts open).
 -------------------------------------------------------------------------------
 local whatsNewOpen = {}
-local NOTES_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\sidebar\\notes-off.png"
+local NOTES_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\sidebar\\notes-off.tga"
 -- The EUI Legends tab of Global Settings (PAGE_LEGENDS in EUI__General_Options.lua).
 local LEGENDS_PAGE = "EUI Legends"
 function EllesmereUI._BuildWhatsNewPage(pageName, parent, yOffset)
@@ -1026,8 +1026,8 @@ function EllesmereUI._BuildLegendsPage(pageName, parent, yOffset)
     -- The names' centre line, which the split between the columns also meets.
     local NAME_Y  = 90
     local bandTop = y
-    local CREST_ART  = "Interface\\AddOns\\EllesmereUI\\media\\icons\\sidebar\\eui-legends-off.png"
-    local CREST_GLOW = "Interface\\AddOns\\EllesmereUI\\media\\icons\\sidebar\\eui-legends-on.png"
+    local CREST_ART  = "Interface\\AddOns\\EllesmereUI\\media\\icons\\sidebar\\eui-legends-off.tga"
+    local CREST_GLOW = "Interface\\AddOns\\EllesmereUI\\media\\icons\\sidebar\\eui-legends-on.tga"
     -- Art and text sit on one frame above both particle layers.
     local band = CreateFrame("Frame", nil, root)
     band:SetFrameLevel(root:GetFrameLevel() + 3)

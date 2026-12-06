@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_SetupWizard_Windows.lua
 --
@@ -340,7 +340,7 @@ end
 -- square icons and flat tabs it gives the window's content.
 local function DrawEUIWindow(win, teal, font)
     local bg = Tex(win, "BACKGROUND", -8)
-    bg:SetTexture(EllesmereUI.MEDIA_PATH .. "modern_blizz.png")
+    bg:SetTexture(EllesmereUI.MEDIA_PATH .. "modern_blizz.tga")
     bg:SetAllPoints(win)
     local wash = Tex(win, "BACKGROUND", -7, 0, 0, 0, 0.62)
     wash:SetAllPoints(win)

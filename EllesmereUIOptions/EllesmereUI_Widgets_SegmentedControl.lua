@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_Widgets_SegmentedControl.lua
 --  BuildSegmentedControl, the pill-shaped tab bar of the multi-edit headers.
@@ -117,10 +117,10 @@ local function BuildSegmentedControl(cfg)
     -------------------------------------------------------------------
     -- Pill caps
     -------------------------------------------------------------------
-    local CAP_FILL_L_TEX   = MEDIA_PATH .. "pill-fill-l.png"
-    local CAP_FILL_R_TEX   = MEDIA_PATH .. "pill-fill-r.png"
-    local CAP_BORDER_L_TEX = MEDIA_PATH .. "pill-border-l.png"
-    local CAP_BORDER_R_TEX = MEDIA_PATH .. "pill-border-r.png"
+    local CAP_FILL_L_TEX   = MEDIA_PATH .. "pill-fill-l.tga"
+    local CAP_FILL_R_TEX   = MEDIA_PATH .. "pill-fill-r.tga"
+    local CAP_BORDER_L_TEX = MEDIA_PATH .. "pill-border-l.tga"
+    local CAP_BORDER_R_TEX = MEDIA_PATH .. "pill-border-r.tga"
 
     local capLeftFill = pillBody:CreateTexture(nil, "BACKGROUND", nil, 1)
     capLeftFill:SetSize(capW, SEG_H)

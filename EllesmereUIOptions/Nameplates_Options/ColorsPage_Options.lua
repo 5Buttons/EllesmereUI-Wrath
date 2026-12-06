@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  Nameplates_Options\ColorsPage_Options.lua
 --  Nameplates options: the Colors page (BuildColorsPage). Definitions only;
@@ -420,8 +420,8 @@ function ns.NP_BuildDebuffColorsOptions(parent, y)
     -- Up/down arrows beside a row's name (white, the accent while hovered;
     -- a darker white when the accent itself is white). The first entry
     -- cannot move up nor the last down.
-    local UP_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-up3.png"
-    local DOWN_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.png"
+    local UP_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-up3.tga"
+    local DOWN_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.tga"
     local function HoverColor()
         local ac = EllesmereUI.ELLESMERE_GREEN
         if ac.r > 0.9 and ac.g > 0.9 and ac.b > 0.9 then return 0.72, 0.72, 0.72 end

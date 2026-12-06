@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 if EllesmereUI and EllesmereUI.IS_FOREVER then return end -- no item upgrade system on WoW Forever: no frame, no DB, no equipment listener; the QoL Upgrader tab is not registered there (every reader of EUIUpgCalc / EUIUpgCalcFrame nil-guards)
 -------------------------------------------------------------------------------
 --  EUI_UpgradeCalc.lua  (part of EllesmereUIQoL)
@@ -732,7 +732,7 @@ f:Hide()
 
 local fBg = f:CreateTexture(nil, "BACKGROUND", nil, 0)
 fBg:SetAllPoints(f)
-fBg:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\modern_blizz.png")
+fBg:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\modern_blizz.tga")
 fBg:SetTexCoord(0.25, 1, 0, 0.75)
 local fBgOverlay = f:CreateTexture(nil, "BACKGROUND", nil, 1)
 fBgOverlay:SetAllPoints(f)

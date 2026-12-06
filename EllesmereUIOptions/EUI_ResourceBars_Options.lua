@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_ResourceBars_Options.lua
 --  Registers the Resource Bars module with EllesmereUI
@@ -2180,7 +2180,7 @@ initFrame:SetScript("OnEvent", function(self)
     -- its "Bands" button, editing entry.bands -- an ordered list of { to=<boundary>, r,g,b,a }
     -- color stops. `to` is a resource count for pip resources, or a percent/value for bars.
     -- ShowBandEditor() rebinds it to the calling bar each time it opens.
-    local _bandCloseIcon = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.png"
+    local _bandCloseIcon = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.tga"
     local _openThrPage  -- the one threshold editor page shown, across all sections
     local bandPopup
     local _bandRows = {}
@@ -3053,7 +3053,7 @@ initFrame:SetScript("OnEvent", function(self)
         local ico = badge:CreateTexture(nil, "OVERLAY")
         ico:SetAllPoints()
         if ico.SetSnapToPixelGrid then ico:SetSnapToPixelGrid(false); ico:SetTexelSnappingBias(0) end
-        ico:SetTexture([[Interface\AddOns\EllesmereUI\media\icons\eui-info.png]])
+        ico:SetTexture([[Interface\AddOns\EllesmereUI\media\icons\eui-info.tga]])
         badge._color = THR_NOTE_IDLE
         badge:SetScript("OnEnter", function(self)
             local c = self._color
@@ -3534,7 +3534,7 @@ initFrame:SetScript("OnEvent", function(self)
             local backIcon = backBtn:CreateTexture(nil, "ARTWORK")
             backIcon:SetSize(14, 14)
             PP.Point(backIcon, "LEFT", backBtn, "LEFT", 10, 0)
-            backIcon:SetTexture(MEDIA .. "icons\\eui-arrow-left.png")
+            backIcon:SetTexture(MEDIA .. "icons\\eui-arrow-left.tga")
             backIcon:SetVertexColor(eg.r, eg.g, eg.b)
             backIcon:SetAlpha(0.6)
             if backIcon.SetSnapToPixelGrid then

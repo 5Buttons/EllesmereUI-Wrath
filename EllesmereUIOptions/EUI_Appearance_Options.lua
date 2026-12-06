@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_Appearance_Options.lua -- the Appearance section (sidebar row under
 --  Global Settings, EllesmereUI.APPEARANCE_KEY): Style, Motion, Theme, Icons,
@@ -122,7 +122,7 @@ local function DrawMenuMock(stage, PP, MakeBorder, font, relaxed, r, g, b)
     PP.Point(dtx, "LEFT", dd, "LEFT", 8, 0)
     dtx:SetText(L("Item Level"))
     local caret = dd:CreateTexture(nil, "OVERLAY")
-    caret:SetTexture(EllesmereUI.MEDIA_PATH .. "icons/eui-arrow.png")
+    caret:SetTexture(EllesmereUI.MEDIA_PATH .. "icons/eui-arrow.tga")
     PP.Size(caret, 12, 12)
     PP.Point(caret, "RIGHT", dd, "RIGHT", -6, 0)
     caret:SetAlpha(0.6)

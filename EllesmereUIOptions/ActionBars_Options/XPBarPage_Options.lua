@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  ActionBars_Options\XPBarPage_Options.lua
 --  Action Bars options: the XP Bar page (BuildXPBarPage), in CORE, CORE TEXT
@@ -875,7 +875,7 @@ local function BuildXPBarPage(pageName, parent, yOffset)
     -- a darker white when the accent itself is white): the standard dropdown
     -- list of the positions it can move to, built on first open (the one it
     -- is in selected, a full one greyed, all but Center on a vertical bar).
-    local CHEVRON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.png"
+    local CHEVRON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.tga"
     local POS_VALUES, POS_ORDER = {}, {}
     for _, p in ipairs(POSITIONS) do
         POS_VALUES[p.stem] = p.name

@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -- Blocks\Profession.lua
 -- Profession block factories (primary and secondary).
 
@@ -97,7 +97,7 @@ local function MakeProfessionBlock(blockCfg, slot, content, barCtx, secondary)
 
         local iconTex = profData.icon
         local custom = (blockCfg.settings or {}).iconStyle ~= "wow" and profIcons[profData.id]
-        if custom then iconTex = MEDIA_PROF .. custom .. ".png" end
+        if custom then iconTex = MEDIA_PROF .. custom .. ".tga" end
         -- Show Icon (default ON): hidden drops the icon and its gap from the layout; the text/bar stack keeps the icon's vertical band.
         local showIcon = (blockCfg.settings or {}).showIcon ~= false
         profIcon:SetTexture(iconTex)

@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_CooldownManager_BarGlowConditions.lua
 --  Bar Glows page rows for the per-glow conditions (runtime:
@@ -574,8 +574,8 @@ end
 -- are skipped. A click flips it and rebuilds the page. The hidden search pre-build
 -- and an active search always build every row. Returns the new y and whether
 -- the caller should build the rows.
-local ARROW_DOWN  = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.png"
-local ARROW_RIGHT = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-right.png"
+local ARROW_DOWN  = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.tga"
+local ARROW_RIGHT = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-right.tga"
 
 function ns.BuildBarGlowHeader(parent, y, entry, aIdx, ownSid)
     if not EllesmereUI._prebuilding then EllesmereUI._passReadSearchFlag = true end  -- reads the search flag below

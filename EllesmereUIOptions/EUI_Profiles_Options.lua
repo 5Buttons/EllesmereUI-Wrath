@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_Profiles_Options.lua -- Global Settings > Profiles (and its Presets
 --  subpage). It registers nothing: the Global Settings module
@@ -643,7 +643,7 @@ local function BuildBackButton(page, x, y, w, h, onClick)
     local backIcon = backBtn:CreateTexture(nil, "ARTWORK")
     backIcon:SetSize(14, 14)
     PP.Point(backIcon, "LEFT", backBtn, "LEFT", 10, 0)
-    backIcon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-left.png")
+    backIcon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-left.tga")
     backIcon:SetVertexColor(EG.r, EG.g, EG.b)
     backIcon:SetAlpha(0.6)
     if backIcon.SetSnapToPixelGrid then backIcon:SetSnapToPixelGrid(false); backIcon:SetTexelSnappingBias(0) end
@@ -2281,9 +2281,9 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         -- icon and color.
         local function Category(e)
             if e.reason == "manual" then
-                return EllesmereUI.L("Manual"), MEDIA .. "icons\\eui-person.png", { EG.r, EG.g, EG.b }
+                return EllesmereUI.L("Manual"), MEDIA .. "icons\\eui-person.tga", { EG.r, EG.g, EG.b }
             elseif e.reason == "daily" or e.reason == "version" then
-                return EllesmereUI.L("Automatic"), MEDIA .. "icons\\eui-history.png", { 0.45, 0.70, 1 }
+                return EllesmereUI.L("Automatic"), MEDIA .. "icons\\eui-history.tga", { 0.45, 0.70, 1 }
             end
             return EllesmereUI.L("Before change"), EllesmereUI.UNDO_ICON, { 1, 0.70, 0.30 }
         end
@@ -2373,7 +2373,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
                     local arrow = btn:CreateTexture(nil, "OVERLAY")
                     PP.Size(arrow, ARROW, ARROW)
                     PP.Point(arrow, "RIGHT", btn, "RIGHT", -PAD_R, 0)
-                    arrow:SetTexture(MEDIA .. "icons\\eui-arrow-down3.png")
+                    arrow:SetTexture(MEDIA .. "icons\\eui-arrow-down3.tga")
                     arrow:SetAlpha(0.6)
                 end
                 PP.Point(btn, "RIGHT", rowFrame, "RIGHT", -x, 0)
@@ -2411,7 +2411,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
             local nameMax = textW - (opts.onRename and (ICON_SZ + 8) or 0)
             PP.Width(nameFs, math.max(20, math.min(nameMax, nameFs:GetStringWidth() + 2)))
             if opts.onRename then
-                local pen = BuildIconBtn(rowFrame, { icon = MEDIA .. "icons\\eui-edit.png", color = GREY,
+                local pen = BuildIconBtn(rowFrame, { icon = MEDIA .. "icons\\eui-edit.tga", color = GREY,
                     tip = EllesmereUI.L("Rename this backup."), onClick = opts.onRename }, 12)
                 PP.Point(pen, "LEFT", nameFs, "RIGHT", 6, 0)
             end
@@ -2444,7 +2444,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         end
 
         local function CopyIcon(title, str)
-            return { icon = MEDIA .. "icons\\eui-copy.png", color = GREY,
+            return { icon = MEDIA .. "icons\\eui-copy.tga", color = GREY,
                 tip = EllesmereUI.L("Copy the backup string, to keep it outside the game."),
                 onClick = function() EllesmereUI:ShowCopyPopup(EllesmereUI.L("Backup"), title, str) end }
         end
@@ -2547,13 +2547,13 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
                 icons[#icons + 1] = CopyIcon(title, entry.str)
             end
             icons[#icons + 1] = {
-                icon = MEDIA .. (entry.pinned and "icons\\eui-star-filled.png" or "icons\\eui-star.png"),
+                icon = MEDIA .. (entry.pinned and "icons\\eui-star-filled.tga" or "icons\\eui-star.tga"),
                 w = 14, h = 14, color = entry.pinned and ORANGE or GREY, alpha = entry.pinned and 1 or nil,
                 tip = entry.pinned
                     and EllesmereUI.L("Unfavorite: the backup goes back into the list and can be deleted automatically.")
                     or EllesmereUI.L("Favorite: a favorite backup is never deleted automatically."),
                 onClick = function() TogglePin(entry) end }
-            icons[#icons + 1] = { icon = MEDIA .. "icons\\eui-close.png", color = RED,
+            icons[#icons + 1] = { icon = MEDIA .. "icons\\eui-close.tga", color = RED,
                 tip = EllesmereUI.L("Delete this backup."), onClick = function() DeleteBackup(entry) end }
             BuildRow(parent, i, totalW, title, chips, meta, table.concat(notes, " "), defs, icons,
                 { num = i, cat = { icon = catIcon, color = catColor }, onRename = function() RenameBackup(entry) end })
@@ -2679,7 +2679,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
                 local info = chip:CreateTexture(nil, "ARTWORK")
                 PP.Size(info, 14, 14)
                 PP.Point(info, "LEFT", chip, "LEFT", CHIP_PAD, 0)
-                info:SetTexture(MEDIA .. "icons\\eui-info.png")
+                info:SetTexture(MEDIA .. "icons\\eui-info.tga")
                 if paused then
                     info:SetVertexColor(WR, WG, WB)
                 elseif on then
@@ -2799,15 +2799,15 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
     -- the copyable link (same one the Presets tab shows).
     local actionCards
     y, actionCards = EllesmereUI.BuildActionCardRow(parent, y, {
-        { icon = MEDIA .. "icons\\import.png",
+        { icon = MEDIA .. "icons\\import.tga",
           title = EllesmereUI.L("Import Profile"), desc = EllesmereUI.L("Import a profile from string."),
           onClick = function() ShowPastePage() end },
-        { icon = MEDIA .. "icons\\dark-overlay.png",
+        { icon = MEDIA .. "icons\\dark-overlay.tga",
           title = EllesmereUI.L("Popular Presets"), desc = EllesmereUI.L("Browse community presets."),
           onClick = function()
               if EllesmereUI.VideoGuides then EllesmereUI.VideoGuides.Show("presets_website") end
           end },
-        { icon = MEDIA .. "icons\\eui-history.png",
+        { icon = MEDIA .. "icons\\eui-history.tga",
           title = EllesmereUI.L("Profile Backups"), desc = EllesmereUI.L("Create or restore backups."),
           pulse = true,
           onClick = function() ShowBackupsPage() end },
@@ -2907,7 +2907,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
                         local xIcon = xBtn:CreateTexture(nil, "OVERLAY")
                         xIcon:SetAllPoints()
                         if xIcon.SetSnapToPixelGrid then xIcon:SetSnapToPixelGrid(false); xIcon:SetTexelSnappingBias(0) end
-                        xIcon:SetTexture(MEDIA .. "icons\\eui-close.png")
+                        xIcon:SetTexture(MEDIA .. "icons\\eui-close.tga")
                         xBtn:SetAlpha(0.4)
                         itm._xBtn = xBtn
 
@@ -2918,7 +2918,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
                         local editIcon = editBtn:CreateTexture(nil, "OVERLAY")
                         editIcon:SetAllPoints()
                         if editIcon.SetSnapToPixelGrid then editIcon:SetSnapToPixelGrid(false); editIcon:SetTexelSnappingBias(0) end
-                        editIcon:SetTexture(MEDIA .. "icons\\eui-edit.png")
+                        editIcon:SetTexture(MEDIA .. "icons\\eui-edit.tga")
                         editBtn:SetAlpha(0.4)
                         itm._editBtn = editBtn
 
@@ -2929,7 +2929,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
                         local kbIconI = kbBtnI:CreateTexture(nil, "OVERLAY")
                         kbIconI:SetAllPoints()
                         if kbIconI.SetSnapToPixelGrid then kbIconI:SetSnapToPixelGrid(false); kbIconI:SetTexelSnappingBias(0) end
-                        kbIconI:SetTexture(MEDIA .. "icons\\eui-keybind-2.png")
+                        kbIconI:SetTexture(MEDIA .. "icons\\eui-keybind-2.tga")
                         kbBtnI:SetAlpha(0.4)
                         itm._kbBtn = kbBtnI
 

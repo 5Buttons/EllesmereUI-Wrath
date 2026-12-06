@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUIActionBars.lua  Custom Action Bars
 --  Own secure action bar frames AND buttons (EABButton/ActionBarButtonTemplate),
@@ -539,9 +539,9 @@ local MEDIA_DIR = "Interface\\AddOns\\EllesmereUIActionBars\\Media\\"
 local FONT_PATH = (EllesmereUI.GetFontPath("actionBars"))
     or "Interface\\AddOns\\EllesmereUI\\media\\fonts\\EUI Highway.ttf"
 local HIGHLIGHT_TEXTURES = {
-    MEDIA_DIR .. "highlight-2.png",
-    MEDIA_DIR .. "highlight-3.png",
-    MEDIA_DIR .. "highlight-4.png",
+    MEDIA_DIR .. "highlight-2.tga",
+    MEDIA_DIR .. "highlight-3.tga",
+    MEDIA_DIR .. "highlight-4.tga",
 }
 ns.HIGHLIGHT_TEXTURES = HIGHLIGHT_TEXTURES
 

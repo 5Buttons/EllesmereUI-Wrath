@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_QoL_MovementAlert_Options.lua
 --  Options page for Movement Alert (registered as a page under the
@@ -958,7 +958,7 @@ local function BuildMovementAlertPage(pageName, parent, yOffset)
                         delBtn:SetFrameLevel(btn:GetFrameLevel() + 2)
                         local delIcon = delBtn:CreateTexture(nil, "OVERLAY")
                         delIcon:SetAllPoints()
-                        delIcon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.png")
+                        delIcon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.tga")
                         delIcon:SetAlpha(0.4)
                         delBtn:SetScript("OnEnter", function() delIcon:SetAlpha(0.9) end)
                         delBtn:SetScript("OnLeave", function() delIcon:SetAlpha(0.4) end)

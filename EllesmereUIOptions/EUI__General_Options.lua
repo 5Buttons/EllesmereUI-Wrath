@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI__General_Options.lua -- Global Settings module (CVar-based settings
 --  shared by all EllesmereUI addons).
@@ -1613,10 +1613,10 @@ initFrame:SetScript("OnEvent", function(self)
         local function GfxCardContent(restore)
             if restore == nil then restore = HasGfxBackup() end
             if restore then
-                return MEDIA_ICONS .. "undo.png", EllesmereUI.L("Restore My Graphics Settings"),
+                return MEDIA_ICONS .. "undo.tga", EllesmereUI.L("Restore My Graphics Settings"),
                     EllesmereUI.L("Put back your graphics from before optimizing.")
             end
-            return MEDIA_ICONS .. "optimize.png", EllesmereUI.L("Optimize My FPS and Graphics"),
+            return MEDIA_ICONS .. "optimize.tga", EllesmereUI.L("Optimize My FPS and Graphics"),
                 EllesmereUI.L("Tune graphics for higher FPS and clarity.")
         end
 
@@ -1714,7 +1714,7 @@ initFrame:SetScript("OnEvent", function(self)
                   if had then RestoreGfxSettings() else ApplyOptimizedGfx() end
                   if HasGfxBackup() ~= had then EllesmereUI:RefreshPage(true) end
               end },
-            { icon = MEDIA_ICONS .. "eui-bug.png", hero = true, accent = debugOn and WARN or DEBUG_Y,
+            { icon = MEDIA_ICONS .. "eui-bug.tga", hero = true, accent = debugOn and WARN or DEBUG_Y,
               title = debugOn and dbgOffTitle or dbgOnTitle, desc = debugOn and dbgOffDesc or dbgOnDesc,
               sizeAlso = debugOn and { dbgOnTitle, dbgOnDesc } or { dbgOffTitle, dbgOffDesc },
               onClick = ConfirmDebugMode },
