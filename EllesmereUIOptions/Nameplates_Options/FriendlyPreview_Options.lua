@@ -25,7 +25,7 @@ local ns = EllesmereUI._ModuleNS["EllesmereUINameplates"]
 if not ns then return end  -- module disabled: no options page
 
 -- Never the page pool's CreateFrame: the samples are kept across header builds.
-local NewFrame = _G.CreateFrame
+local NewFrame = EUI_ENV.CreateFrame
 
 local PAD = 16      -- header px kept free above the samples and under them
 local MIN_H = 60    -- the header's least height

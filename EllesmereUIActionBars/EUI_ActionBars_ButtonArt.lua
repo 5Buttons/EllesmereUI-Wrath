@@ -393,7 +393,11 @@ local function MakeButtonSquare(btn)
     end
     local fd = EFD(btn)
     if btn.NormalTexture and not fd.ntHooked then
-        btn.NormalTexture:HookScript("OnShow", HideSelfDeferred)
+        -- 3.3.5 textures have no scripts (no OnShow), and Blizzard re-arms the
+        -- art through the button's SetNormalTexture, not a Show: hook both.
+        local nt = btn.NormalTexture
+        hooksecurefunc(nt, "Show", HideSelfDeferred)
+        hooksecurefunc(btn, "SetNormalTexture", function() HideSelfDeferred(nt) end)
         fd.ntHooked = true
     end
     if not fd.showHooked then

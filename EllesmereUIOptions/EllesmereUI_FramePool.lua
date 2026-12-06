@@ -227,7 +227,7 @@ end
 local graveyard
 local function Graveyard()
     if not graveyard then
-        graveyard = _G.CreateFrame("Frame")
+        graveyard = EUI_ENV.CreateFrame("Frame")
         graveyard:Hide()
     end
     return graveyard
@@ -256,7 +256,7 @@ end
 local probeHolder
 local function ProbeHolder()
     if not probeHolder then
-        probeHolder = _G.CreateFrame("Frame")
+        probeHolder = EUI_ENV.CreateFrame("Frame")
         probeHolder:Hide()
     end
     return probeHolder
@@ -395,7 +395,7 @@ local function KindInfo(rec)
     local kind = rec.kind
     local info = KIND_INFO[kind]
     if info then return info end
-    local p = _G.CreateFrame(rec.ftype, nil, ProbeHolder(), rec.tmpl)
+    local p = EUI_ENV.CreateFrame(rec.ftype, nil, ProbeHolder(), rec.tmpl)
     local m = getmetatable(p).__index
     info = { scripts = rec.tmpl and TEMPLATE_SCRIPTS[rec.tmpl] or nil }
     local keys
@@ -494,7 +494,7 @@ local function ArmReplay()
     local orec = owner and REC[owner]
     if orec then replayOwner, replayOwnerGen = owner, orec.gen end
     if not replayFrame then
-        replayFrame = _G.CreateFrame("Frame")
+        replayFrame = EUI_ENV.CreateFrame("Frame")
         replayFrame:Hide()
         replayFrame:SetScript("OnUpdate", ReplayOnUpdate)
     end
@@ -1145,7 +1145,7 @@ end
 local function PlaceholderFor(sf, srec)
     local ph = srec and srec.placeholder
     if not ph then
-        ph = _G.CreateFrame("Frame", nil, sf)
+        ph = EUI_ENV.CreateFrame("Frame", nil, sf)
         ph:Hide()
         REC[ph] = { cls = "placeholder", idle = true }
         if srec then srec.placeholder = ph end
@@ -1535,7 +1535,7 @@ local function AcquireFrame(host, hrec, ftype, tmpl)
     local i = (hrec.cur[kind] or 0) + 1
     local obj = TakeFrame(list, i, host)
     if not obj then
-        obj = _G.CreateFrame(ftype, nil, host, tmpl)
+        obj = EUI_ENV.CreateFrame(ftype, nil, host, tmpl)
         RegisterFrame(obj, NewFrameRec("pooled", kind, ftype, tmpl, host))
         tinsert(list, i, obj)
     end
@@ -1658,7 +1658,7 @@ function Pool.CreateFrame(ftype, name, parent, tmpl, id)
             if ft then return AcquireFrame(parent, prec, ft, tmpl) end
         end
     end
-    return _G.CreateFrame(ftype, name, parent, tmpl, id)
+    return EUI_ENV.CreateFrame(ftype, name, parent, tmpl, id)
 end
 
 -- A new frame for Pool.Kept, hidden when asked (it has no OnShow script yet,
@@ -1671,11 +1671,11 @@ end
 -- Every reset of a kept frame starts a pass on it (ResetContents).
 function Pool.Kept(owner, key, ftype, parent, tmpl, name, hidden)
     if EllesmereUI._prebuilding or owner == nil or key == nil then
-        return NewKept(_G.CreateFrame(ftype, name, parent, tmpl), hidden)
+        return NewKept(EUI_ENV.CreateFrame(ftype, name, parent, tmpl), hidden)
     end
     local ft = CanonicalType(ftype)
     if not ft or (tmpl ~= nil and not TEMPLATES[tmpl]) then
-        return NewKept(_G.CreateFrame(ftype, name, parent, tmpl), hidden)
+        return NewKept(EUI_ENV.CreateFrame(ftype, name, parent, tmpl), hidden)
     end
     RefreshDev()
     local map = KEPT[owner]
@@ -1693,7 +1693,7 @@ function Pool.Kept(owner, key, ftype, parent, tmpl, name, hidden)
         map[key] = nil
         Retire(obj)
     end
-    obj = _G.CreateFrame(ft, name, parent, tmpl)
+    obj = EUI_ENV.CreateFrame(ft, name, parent, tmpl)
     local rec = NewFrameRec("kept", tmpl and (ft .. "|" .. tmpl) or ft, ft, tmpl, parent)
     rec.key = key
     RegisterFrame(obj, rec)
@@ -1704,7 +1704,7 @@ end
 function Pool.Owned(owner, label, ftype, parent, tmpl)
     local ft = CanonicalType(ftype)
     if EllesmereUI._prebuilding or owner == nil or not ft or (tmpl ~= nil and not TEMPLATES[tmpl]) then
-        return _G.CreateFrame(ftype, nil, parent, tmpl)
+        return EUI_ENV.CreateFrame(ftype, nil, parent, tmpl)
     end
     local om = OWNED[owner]
     if not om then
@@ -1720,7 +1720,7 @@ function Pool.Owned(owner, label, ftype, parent, tmpl)
     local i = slot.cur + 1
     local obj = TakeFrame(slot.list, i, parent)
     if not obj then
-        obj = _G.CreateFrame(ft, nil, parent, tmpl)
+        obj = EUI_ENV.CreateFrame(ft, nil, parent, tmpl)
         local rec = NewFrameRec("owned", tmpl and (ft .. "|" .. tmpl) or ft, ft, tmpl, parent)
         RegisterFrame(obj, rec)
         tinsert(slot.list, i, obj)
@@ -2167,7 +2167,7 @@ function Pool._DevVerifyReset()
 
     local function VerifyFrame(ftype, tmpl, list)
         local kind = tmpl and (ftype .. "|" .. tmpl) or ftype
-        local a = _G.CreateFrame(ftype, nil, host, tmpl)
+        local a = EUI_ENV.CreateFrame(ftype, nil, host, tmpl)
         local b = Pool.CreateFrame(ftype, nil, host, tmpl)
         if not REC[b] then Say(kind, "pool", "pooled", "not pooled"); return end
         local finish = Run(kind, list, a, b, DressFrame)
@@ -2188,7 +2188,7 @@ function Pool._DevVerifyReset()
             end
         end
         if ftype == "ScrollFrame" then
-            local child = _G.CreateFrame("Frame", nil, b)
+            local child = EUI_ENV.CreateFrame("Frame", nil, b)
             child:SetSize(10, 500)
             b:SetScrollChild(child)
         end
@@ -2288,7 +2288,7 @@ function Pool._DevVerifyReset()
     -- an edit box whose history lines changed: when its reset cannot put them
     -- back, the pool must retire it (never hand it out again)
     do
-        local a = _G.CreateFrame("EditBox", nil, host)
+        local a = EUI_ENV.CreateFrame("EditBox", nil, host)
         local b = Pool.CreateFrame("EditBox", nil, host)
         if REC[b] and pcall(b.SetHistoryLines, b, 5) then
             Pool._ResetForTest(b)
