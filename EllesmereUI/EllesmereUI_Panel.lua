@@ -2373,7 +2373,7 @@ local function CreateMainFrame()
         for _, c in ipairs(ch) do c:Hide(); c:SetParent(nil) end
         local rg = { contentHeaderFrame:GetRegions() }
         for _, r in ipairs(rg) do
-            if r ~= contentHeaderBg and r ~= contentHeaderDiv then r:Hide(); r:SetParent(nil) end
+            if r ~= contentHeaderBg and r ~= contentHeaderDiv then r:Hide(); r:SetParent(EllesmereUI.RegionTrash) end
         end
         contentHeaderFrame:Hide()
         contentHeaderFrame:SetHeight(1)
@@ -2430,7 +2430,7 @@ local function CreateMainFrame()
     local function InvalidateContentHeaderCache()
         for key, entry in pairs(_contentHeaderCache) do
             for _, c in ipairs(entry.children) do c:Hide(); c:SetParent(nil) end
-            for _, r in ipairs(entry.regions) do r:Hide(); r:SetParent(nil) end
+            for _, r in ipairs(entry.regions) do r:Hide(); r:SetParent(EllesmereUI.RegionTrash) end
             _contentHeaderCache[key] = nil
         end
     end
@@ -3626,7 +3626,7 @@ ClearContent = function()
     local children = { scrollChild:GetChildren() }
     for _, child in ipairs(children) do child:Hide(); child:SetParent(nil) end
     local regions = { scrollChild:GetRegions() }
-    for _, region in ipairs(regions) do region:Hide(); region:SetParent(nil) end
+    for _, region in ipairs(regions) do region:Hide(); region:SetParent(EllesmereUI.RegionTrash) end
 end
 
 -------------------------------------------------------------------------------

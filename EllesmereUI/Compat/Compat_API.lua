@@ -1054,6 +1054,22 @@ Stub("C_DateAndTime", "GetCurrentCalendarTime", function()
     return { weekday = weekday, month = month, monthDay = day, year = year, hour = hour, minute = minute }
 end)
 Stub("C_DateAndTime", "IsDayTime", function() local h = GetGameTime(); return h >= 6 and h < 18 end)
+-- Retail's calendar name tables (3.3.5 keeps them local to Blizzard_Calendar).
+DefMissing("CALENDAR_WEEKDAY_NAMES", { WEEKDAY_SUNDAY, WEEKDAY_MONDAY, WEEKDAY_TUESDAY,
+    WEEKDAY_WEDNESDAY, WEEKDAY_THURSDAY, WEEKDAY_FRIDAY, WEEKDAY_SATURDAY })
+DefMissing("CALENDAR_FULLDATE_MONTH_NAMES", { FULLDATE_MONTH_JANUARY, FULLDATE_MONTH_FEBRUARY,
+    FULLDATE_MONTH_MARCH, FULLDATE_MONTH_APRIL, FULLDATE_MONTH_MAY, FULLDATE_MONTH_JUNE,
+    FULLDATE_MONTH_JULY, FULLDATE_MONTH_AUGUST, FULLDATE_MONTH_SEPTEMBER,
+    FULLDATE_MONTH_OCTOBER, FULLDATE_MONTH_NOVEMBER, FULLDATE_MONTH_DECEMBER })
+-- 3.3.5 PlaySound takes sound names; retail SOUNDKIT ids mapped to the closest one.
+DefMissing("SOUNDKIT", {
+    IG_BACKPACK_OPEN = "igBackPackOpen", IG_BACKPACK_CLOSE = "igBackPackClose",
+    UI_BAG_SORTING_01 = "igBackPackCoinSelect", TELL_MESSAGE = "TellMessage",
+})
+-- No new-item glow on 3.3.5.
+Stub("C_NewItems", "ClearAll", noop)
+Stub("C_NewItems", "IsNewItem", retFalse)
+Stub("C_NewItems", "RemoveNewItem", noop)
 Stub("C_Map", "GetBestMapForUnit", function(unit)
     if unit ~= "player" then return nil end
     return GetCurrentMapAreaID and GetCurrentMapAreaID() or nil
