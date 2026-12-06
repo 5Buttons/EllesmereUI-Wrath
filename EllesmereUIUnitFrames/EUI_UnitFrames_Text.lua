@@ -10,7 +10,6 @@ local addonName, ns = ...
 
 local GetSpecialization = (C_SpecializationInfo and C_SpecializationInfo.GetSpecialization) or GetSpecialization
 local string_format = string.format
-local issecretvalue = issecretvalue
 
 local I = ns._internals
 local frames, AbbreviateNumbers = I.frames, I.AbbreviateNumbers
@@ -148,15 +147,11 @@ do
         -- power events' payload form for the engine's event filter. A secret
         -- type stashes nothing (no filter; the value pass paints in full).
         local prevP = M and M.ease and element._euiPNum
-        if issecretvalue(pnum) then
-            element._euiPNum, element._euiPTok = nil, nil
-        else
-            element._euiPNum = pnum
-            element._euiPTok = (not issecretvalue(ptoken) and ptoken)
-                or EllesmereUI.POWER_ENUM_TO_KEY[pnum]
-        end
+        element._euiPNum = pnum
+        element._euiPTok = ptoken
+            or EllesmereUI.POWER_ENUM_TO_KEY[pnum]
         if element._manaRegenSpark then
-            EllesmereUI.ManaRegenSpark.SetMana("uf", not issecretvalue(pnum) and pnum == Enum.PowerType.Mana)
+            EllesmereUI.ManaRegenSpark.SetMana("uf", pnum == Enum.PowerType.Mana)
         end
         local max = UnitPowerMax(unit, pnum)
         element:SetMinMaxValues(0, max)
@@ -554,7 +549,6 @@ TagFns.level = function(u)
     if UnitIsWildBattlePet(u) or UnitIsBattlePetCompanion(u) then
         l = UnitBattlePetLevel(u)
     end
-    if issecretvalue(l) then return l end
     if not l or l <= 0 then return "??" end
     return l
 end
@@ -569,7 +563,7 @@ ns.ResolveUnitNameColor = function(unit)
     if not unit then return nil end
     if UnitIsPlayer(unit) or (UnitInPartyIsAI and UnitInPartyIsAI(unit)) then
         local _, class = UnitClass(unit)
-        if not issecretvalue(class) and class then
+        if class then
             -- The suite's Class Colors (custom colors, Class Color Darken), as the health bar.
             local c = EllesmereUI.GetClassColor(class)
             if c then return c.r, c.g, c.b end
@@ -578,11 +572,11 @@ ns.ResolveUnitNameColor = function(unit)
     end
     if UnitExists(unit) then
         local tapped = UnitIsTapDenied and UnitIsTapDenied(unit)
-        if not issecretvalue(tapped) and tapped then
+        if tapped then
             return 0.6, 0.6, 0.6
         end
         local reaction = UnitReaction(unit, "player")
-        if not issecretvalue(reaction) and reaction then
+        if reaction then
             local c = (ns.Colors and ns.Colors.reaction and ns.Colors.reaction[reaction])
                 or FACTION_BAR_COLORS[reaction]
             if c then return c.r, c.g, c.b end
@@ -620,9 +614,6 @@ ns.ResolveBgClassColor = function(classUnit)
     if not classUnit then return false end
     if UnitIsPlayer(classUnit) or (UnitInPartyIsAI and UnitInPartyIsAI(classUnit)) then
         local _, ct = UnitClass(classUnit)
-        if issecretvalue(ct) then
-            return ResolveRestrictedClassColor(classUnit, ct)
-        end
         local cc = ct and EllesmereUI.GetClassColor(ct)
         if cc then return true, cc.r, cc.g, cc.b end
         return false
@@ -654,7 +645,7 @@ function ns.ResolveUnitNickname(unit)
     if not name then return "" end
     -- Nicknames are player-only; NPCs (bosses, etc.) keep their name.
     if not UnitIsPlayer(unit) then return name end
-    local nameSecret = issecretvalue and issecretvalue(name)
+    local nameSecret = false
     local display
     -- MethodInternal's surface choice is authoritative for known Method players,
     -- including Character Name (which deliberately equals the raw name). It sits
@@ -664,8 +655,7 @@ function ns.ResolveUnitNickname(unit)
         local ok, dn, handled = pcall(
             EasyNicknameAPI.GetNicknameForUnitForSurface, unit, "unitFrames")
         if ok and handled == true then
-            if type(dn) == "string"
-               and not (issecretvalue and issecretvalue(dn)) and dn ~= "" then
+            if type(dn) == "string" and dn ~= "" then
                 return dn
             end
             return EllesmereUI.WithSurname(name, surname)
@@ -677,8 +667,7 @@ function ns.ResolveUnitNickname(unit)
     if not (db and db.profile and db.profile.showNicknames) then return EllesmereUI.WithSurname(name, surname) end
     if not nameSecret and NSAPI and NSAPI.GetName then
         local ok, dn = pcall(NSAPI.GetName, NSAPI, name, "EUI")
-        if ok and type(dn) == "string"
-           and not (issecretvalue and issecretvalue(dn)) and dn ~= "" and dn ~= name then
+        if ok and type(dn) == "string" and dn ~= "" and dn ~= name then
             display = dn
         end
     end
@@ -690,8 +679,7 @@ function ns.ResolveUnitNickname(unit)
                 local okHas, has = pcall(TR.HasNickname, TR, unit)
                 if okHas and has then
                     local ok, dn = pcall(TR.GetNickname, TR, unit)
-                    if ok and type(dn) == "string"
-                       and not (issecretvalue and issecretvalue(dn)) and dn ~= "" then
+                    if ok and type(dn) == "string" and dn ~= "" then
                         display = dn
                     end
                 end
@@ -700,8 +688,7 @@ function ns.ResolveUnitNickname(unit)
     end
     if not display and not nameSecret and LiquidAPI and LiquidAPI.GetNicknameForEllesmereUI then
         local ok, dn = pcall(LiquidAPI.GetNicknameForEllesmereUI, name)
-        if ok and type(dn) == "string"
-           and not (issecretvalue and issecretvalue(dn)) and dn ~= "" then
+        if ok and type(dn) == "string" and dn ~= "" then
             display = dn
         end
     end
@@ -709,8 +696,7 @@ function ns.ResolveUnitNickname(unit)
     -- name when none is set, so dn ~= name keeps the WithSurname path.
     if not display and not nameSecret and ns._customNames then
         local ok, dn = pcall(ns._customNames.UnitName, unit)
-        if ok and type(dn) == "string"
-           and not (issecretvalue and issecretvalue(dn)) and dn ~= "" and dn ~= name then
+        if ok and type(dn) == "string" and dn ~= "" and dn ~= name then
             display = dn
         end
     end
@@ -886,19 +872,10 @@ TagFns.tgtcol = function(unit)
         -- renders correctly through SetFormattedText's arg lane -- don't reject it.
         if UnitIsPlayer(tunit) and C_ClassColor and C_ClassColor.GetClassColor then
             local _, class = UnitClass(tunit)
-            if issecretvalue(class) then
-                local cc = C_ClassColor.GetClassColor(class)
-                if cc and cc.GenerateHexColor then
-                    local ok, hex = pcall(cc.GenerateHexColor, cc)
-                    if ok and type(hex) == "string" then
-                        return "|c" .. hex
-                    end
-                end
-            end
         end
         -- Still nothing usable: the plain reaction color instead of "".
         local reaction = UnitReaction(tunit, "player")
-        if reaction and not issecretvalue(reaction) then
+        if reaction then
             local c = (ns.Colors and ns.Colors.reaction and ns.Colors.reaction[reaction])
                 or FACTION_BAR_COLORS[reaction]
             if c then r, g, b = c.r, c.g, c.b end
@@ -944,14 +921,14 @@ do
     -- level passes through raw and uncolored, same rule as P.level.
     P.levelcol    = function(u)
         local l = TagFns.level(u)
-        if issecretvalue(l) or l == "" then return l end
+        if l == "" then return l end
         local r, g, b = EllesmereUI.GetLevelColor(u, (l == "??") and -1 or l)
         return EllesmereUI.ColorText(l, r, g, b)
     end
     -- Same, with friendly units in their difficulty color too (Include Friendly).
     P.levelcolall = function(u)
         local l = TagFns.level(u)
-        if issecretvalue(l) or l == "" then return l end
+        if l == "" then return l end
         local r, g, b = EllesmereUI.GetLevelColor(u, (l == "??") and -1 or l, true)
         return EllesmereUI.ColorText(l, r, g, b)
     end
@@ -1167,7 +1144,6 @@ do
     local CLASSIFICATION_LABEL = { elite = "Elite", worldboss = "Elite", rare = "Rare", rareelite = "Rare Elite" }
     local function ReadClassification(unit)
         local classification = UnitClassification(unit)
-        if issecretvalue(classification) then return "" end
         return classification or ""
     end
     P.classification = function(unit, classification)
@@ -1191,7 +1167,7 @@ do
         if not piece then
             piece = function(unit, classification)
                 local level = P.level(unit)
-                if issecretvalue(level) or level == "" then return level end
+                if level == "" then return level end
                 local suffix = P.classificationabbr(unit, classification)
                 local levelText = suffix ~= "" and (level .. suffix) or level
                 if colored then

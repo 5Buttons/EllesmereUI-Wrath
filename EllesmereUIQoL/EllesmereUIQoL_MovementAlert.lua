@@ -1269,7 +1269,6 @@ local function ShowMovementSlot(index, cdInfo, spellEntry, duration)
     -- first (relational compares on secret numbers throw); a secret recovery
     -- falls through to the main path, whose engine sinks accept secrets.
     local recov = cdInfo and cdInfo.timeUntilEndOfStartRecovery
-    if issecretvalue and issecretvalue(recov) then recov = nil end
     if type(recov) == "number" and recov > 0 and not IsLockoutWindow(spellEntry, recov) then
         -- Repainted until the window ends or drops under MIN_REAL_COOLDOWN, where
         -- IsLockoutWindow reclassifies it (IsLockoutWindow(entry, 0) asks whether

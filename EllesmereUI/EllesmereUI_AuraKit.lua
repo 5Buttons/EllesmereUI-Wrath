@@ -10,7 +10,6 @@ EllesmereUI.AuraKit = AK
 
 local InCombatLockdown = InCombatLockdown
 local CreateFrame = CreateFrame
-local issecretvalue = issecretvalue or function() return false end
 
 ------------------------------------------------------------------------------
 -- Filter normalization
@@ -2195,9 +2194,9 @@ do
             for i = 1, 255 do
                 local a = C_UnitAuras.GetAuraDataByIndex("player", i, FILTERS[f])
                 if not a then break end
-                if not issecretvalue(a) then
+                do
                     local iid, name = a.auraInstanceID, a.name
-                    if not (issecretvalue(iid) or issecretvalue(name)) then Remember(iid, name) end
+                    Remember(iid, name)
                 end
             end
         end
@@ -2215,30 +2214,27 @@ do
             Reparse()
             return
         end
-        if not info or issecretvalue(info) or AK.AurasRestricted() then stale = true return end
+        if not info or AK.AurasRestricted() then stale = true return end
         local full = info.isFullUpdate
-        if issecretvalue(full) then stale = true return end
         if full then
             if not Seed() then stale = true end
             return
         end
         local removed = info.removedAuraInstanceIDs
         if removed then
-            if issecretvalue(removed) then stale = true return end
             for i = 1, #removed do
                 local iid = removed[i]
-                if not issecretvalue(iid) then Forget(iid) end
+                Forget(iid)
             end
         end
         local added = info.addedAuras
         if not added then return end
-        if issecretvalue(added) then stale = true return end
         local ghost = false
         for i = 1, #added do
             local a = added[i]
-            if not issecretvalue(a) then
+            do
                 local iid, name = a.auraInstanceID, a.name
-                if not (issecretvalue(iid) or issecretvalue(name)) then
+                do
                     local set = byName[name]
                     if set then
                         for old in pairs(set) do
@@ -2489,7 +2485,6 @@ wakeFrame:SetScript("OnEvent", function(_, event)
     -- window opens only out of combat (the regen wake snaps the backlog in at turbo
     -- once the pull ends).
     local fighting = UnitAffectingCombat("player")
-    if issecretvalue and issecretvalue(fighting) then fighting = false end
     if not fighting then loginStamp = GetTime() end
     WakeWorkers() -- in case jobs were queued behind the screen
 end)
@@ -2572,10 +2567,6 @@ end
 local restrictedStamp = -1
 function AK.AurasRestricted()
     local now = GetTime()
-    if C_Secrets and C_Secrets.ShouldAurasBeSecret and C_Secrets.ShouldAurasBeSecret() then
-        restrictedStamp = now
-        return true
-    end
     if now == restrictedStamp then return true end
     if pcall(C_UnitAuras.GetAuraDataByIndex, "player", 1, "HELPFUL") then
         return false

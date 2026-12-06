@@ -139,7 +139,6 @@ initFrame:SetScript("OnEvent", function(self)
     --      Timestamp All Messages).
     ---------------------------------------------------------------------------
     ChatFrameUtil.AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, msg)
-        if issecretvalue and issecretvalue(msg) then return false end
         return msg == ""
     end)
 
@@ -555,10 +554,8 @@ initFrame:SetScript("OnEvent", function(self)
         local function WakeOnChat(cf, event, chatTypeID)
             local hit
             if event ~= nil then
-                if issecretvalue and issecretvalue(event) then return end
                 hit = _wakeEvents[event]
             elseif _wakeTypeIDs and chatTypeID ~= nil then
-                if issecretvalue and issecretvalue(chatTypeID) then return end
                 hit = _wakeTypeIDs[chatTypeID]
             end
             if hit and not wakeFrame:IsShown() and cf:IsShown() then wakeFrame:Show() end

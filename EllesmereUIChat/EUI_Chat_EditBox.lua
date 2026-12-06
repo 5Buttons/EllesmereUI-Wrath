@@ -175,7 +175,6 @@ local function EnsureChatStateCallbacks()
         -- SendChatMessage, so the throw would swallow the message and read as
         -- the very bug this file is fixing. A BN-whisper reply produces one.
         if type(text) ~= "string" then return end
-        if issecretvalue and issecretvalue(text) then return end
         if text == "" and line then
             -- Kept only when ParseText ran it as an ADDON's command: that slot
             -- in Blizzard's slash table is addon-written, so a typed one runs as
@@ -327,7 +326,7 @@ local function SkinEditBox(cf)
                     -- may run it and empty the box before the send callback
                     -- reads it. Read-only copy, consumed by that callback.
                     local line = self:GetText()
-                    if type(line) ~= "string" or (issecretvalue and issecretvalue(line)) then
+                    if type(line) ~= "string" then
                         line = nil
                     end
                     CFD(self).pendingLine = line

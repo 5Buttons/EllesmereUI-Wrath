@@ -20,7 +20,6 @@ local UnitInRange           = UnitInRange
 local IsInRaid              = IsInRaid
 local IsInGroup             = IsInGroup
 local InCombatLockdown      = InCombatLockdown
-local issecretvalue         = issecretvalue
 local CreateFrame           = CreateFrame
 
 local GetFFD, PixelSnap, ResolveHealthTexture = I.GetFFD, I.PixelSnap, I.ResolveHealthTexture
@@ -98,7 +97,7 @@ end
 -- nothing while the class cannot be read.
 PF.OwnerRGB = function(u)
     local _, ct = UnitClass(u and PF.OWNER_OF[u] or "player")
-    if ct and not issecretvalue(ct) then
+    if ct then
         local cc = ns.EllesmereUI.GetClassColor(ct)
         if cc then return cc.r, cc.g, cc.b end
     end
@@ -247,7 +246,6 @@ end
 -- are the owner's), so the party container's own dims (the options previews) apply here instead.
 PF.ContainerAlpha = function()
     local a = ns._partyContainerFrame:GetAlpha()
-    if issecretvalue(a) then return 1 end
     return a
 end
 
@@ -258,7 +256,6 @@ PF.ApplyRange = function(b)
     if not unit then return end
     local ca = PF.ownerOf[b] and PF.ContainerAlpha() or 1
     local own = UnitIsUnit(unit, "pet")
-    if issecretvalue(own) then own = false end
     if not UnitExists(unit) or own then
         b:SetAlpha(ca)
         return
@@ -373,7 +370,6 @@ PF.Refresh = function(b)
     PF.ApplyRange(b)
     local u = FB.UnitOf(b)
     local g = u and UnitGUID(u)
-    if issecretvalue(g) then g = nil end
     local d = GetFFD(b)
     d.pfPaintUnit, d.pfGuid = u, g
 end
@@ -386,7 +382,6 @@ PF.Revalidate = function(b)
     local d = GetFFD(b)
     if u and u == d.pfPaintUnit then
         local g = UnitGUID(u)
-        if issecretvalue(g) then g = nil end
         if g and g == d.pfGuid then return end
     end
     PF.Refresh(b)
@@ -524,7 +519,6 @@ PF.StyleButton = function(b, map, party)
         if ns.RFC_OnUnitAssigned then ns.RFC_OnUnitAssigned(self, d, value) end
         if value == d.pfPaintUnit then
             local g = UnitGUID(value)
-            if issecretvalue(g) then g = nil end
             if g and g == d.pfGuid then return end
         end
         PF.Refresh(self)

@@ -463,7 +463,7 @@ end
 do
     local probe
     function EllesmereUI.IsZeroValue(v)
-        if not issecretvalue(v) then return v == 0 end
+        do return v == 0 end
         if not probe then
             local holder = CreateFrame("Frame")
             holder:Hide()

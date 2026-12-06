@@ -24,7 +24,7 @@ function PA.Description(info)
 end
 
 local function Number(v)
-    return not (issecretvalue and issecretvalue(v)) and type(v) == "number"
+    return type(v) == "number"
         and v == v and v > -math.huge and v < math.huge
 end
 
@@ -98,7 +98,6 @@ end
 local function Extent(key, side, fallback)
     local ok, value = pcall(EllesmereUI._GetAnchorTargetExtent, key, side)
     if not ok then return end
-    if issecretvalue and issecretvalue(value) then return end
     if value == nil then return fallback end
     if Number(value) then return value end
 end
@@ -197,8 +196,7 @@ function PA.Place(childKey, child, info, cx, cy, w, h)
         end
     end
     local ok, pt, rt, rpt, px, py = pcall(child.GetPoint, child, 1)
-    local plain = ok and not (issecretvalue and (issecretvalue(pt) or issecretvalue(rt) or issecretvalue(rpt)
-        or issecretvalue(px) or issecretvalue(py)))
+    local plain = ok
     local tolerance = pp.perfect / scale * 0.25
     local same = plain and child:GetNumPoints() == 1 and pt == info.sourcePoint and rt == rel and rpt == rp
         and Number(px) and Number(py) and math.abs(px - x) <= tolerance and math.abs(py - y) <= tolerance

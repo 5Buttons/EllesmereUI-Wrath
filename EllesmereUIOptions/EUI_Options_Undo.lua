@@ -79,7 +79,6 @@ local function Same(a, b)
     if a.n ~= b.n then return false end
     for i = 1, a.n do
         local x, y = a[i], b[i]
-        if isSecret and (isSecret(x) or isSecret(y)) then return nil end
         local tx, ty = type(x), type(y)
         if tx == "table" or ty == "table" or tx == "function" or ty == "function" then return nil end
         if tx == "number" and ty == "number" then
@@ -433,7 +432,7 @@ do
             if #out >= 3 then return end
             if r:GetObjectType() == "FontString" and r:IsShown() then
                 local t = r:GetText()
-                if type(t) == "string" and not (isSecret and isSecret(t)) and t ~= "" then out[#out + 1] = t end
+                if type(t) == "string" and t ~= "" then out[#out + 1] = t end
             end
         end
         if depth >= 3 then return end

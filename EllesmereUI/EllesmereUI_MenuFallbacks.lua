@@ -367,7 +367,6 @@ function OpenHousesFor(contextData)
         or (unit and UnitName(unit)) or contextData.name or UNKNOWN
     local guid = (unit and UnitGUID(unit))
         or (UnitPopupSharedUtil and UnitPopupSharedUtil.GetGUID and UnitPopupSharedUtil.GetGUID(contextData))
-    if issecretvalue and (issecretvalue(guid) or issecretvalue(name)) then return end
     if not guid then return end
 
     pendingHouses = nil

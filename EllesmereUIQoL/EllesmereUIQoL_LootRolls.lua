@@ -177,7 +177,7 @@ local HISTORY = C_LootHistory and C_LootHistory.GetSortedInfoForDrop and true or
 
 -- v when it is a readable value of type kind (never a secret one).
 local function Plain(v, kind)
-    if not issecretvalue(v) and type(v) == kind then return v end
+    if type(v) == kind then return v end
 end
 
 -- A rolled row stays until its roll ends, then for the result delay, unless

@@ -228,7 +228,7 @@ local function Trusted(i)
             if S and S.ShouldSpellAuraBeSecret then
                 for _, id in ipairs(FAMILIES[fi].ranks) do
                     local good, secret = pcall(S.ShouldSpellAuraBeSecret, id)
-                    if not good or issecretvalue(secret) or secret ~= false then ok = false; break end
+                    if not good or secret ~= false then ok = false; break end
                 end
             end
             trusted[FAMILIES[fi].key] = ok
@@ -255,7 +255,6 @@ end
 -- while it reads secret.
 local function RoleOf(unit)
     local role = UnitGroupRolesAssigned(unit)
-    if issecretvalue(role) then return nil end
     return role
 end
 
@@ -307,7 +306,6 @@ local function MissingBlessing(s, st, unit)
     if not role then return nil end
     if not BLESS_KEY[role] then role = "DAMAGER" end
     local _, class = UnitClass(unit)
-    if issecretvalue(class) then class = nil end
     local want = Choice(s, role, class)
     for w = 1, #want do
         local key = want[w]
@@ -330,7 +328,6 @@ local function Serves(fam, unit)
     local only = fam.only
     if not only then return true end
     local _, class = UnitClass(unit)
-    if issecretvalue(class) then return false end
     return only[class] == true
 end
 
@@ -356,10 +353,10 @@ local function Evaluate(unit, restricted)
                 -- true for any player's aura, another paladin's too.
                 if FAMILIES[i].blessing and mine ~= true then
                     local src = aura.sourceUnit
-                    if issecretvalue(src) then mine = nil elseif src == "player" then mine = true end
+                    if src == "player" then mine = true end
                 end
                 local iid = aura.auraInstanceID
-                if iid and not issecretvalue(iid) then found[iid] = true end
+                if iid then found[iid] = true end
             elseif aura == false then
                 value = false
             end
@@ -665,28 +662,21 @@ end
 local function OnUnitAura(unit, info)
     if not Mapped(unit) then return end
     if not info then MarkDirty(unit) return end
-    if issecretvalue(info) then Unprobeable(unit) return end
     local full = info.isFullUpdate
-    if issecretvalue(full) then Unprobeable(unit) return end
     if full then MarkDirty(unit) return end
     local added = info.addedAuras
     if added then
-        if issecretvalue(added) then Unprobeable(unit) return end
         for i = 1, #added do
             local aura = added[i]
-            if issecretvalue(aura) then Unprobeable(unit) return end
             local sid = aura.spellId
-            if issecretvalue(sid) then Unprobeable(unit) return end
             local fi = sid and FAMILY_BY_ID[sid]
             if fi and Tracked(fi) then MarkDirty(unit) return end
         end
     end
     local removed, found = info.removedAuraInstanceIDs, inst[unit]
     if removed and found and next(found) then
-        if issecretvalue(removed) then Unprobeable(unit) return end
         for i = 1, #removed do
             local iid = removed[i]
-            if issecretvalue(iid) then Unprobeable(unit) return end
             if found[iid] then MarkDirty(unit) return end
         end
     end

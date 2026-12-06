@@ -113,9 +113,8 @@ end
 -- True while any part of a frame's rect reads secret: all of it when the frame
 -- rides an engine aura container, its size alone when only one edge does (a
 -- Blizzard Style unit frame's box around its aura stack). Nothing measures it then.
-local function RectSecret(f)
-    return issecretvalue and (issecretvalue(f:GetLeft()) or issecretvalue(f:GetTop())
-        or issecretvalue(f:GetWidth()) or issecretvalue(f:GetHeight())) or false
+local function RectSecret()
+    return false  -- 3.3.5: no secret values
 end
 
 -------------------------------------------------------------------------------
@@ -2099,7 +2098,7 @@ local function CreateMover(barKey)
                     if ai.side == "BOTTOM" and EllesmereUI._GetAnchorFollowFrame then
                         local fol = EllesmereUI._GetAnchorFollowFrame(self._barKey, ai.target, ai.side)
                         local fB = fol and fol:GetBottom()
-                        if not (issecretvalue and issecretvalue(fB)) and fB then
+                        if fB then
                             tB = fB * fol:GetEffectiveScale() / uiScale
                         end
                     end

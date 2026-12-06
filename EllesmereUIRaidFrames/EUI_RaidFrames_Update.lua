@@ -34,7 +34,6 @@ local GetReadyCheckStatus   = GetReadyCheckStatus
 local C_IncomingSummon      = C_IncomingSummon
 local GetRaidTargetIndex    = GetRaidTargetIndex
 local C_Timer               = C_Timer
-local issecretvalue         = issecretvalue
 local CreateFrame           = CreateFrame
 
 local AbbreviateNumbers, allButtons = I.AbbreviateNumbers, I.allButtons
@@ -192,7 +191,7 @@ ns._RFPingLight = function(button, kit)
 end
 
 ns._OnCufShowPing = function(icon, kit)
-    if issecretvalue(kit) or type(kit) ~= "string" then return end
+    if type(kit) ~= "string" then return end
     local owner = icon:GetParent()
     local unit = owner and owner.unit
     if type(unit) ~= "string" then return end
@@ -334,7 +333,7 @@ ns._UpdateRoleIcon = function(d, s, unit)
     if not (s.roleIconOnNameBar and tnb and d.topNameBarText) then return end
     local sec = d.roleIconSecret
     local secShown = sec and sec:IsShown()
-    local has = d.roleIcon:IsShown() or issecretvalue(secShown) or secShown or false
+    local has = d.roleIcon:IsShown() or secShown
     if tnb._euiRoleIcon ~= has then
         tnb._euiRoleIcon = has
         ns.RF_PlaceTopNameText(d.topNameBarText, tnb, s)
@@ -353,11 +352,11 @@ ns._UpdateLeaderIcon = function(d, s, unit)
     if s.showLeaderIconInCombat == false and inCombat then leaderIcon:Hide(); return end
     local isLeader = UnitIsGroupLeader(unit)
     local isAssist = UnitIsGroupAssistant(unit)
-    if not issecretvalue(isLeader) and isLeader then
+    if isLeader then
         leaderIcon:SetTexture("Interface\\GroupFrame\\UI-Group-LeaderIcon")
         leaderIcon:SetTexCoord(0, 1, 0, 1)
         leaderIcon:Show()
-    elseif not issecretvalue(isAssist) and isAssist then
+    elseif isAssist then
         leaderIcon:SetTexture("Interface\\GroupFrame\\UI-Group-AssistantIcon")
         leaderIcon:SetTexCoord(0, 1, 0, 1)
         leaderIcon:Show()
@@ -376,7 +375,7 @@ ns._UpdateCombatIcon = function(d, s, unit)
     if not icon then return end
     if not s.showCombatIndicator then icon:Hide(); return end
     local c = UnitAffectingCombat(unit)
-    if issecretvalue(c) or not c then icon:Hide(); return end
+    if not c then icon:Hide(); return end
 
     local EllesmereUI = ns.EllesmereUI
     local style = s.combatIndicatorStyle or "standard"
@@ -389,7 +388,6 @@ ns._UpdateCombatIcon = function(d, s, unit)
     else
         local classToken = d.classToken
         if not classToken then local _, ct = UnitClass(unit); classToken = ct end
-        if classToken and issecretvalue(classToken) then classToken = nil end
         if style == "class" then
             icon:SetTexture(MEDIA .. "combat-indicator-class-custom.tga")
             local coords = classToken and ns._COMBAT_CLASS_COORDS[classToken]
@@ -515,7 +513,7 @@ ns._PaintPower = function(button, d, s, unit)
         local pType = UnitPowerType(unit) or 0
         -- maxPower can be a secret number in group context; NEVER compare it in Lua. Treat the unit as powerless only on a CLEAN zero max.
         local pmx = UnitPowerMax(unit, pType)
-        local cleanNoPower = (not issecretvalue(pmx)) and (not pmx or pmx == 0)
+        local cleanNoPower = (not pmx or pmx == 0)
         local hidePower = not showForRole or cleanNoPower
 
         -- The Top Name Bar always reserves height from the top (anchor set by LayoutTopNameBar);
@@ -628,7 +626,7 @@ ns._RosterPassPaint = function(button, unit)
     local armAt = ns._rosterArmAt
     if armAt and d._fpAt and d._fpAt >= armAt and d._fpUnit == unit then return end
     local guid = d._lastGuid and UnitGUID(unit)
-    if guid and not issecretvalue(guid) and d._lastGuid == guid and d._lastUnit == unit then
+    if guid and d._lastGuid == guid and d._lastUnit == unit then
         local s = d._isParty and ns._scaledPartyProxy or (d._isExtra and ns._scaledExtraProxy) or ns._scaledProfile
         ns._RefreshRosterState(button, d, s, unit)
     else
@@ -678,14 +676,7 @@ ns._PaintButtonTail = function(button, d, s, unit)
         if s.showRaidMarker then
             local idx = GetRaidTargetIndex(unit)
             if idx then
-                if issecretvalue(idx) then
-                    -- Secret-safe path: use SetSpriteSheetCell for secret marker index
-                    d.raidMarker:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcons")
-                    if d.raidMarker.SetSpriteSheetCell then
-                        pcall(d.raidMarker.SetSpriteSheetCell, d.raidMarker, idx, 4, 4, 64, 64)
-                    end
-                    d.raidMarker:Show()
-                elseif RAID_MARKER_TEXCOORDS[idx] then
+                if RAID_MARKER_TEXCOORDS[idx] then
                     local tc = RAID_MARKER_TEXCOORDS[idx]
                     d.raidMarker:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
                     d.raidMarker:Show()
@@ -705,7 +696,7 @@ ns._PaintButtonTail = function(button, d, s, unit)
     -- Both operands are clean booleans, so the compare never touches a secret value.
     do
         local isTarget = UnitIsUnit(unit, "target")
-        local newTarget = (not issecretvalue(isTarget) and isTarget) and true or false
+        local newTarget = isTarget
         if newTarget ~= d._isTarget then
             d._isTarget = newTarget
             if d.ApplyBorderColor then d.ApplyBorderColor() end
@@ -1118,13 +1109,7 @@ ns._UpdateRaidMarkers = function()
         if d.raidMarker then
             local idx = GetRaidTargetIndex(unit)
             if idx then
-                if issecretvalue(idx) then
-                    d.raidMarker:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcons")
-                    if d.raidMarker.SetSpriteSheetCell then
-                        pcall(d.raidMarker.SetSpriteSheetCell, d.raidMarker, idx, 4, 4, 64, 64)
-                    end
-                    d.raidMarker:Show()
-                elseif RAID_MARKER_TEXCOORDS[idx] then
+                if RAID_MARKER_TEXCOORDS[idx] then
                     local tc = RAID_MARKER_TEXCOORDS[idx]
                     d.raidMarker:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
                     d.raidMarker:Show()
@@ -1146,7 +1131,7 @@ ns._UpdateTargetBorders = function()
     local function updateTarget(unit, btn)
         local d = GetFFD(btn)
         local isTarget = UnitIsUnit(unit, "target")
-        d._isTarget = (not issecretvalue(isTarget) and isTarget) and true or false
+        d._isTarget = isTarget
         if d.ApplyBorderColor then d.ApplyBorderColor() end
     end
     for unit, btn in pairs(unitToButton) do updateTarget(unit, btn) end
@@ -1264,7 +1249,6 @@ ns._PaintStatusText = function(d, s, unit, connected, deadOrGhost)
         local afk
         if s.statusShowAFK and UnitIsAFK then
             afk = UnitIsAFK(unit)
-            if issecretvalue(afk) then afk = nil end
         end
         st = afk and 3 or 0
     end
@@ -1333,7 +1317,7 @@ ns._UpdateButtonHealth = function(button, unit)
                 local tok = d._clsTok
                 if not tok then
                     local _, ct = UnitClass(unit)
-                    if ct and not issecretvalue(ct) then
+                    if ct then
                         tok = ct
                         d._clsTok = ct
                     end

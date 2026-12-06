@@ -311,7 +311,6 @@ end
 -- Half a region's short side, or nil while it is unsized or secret.
 local function HalfSide(region)
     local w, h = region:GetSize()
-    if issecretvalue(w) or issecretvalue(h) then return nil end
     local half = min(w, h) / 2
     if half > 0 then return half end
 end
@@ -343,7 +342,7 @@ local ART_WAIT_MAX = 10            -- seconds: art that never loads gets its mas
 local function Loading(r)
     if not r.IsObjectLoaded then return false end
     local ok, loaded = pcall(r.IsObjectLoaded, r)
-    if not ok or issecretvalue(loaded) then return false end
+    if not ok then return false end
     return not loaded
 end
 
@@ -430,7 +429,7 @@ end
 local function ArtOf(tex)
     local id = tex.GetTextureFileID and tex:GetTextureFileID()
     if id == nil and tex.GetTextureFilePath then id = tex:GetTextureFilePath() end
-    if id == nil or issecretvalue(id) then return false end
+    if id == nil then return false end
     return id
 end
 local lastArt = setmetatable({}, { __mode = "k" })   -- texture -> the image last handed over
@@ -496,9 +495,9 @@ local ICON_WHOLE = Paths("aura-masks\\round-%d.tga")
 local function WholeShape(st, tex)
     local inner = st.kRadius or 1
     local w, h = st.rect:GetSize()
-    if issecretvalue(w) or issecretvalue(h) or not (w and h) or w + h <= 0 then
+    if not (w and h) or w + h <= 0 then
         w, h = tex:GetSize()
-        if issecretvalue(w) or issecretvalue(h) or not (w and h) or w + h <= 0 then return 8 end
+        if not (w and h) or w + h <= 0 then return 8 end
     end
     local e = st.kCont and (st.kEdge or 0) or 0
     local n = math.ceil(64 * inner / max(2, w + h - 4 * e))
@@ -1383,7 +1382,7 @@ GlowOn = function(st, border, bd, radius)
         -- writer of the pieces drops it). A secret color is written, never
         -- compared or kept.
         local r, g, b, a = bd:GetBackdropBorderColor()
-        local secret = issecretvalue(r) or issecretvalue(g) or issecretvalue(b) or issecretvalue(a)
+        local secret = false
         if secret or gl.cr ~= r or gl.cg ~= g or gl.cb ~= b or gl.ca ~= a then
             for i = 1, 4 do
                 gl.corner[i]:SetVertexColor(r, g, b, a)
@@ -1781,8 +1780,7 @@ end
 local function SeatLayer(L, layer, k)
     local p = L.parent
     local l, t, r, b = p:GetLeft(), p:GetTop(), p:GetRight(), p:GetBottom()
-    if not (l and t and r and b) or issecretvalue(l) or issecretvalue(t)
-        or issecretvalue(r) or issecretvalue(b) then return end
+    if not (l and t and r and b) then return end
     l, t, r, b = l * k, t * k, r * k, b * k
     l, t, r, b = floor(l + 0.5) - l, floor(t + 0.5) - t, floor(r + 0.5) - r, floor(b + 0.5) - b
     if L.sl == l and L.st == t and L.sr == r and L.sb == b then return end

@@ -79,19 +79,13 @@ do -- Count text visibility
         -- restricted.
         local ci = CA.GetActionCharges(action)
         -- Only a plain table is handed on (the caller tests it for nil).
-        if not (type(ci) == "table" and not (issecretvalue and issecretvalue(ci))) then ci = nil end
+        if not (type(ci) == "table") then ci = nil end
         local mc = ci and ci.maxCharges
-        if not (type(mc) == "number" and not (issecretvalue and issecretvalue(mc)) and mc > 1) then
+        if not (type(mc) == "number" and mc > 1) then
             if hideStacks then return "hide" end
             return nil, nil, ci
         end
         local uc = CA.GetActionUseCount(action)
-        if issecretvalue and issecretvalue(uc) then
-            -- Telling the stacks from the charges needs the secret: Charges
-            -- hidden rides it as the alpha, Stacks hidden fails open.
-            if hideCharges then return "gate", uc end
-            return nil, nil, ci
-        end
         if type(uc) == "number" and uc > 0 then
             if hideStacks then return "hide" end
             return nil, nil, ci
@@ -147,7 +141,7 @@ do -- Count text visibility
             -- a secret count writes through with the memo dirtied, never stored/compared.
             local ci = chargeInfo or (C_ActionBar.GetActionCharges and C_ActionBar.GetActionCharges(action))
             local mc = ci and ci.maxCharges
-            if mc ~= nil and not (issecretvalue and issecretvalue(mc)) and mc > 1 then
+            if mc ~= nil and mc > 1 then
                 local cc = ci.currentCharges
                 -- issecretvalue FIRST, and type() rather than == nil for the missing
                 -- case. The count is secret whenever cooldowns are restricted, and
@@ -156,10 +150,7 @@ do -- Count text visibility
                 -- belt the hazard, and a throw strands the count HIDDEN rather than
                 -- protecting it. Same defect and same fix as the CDM counterpart in
                 -- EllesmereUICdmHooks (EvalZeroChargeTextFrame).
-                if issecretvalue and issecretvalue(cc) then
-                    fd._zeroCountAlpha = false
-                    fs:SetAlpha(cc)
-                elseif type(cc) ~= "number" then
+                if type(cc) ~= "number" then
                     if fd._zeroCountAlpha ~= 1 then
                         fd._zeroCountAlpha = 1
                         fs:SetAlpha(1)
@@ -181,13 +172,12 @@ do -- Count text visibility
             -- the same ordering defect this function's charge branch above already
             -- carries a comment about. The nil case needs no test of its own:
             -- nil == 0 is simply false.
-            if not (issecretvalue and issecretvalue(v))
-               and (v == 0 or v == "0") then
+            if (v == 0 or v == "0") then
                 a = 0
             elseif (IsConsumableAction and IsConsumableAction(action))
                 or (IsStackableAction and IsStackableAction(action)) then
                 local c = GetActionCount and GetActionCount(action)
-                if c ~= nil and not (issecretvalue and issecretvalue(c)) and c == 0 then
+                if c ~= nil and c == 0 then
                     a = 0
                 end
             end

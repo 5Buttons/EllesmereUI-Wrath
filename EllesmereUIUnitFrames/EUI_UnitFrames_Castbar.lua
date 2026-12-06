@@ -12,7 +12,6 @@ local _, ns = ...
 -- public slot.
 local POOL = EllesmereUI._Pool
 
-local issecretvalue = issecretvalue
 local PP = EllesmereUI.PP
 
 local I = ns._internals
@@ -149,7 +148,6 @@ local function LayoutCastbarIcon(castbar, inWidth, iconH, onRight, offX, offY, i
     -- Callers pass the configured height: a holder on the Blizzard Style
     -- aura block reads back a secret rect, size included.
     local side = iconH or bg:GetHeight()
-    if issecretvalue(side) then return end
     local iconFrame = castbar._iconFrame
     offX, offY = offX or 0, offY or 0
     -- The style's own icon pass (ns.UF_BlizzCastIcon) re-lays the icon from
@@ -832,7 +830,6 @@ local function ApplyUnitFrameCastColor(castbar)
     local br, bg, bb
     if settings and settings.castbarClassColored and ownerUnit == "player" then
         local _, classToken = UnitClass(ownerUnit)
-        if issecretvalue(classToken) then classToken = nil end
         if classToken and EllesmereUI.GetClassColor then
             local cc = EllesmereUI.GetClassColor(classToken)
             if cc then r, g, b = cc.r, cc.g, cc.b end
@@ -864,8 +861,7 @@ local function ApplyUnitFrameCastColor(castbar)
         -- color to castbarGradientColor while the cast is plainly interruptible.
         -- An uninterruptible cast, or a flag the game keeps secret, takes the
         -- folded flat color below. Painted once per cast start or flag change.
-        if ownerUnit == "player" and settings and settings.castbarGradientEnabled
-            and not issecretvalue(uninterruptible) and not uninterruptible then
+        if ownerUnit == "player" and settings and settings.castbarGradientEnabled and not uninterruptible then
             local gc = settings.castbarGradientColor
             EllesmereUI.Gradient.Repaint(castbar.castTintLayer, settings.castbarGradientDir, r, g, b, tintA,
                 (gc and gc.r) or 0.20, (gc and gc.g) or 0.20, (gc and gc.b) or 0.80, tintA)
@@ -966,11 +962,6 @@ local function UpdateUnitFrameKickTick(castbar)
     end
     local barW = castbar:GetWidth()
     local barH = castbar:GetHeight()
-    -- Blizzard Style: a bar hanging off its frame's aura block resolves its
-    -- rect through the engine aura container, a secret value under aura
-    -- restriction. The tick keeps the size it took out of combat (the bar
-    -- never resizes in combat), so nothing here may compare a secret.
-    if issecretvalue(barW) or issecretvalue(barH) then return end
     if not barW or barW <= 0 then
         -- Transient zero-width during resize: skip, do not hide.
         return
@@ -1267,9 +1258,6 @@ local function CreateCastBar(frame, unit, settings)
     -- dropdown "None" clears those flags).
     local function LayoutCastTextZones(cb)
         local barW = cb:GetWidth()
-        -- Secret under aura restriction when the bar rides the aura block
-        -- (Blizzard Style): keep the out-of-combat layout, the width is fixed.
-        if issecretvalue(barW) then return end
         if not barW or barW <= 0 then return end
         -- +5px so the timer text has a little extra room before it truncates.
         local timerW = (cb._durationSize or 10) * 2.2 + 5
@@ -1586,7 +1574,7 @@ do
         -- Probe first: a readable "not important" never starts a glow. A secret
         -- answer (combat restriction) still takes the alpha path below.
         local ok, isImportant = pcall(C_Spell.IsSpellImportant, castbar.spellID or 0)
-        if not ok or (not issecretvalue(isImportant) and not isImportant) then
+        if not ok or (not isImportant) then
             ns.ClearUnitFrameImportantGlow(castbar)
             return
         end
@@ -1613,16 +1601,7 @@ do
         local pW, pH = castbar:GetWidth(), castbar:GetHeight()
         -- Secret while the bar rides the stock-style aura block: use the last plain read
         -- (the bar never resizes in combat), else the configured holder size.
-        if issecretvalue(pW) or issecretvalue(pH) then
-            pW, pH = castbar._impPlainW, castbar._impPlainH
-            if not pW then
-                local cbw = s.castbarWidth or 0
-                pW = cbw > 0 and cbw or 181
-                pH = s.castbarHeight or 14
-            end
-        else
-            castbar._impPlainW, castbar._impPlainH = pW, pH
-        end
+        castbar._impPlainW, castbar._impPlainH = pW, pH
         if pW < 5 then pW = 100 end
         if pH < 5 then pH = 14 end
         -- Restarts only when the look or the bar size changed, so back-to-back
@@ -1728,12 +1707,12 @@ local function SetupShowOnCastBar(frame, unit)
             -- for measuring. Secret parts are never concatenated (nil = skip).
             if self._fitName then
                 local n = self.spellName
-                if n and not issecretvalue(n) then
+                if n then
                     if self._craftExtra and self._craftCountSuffix then
                         n = n .. self._craftCountSuffix
                     end
                     if combine and hasTarget then
-                        n = (not issecretvalue(spellTarget)) and (n .. " - " .. spellTarget) or nil
+                        n = (n .. " - " .. spellTarget)
                     end
                 else
                     n = nil

@@ -995,14 +995,6 @@ end
 -- instead, for callers that need numbers they can do arithmetic on.
 local function ClassRGB(unit, plainOnly)
     local _, tok = UnitClass(unit)
-    if issecretvalue(tok) then
-        if plainOnly then return false end
-        local ok, r, g, b = EllesmereUI.GetClassColorForRestrictedUnit(unit, tok)
-        if ok then return true, r, g, b end
-        local c = C_ClassColor.GetClassColor(tok)
-        if c then return true, c:GetRGB() end
-        return false
-    end
     if not tok then return false end
     local c = EllesmereUI.GetClassColor(tok)
     return true, c.r, c.g, c.b
@@ -1124,12 +1116,12 @@ local function GetUnitGroupBracketKind(unit)
     if not unit or UnitIsUnit(unit, "player") then return nil end
     if IsInRaid() then
         local rIdx = UnitInRaid(unit)
-        if type(rIdx) == "number" and not issecretvalue(rIdx) then
+        if type(rIdx) == "number" then
             local pIdx = UnitInRaid("player")
-            if type(pIdx) == "number" and not issecretvalue(pIdx) then
+            if type(pIdx) == "number" then
                 local _, _, uSub = GetRaidRosterInfo(rIdx)
                 local _, _, pSub = GetRaidRosterInfo(pIdx)
-                if type(uSub) == "number" and type(pSub) == "number" and not (issecretvalue(uSub) or issecretvalue(pSub)) then
+                if type(uSub) == "number" and type(pSub) == "number" then
                     return (uSub == pSub) and "party" or "raid"
                 end
             end
@@ -1155,7 +1147,6 @@ local function GetTitledName(unit)
     if not UnitPVPName then return nil end
     local titled = UnitPVPName(unit)
     if not titled then return nil end
-    if issecretvalue and issecretvalue(titled) then return nil end
     return titled
 end
 
@@ -1180,12 +1171,10 @@ local function PlayerStatusTag(unit)
     if not (fp and unit) then return nil end
     if fp.friendlyStatusTagAFK == true and UnitIsAFK then
         local afk = UnitIsAFK(unit)
-        if issecretvalue and issecretvalue(afk) then return nil end
         if afk then return " " .. AFK_TAG end
     end
     if fp.friendlyStatusTagDND == true and UnitIsDND then
         local dnd = UnitIsDND(unit)
-        if issecretvalue and issecretvalue(dnd) then return nil end
         if dnd then return " " .. DND_TAG end
     end
     return nil
@@ -1264,9 +1253,9 @@ do
         local cache = mode and TitledCache(mode)
         if not cache then return name end
         if not mayHaveTitle then return short(name, mode) end
-        if issecretvalue(name) or type(name) ~= "string" then return name end
+        if type(name) ~= "string" then return name end
         local first, surname = UnitName(unit)
-        if issecretvalue(first) or type(first) ~= "string" or first == "" then return name end
+        if type(first) ~= "string" or first == "" then return name end
         local full = WithSurname(first, surname)
         local row = cache[full]
         local s = row and row[name]
@@ -1440,7 +1429,7 @@ end
 local function UnitRealmText(unit)
     if EllesmereUI.IS_FOREVER then return nil end
     local _, realm = UnitName(unit)
-    if realm == nil or issecretvalue(realm) or realm == "" then return nil end
+    if realm == nil or realm == "" then return nil end
     return realm
 end
 local function ShowRealmNames()
@@ -1450,7 +1439,7 @@ end
 local REALM_SEP = Constants and Constants.CharacterNameSeparatorConsts
     and Constants.CharacterNameSeparatorConsts.CHARACTERNAME_REALMNAME_SEPARATOR or "-"
 local function WithRealm(unit, name)
-    if not name or issecretvalue(name) or not ShowRealmNames() then return name end
+    if not name or not ShowRealmNames() then return name end
     local realm = UnitRealmText(unit)
     if realm then return name .. REALM_SEP .. realm end
     return name
@@ -1496,7 +1485,7 @@ local function UpdateNameOnlyText(nameFS)
     local want
     if ModeHasTitle(mode) and isPlayer then want = GetTitledName(unit) end
     if not want then want = EllesmereUI.WithSurname(UnitName(unit)) end
-    if not want or (issecretvalue and issecretvalue(want)) then return end
+    if not want then return end
     -- The friendly Name Format, while one is saved (players only).
     if isPlayer and FriendlyNameFormat() then
         want = FormatFriendlyName(unit, want, ModeHasTitle(mode))
@@ -1543,7 +1532,6 @@ local function UpdateNameOnlyText(nameFS)
     -- rather than the next hook fire, which is a fair trade for never
     -- touching a secret with ==.
     local guildKey = guild
-    if guildKey ~= nil and issecretvalue and issecretvalue(guildKey) then guildKey = true end
     local st = nameFSText[nameFS]
     if st and st.name == want and st.guild == guildKey then return end
     if not st then st = {}; nameFSText[nameFS] = st end
@@ -1652,7 +1640,7 @@ local function FriendlyPlateToken(eventUnit)
         if not pending then return nil end
         for tok in pairs(pending) do
             local same = UnitIsUnit(tok, eventUnit)
-            if not issecretvalue(same) and same then return tok end
+            if same then return tok end
         end
         return nil
     end
@@ -2438,7 +2426,7 @@ function FriendlyFrame:UpdateName()
     -- Blizzard's away/busy tag, on the same text and color as the name. A secret
     -- name cannot be concatenated, so it is left without one.
     local tag
-    if unitName and UnitIsPlayer(unit) and not (issecretvalue and issecretvalue(unitName)) then
+    if unitName and UnitIsPlayer(unit) then
         tag = PlayerStatusTag(unit)
         if tag then unitName = unitName .. tag end
     end

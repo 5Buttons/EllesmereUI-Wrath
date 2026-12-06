@@ -479,9 +479,7 @@ local function SyncIndicatorVisibility()
         local hasMail = false
         if HasNewMail then
             local raw = HasNewMail()
-            if not issecretvalue(raw) then
-                hasMail = raw or false
-            end
+            hasMail = raw or false
         end
         local mp = EBS.db and EBS.db.profile.minimap
         if mp and mp.hideMail then

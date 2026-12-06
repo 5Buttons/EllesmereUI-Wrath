@@ -20,7 +20,6 @@ local UnitExists            = UnitExists
 local IsInRaid              = IsInRaid
 local InCombatLockdown      = InCombatLockdown
 local C_Timer               = C_Timer
-local issecretvalue         = issecretvalue
 local CreateFrame           = CreateFrame
 
 local ApplyFont, PixelSnap = I.ApplyFont, I.PixelSnap
@@ -98,7 +97,7 @@ end
 local function PT_Me()
     if not IsInRaid() then return nil end
     local idx = UnitInRaid("player")
-    if issecretvalue(idx) or not idx then return nil end
+    if not idx then return nil end
     return "raid" .. idx
 end
 
@@ -133,20 +132,12 @@ end
 local function PT_ClassRGB(u, frame)
     if UnitIsPlayer(u) or (UnitInPartyIsAI and UnitInPartyIsAI(u)) then
         local _, ct = UnitClass(u)
-        if issecretvalue(ct) then
-            local ok, r, g, b = EUI.GetClassColorForRestrictedUnit(u, ct)
-            if ok then return true, r, g, b end
-            local c = C_ClassColor.GetClassColor(ct)
-            if c then return true, c.r, c.g, c.b end
-            return false
-        end
         local cc = ct and EUI.GetClassColor(ct)
         if cc then return true, cc.r, cc.g, cc.b end
         return false
     end
     local tap = UnitIsTapDenied(u)
     local re = UnitReaction(u, "player")
-    if issecretvalue(re) then re = nil end
     if frame then frame._ptNpc, frame._ptTap, frame._ptRe = true, tap, re end
     if tap then return true, 0.6, 0.6, 0.6 end
     local c = re and FACTION_BAR_COLORS[re]
@@ -319,7 +310,6 @@ local function PT_Tick(_, elapsed)
             PT_PaintValue(f, u)
             if f._ptNpc then
                 local re = UnitReaction(u, "player")
-                if issecretvalue(re) then re = nil end
                 if UnitIsTapDenied(u) ~= f._ptTap or re ~= f._ptRe then PT_Paint(f) end
             end
         end

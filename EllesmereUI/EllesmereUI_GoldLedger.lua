@@ -28,10 +28,9 @@ local function Build()
     local GL = {}
 
     local type, pairs, ipairs = type, pairs, ipairs
-    local issecretvalue = issecretvalue
 
     local function IsUsable(v)
-        return type(v) == "number" and not (issecretvalue and issecretvalue(v))
+        return type(v) == "number"
     end
 
     local function API()

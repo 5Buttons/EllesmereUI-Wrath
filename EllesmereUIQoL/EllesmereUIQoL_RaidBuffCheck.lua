@@ -135,7 +135,7 @@ end
 --  Aura lookups
 -------------------------------------------------------------------------------
 local function AllReadable(ids)
-    local should = C_Secrets and C_Secrets.ShouldSpellAuraBeSecret
+    local should = true
     if not should then return true end
     for i = 1, #ids do
         local ok, secret = pcall(should, ids[i])

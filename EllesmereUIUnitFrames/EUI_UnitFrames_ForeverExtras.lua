@@ -9,7 +9,6 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 -------------------------------------------------------------------------------
 local _, ns = ...
 
-local issecretvalue = issecretvalue
 
 local I = ns._internals
 local frames = I.frames
@@ -46,7 +45,7 @@ end
 -- access) counts as visible.
 local function PetHappyUnseen(self)
     local a = self:GetEffectiveAlpha()
-    return type(a) == "number" and not issecretvalue(a) and a < 0.05
+    return type(a) == "number" and a < 0.05
 end
 
 -- Click to Feed, part of the icon whenever it shows (no switch of its own): a
@@ -477,10 +476,6 @@ end
 -- colorblind change. A secret cap keeps the last layout.
 function ns.UF_ComboArcLayout(arc)
     local mx = UnitPowerMax("player", Enum.PowerType.ComboPoints)
-    if issecretvalue(mx) then
-        if arc._max then return end
-        mx = 5
-    end
     if not mx or mx <= 0 then mx = 5 end
     local cb = C_CVar.GetCVarBool("colorblindMode") and true or false
     if arc._max == mx and arc._cb == cb then return end
@@ -520,22 +515,6 @@ function ns.UF_ComboArcRefresh(arc, event, _, powerType)
     arc._gate:SetValue(n)
     local gates, pips = arc._gates, arc._pips
     for k = 1, 9 do gates[k]:SetValue(n) end
-    if issecretvalue(n) then
-        -- No compare: the gates alone show the filled points, at full
-        -- highlight, with no flash.
-        if not arc._secret then
-            arc._secret = true
-            arc._fade:Stop()
-            arc:SetAlpha(1)
-            for k = 1, 9 do
-                local pip = pips[k]
-                pip._anim:Stop()
-                pip._hl:SetAlpha(1)
-                pip._shine:SetAlpha(0)
-            end
-        end
-        return
-    end
     -- Back from a secret stretch: settle on the count without replaying it.
     local last = arc._secret and n or (arc._last or 0)
     arc._secret = nil

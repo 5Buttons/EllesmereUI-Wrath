@@ -303,8 +303,6 @@ do
 
     function PP.DisablePixelSnap(obj)
         if not obj then return end
-        if issecretvalue and issecretvalue(obj) then return end
-        if issecrettable and issecrettable(obj) then return end
         if _pixelSnapDisabled[obj] then return end
         if obj.IsForbidden and obj:IsForbidden() then return end
 
@@ -348,7 +346,6 @@ do
     --  bar-fill swaps MUST call PP.DisablePixelSnap on the new GetStatusBarTexture() themselves.
     ---------------------------------------------------------------------------
     local function WatchPixelSnap(frame, snap)
-        if issecrettable and issecrettable(frame) then return end
         if (frame and not frame:IsForbidden()) and _pixelSnapDisabled[frame] and snap then
             _pixelSnapDisabled[frame] = nil
         end
@@ -837,8 +834,7 @@ do
         -- cached (the compare errors on a secret, and caching one breaks the NEXT clean call's
         -- compare too); secrets skip the guard, leave the cache on the last CLEAN color, and mark dirty so the next clean color repaints.
         local col = bd.borderColor
-        local secret = issecretvalue
-            and (issecretvalue(r) or issecretvalue(g) or issecretvalue(b) or issecretvalue(a))
+        local secret = false
         if secret then
             bd.colDirty = true
         elseif col then
@@ -876,7 +872,7 @@ do
         -- container's IsShown reads secret there even out of combat: never test
         -- it, paint (the strips are ours, so the writes are legal).
         local shown = c:IsShown()
-        if not (issecretvalue and issecretvalue(shown)) and not shown then return end
+        if not shown then return end
         direction = direction or "HORIZONTAL"
         local gradient = c._borderGradientColors
         if c._borderGradient then
@@ -1137,7 +1133,6 @@ do
     local function ReadBorderSize(frame)
         local ok, w, h = pcall(frame.GetSize, frame)
         if not ok then return false end
-        if issecretvalue and (issecretvalue(w) or issecretvalue(h)) then return true end
         return true, w, h
     end
 
@@ -1776,7 +1771,6 @@ do
         else
             first, last = piece:GetLeft(), piece:GetRight()
         end
-        if issecretvalue and (issecretvalue(first) or issecretvalue(last)) then return end
         if not (first and last) then return end
         PaintBorderGradientSpan(piece, colors.direction, colors, (first - origin) / span, (last - origin) / span)
         return true
@@ -1791,7 +1785,6 @@ do
         if colors.gridW then
             local owner = bd:GetParent()
             local left, top = owner:GetLeft(), owner:GetTop()
-            if issecretvalue and (issecretvalue(left) or issecretvalue(top)) then return false end
             if not (left and top) then return false end
             left, top = left - colors.gridX, top + colors.gridY
             origin = vertical and top - colors.gridH or left
@@ -1801,7 +1794,7 @@ do
             span = vertical and height or width
             if not span or span <= 0 then return false end
             if vertical then origin = bd:GetBottom() else origin = bd:GetLeft() end
-            if (issecretvalue and issecretvalue(origin)) or not origin then return false end
+            if not origin then return false end
         end
         local painted = true
         for i = 1, 4 do
@@ -2024,7 +2017,7 @@ do
                 local par = host:GetParent()
                 if par and par ~= UIParent then
                     local pok, ps = pcall(par.GetScale, par)
-                    if pok and not (issecretvalue and issecretvalue(ps)) and PP.IsNum(ps) and ps > 0 then ses = ses / ps end
+                    if pok and PP.IsNum(ps) and ps > 0 then ses = ses / ps end
                 end
             end
             -- Still below 0.1 (no host, or the plate itself collapsed): snap at UIParent scale.
@@ -2080,10 +2073,6 @@ do
                         local f = self._edgeFill
                         if not f.on then return end
                         for i = 1, 4 do f[i]:SetVertexColor(cr, cg, cb, 1) end
-                        -- A color read back from a border tinted with a secret (a nameplate's
-                        -- off-tank threat color) arrives secret: written above, but its alpha
-                        -- cannot be compared, so the fill keeps its opacity state.
-                        if issecretvalue and issecretvalue(ca) then return end
                         local opaque = (ca or 1) >= 0.999
                         if f.opaque ~= opaque then
                             f.opaque = opaque
@@ -2292,7 +2281,7 @@ do
                     if gradient then
                         bd._euiBackdropGradient = gradient
                         RepaintBackdropGradient(bd)
-                    elseif (issecretvalue and issecretvalue(cr)) or cr then
+                    elseif cr then
                         bd:SetBackdropBorderColor(cr, cg, cb, ca)
                     end
                 end

@@ -13,7 +13,6 @@ local _, ns = ...
 -- public slot.
 local POOL = EllesmereUI._Pool
 
-local issecretvalue = issecretvalue
 local PP = EllesmereUI.PP
 
 local I = ns._internals
@@ -403,11 +402,10 @@ function ns.UF_PowerShouldGray(u)
     local isElite = (cls == "elite" or cls == "rareelite")
     local lvl = UnitLevel(u)
     local pLvl = UnitLevel("player")
-    local lvlOk = lvl and not (issecretvalue and issecretvalue(lvl))
-    local pLvlOk = pLvl and not (issecretvalue and issecretvalue(pLvl))
+    local lvlOk = lvl
+    local pLvlOk = pLvl
     if isElite and lvlOk and (lvl == -1 or (pLvlOk and lvl >= pLvl + 1)) then return false end
     local uCls = UnitClassBase and UnitClassBase(u)
-    if issecretvalue(uCls) then uCls = nil end
     if uCls == "PALADIN" then return false end
     return true
 end
@@ -446,7 +444,7 @@ function ns.UF_PaintPowerBg(bg, s, r, g, b, force, unit)
         local dir = (s.powerBgGradientDir == "VERTICAL") and "VERTICAL" or "HORIZONTAL"
         -- A secret color is never compared or kept as painted: the painter draws
         -- it flat and the next call paints again.
-        local plain = not (issecretvalue(r) or issecretvalue(g) or issecretvalue(b))
+        local plain = true
         if plain and not force and m and m.on and m.dir == dir and m.r == r and m.g == g
             and m.b == b and m.er == er and m.eg == eg and m.eb == eb then
             return
@@ -585,7 +583,7 @@ local function CreatePowerBar(frame, unit, settings)
         else
             if s2.powerClassColored then
                 haveBase, bR, bG, bB = ns.UF_PowerClassColor(unit)
-                baseSecret = haveBase and issecretvalue(bR)
+                baseSecret = false
             end
             if not haveBase then
                 -- Secret-safe: player via the clean token, non-player via the clean integer

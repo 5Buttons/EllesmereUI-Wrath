@@ -293,7 +293,7 @@ do
     -- start, duration; nil if the item has no cooldown data.
     local function ReadCD(itemID)
         local start, dur = C_Container.GetItemCooldown(itemID)
-        if not start or issecretvalue(start) or issecretvalue(dur) then return nil end
+        if not start then return nil end
         return start, dur
     end
 
@@ -387,7 +387,6 @@ do
     local function OnEvent(_, event, ...)
         if event == "UNIT_SPELLCAST_SUCCEEDED" then
             local _, _, spellID = ...
-            if issecretvalue(spellID) then return end
             local itemID = spellToItem[spellID]
             if not itemID then return end
             usedItem = itemID

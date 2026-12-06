@@ -258,9 +258,6 @@ local function LiveRect(f)
     if not (f and f.GetRect) then return nil end
     local ok, l, b, w, h = pcall(f.GetRect, f)
     if not ok or not (l and b and w and h) then return nil end
-    if issecretvalue and (issecretvalue(l) or issecretvalue(b) or issecretvalue(w) or issecretvalue(h)) then
-        return nil
-    end
     if w < 1 or h < 1 then return nil end
     local k = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
     return { l = l * k, b = b * k, r = (l + w) * k, t = (b + h) * k }

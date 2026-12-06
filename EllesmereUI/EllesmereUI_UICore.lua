@@ -539,34 +539,27 @@ local function ShowWidgetTooltip(label, text, opts)
     -- Auto-size: natural text width + padding, capped at MAX_W
     if not (opts and opts.width) then
         local sw = tt.text:GetStringWidth()
-        if hasFoot and not (issecretvalue and issecretvalue(sw)) then
+        if hasFoot then
             local fw = tt.foot:GetStringWidth()
-            if (issecretvalue and issecretvalue(fw)) or fw > sw then sw = fw end
+            if fw > sw then sw = fw end
         end
-        if issecretvalue and issecretvalue(sw) then
-            tt:SetWidth(MAX_W)
-        else
+        do
             local naturalW = sw + PAD * 2
             tt:SetWidth(math.min(naturalW, MAX_W))
         end
     end
     tt:SetHeight(10)
     local textH = tt.text:GetStringHeight()
-    if hasFoot and not (issecretvalue and issecretvalue(textH)) then
+    if hasFoot then
         local fh = tt.foot:GetStringHeight()
-        textH = (issecretvalue and issecretvalue(fh)) and textH + 15 or textH + fh + 4
+        textH = textH + fh + 4
     end
-    if issecretvalue and issecretvalue(textH) then
-        tt:SetHeight(26)
-    else
-        tt:SetHeight(textH + 16)
-    end
+    tt:SetHeight(textH + 16)
     -- Clamp to screen edges; skipped when frame metrics are secret (tainted M+)
     local ttScale = tt:GetEffectiveScale()
     local _ttLeft = tt:GetLeft()
     local _ttRight = tt:GetRight()
-    local _isv = issecretvalue
-    if not (_isv and (_isv(ttScale) or _isv(_ttLeft) or _isv(_ttRight))) then
+    do
         local screenW = GetScreenWidth() * UIParent:GetEffectiveScale()
         local ttLeft = (_ttLeft or 0) * ttScale
         local ttRight = (_ttRight or 0) * ttScale
@@ -923,7 +916,7 @@ end
 local function CtxUnrollOpen(panel)
     if panel._look ~= CTX_LOOKS.default then return end
     local b = panel:GetBottom()
-    if not b or issecretvalue(b) or b * panel:GetEffectiveScale() < 1 then return end
+    if not b or b * panel:GetEffectiveScale() < 1 then return end
     local pt = panel:GetPoint(1)
     if pt ~= "TOPLEFT" and pt ~= "TOP" and pt ~= "TOPRIGHT" then return end
     M.Settle(panel)
@@ -1569,7 +1562,6 @@ do
 
     function EllesmereUI.WithSurname(name, surname, ignorePreference)
         if not IS_FOREVER then return name end
-        if issecretvalue(name) or issecretvalue(surname) then return name end
         if type(name) ~= "string" or type(surname) ~= "string" or surname == "" then return name end
         local PI = C_PlayerInfo
         if not ignorePreference and PI and PI.ShouldDisplaySurname and not PI.ShouldDisplaySurname() then
@@ -1596,7 +1588,6 @@ do
         local PI = C_PlayerInfo
         if not (PI and PI.ShouldDisplaySurname) or PI.ShouldDisplaySurname() then return false end
         local isMe = UnitIsUnit(unit, "player")
-        if issecretvalue(isMe) then return false end
         return isMe == true
     end
 
@@ -1640,7 +1631,7 @@ do
         end
 
         function EllesmereUI.ShortName(name, mode)
-            if issecretvalue(name) or type(name) ~= "string" then return name end
+            if type(name) ~= "string" then return name end
             local cache = short[mode]
             if not cache then
                 -- A Character Count gets its cache on first use.
@@ -1686,7 +1677,7 @@ do
         function EllesmereUI.UnitNameFormat(mode, unit)
             if IS_FOREVER and unit and (mode == "first" or mode == "last") then
                 local isPlayer = UnitIsPlayer(unit)
-                if issecretvalue(isPlayer) or not isPlayer then return nil end
+                if not isPlayer then return nil end
             end
             return mode
         end
@@ -1801,7 +1792,7 @@ if EllesmereUI.IS_FOREVER then
     function EllesmereUI.PaintThreatPct(fs, pct, status, isTanking, colorByThreat)
         fs:SetFormattedText("%.0f%%", pct)
         if not colorByThreat then return PaintWhite(fs) end
-        if type(status) == "number" and not issecretvalue(status) then
+        if type(status) == "number" then
             fs:SetTextColor(GetThreatStatusColor(status))
         elseif type(isTanking) == "boolean" then
             if not fold then

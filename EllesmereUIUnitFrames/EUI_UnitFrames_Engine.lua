@@ -37,7 +37,6 @@ local ADDON_NAME, ns = ...
 local EllesmereUI = _G.EllesmereUI
 if not EllesmereUI then return end
 
-local issecretvalue = _G.issecretvalue
 local UnitExists, UnitGUID, GetTime = UnitExists, UnitGUID, GetTime
 local CreateFrame = CreateFrame
 
@@ -201,9 +200,7 @@ do
                     else
                         self.Time:SetFormattedText("%.1f", rem)
                     end
-                    if not issecretvalue(rem) then
-                        wait = rem - (floor(rem * 10 + 0.5) - 0.5) / 10
-                    end
+                    wait = rem - (floor(rem * 10 + 0.5) - 0.5) / 10
                 end
             end
             self._euiTimeWait = wait
@@ -602,7 +599,7 @@ local function TrackerOnEvent(self, event, unitToken, ...)
     -- An unreadable GUID skips the probe (the engage repaint still runs).
     if self._euiGuidGuard then
         local guid = UnitGUID(frame._euiUnit)
-        if guid ~= nil and not issecretvalue(guid) then
+        if guid ~= nil then
             local old = self._euiGuid
             self._euiGuid = guid
             if old ~= nil and old ~= guid then
@@ -628,7 +625,7 @@ local function TrackerOnEvent(self, event, unitToken, ...)
             local power = frame.Power
             local want = power and power._euiPTok
             local pt = ...
-            if want == nil or issecretvalue(pt) or pt == want then
+            if want == nil or pt == want then
                 valPending[frame] = true
                 valFlush:Show()
             end
@@ -772,10 +769,6 @@ local function GuidChanged(frame)
     local unit = frame._euiUnit
     local guid = UnitExists(unit) and UnitGUID(unit) or nil
     local old = frame._euiLastGuid
-    if issecretvalue and (issecretvalue(guid) or issecretvalue(old)) then
-        frame._euiLastGuid = guid
-        return true
-    end
     if guid ~= old then
         frame._euiLastGuid = guid
         return true

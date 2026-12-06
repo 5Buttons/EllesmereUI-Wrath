@@ -1284,10 +1284,9 @@ local function UpdateOrb(d, accountInfo)
     local isOnline = gi and gi.isOnline
 
     -- AFK/DND can arrive as secret values; never branch on them directly.
-    local _isv = issecretvalue
     local rawAFK, rawDND = accountInfo.isAFK, accountInfo.isDND
-    local isAFK = (not _isv or not _isv(rawAFK)) and rawAFK or false
-    local isDND = (not _isv or not _isv(rawDND)) and rawDND or false
+    local isAFK = rawAFK
+    local isDND = rawDND
 
     local orb = d.orb
     orb:ClearAllPoints()

@@ -35,7 +35,6 @@ local UnitPlayerOrPetInRaid = UnitPlayerOrPetInRaid
 local GetTime = GetTime
 local floor = math.floor
 -- A GUID the game withholds is never compared or used as a table key.
-local issecretvalue = issecretvalue
 
 local Allied = {}
 ns.Allied = Allied
@@ -64,7 +63,7 @@ function Allied.UpdateRecentGroupMembers()
     for i = 1, count do
         local unit = prefix .. i
         local guid = UnitGUID(unit)
-        if guid and not issecretvalue(guid) and guid ~= "" and not UnitIsUnit(unit, "player") then
+        if guid and guid ~= "" and not UnitIsUnit(unit, "player") then
             if not recentGroupPlayers[guid] then recentCount = recentCount + 1 end
             recentGroupPlayers[guid] = GetTime()
         end
@@ -73,7 +72,7 @@ end
 
 local function IsUnitFriend(unit)
     local guid = UnitGUID(unit)
-    if not guid or issecretvalue(guid) or guid == "" then return false end
+    if not guid or guid == "" then return false end
     if C_BattleNet and C_BattleNet.GetGameAccountInfoByGUID and C_BattleNet.GetGameAccountInfoByGUID(guid) then
         return true
     end
@@ -82,7 +81,7 @@ end
 
 local function IsUnitRecent(unit)
     local guid = UnitGUID(unit)
-    if not guid or issecretvalue(guid) or not recentGroupPlayers[guid] then return false end
+    if not guid or not recentGroupPlayers[guid] then return false end
     -- Still grouped: Party & Raid Members covers them, and ranks higher.
     return not (UnitPlayerOrPetInParty(unit) or UnitPlayerOrPetInRaid(unit))
 end
@@ -213,7 +212,6 @@ function Allied.GetNPCTitle(unit)
     -- string under nameplate taint, and comparing it throws. A truthiness test
     -- (not text) is secret-safe, so the nil-guard stays first.
     if not text then return nil end
-    if issecretvalue and issecretvalue(text) then return nil end
     if text == "" then return nil end
     -- Filter out level strings (e.g. "Level 70 Humanoid")
     if text:lower():match(LEVEL_PATTERN) then return nil end
@@ -229,7 +227,6 @@ local function CachedNPCTitle(unit)
     local guid = UnitGUID(unit)
     if not guid then return Allied.GetNPCTitle(unit) end
     -- A withheld identity has no subtitle we could read either.
-    if issecretvalue(guid) then return nil end
     local title = titleByGUID[guid]
     if title == nil then
         if titleCount >= 512 then wipe(titleByGUID); titleCount = 0 end

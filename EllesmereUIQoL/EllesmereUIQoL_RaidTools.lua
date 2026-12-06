@@ -1851,17 +1851,6 @@ local function PrimeQuickFire(place)
     if not free then free = {}; runtime.qfFree = free end
     for i = 1, 8 do
         local active = IsRaidMarkerActive and IsRaidMarkerActive(SYMBOL_TO_WORLD[i])
-        if issecretvalue(active) then
-            local n = tonumber(place:GetAttribute("qfAvailCount"))
-            if zoned or not n or (tonumber(place:GetAttribute("qfAvailPos")) or 0) >= n then
-                for j = 1, 8 do place:SetAttribute("qfAvail" .. j, j) end
-                place:SetAttribute("qfAvailCount", 8)
-                place:SetAttribute("qfAvailPos", 0)
-                if zoned or not n then place:SetAttribute("qfDepth", 0) end
-                runtime.qfZonedPending = nil
-            end
-            return
-        end
         free[i] = not active
     end
     local count = 0

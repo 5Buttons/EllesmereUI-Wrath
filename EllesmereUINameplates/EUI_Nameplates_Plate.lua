@@ -155,7 +155,6 @@ local function HideBlizzardFrame(nameplate, unit)
                 -- Hide only for attackable enemies. NPCs and non-attackable
                 -- objects, even hostile ones, keep the icon.
                 local canAttack = UnitCanAttack("player", ufUnit)
-                if issecretvalue and issecretvalue(canAttack) then return end
                 if canAttack then self:Hide() end
             end)
         end
@@ -635,13 +634,7 @@ function NameplateFrame:UpdateToT()
     local tok
     if UnitIsPlayer(tu) then tok = UnitClassBase(tu) end
     if type(tok) ~= "nil" then
-        if issecretvalue(tok) then
-            -- Same order as the slot painter: the restricted-unit palette, then Blizzard's.
-            local ok, r, g, b = EllesmereUI.GetClassColorForRestrictedUnit(tu, tok)
-            if ok then fs:SetTextColor(r, g, b, 1); return end
-            local c = C_ClassColor.GetClassColor(tok)
-            if c then fs:SetTextColor(c:GetRGB()); return end
-        else
+        do
             local c = EllesmereUI.GetClassColor(tok)
             if c then fs:SetTextColor(c.r, c.g, c.b, 1); return end
         end

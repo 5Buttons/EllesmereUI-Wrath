@@ -15,7 +15,6 @@ I.broken = true
 local UnitHealthMax         = UnitHealthMax
 local UnitGetTotalAbsorbs   = UnitGetTotalAbsorbs
 local UnitGetTotalHealAbsorbs = UnitGetTotalHealAbsorbs
-local issecretvalue         = issecretvalue
 local CreateFrame           = CreateFrame
 
 local ABSORB_STYLE_ALPHA, ABSORB_STYLE_TEX = I.ABSORB_STYLE_ALPHA, I.ABSORB_STYLE_TEX
@@ -854,7 +853,7 @@ local function UpdateAbsorb(button, unit, now)
     end
     -- Bars get the FULL absorb so the overflow/backfill renders correctly.
     absorbAmt = (UnitGetTotalAbsorbs and UnitGetTotalAbsorbs(unit)) or 0
-    local maxPlain = not issecretvalue(maxHealth)
+    local maxPlain = true
     -- One heal-absorb fetch serves both the strip bar AND the overlay below.
     local healAbsorbAmt = (UnitGetTotalHealAbsorbs and UnitGetTotalHealAbsorbs(unit)) or 0
 
@@ -880,9 +879,7 @@ local function UpdateAbsorb(button, unit, now)
     -- own OnSizeChanged); the read is the fallback until the first layout.
     local hpW, hpH = ab._hpW, ab._hpH
     if not hpW or hpW == 0 then hpW, hpH = hp:GetWidth(), hp:GetHeight() end
-    local isSec = issecretvalue
-    local anySec = isSec and (isSec(absorbAmt) or isSec(maxHealth)
-       or isSec(healAbsorbAmt) or isSec(isClamped) or isSec(incomingHeals))
+    local anySec = false
     -- Absorb-active lean flag: the health ride repaints absorbs ONLY while
     -- this is set (clamp state can flip with health while shielded; with no
     -- absorb, a health change alters nothing this function paints). Event

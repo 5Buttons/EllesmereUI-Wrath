@@ -10,7 +10,6 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 local _, ns = ...
 
 local GetSpecialization = (C_SpecializationInfo and C_SpecializationInfo.GetSpecialization) or GetSpecialization
-local issecretvalue = issecretvalue
 
 local I = ns._internals
 local frames, defaults, ResolveFontPath = I.frames, I.defaults, I.ResolveFontPath
@@ -276,7 +275,7 @@ do
             -- evaluable), which it rejects. issecretvalue runs first so the
             -- nil check never touches a secret.
             local inRange = C_Spell.IsSpellInRange(spell, unit)
-            if issecretvalue(inRange) or inRange ~= nil then
+            if inRange ~= nil then
                 f:SetAlphaFromBoolean(inRange, 1, oor)
                 local model = f.Portrait and f.Portrait.backdrop and f.Portrait.backdrop._3d
                 if model then ns.UF_SetModelAlphaSecret(model, inRange, 1, oor) end

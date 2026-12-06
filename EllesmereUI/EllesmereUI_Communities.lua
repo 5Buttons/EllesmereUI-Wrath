@@ -21,7 +21,6 @@ local C = {}
 EllesmereUI.Communities = C
 
 local function Plain(v)
-    if issecretvalue and issecretvalue(v) then return nil end
     return v
 end
 
@@ -34,8 +33,7 @@ end
 -- A table that can be indexed: not secret, and not one the client keeps from
 -- insecure code.
 local function Readable(t)
-    if issecretvalue and issecretvalue(t) then return false end
-    return type(t) == "table" and (not canaccesstable or canaccesstable(t))
+    return type(t) == "table"
 end
 
 -- Chat messaging lockdown: C_Club answers with secrets, so do not ask.

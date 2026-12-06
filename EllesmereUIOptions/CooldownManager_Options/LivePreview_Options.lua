@@ -1612,12 +1612,10 @@ local function BuildCDMLivePreview(parent, yOff)
                             local info = gci and gci(cdID)
                             local raw2 = info and info.overrideSpellID
                             if not (type(raw2) == "number"
-                                    and not (issecretvalue and issecretvalue(raw2))
                                     and raw2 > 0) then
                                 raw2 = info and info.spellID
                             end
                             if type(raw2) == "number"
-                               and not (issecretvalue and issecretvalue(raw2))
                                and raw2 > 0 then
                                 csid = raw2
                             end
@@ -1906,12 +1904,10 @@ local function BuildCDMLivePreview(parent, yOff)
                             local info = gci and gci(cdClaim)
                             local raw2 = info and info.overrideSpellID
                             if not (type(raw2) == "number"
-                                    and not (issecretvalue and issecretvalue(raw2))
                                     and raw2 > 0) then
                                 raw2 = info and info.spellID
                             end
                             if type(raw2) == "number"
-                               and not (issecretvalue and issecretvalue(raw2))
                                and raw2 > 0 then
                                 csid = raw2
                             end
@@ -1932,7 +1928,7 @@ local function BuildCDMLivePreview(parent, yOff)
                             local gci = C_CooldownViewer and C_CooldownViewer.GetCooldownViewerCooldownInfo
                             local info = gci and gci(cdClaim)
                             local eqSlot = info and info.equipSlot
-                            if type(eqSlot) == "number" and not issecretvalue(eqSlot) then
+                            if type(eqSlot) == "number" then
                                 local itemID = GetInventoryItemID("player", eqSlot)
                                 tex = itemID and C_Item.GetItemIconByID(itemID) or nil
                                 slot._previewTipItemID = itemID

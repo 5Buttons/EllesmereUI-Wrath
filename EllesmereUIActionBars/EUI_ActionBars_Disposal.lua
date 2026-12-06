@@ -191,7 +191,6 @@ do
     -- tick rate. No tick set there at all; the vehicle/extra buttons keep the
     -- two seeding events plus our dispatcher's direct paints.
     local function CooldownsSecret()
-        if not (C_Secrets and C_Secrets.ShouldCooldownsBeSecret) then return false end
         local ok, secret = pcall(C_Secrets.ShouldCooldownsBeSecret)
         return (ok and secret) and true or false
     end

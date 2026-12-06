@@ -96,7 +96,7 @@ local function UpdateKeybinds()
             elseif actionType == "macro" and subType == "spell" then
                 spellID = id
             end
-            if spellID and not (issecretvalue and issecretvalue(spellID))
+            if spellID
                and C_Spell.IsPressHoldReleaseSpell(spellID) then
                 return true
             end

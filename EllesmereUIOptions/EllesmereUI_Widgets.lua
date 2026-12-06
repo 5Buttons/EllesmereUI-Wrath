@@ -1443,7 +1443,7 @@ do
         menu:SetPoint(pt, rel, rpt, x, y)
         local l, t = menu:GetLeft(), menu:GetTop()
         local k = menu:GetEffectiveScale() / EllesmereUI.PP.perfect
-        if l and t and k > 0 and not (issecretvalue(l) or issecretvalue(t)) then
+        if l and t and k > 0 then
             l, t = l * k, t * k
             x, y = x + (floor(l + 0.5) - l) / k, y + (floor(t + 0.5) - t) / k
             menu:SetPoint(pt, rel, rpt, x, y)
@@ -1514,7 +1514,7 @@ function MOT.UnrollOpen(menu)
     if not keepFade then
         local b = menu:GetBottom()
         local pt = menu:GetPoint(1)
-        keepFade = not b or issecretvalue(b) or b * menu:GetEffectiveScale() < 1
+        keepFade = not b or b * menu:GetEffectiveScale() < 1
             or (pt ~= "TOPLEFT" and pt ~= "TOP" and pt ~= "TOPRIGHT")
     end
     if keepFade then
@@ -1606,7 +1606,7 @@ end
 local function ShowDropdownTip(ddBtn, ddLbl)
     local own = ddBtn._ttText
     local cut = ddLbl:IsTruncated()
-    if issecretvalue(cut) or not cut then
+    if not cut then
         if own then ShowWidgetTooltip(ddBtn, own, ddBtn._ttOpts) end
         return
     end
@@ -2564,9 +2564,7 @@ local function ClampRowLabel(label, rightFrame, rightPoint, gap, text, tooltip)
 
     local truncated = false
     local nw, bw = label:GetStringWidth(), label:GetWidth()
-    if not (issecretvalue and (issecretvalue(nw) or issecretvalue(bw))) then
-        truncated = (nw or 0) > (bw or 0) + 0.5
-    end
+    truncated = (nw or 0) > (bw or 0) + 0.5
 
     if truncated and tooltip then
         -- Both parts pre-localized; the composite is not a catalog key, so ShowWidgetTooltip's L() leaves it untouched.
@@ -2615,7 +2613,7 @@ local function _FlushLabelClamps()
             -- A row label menu's arrow (BuildRowLabelMenu) sits right after the text: keep its room too.
             local arrow = region._labelArrow
             local reserve = arrow and (6 + arrow:GetWidth()) or 0
-            if ll and bl and sw and not (issecretvalue and (issecretvalue(ll) or issecretvalue(bl) or issecretvalue(sw))) then
+            if ll and bl and sw then
                 truncated = sw + reserve > (bl - 12 - ll) + 0.5
             end
             -- Bound ONLY when overflowing: a right anchor stretches the rect and displaces label-edge-anchored subtitles on short labels.

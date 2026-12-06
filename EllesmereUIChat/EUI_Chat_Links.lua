@@ -62,7 +62,7 @@ local function ReadActiveChatText()
     local lines = {}
     for i = 1, #raw do
         local text = raw[i]
-        if text and not (issecretvalue and issecretvalue(text)) then
+        if text then
             local sok, stripped = pcall(StripUIEscapes, text)
             if sok and stripped then
                 lines[#lines + 1] = stripped
@@ -393,8 +393,6 @@ local TOOLTIP_LINK_TYPES = {
 local _hyperlinkEntered = nil
 
 local function OnHyperlinkEnter(self, hyperlink)
-    -- Secret link (lockdown line): match would error; no tooltip either way.
-    if _G.issecretvalue and _G.issecretvalue(hyperlink) then return end
     local cfg = ECHAT.DB()
     if cfg.hideTooltipOnHover then return end
     local linkType = hyperlink:match("^([^:]+)")
@@ -422,7 +420,6 @@ end
 -- deferred rebuild the CAUTIONARY_CHAT_MESSAGE mirror uses.
 hooksecurefunc("SetItemRef", function(link)
     if not link then return end
-    if _G.issecretvalue and _G.issecretvalue(link) then return end
     if link:find("^censoredmessage") then
         if ECHAT.EngineQueueRebuildAll then ECHAT.EngineQueueRebuildAll() end
         return

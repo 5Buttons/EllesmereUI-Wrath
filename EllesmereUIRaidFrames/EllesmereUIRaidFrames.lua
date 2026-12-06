@@ -139,7 +139,6 @@ local IsInRaid              = IsInRaid
 local InCombatLockdown      = InCombatLockdown
 local GetNumGroupMembers    = GetNumGroupMembers
 local C_Timer               = C_Timer
-local issecretvalue         = issecretvalue
 -- WoW Forever: no number under 10,000 abbreviates (EllesmereUI_NumberFormat.lua).
 local AbbreviateNumbers     = (EllesmereUI.IS_FOREVER and EllesmereUI.ForeverAbbreviateNumbers) or AbbreviateNumbers
 local CreateFrame           = CreateFrame
@@ -1261,9 +1260,6 @@ function ns.RF_PaintThreat(d, s, unit, motion)
     local status
     if bs > 0 or rc then
         status = UnitThreatSituation(unit)
-        -- One group unit token reads plain (documented); a secret status still
-        -- reads as no aggro rather than being indexed or compared.
-        if issecretvalue(status) then status = nil end
     end
     local on = status and THREAT_ACTIVE[status] and PP and true or false
     if d.stockHl then

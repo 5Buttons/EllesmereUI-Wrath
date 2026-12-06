@@ -47,10 +47,8 @@ local function InstallQuickSignupHooks()
         -- Blizzard's select check tests the result's fields, which are secret
         -- during chat messaging lockdown: stand down instead of erroring.
         local resultID = entry.resultID
-        if issecretvalue(resultID) then return end
         local info = C_LFGList.GetSearchResultInfo(resultID)
-        if type(info) ~= "table" or issecretvalue(info) or not canaccesstable(info)
-            or issecretvalue(info.isDelisted) then return end
+        if type(info) ~= "table" then return end
         if not LFGListSearchPanelUtil_CanSelectResult(resultID) then return end
         if not panel.SignUpButton or not panel.SignUpButton:IsEnabled() then return end
 
@@ -274,10 +272,8 @@ local function PatchedShow(self, resultID)
             local info = C_LFGList.GetSearchResultInfo(resultID)
             if type(info) ~= "table" then return end
             local aid = info.activityID
-            if issecretvalue(aid) then aid = nil end
-            if aid == nil and info.activityIDs and not issecretvalue(info.activityIDs) then
+            if aid == nil and info.activityIDs then
                 aid = info.activityIDs[1]
-                if issecretvalue(aid) then aid = nil end
             end
             self.activityID = aid
         end)

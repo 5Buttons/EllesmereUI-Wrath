@@ -2056,10 +2056,6 @@ qolFrame:SetScript("OnEvent", function(self)
 
         local resetAnnounceFrame = CreateFrame("Frame")
         resetAnnounceFrame:SetScript("OnEvent", function(self, event, msg)
-            -- CHAT_MSG_SYSTEM fires for every system message all session (this frame
-            -- stays registered while the toggle is on, not just around /reset), and some
-            -- carry secret text in protected content. Bail before touching msg at all.
-            if issecretvalue and issecretvalue(msg) then return end
             if not (EllesmereUIDB and EllesmereUIDB.instanceResetAnnounce) then return end
 
             -- Instance group only: LE_PARTY_CATEGORY_INSTANCE covers party/raid; IsInGroup() is the older-API fallback.
@@ -2442,7 +2438,6 @@ do
             -- returns a secret in restricted content and truthiness on it
             -- throws (a /reload inside an instance killed every update).
             local _, cls = UnitClass("player")
-            if issecretvalue(cls) then cls = nil end
             local cc = cls and EllesmereUI.GetClassColor(cls)
             if cc then
                 statsFrame._classHex = format("%02x%02x%02x",
@@ -2484,12 +2479,8 @@ do
             -- floor when there has never been a clean read.
             local versRating = GetCombatRatingBonus(CR_VERSATILITY_DAMAGE_DONE) or 0
             local versBase = GetVersatilityBonus(CR_VERSATILITY_DAMAGE_DONE) or 0
-            if issecretvalue(versRating) or issecretvalue(versBase) then
-                vers = statsFrame._versLastClean   -- nil until one exists -> "?"
-            else
-                vers = versRating + versBase
-                statsFrame._versLastClean = vers
-            end
+            vers = versRating + versBase
+            statsFrame._versLastClean = vers
             showBoth = EllesmereUI.QoLExtrasGet("showSecondaryStatsBoth")
             showRawOnly = not showBoth and EllesmereUI.QoLExtrasGet("showSecondaryStatsRaw")
             showRawValues = showRawOnly or showBoth
@@ -2529,10 +2520,8 @@ do
                 statUnreadable = true
                 body = "?"
             else
-                if issecretvalue(first) then anySecret = true end
                 vals[#vals + 1] = first
                 if showBoth then
-                    if issecretvalue(second) then anySecret = true end
                     vals[#vals + 1] = second
                 end
             end
@@ -2653,11 +2642,7 @@ do
             -- here. Test what the arithmetic is about to touch, not what was
             -- fed in.
             local w, h = statsText:GetStringWidth(), statsText:GetStringHeight()
-            if issecretvalue(w) or issecretvalue(h) then
-                -- Nothing left to wait on but the next layout, and there is no
-                -- event for that -- so borrow the bounded retry chain below.
-                staleSize = true
-            else
+            do
                 statsFrame:SetSize(w + 2, h + 2)
                 -- The block has now been measured at a real size, which is what
                 -- a stored center needs before it can be resolved to a corner.
@@ -2825,7 +2810,6 @@ do
             -- issecretvalue FIRST: UnitClass returns a secret in restricted
             -- content and truthiness on one throws.
             local _, cls = UnitClass("player")
-            if issecretvalue(cls) then cls = nil end
             local cc = cls and EllesmereUI.GetClassColor(cls)
             if cc then return cc.r, cc.g, cc.b, 1 end
             return 1, 1, 1, 1   -- class color not resolved yet; retry next update
@@ -4174,7 +4158,7 @@ do
             local fs = frame:GetFontStringByID(messageType)
             if fs then
                 local text = fs:GetText()
-                if not issecretvalue(text) and text == message then
+                if text == message then
                     frame:ResetMessageFadeByID(messageType)
                     return
                 end
@@ -4216,7 +4200,6 @@ do
             ApplyHideErrorMessages()
             return
         end
-        if issecretvalue(messageType) or issecretvalue(message) then return end
         if switched[messageType] then
             if event == "UI_INFO_MESSAGE" then
                 ShowLine(messageType, message, YELLOW_FONT_COLOR:GetRGB())
@@ -5227,7 +5210,7 @@ do
             local data = C_UnitAuras.GetBuffDataByIndex("player", i)
             if data then
                 local spellID = data.spellId
-                if spellID and not (issecretvalue and issecretvalue(spellID)) and cTable[spellID] then
+                if spellID and cTable[spellID] then
                     CancelUnitBuff("player", i)
                 end
             end
@@ -5243,15 +5226,13 @@ do
         -- UNIT_AURA (player only, via RegisterUnitEvent). The payload (and its fields) can be secret in
         -- restricted content -- boolean use of a secret errors, so bail rather than error the sweep.
         if not updateInfo then return end
-        if issecretvalue and issecretvalue(updateInfo) then return end
         local isFull = updateInfo.isFullUpdate
-        if isFull ~= nil and issecretvalue and issecretvalue(isFull) then return end
         if isFull then
             CancelMatching(false)
         elseif updateInfo.addedAuras then
             for _, aura in ipairs(updateInfo.addedAuras) do
                 local spellID = aura.spellId
-                if spellID and not (issecretvalue and issecretvalue(spellID)) and cTable[spellID] then
+                if spellID and cTable[spellID] then
                     CancelMatching(false)
                     break
                 end
@@ -5263,7 +5244,6 @@ do
     -- so it's cleared on channel-stop. Registered only while on and Fishing is included.
     local fishFrame = CreateFrame("Frame")
     fishFrame:SetScript("OnEvent", function(_, _, _, _, spellID)
-        if issecretvalue and issecretvalue(spellID) then return end
         if spellID ~= 131476 then return end
         if UnitAffectingCombat("player") then return end
         if not (C_UnitAuras and C_UnitAuras.GetBuffDataByIndex) then return end
@@ -5272,7 +5252,7 @@ do
             local data = C_UnitAuras.GetBuffDataByIndex("player", i)
             if data then
                 local sid = data.spellId
-                if sid and not (issecretvalue and issecretvalue(sid)) and sid == 394009 then
+                if sid and sid == 394009 then
                     CancelUnitBuff("player", i)
                 end
             end

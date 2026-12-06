@@ -9,7 +9,6 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 -------------------------------------------------------------------------------
 local _, ns = ...
 
-local issecretvalue = issecretvalue
 local PP = EllesmereUI.PP
 
 local I = ns._internals
@@ -1246,16 +1245,14 @@ function ns.UF_RefreshBlizzTargetArt(frame)
     local c
     if extras then
         local r, g, b = UnitSelectionColor(unit)
-        if r and not issecretvalue(r) and not issecretvalue(g) and not issecretvalue(b) then
+        if r then
             af._rep:SetVertexColor(r, g, b)
         else
             af._rep:SetVertexColor(0.5, 0.5, 0.5)
         end
         c = UnitClassification(unit)
-        if issecretvalue(c) then c = nil end
     end
     local boss = extras and UnitIsBossMob and UnitIsBossMob(unit)
-    if issecretvalue(boss) then boss = false end
     -- The one art paint for this family (see UF_ApplyBlizzFrameArt): the
     -- classification variant -- the stock kit's rare frame, or the classic
     -- kit's whole-frame elite / rare / rare-elite / boss arts (boss frames
@@ -1538,14 +1535,12 @@ function ns.UF_BlizzLevelRefresh(frame, event)
     if unit == "player" then
         level = UnitEffectiveLevel(unit)
         local base = UnitLevel(unit)
-        if not issecretvalue(level) and not issecretvalue(base) and level ~= base then
+        if level ~= base then
             fs:SetTextColor(0.1, 1, 0.1); gold = false
         end
     else
         local corpse = UnitIsCorpse(unit)
-        if issecretvalue(corpse) then corpse = false end
         local pet = UnitIsWildBattlePet(unit) or UnitIsBattlePetCompanion(unit)
-        if issecretvalue(pet) then pet = false end
         if corpse then
             level = 0
         elseif pet and badge then
@@ -1557,9 +1552,9 @@ function ns.UF_BlizzLevelRefresh(frame, event)
         else
             level = UnitEffectiveLevel(unit)
             local can = s.blizzLevelDifficultyColor ~= false and UnitCanAttack("player", unit)
-            if not issecretvalue(can) and can then
+            if can then
                 local diff = C_PlayerInfo.GetContentDifficultyCreatureForPlayer(unit)
-                local color = not issecretvalue(diff) and GetDifficultyColor and GetDifficultyColor(diff)
+                local color = GetDifficultyColor and GetDifficultyColor(diff)
                 if color then fs:SetTextColor(color.r, color.g, color.b); gold = false end
             end
         end
@@ -1574,7 +1569,7 @@ function ns.UF_BlizzLevelRefresh(frame, event)
     end
     if badge then badge:Show() end
     -- A level the client will not tell (corpse, or 0 and below): the stock skull.
-    if issecretvalue(level) or (level and level > 0) then
+    if (level and level > 0) then
         fs:SetText(level)
         fs:Show(); skull:Hide()
     else
@@ -1640,9 +1635,6 @@ function ns.UF_BlizzCastText(cb)
     -- The box spans the bar (not the holder: an in-width icon takes part of
     -- the holder), so the name's width follows the bar.
     local w = cb:GetWidth()
-    -- Secret under aura restriction when the holder rides the aura block:
-    -- keep the out-of-combat layout (the width is fixed in combat).
-    if issecretvalue(w) then return end
     w = w or 0
     cb.Text:ClearAllPoints()
     local side = cb._nameSide or "left"
@@ -1675,7 +1667,7 @@ function ns.UF_BlizzCastIcon(cb)
     -- The configured height LayoutCastbarIcon stamped (the holder's own rect
     -- reads back secret while it rides the aura block).
     local hostH = cb._icoSide or host:GetHeight()
-    if issecretvalue(hostH) or not hostH or hostH <= 0 then return end
+    if not hostH or hostH <= 0 then return end
     local box = cb._blizzTextBox
     -- Bar + box height whether the spell name shows or not (stock kit only).
     local side = hostH + ((cb._blizzCast and box) and 13 or 0)

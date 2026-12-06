@@ -1066,7 +1066,6 @@ do
     function ns.Tip_AddLine(text, r, g, b)
         if not tip then return end
         clickRow = 0
-        if text ~= nil and issecretvalue(text) then return end
         -- Fixed UI strings resolve through the shared locale; dynamic content
         -- (names, numbers, already-localized strings) has no key, falls back unchanged.
         text = EllesmereUI.L(text)
@@ -1100,8 +1099,6 @@ do
     function ns.Tip_AddDouble(left, right, lr, lg, lb, rr, rg, rb)
         if not tip then return end
         clickRow = 0
-        if (left ~= nil and issecretvalue(left))
-        or (right ~= nil and issecretvalue(right)) then return end
         left = EllesmereUI.L(left); right = EllesmereUI.L(right)   -- see Tip_AddLine
         dataCount = dataCount + 1
         local d = data[dataCount]
@@ -1130,10 +1127,8 @@ do
     function ns.Tip_AddColumns(left, tokens, lr, lg, lb)
         if not tip then return end
         clickRow = 0
-        if left ~= nil and issecretvalue(left) then return end
         local n = (tokens and #tokens) or 0
         for i = 1, n do
-            if issecretvalue(tokens[i]) then return end
         end
         dataCount = dataCount + 1
         local d = data[dataCount]

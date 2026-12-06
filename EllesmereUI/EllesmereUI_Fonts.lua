@@ -135,7 +135,7 @@ EllesmereUI.FONT_MENU_OPTS = {
         local lbl = item and item._label
         if not lbl then return end
         local cut = lbl:IsTruncated()
-        if not issecretvalue(cut) and cut then
+        if cut then
             item._fontNameTip = true
             EllesmereUI.ShowWidgetTooltip(item, lbl:GetText())
         end
@@ -1367,7 +1367,6 @@ function EllesmereUI.HoldCountText(fs, final, from)
     local h = countHolds and countHolds[fs]
     if h then RestoreHold(fs, h) end
     if type(final) ~= "string" or type(from) ~= "string"
-        or (issecretvalue and (issecretvalue(final) or issecretvalue(from)))
         or final:find("\n", 1, true) or from:find("\n", 1, true) or fs:GetNumPoints() ~= 1 then
         fs:SetText(final)
         return false

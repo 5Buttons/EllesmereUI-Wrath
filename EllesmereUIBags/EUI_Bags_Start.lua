@@ -1416,7 +1416,7 @@ loader:SetScript("OnEvent", function(self, event)
     -- untouched: if it refuses here too, nothing is built and combat end builds the pool.
     -- Normal logins skip this and keep the 0.5s pre-warm.
     local inCombat = UnitAffectingCombat("player")
-    if not (issecretvalue and issecretvalue(inCombat)) and inCombat then
+    if inCombat then
         if not EUI_Bags:WarmSlotPool(WINDOW_WARM_MS) and not InCombatLockdown() then
             self:RegisterEvent("PLAYER_ENTERING_WORLD")
         end

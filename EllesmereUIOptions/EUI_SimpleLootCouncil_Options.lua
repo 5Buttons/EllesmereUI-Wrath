@@ -586,7 +586,7 @@ initFrame:SetScript("OnEvent", function(self)
     local TAG_H, TAG_PAD = 24, 9
     local function FitTag(tag)
         local width = tag.Label.GetStringWidth and tag.Label:GetStringWidth()
-        if type(width) ~= "number" or (issecretvalue and issecretvalue(width)) then width = 0 end
+        if type(width) ~= "number" then width = 0 end
         EllesmereUI.PanelPP.Size(tag, math.ceil(width) + TAG_PAD * 2, TAG_H)
     end
 
@@ -606,7 +606,7 @@ initFrame:SetScript("OnEvent", function(self)
                 end
                 linkMeasure:SetText(url)
                 local width = linkMeasure:GetStringWidth()
-                if type(width) ~= "number" or (issecretvalue and issecretvalue(width)) then return end
+                if type(width) ~= "number" then return end
                 local boxW, popW = box:GetWidth(), popup:GetWidth()
                 box:SetWidth(math.max(boxW, math.ceil(width) + 24))
                 popup:SetWidth(math.max(popW, math.ceil(width) + 64))
@@ -842,7 +842,7 @@ initFrame:SetScript("OnEvent", function(self)
             label:SetPoint("TOPLEFT", row, "TOPLEFT", 20, -10)
             label:SetText(text)
             local textH = label:GetStringHeight()
-            if type(textH) ~= "number" or (issecretvalue and issecretvalue(textH)) then textH = 14 end
+            if type(textH) ~= "number" then textH = 14 end
             local height = math.max(34, math.ceil(textH) + 20)
             PP.Size(row, Width(), height)
             PP.Point(row, "TOPLEFT", parent, "TOPLEFT", PAD + colX, y)
@@ -986,7 +986,7 @@ initFrame:SetScript("OnEvent", function(self)
             text:SetText(EllesmereUI.L("Friends not running EUI? Download the standalone version here!"))
 
             local width = text.GetStringWidth and text:GetStringWidth()
-            if type(width) == "number" and not (issecretvalue and issecretvalue(width)) then
+            if type(width) == "number" then
                 link:SetSize(width + 4, 20)
             end
             link:SetScript("OnEnter", function() text:SetTextColor(1, 1, 1, 1) end)
@@ -1354,7 +1354,7 @@ initFrame:SetScript("OnEvent", function(self)
                             label:SetPoint("RIGHT", check, "LEFT", -6, 0)
                             label:SetText(spec.autorollText)
                             local labelW = label:GetStringWidth()
-                            if type(labelW) ~= "number" or (issecretvalue and issecretvalue(labelW)) then labelW = 50 end
+                            if type(labelW) ~= "number" then labelW = 50 end
                             PP.Size(auto, math.ceil(labelW) + 6 + 18, 24)
                             local hovering = false
                             local function Paint() apply(entry.autoroll == true, hovering) end

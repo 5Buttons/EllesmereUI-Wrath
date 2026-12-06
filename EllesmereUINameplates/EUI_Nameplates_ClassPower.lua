@@ -367,7 +367,7 @@ local function UpdateClassPowerOnPlate(plate)
         local bar = plate._cpBar
         local staggerCur = UnitStagger("player")
         local staggerMax = UnitHealthMax("player")
-        local isSecretVal = issecretvalue and (issecretvalue(staggerCur) or issecretvalue(staggerMax))
+        local isSecretVal = false
         if not staggerCur then staggerCur = 0 end
         if not staggerMax or staggerMax <= 0 then staggerMax = 1 end
 
@@ -416,7 +416,6 @@ local function UpdateClassPowerOnPlate(plate)
         local bar = plate._cpBar
         local cur = UnitPower("player", 13) or 0  -- Enum.PowerType.Insanity = 13
         local maxI = UnitPowerMax("player", 13) or 100
-        if issecretvalue and issecretvalue(maxI) then maxI = 100 end
         if not maxI or maxI <= 0 then maxI = 100 end
 
         local scaledW = CP_PIP_W * cpScale * 6
@@ -451,7 +450,6 @@ local function UpdateClassPowerOnPlate(plate)
         local bar = plate._cpBar
         local cur = UnitPower("player", 2) or 0  -- Enum.PowerType.Focus = 2
         local maxF = UnitPowerMax("player", 2) or 100
-        if issecretvalue and issecretvalue(maxF) then maxF = 100 end
         if not maxF or maxF <= 0 then maxF = 100 end
 
         local scaledW = CP_PIP_W * cpScale * 6
@@ -574,10 +572,6 @@ local function UpdateClassPowerOnPlate(plate)
             end
         end
     end
-    -- The resource kind alone does not decide this: which values the client
-    -- classifies depends on the client, and combo points come back secret on
-    -- Forever. The pip fill below compares against cur, which raises on one.
-    if not isSecret and issecretvalue and issecretvalue(cur) then isSecret = true end
     if maxP <= 0 then
         for i = 1, #plate._cpPips do
             plate._cpPips[i]:Hide()
@@ -1078,7 +1072,7 @@ local function EnableClassPowerWatcher()
             elseif event == "PLAYER_TARGET_CHANGED" or event == "UPDATE_SHAPESHIFT_FORM" then
                 RefreshClassPowerFull()
             elseif event == "UNIT_POWER_FREQUENT" then
-                if issecretvalue(powerToken) or powerToken == "ENERGY" then
+                if powerToken == "ENERGY" then
                     ns.CP_RefreshEnergyValue()
                 end
             elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then

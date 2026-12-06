@@ -65,7 +65,7 @@ function NameplateFrame:UpdateTypeScale()
             base = minorScale
         elseif c == "normal" and nonEliteScale ~= 1 and ns._inDungeon and not UnitIsPlayer(unit) then
             local name = UnitName(unit)
-            if (issecretvalue and issecretvalue(name)) or name ~= UNKNOWNOBJECT then
+            if name ~= UNKNOWNOBJECT then
                 base = nonEliteScale
             end
         end
@@ -1286,7 +1286,7 @@ end
 function NameplateFrame:HandleInterrupted(interrupterGUID)
     local protected = self._kickProtected
     if type(interrupterGUID) ~= "nil"
-        and ((issecretvalue and issecretvalue(protected)) or not protected) then
+        and (not protected) then
         self:ShowCastLockout()
     end
     self:ShowInterrupted(interrupterGUID)

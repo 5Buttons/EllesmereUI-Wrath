@@ -26,7 +26,6 @@ local EUI = _G.EllesmereUI
 local ECHAT = ns.ECHAT
 if not ECHAT or not EUI then return end
 local CFD = EUI._chatCFD
-local issecretvalue = _G.issecretvalue
 
 local MEDIA = "Interface\\AddOns\\EllesmereUIChat\\Media\\"
 local HILIGHT = { file = "Interface\\Buttons\\UI-Common-MouseHilight" }
@@ -295,7 +294,7 @@ function ECHAT._SB_SyncBackdropImpl(force)
     if sid and sid >= 1 and sid <= ((cc and cc.MaxChatWindows) or 10) then id = sid end
     if not GetChatWindowInfo then return end
     local _, _, r, g, b, a = GetChatWindowInfo(id)
-    if type(a) ~= "number" or (issecretvalue and (issecretvalue(r) or issecretvalue(a))) then return end
+    if type(a) ~= "number" then return end
     local m = ECHAT._sbBdMemo
     if not force and m[1] == r and m[2] == g and m[3] == b and m[4] == a then return end
     m[1], m[2], m[3], m[4] = r, g, b, a
@@ -590,7 +589,7 @@ function ECHAT.SB_DurabilityAlert(btn)
     local worst = 0
     for i = 1, 11 do
         local st = GetInventoryAlertStatus(i)
-        if type(st) == "number" and not (issecretvalue and issecretvalue(st)) and st > worst then worst = st end
+        if type(st) == "number" and st > worst then worst = st end
     end
     if worst > 2 then worst = 2 end
     if btn._sbAlert == worst then return end

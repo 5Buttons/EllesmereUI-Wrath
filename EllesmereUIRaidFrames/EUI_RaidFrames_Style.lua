@@ -27,7 +27,6 @@ local UnitExists            = UnitExists
 local IsInRaid              = IsInRaid
 local GetNumGroupMembers    = GetNumGroupMembers
 local C_Timer               = C_Timer
-local issecretvalue         = issecretvalue
 local CreateFrame           = CreateFrame
 
 local ApplyFont, defaults, GetFFD, PixelSnap = I.ApplyFont, I.defaults, I.GetFFD, I.PixelSnap
@@ -323,7 +322,7 @@ end
 -- textured style but Pixels seeds a white border and the highlight defaults
 -- to white. Such a highlight draws gold instead (white on a gold border).
 function ns.RF_BaseBorderColor(classToken, custom, alpha)
-    if not issecretvalue(classToken) and classToken then
+    if classToken then
         local c = EllesmereUI.GetClassColor(classToken)
         if c then return c.r, c.g, c.b, alpha end
     end
@@ -349,14 +348,10 @@ end
 
 function ns.RF_ColorPowerDivider(host, r, g, b, a)
     if not host or host._powerArtMode ~= "divider" then return end
-    if issecretvalue(r) or issecretvalue(g) or issecretvalue(b) or issecretvalue(a) then
-        host._powerArtColorDirty = true
-    else
-        if not host._powerArtColorDirty and host._powerArtR == r and host._powerArtG == g
-            and host._powerArtB == b and host._powerArtAlpha == a then return end
-        host._powerArtColorDirty = nil
-        host._powerArtR, host._powerArtG, host._powerArtB, host._powerArtAlpha = r, g, b, a
-    end
+    if not host._powerArtColorDirty and host._powerArtR == r and host._powerArtG == g
+        and host._powerArtB == b and host._powerArtAlpha == a then return end
+    host._powerArtColorDirty = nil
+    host._powerArtR, host._powerArtG, host._powerArtB, host._powerArtAlpha = r, g, b, a
     host._powerArtTex:SetVertexColor(r, g, b, a)
 end
 
@@ -365,8 +360,7 @@ local function TintClassBorder(border, r, g, b, a)
     if backdrop and backdrop:IsShown() and not backdrop._euiBackdropGradient then
         -- Restyles and overlays can recolor the backdrop independently.
         local cr, cg, cb, ca = backdrop:GetBackdropBorderColor()
-        if not (issecretvalue(cr) or issecretvalue(cg) or issecretvalue(cb) or issecretvalue(ca))
-            and cr and cg and cb and ca
+        if cr and cg and cb and ca
             and abs(cr - r) < 0.000001 and abs(cg - g) < 0.000001
             and abs(cb - b) < 0.000001 and abs(ca - a) < 0.000001 then return end
     end
@@ -545,20 +539,20 @@ local function ShowUnitTooltip(button)
         -- secure-frame origin that makes GameTooltip:GetUnit() return a secret, so external
         -- tooltip addons can resolve the unit. Falls back to the attribute if no clean token.
         local tip, g = u, UnitGUID(u)
-        if g and not (issecretvalue and issecretvalue(g)) then
+        if g then
             if UnitGUID("player") == g then
                 tip = "player"
             elseif IsInRaid() then
                 for i = 1, GetNumGroupMembers() do
                     local tk = "raid" .. i
                     local tg = UnitGUID(tk)
-                    if tg and not (issecretvalue and issecretvalue(tg)) and tg == g then tip = tk; break end
+                    if tg and tg == g then tip = tk; break end
                 end
             else
                 for i = 1, GetNumSubgroupMembers() do
                     local tk = "party" .. i
                     local tg = UnitGUID(tk)
-                    if tg and not (issecretvalue and issecretvalue(tg)) and tg == g then tip = tk; break end
+                    if tg and tg == g then tip = tk; break end
                 end
             end
         end
@@ -1072,10 +1066,8 @@ local function StyleButton(button)
             local unit = not classToken and button:GetAttribute("unit")
             if not classToken and unit then
                 local _, token = UnitClass(unit)
-                if not issecretvalue(token) then
-                    classToken = token
-                    d._clsTok = token
-                end
+                classToken = token
+                d._clsTok = token
             end
         end
         local br, bg, bb, ba = ns.RF_BaseBorderColor(classToken, s.borderColor, s.borderAlpha or 1)
@@ -1306,7 +1298,6 @@ local function StyleButton(button)
             -- (leader/role/power layout) for unchanged occupants. A secret guid
             -- (never memoized) or a cleared/unstyled button takes the full path.
             local guid = UnitGUID(u)
-            if issecretvalue(guid) then guid = nil end
             if guid and d._lastGuid == guid and d._lastUnit == u then
                 if ns.RFC_OnUnitAssigned then ns.RFC_OnUnitAssigned(self, d, u) end
                 return

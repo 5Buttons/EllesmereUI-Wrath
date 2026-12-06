@@ -1331,7 +1331,7 @@ end
 -- This character's GUID; nil while it cannot be read.
 function EllesmereUI.CharGUID()
     local guid = UnitGUID("player")
-    if not guid or issecretvalue(guid) then return nil end
+    if not guid then return nil end
     return guid
 end
 
@@ -1350,7 +1350,7 @@ end
 
 local function AdoptNamedEntries(chars)
     local guid, name = EllesmereUI.CharGUID(), UnitName("player")
-    if not guid or not name or issecretvalue(name) or (name == UNKNOWNOBJECT and not IsLoggedIn()) then return end
+    if not guid or not name or (name == UNKNOWNOBJECT and not IsLoggedIn()) then return end
     _rosterAdopted = true
     -- A GUID changed (WoW Forever only: its GUIDs may lose their realm part,
     -- while a name is unique across the region): a GUID the roster does not
@@ -1365,7 +1365,7 @@ local function AdoptNamedEntries(chars)
         local _, class = UnitClass("player")
         class = Plain(class)
         local level = UnitLevel("player")
-        if type(level) ~= "number" or issecretvalue(level) or level < 1 then level = nil end
+        if type(level) ~= "number" or level < 1 then level = nil end
         if full and realm and class and level then
             local oldKey, oldSeen
             for key, c in pairs(chars) do
@@ -1456,7 +1456,7 @@ local function RecordIdentity(level)
     local _, race = UnitRace("player")
     c.race = Plain(race) or c.race
     level = level or UnitLevel("player")
-    if type(level) == "number" and not issecretvalue(level) and level > 0 then c.level = level end
+    if type(level) == "number" and level > 0 then c.level = level end
     c.faction = Plain((UnitFactionGroup("player"))) or c.faction
     c.seen = time()
 end
@@ -1510,7 +1510,6 @@ end
 function EllesmereUI.BuildFullName(charName, realmName)
     -- type()/issecretvalue() before any comparison: `== ""` on a secret throws.
     if type(charName) ~= "string" then return nil end
-    if issecretvalue and issecretvalue(charName) then return charName end
     if charName == "" then return nil end
 
     -- Character names hold no hyphen, so the first one splits name from realm.
@@ -1519,7 +1518,7 @@ function EllesmereUI.BuildFullName(charName, realmName)
     -- Forever is realmless: the server only finds "Name Surname", never "-Realm".
     if EllesmereUI.IS_FOREVER then return base end
 
-    if type(realmName) == "string" and not (issecretvalue and issecretvalue(realmName)) then
+    if type(realmName) == "string" then
         local realm = (realmName:gsub("%s+", ""))
         if realm ~= "" then return base .. "-" .. realm end
     end
@@ -1545,7 +1544,7 @@ end
 -- into friend notes that was never removed: the text before it is kept, trailing
 -- space trimmed. nil for a non-string, secret or empty note.
 function EllesmereUI.StripFriendNoteTag(note)
-    if type(note) ~= "string" or issecretvalue(note) or note == "" then return nil end
+    if type(note) ~= "string" or note == "" then return nil end
     local s = note:find("||EUI:", 1, true)
     if s and note:find("||", s + 6, true) then
         note = note:sub(1, s - 1):match("^(.-)%s*$")
@@ -2276,10 +2275,8 @@ do
     local function ForeverFallbackPick(kind)
         if statPick[kind] then return statPick[kind] end
         local _, cls = UnitClass("player")
-        if not issecretvalue(cls) then
-            if FOREVER_CASTER[cls] then return "spell" end
-            if cls == "HUNTER" and (kind == "crit" or foreverRangedHaste) then return "ranged" end
-        end
+        if FOREVER_CASTER[cls] then return "spell" end
+        if cls == "HUNTER" and (kind == "crit" or foreverRangedHaste) then return "ranged" end
         return "melee"
     end
 
@@ -2292,12 +2289,8 @@ do
     function EllesmereUI.ForeverCritChance()
         local spell, ranged, melee = GetSpellCritChance(), GetRangedCritChance(), GetCritChance()
         local pick
-        if issecretvalue(spell) or issecretvalue(ranged) or issecretvalue(melee) then
-            pick = ForeverFallbackPick("crit")
-        else
-            pick = HighestPick(spell, ranged, melee)
-            statPick.crit = pick
-        end
+        pick = HighestPick(spell, ranged, melee)
+        statPick.crit = pick
         if pick == "spell" then return spell, CR_CRIT_SPELL end
         if pick == "ranged" then return ranged, CR_CRIT_RANGED end
         return melee, CR_CRIT_MELEE
@@ -2307,16 +2300,10 @@ do
         local spell, melee = UnitSpellHaste("player"), GetMeleeHaste()
         local rangedBase, quiver = GetRangedHaste()
         local ranged, pick
-        if issecretvalue(spell) or issecretvalue(melee) or issecretvalue(rangedBase) or issecretvalue(quiver) then
-            pick = ForeverFallbackPick("haste")
-            -- The quiver bonus cannot be added to a secret; ranged shows the last readable total.
-            ranged = foreverRangedHaste
-        else
-            ranged = rangedBase + (quiver or 0)
-            foreverRangedHaste = ranged
-            pick = HighestPick(spell, ranged, melee)
-            statPick.haste = pick
-        end
+        ranged = rangedBase + (quiver or 0)
+        foreverRangedHaste = ranged
+        pick = HighestPick(spell, ranged, melee)
+        statPick.haste = pick
         if pick == "spell" then return spell, CR_HASTE_SPELL end
         if pick == "ranged" then return ranged, CR_HASTE_RANGED end
         return melee, CR_HASTE_MELEE
@@ -2328,11 +2315,10 @@ do
         if EllesmereUI.IS_FOREVER then return EllesmereUI.ForeverCritChance() end
         local ranged, melee = GetRangedCritChance(), GetCritChance()
         local spell, school = GetSpellCritChance(2), 2
-        local secret = issecretvalue(ranged) or issecretvalue(melee) or issecretvalue(spell)
+        local secret = false
         if not secret then
             for i = 3, MAX_SPELL_SCHOOLS or 7 do
                 local s = GetSpellCritChance(i)
-                if issecretvalue(s) then secret = true; break end
                 if s < spell then spell, school = s, i end
             end
         end
@@ -2362,13 +2348,12 @@ end
 -- icon paints a secret one through Blizzard's own painter).
 function EllesmereUI.UnitEffectiveRole(unit)
     local isPlayer = UnitIsUnit(unit, "player")
-    if not issecretvalue(isPlayer) and isPlayer then
+    if isPlayer then
         local spec = GetSpecialization and GetSpecialization()
         local role = spec and GetSpecializationRole and GetSpecializationRole(spec)
         if role then return role end
     end
     local role = UnitGroupRolesAssigned(unit)
-    if issecretvalue(role) then return nil, true end
     return role
 end
 
@@ -2392,13 +2377,13 @@ do
     function EllesmereUI.GroupHasTankRole()
         local unsure = false
         local role = UnitGroupRolesAssigned("player")
-        if issecretvalue(role) then unsure = true elseif role == "TANK" then return true, false end
+        if role == "TANK" then return true, false end
         local tok, count = nil, 0
         if IsInRaid() then tok, count = raidTok, GetNumGroupMembers()
         elseif IsInGroup() then tok, count = partyTok, GetNumGroupMembers() - 1 end
         for i = 1, tok and math.min(count, #tok) or 0 do
             role = UnitGroupRolesAssigned(tok[i])
-            if issecretvalue(role) then unsure = true elseif role == "TANK" then return true, false end
+            if role == "TANK" then return true, false end
         end
         return false, unsure
     end
@@ -2701,7 +2686,6 @@ do
     local function CanUseHearthToy(id)
         if id ~= 210455 then return true end
         local _, race = UnitRace("player")
-        if issecretvalue(race) then return false end
         return race == "Draenei" or race == "LightforgedDraenei"
     end
     EllesmereUI.CanUseHearthToy = CanUseHearthToy
@@ -4823,7 +4807,7 @@ initFrame:SetScript("OnEvent", function(self, event)
                 local fs = _G[name .. "TextLeft" .. i]
                 if fs then
                     local txt = fs:GetText()
-                    if not (_isSecret and _isSecret(txt)) and txt and txt:find(tag) then
+                    if txt and txt:find(tag) then
                         return true
                     end
                 end
@@ -4907,7 +4891,6 @@ initFrame:SetScript("OnEvent", function(self, event)
             if not EllesmereUI.SpellIDOn() then return end
             if not ModifierHeld("spellIDModifier") then return end
             if not data or not data.id then return end
-            if _isSecret and _isSecret(data.id) then return end
             -- Aura IDs are rendered engine-side by the tooltipShowAuraSpellIDs CVar (see
             -- SyncAuraSpellIDCVar), which also reaches the forbidden aura-container tooltips.
             if Enum.TooltipDataType and data.type == Enum.TooltipDataType.UnitAura then return end
@@ -4929,7 +4912,6 @@ initFrame:SetScript("OnEvent", function(self, event)
             if not EllesmereUI.SpellIDOn() then return end
             if not ModifierHeld("spellIDModifier") then return end
             if not data or not data.id then return end
-            if _isSecret and _isSecret(data.id) then return end
             if not tooltip or not tooltip.GetName then return end
             local ok, name = pcall(tooltip.GetName, tooltip)
             if not ok or not name then return end
@@ -4956,7 +4938,6 @@ initFrame:SetScript("OnEvent", function(self, event)
             if not (EllesmereUIDB and EllesmereUIDB.showItemMaxStacks) then return end
             if not ModifierHeld("itemStackModifier") then return end
             if not data or not data.id then return end
-            if _isSecret and _isSecret(data.id) then return end
             if not tooltip or not tooltip.GetName then return end
             local ok, name = pcall(tooltip.GetName, tooltip)
             if not ok or not name then return end
@@ -4983,7 +4964,6 @@ initFrame:SetScript("OnEvent", function(self, event)
             local line = info.lines[1]
             local spellID = line and line.tooltipID
             if not spellID then return end  -- item-only macro / nothing castable
-            if _isSecret and _isSecret(spellID) then return end
             local okN, name = pcall(tooltip.GetName, tooltip)
             if not okN or not name then return end
             if hasDupLine(tooltip, name, "SpellID") then return end
@@ -5067,7 +5047,6 @@ initFrame:SetScript("OnEvent", function(self, event)
                 if not (db and db.tooltipItemLevelItems) then return end
                 if not ModifierHeld("tooltipItemLevelItemsModifier") then return end
                 if not data or not data.id then return end
-                if _isSecret and _isSecret(data.id) then return end
                 if not tooltip or not tooltip.GetName then return end
                 local ok, name = pcall(tooltip.GetName, tooltip)
                 if not ok or not name then return end
@@ -5086,7 +5065,7 @@ initFrame:SetScript("OnEvent", function(self, event)
                 for i = 1, tooltip:NumLines() do
                     local fs = _G[name .. "TextLeft" .. i]
                     local txt = fs and fs:GetText()
-                    if txt and not (_isSecret and _isSecret(txt)) and txt:sub(1, #text) == text then return end
+                    if txt and txt:sub(1, #text) == text then return end
                 end
                 -- Difference with the equipped item, on the hovered item's own tooltip only
                 -- (the comparison tooltips show the equipped item itself).
@@ -5117,7 +5096,6 @@ initFrame:SetScript("OnEvent", function(self, event)
                     if right then
                         local short = string.format("%s %d", ITEM_LEVEL_ABBR or "iLvl", ilvl) .. suffix
                         local cur = right:IsShown() and right:GetText() or nil
-                        if cur and _isSecret and _isSecret(cur) then cur = "?" end
                         if not cur or cur == "" or cur == short then
                             right:SetText(short)
                             right:SetTextColor(r, g, b)

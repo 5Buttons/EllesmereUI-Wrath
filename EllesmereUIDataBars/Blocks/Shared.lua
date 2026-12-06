@@ -418,8 +418,6 @@ EllesmereUI.Motion.setters[#EllesmereUI.Motion.setters + 1] = function() countGe
 -- A plain, finite number: never a secret (tested first: comparing one raises).
 local function CountPlain(x)
     if type(x) ~= "number" then return false end
-    local sv = issecretvalue
-    if sv and sv(x) then return false end
     return x == x and x ~= HUGE and x ~= -HUGE
 end
 

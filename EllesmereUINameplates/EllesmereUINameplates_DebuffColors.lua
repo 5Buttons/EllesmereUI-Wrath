@@ -1021,9 +1021,7 @@ local function ApplyThreat(b, plate)
         a = plate._dcThreatH
     end
     if type(a) == "nil" then a = 1 end
-    if issecretvalue(a) then
-        b.threatA = nil
-    elseif a == b.threatA then
+    if a == b.threatA then
         return
     else
         b.threatA = a

@@ -529,13 +529,12 @@ function ns.NP_FactionBadge(unit)
     -- Both toggles default off, so an unset key reads the same as its default.
     if p and p.factionPlayersOnly then
         local isPlayer = UnitIsPlayer(unit)
-        if issecretvalue(isPlayer) or not isPlayer then return nil end
+        if not isPlayer then return nil end
     end
     local fac = UnitFactionGroup(unit)
-    if issecretvalue(fac) or (fac ~= "Horde" and fac ~= "Alliance") then return nil end
+    if (fac ~= "Horde" and fac ~= "Alliance") then return nil end
     if p and p.factionOppositeOnly then
         local mine = UnitFactionGroup("player")
-        if issecretvalue(mine) then return nil end
         -- Mercenary mode: the player fights for the other faction.
         if UnitIsMercenary("player") then
             if mine == "Horde" then mine = "Alliance" elseif mine == "Alliance" then mine = "Horde" end
@@ -546,7 +545,7 @@ function ns.NP_FactionBadge(unit)
     local pvpMode = (p and p.factionPvP) or defaults.factionPvP
     if pvpMode ~= "ignore" then
         local pvp = UnitIsPVP(unit)
-        local unflagged = not issecretvalue(pvp) and not pvp
+        local unflagged = not pvp
         if unflagged and pvpMode == "only" then return nil end
         dim = unflagged and pvpMode == "dim"
     end
@@ -716,7 +715,7 @@ do
     -- The unit's level difficulty color, r, g, b; nil while its level cannot be read.
     function ns.NP_UnitLevelColor(unit)
         local lvl = UnitEffectiveLevel(unit)
-        if type(lvl) ~= "number" or (issecretvalue and issecretvalue(lvl)) then return nil end
+        if type(lvl) ~= "number" then return nil end
         return LevelRGB(unit, lvl)
     end
     -- Display string for the unit's EFFECTIVE level (so scaling/Chromie time read as the game
@@ -726,7 +725,7 @@ do
     -- plates' Color Level by Difficulty); any other value returns it plain.
     function ns.GetUnitLevelText(unit, color)
         local lvl = UnitEffectiveLevel(unit)
-        if type(lvl) ~= "number" or (issecretvalue and issecretvalue(lvl)) then
+        if type(lvl) ~= "number" then
             return "??"
         end
         local txt = lvl < 0 and "??" or tostring(lvl)
@@ -761,7 +760,7 @@ do
             return probe:GetUnboundedStringWidth()
         end
         function ns.NP_FitNameBeforeLevel(fmt, name, lvl, slotKey, capW)
-            if not capW or capW <= 0 or (issecretvalue and issecretvalue(name))
+            if not capW or capW <= 0
                 or type(name) ~= "string" or name == "" or (p and p.enemyNameWrap) then
                 return name
             end
@@ -794,7 +793,7 @@ do
             fit = name
             local room = cap - FIT_MARGIN
             local w = Width(fmt, name, lvl)
-            if not (issecretvalue and issecretvalue(w)) and w > room then
+            if w > room then
                 -- The widest prefix (whole characters, no trailing space) that fits.
                 local chars = 0
                 for _ in name:gmatch("[^\128-\191]") do chars = chars + 1 end
@@ -1758,7 +1757,7 @@ function ns.NP_BaseBorderColor(plate, custom)
     local unit = ns.NP_BorderClassColored() and plate and plate.unit
     if unit and UnitIsPlayer(unit) then
         local _, tok = UnitClass(unit)
-        if not issecretvalue(tok) and tok then
+        if tok then
             local c = EllesmereUI.GetClassColor(tok)
             if c then return c.r, c.g, c.b end
         end

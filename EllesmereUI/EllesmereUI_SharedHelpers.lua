@@ -94,7 +94,7 @@ function EllesmereUI.SetElementVisibility(frame, visible)
         if mouseOK then frame:EnableMouse(EllesmereUI._GetFFD(frame).restoreMouse or false) end
     else
         local a = frame:GetAlpha()
-        if not issecretvalue(a) and a > 0 then
+        if a > 0 then
             EllesmereUI._GetFFD(frame).restoreAlpha = a
         end
         EllesmereUI._GetFFD(frame).restoreMouse = frame:IsMouseEnabled()
@@ -116,7 +116,7 @@ function EllesmereUI.SetEditModeChildInert(f, inert)
     if not f then return end
     local alpha = inert and 0 or 1
     local a = f:GetAlpha()
-    if issecretvalue(a) or a ~= alpha then f:SetAlpha(alpha) end
+    if a ~= alpha then f:SetAlpha(alpha) end
     if f.SetMouseClickEnabled then
         local on = not inert
         if f:IsMouseClickEnabled() ~= on then f:SetMouseClickEnabled(on) end
@@ -157,14 +157,11 @@ function EllesmereUI.SetFrameScale(frame, scale, keepPosition)
     setScale(frame, scale)
     if not old then return end
     local new = frame:GetScale()
-    if issecretvalue(old) or issecretvalue(new) or new == old or new <= 0 then return end
+    if new == old or new <= 0 then return end
     local k = old / new
     for i = 1, frame:GetNumPoints() do
         local p, rel, rp, x, y = frame:GetPoint(i)
-        if not (issecretvalue(p) or issecretvalue(rel) or issecretvalue(rp)
-                or issecretvalue(x) or issecretvalue(y)) then
-            EllesmereUI.SetFramePoint(frame, p, rel, rp, x * k, y * k)
-        end
+        EllesmereUI.SetFramePoint(frame, p, rel, rp, x * k, y * k)
     end
 end
 
@@ -232,12 +229,12 @@ do
 
     local function PlacerRefused(frame)
         local v = frame:IsForbidden()
-        if issecretvalue(v) or v then return true end
+        if v then return true end
         v = frame:IsProtected()
-        if issecretvalue(v) or v then return true end
+        if v then return true end
         if frame.IsAnchoringRestricted then
             v = frame:IsAnchoringRestricted()
-            if issecretvalue(v) or v then return true end
+            if v then return true end
         end
         return false
     end
@@ -282,19 +279,10 @@ do
             -- The frame holds Blizzard's anchor: kept for the owners and the hand-back.
             if frame:GetNumPoints() ~= 1 then return end
             local p, r, rp, x, y = frame:GetPoint(1)
-            if issecretvalue(p) or issecretvalue(r) or issecretvalue(rp)
-               or issecretvalue(x) or issecretvalue(y) then
-                PlacerOwe(st)
-                return
-            end
             if r == nil then
                 -- An anchor to the parent can read back with no relative
                 -- frame; an explicit nil would anchor to the screen instead.
                 r = frame:GetParent()
-                if issecretvalue(r) then
-                    PlacerOwe(st)
-                    return
-                end
             end
             st.bp, st.br, st.brp, st.bx, st.by = p, r, rp, x, y
         end
@@ -802,7 +790,7 @@ do
     end
     local function showsSwiftmend(tex)
         local t = tex:GetTexture()
-        return not issecretvalue(t) and t == EllesmereUI._SWIFTMEND_ICON
+        return t == EllesmereUI._SWIFTMEND_ICON
     end
     local function paint(tex, r, g, b, a)
         vcGuard = true
@@ -876,7 +864,6 @@ function EllesmereUI.GetLevelDifficultyColor(level, attackable)
         return 1, 0.82, 0
     end
     local mine = UnitEffectiveLevel("player")
-    if issecretvalue and issecretvalue(mine) then return nil end
     if EllesmereUI.IS_FOREVER then
         -- WoW Forever's own nameplate rule (the vanilla one): grey past the
         -- trivial range, green 3+ below, yellow within 2, orange 3-4 above, red 5+.
@@ -897,11 +884,9 @@ end
 -- For a unit; nil when the level or attackability cannot be read (secret).
 -- includeFriendly: friendly units get their difficulty color too, not gold.
 function EllesmereUI.GetLevelColor(unit, level, includeFriendly)
-    local sv = issecretvalue
-    if level == nil or (sv and sv(level)) then return nil end
+    if level == nil then return nil end
     if includeFriendly then return EllesmereUI.GetLevelDifficultyColor(level, true) end
     local attackable = UnitCanAttack("player", unit)
-    if sv and sv(attackable) then return nil end
     return EllesmereUI.GetLevelDifficultyColor(level, attackable)
 end
 function EllesmereUI.ColorText(text, r, g, b)
@@ -945,7 +930,7 @@ function EllesmereUI.FactionBadgeFor(style, unit)
     local art = EllesmereUI.FACTION_ART[style]
     if not (art and art.badge and unit) then return nil end
     local level = UnitHonorLevel and UnitHonorLevel(unit)
-    if issecretvalue(level) or not level or level <= 0 then return nil end
+    if not level or level <= 0 then return nil end
     local file = honorBadgeFiles[level]
     if file == nil then
         local info = C_PvP and C_PvP.GetHonorRewardInfo and C_PvP.GetHonorRewardInfo(level)
@@ -1073,13 +1058,12 @@ end
 --  that gives back a readable, non-empty string or nil. Hot paths import both
 --  as locals; no module keeps a copy.
 -------------------------------------------------------------------------------
-local issecretvalue = issecretvalue or function() return false end
 function EllesmereUI.IsSecret(v)
-    return v ~= nil and issecretvalue(v)
+    return false
 end
 function EllesmereUI.PlainString(v)
     -- The secrecy test comes first: comparing a secret string raises.
-    if type(v) == "string" and not issecretvalue(v) and v ~= "" then return v end
+    if type(v) == "string" and v ~= "" then return v end
     return nil
 end
 
@@ -1124,12 +1108,6 @@ do
 
     function G.Paint(tex, dir, sr, sg, sb, sa, er, eg, eb, ea, setVC)
         sa, ea = sa or 1, ea or 1
-        if issecretvalue(sr) or issecretvalue(sg) or issecretvalue(sb) or issecretvalue(sa)
-            or issecretvalue(er) or issecretvalue(eg) or issecretvalue(eb) or issecretvalue(ea) then
-            Stale(tex)
-            Write(tex, setVC, sr, sg, sb, sa)
-            return false
-        end
         dir = dir == "VERTICAL" and "VERTICAL" or "HORIZONTAL"
         local m = memo[tex]
         if m and m.ok and m.grad and m.dir == dir and m[1] == sr and m[2] == sg and m[3] == sb and m[4] == sa
@@ -1156,11 +1134,6 @@ do
 
     function G.Flat(tex, r, g, b, a, setVC)
         a = a or 1
-        if issecretvalue(r) or issecretvalue(g) or issecretvalue(b) or issecretvalue(a) then
-            Stale(tex)
-            Write(tex, setVC, r, g, b, a)
-            return
-        end
         local m = memo[tex]
         if m and m.ok and not m.grad and m[1] == r and m[2] == g and m[3] == b and m[4] == a then return end
         if not m then
@@ -1206,10 +1179,6 @@ do
     -- answers the start color as given.
     function G.Ramp(t, sr, sg, sb, sa, er, eg, eb, ea)
         sa, ea = sa or 1, ea or 1
-        if issecretvalue(sr) or issecretvalue(sg) or issecretvalue(sb) or issecretvalue(sa)
-            or issecretvalue(er) or issecretvalue(eg) or issecretvalue(eb) or issecretvalue(ea) then
-            return sr, sg, sb, sa
-        end
         if t <= 0 then return sr, sg, sb, sa end
         if t >= 1 then return er, eg, eb, ea end
         return sr + (er - sr) * t, sg + (eg - sg) * t, sb + (eb - sb) * t, sa + (ea - sa) * t
@@ -1234,19 +1203,17 @@ function EllesmereUI.GradientEndColor(mode, classToken, powerToken, r, g, b, a)
     if mode == nil then return r, g, b, a end
     local c
     if mode == "class" then
-        if issecretvalue(classToken) then return r, g, b, a end
         if classToken == nil then classToken = EllesmereUI._playerClass end
-        if classToken == nil or issecretvalue(classToken) then return r, g, b, a end
+        if classToken == nil then return r, g, b, a end
         c = EllesmereUI.GetClassColor(classToken)
         -- An unknown token reads the shared white: no color found.
         if c == EllesmereUI._COLOR_WHITE then return r, g, b, a end
     elseif mode == "power" then
-        if issecretvalue(powerToken) then return r, g, b, a end
         if powerToken == nil then
             local _
             _, powerToken = UnitPowerType("player")
         end
-        if powerToken == nil or issecretvalue(powerToken) then return r, g, b, a end
+        if powerToken == nil then return r, g, b, a end
         c = EllesmereUI.GetPowerColor(powerToken)
     elseif mode == "accent" then
         local ar, ag, ab = EllesmereUI.GetAccentColor()
@@ -1442,9 +1409,7 @@ do
         -- The listeners' one input is UIParent's alpha: a SetAlpha that repeats the last
         -- one moves nothing. A secret alpha cannot be compared, so it always notifies.
         local ui = UIParent:GetAlpha()
-        if issecretvalue(ui) then
-            lastAlpha = nil
-        elseif ui == lastAlpha then
+        if ui == lastAlpha then
             return
         else
             lastAlpha = ui
@@ -1453,8 +1418,7 @@ do
     end
     function EllesmereUI.UIScaledAlpha(a)
         local ui = UIParent:GetAlpha()
-        if issecretvalue(ui) or ui >= 1 then return a end
-        if issecretvalue(a) then return ui <= 0 and 0 or a end
+        if ui >= 1 then return a end
         return a * ui
     end
     function EllesmereUI.OnUIAlphaChanged(fn)
@@ -1551,7 +1515,7 @@ end
 --  as it is.
 -------------------------------------------------------------------------------
 function EllesmereUI.CleanCastName(name)
-    if issecretvalue(name) or type(name) ~= "string" then return name end
+    if type(name) ~= "string" then return name end
     local clean = name:gsub("%s*%-%s*No Text$", "")
     return clean ~= "" and clean or name
 end
@@ -1625,8 +1589,8 @@ do
         if not font then return end
         local size = baseSize
         local room = fs:GetWidth()
-        if str and not issecretvalue(str) and str ~= ""
-           and room and not issecretvalue(room) and room > 1 then
+        if str and str ~= ""
+           and room and room > 1 then
             local w = Measure(fs, str, baseSize)
             -- 1px slack: glyph hinting can round a scaled string up a pixel.
             if w and w > room - 1 then

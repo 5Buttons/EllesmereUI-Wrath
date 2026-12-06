@@ -97,9 +97,7 @@ local function GetMouseChannels(f)
     local click
     if f.IsMouseClickEnabled then click = f:IsMouseClickEnabled()
     else click = f:IsMouseEnabled() end
-    if issecretvalue and issecretvalue(click) then click = false end
     local motion = f.IsMouseMotionEnabled and f:IsMouseMotionEnabled()
-    if issecretvalue and issecretvalue(motion) then motion = false end
     return click and true or false, motion and true or false
 end
 -- Forward declaration: the write helpers below arm it when a lockdown-
@@ -452,7 +450,6 @@ local function _ApplyAlpha(alpha)
             local eb = af.eb
             if eb then
                 local focused = eb:HasFocus()
-                if issecretvalue and issecretvalue(focused) then focused = false end
                 if cf.isTemporary or not focused then
                     eb:SetAlpha(alpha)
                 end

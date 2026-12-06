@@ -142,7 +142,6 @@ local function SetParentShownSafe(key, parent, want, recompute)
     if gate == "hide" then want = false end
     local locked = InCombatLockdown()
     local shown = parent:IsShown()
-    if issecretvalue and issecretvalue(shown) then shown = nil end
     local alpha = (pabSuppressed or (locked and not want)) and 0 or 1
     parentBaseAlpha[parent] = alpha
     if alpha == 1 then alpha = parentDim[parent] or 1 end

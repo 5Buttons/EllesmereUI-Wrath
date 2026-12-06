@@ -258,7 +258,7 @@ do
                 -- Only a READABLY-false flag skips -- a secret answer falls
                 -- through to the probes, whose own gates fail open.
                 local okAtt, att = pcall(UnitCanAttack, "player", unit)
-                local skip = okAtt and not (issecretvalue and issecretvalue(att)) and att == false
+                local skip = okAtt and att == false
                 if not skip then
                     beyond = EllesmereUI.Range_SweepBeyond(unit, cutoff)
                 end

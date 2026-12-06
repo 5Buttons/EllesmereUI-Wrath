@@ -463,7 +463,7 @@ end
 -- Class token from a localized class name (friend list entries carry only that).
 -- Male and female forms both map; built once on first use. Unknown or secret -> nil.
 function EllesmereUI.ClassTokenFromLocalized(name)
-    if type(name) ~= "string" or issecretvalue(name) then return nil end
+    if type(name) ~= "string" then return nil end
     local map = EllesmereUI._classByLocalName
     if not map then
         map = {}
@@ -518,7 +518,7 @@ function EllesmereUI._RebuildRestrictedCandidates()
         for i = first, last do
             local u = (i == 0) and "player" or ((inRaid and "raid" or "party") .. i)
             local _, token = UnitClass(u)
-            local col = (type(token) == "string" and not issecretvalue(token)) and customized[token]
+            local col = (type(token) == "string") and customized[token]
             if col then
                 out[#out + 1] = u
                 out[#out + 1] = col
@@ -551,7 +551,7 @@ function EllesmereUI.GetClassColorForRestrictedUnit(unit, secretClassToken)
     local base = C_ClassColor.GetClassColor(secretClassToken)
     if not base then return false end
     local r, g, b = base.r, base.g, base.b
-    local canCompare = C_Secrets and C_Secrets.CanCompareUnitTokens
+    local canCompare = true
     for i = 1, count, 2 do
         local u = candidates[i]
         -- CanCompareUnitTokens false means UnitIsUnit answers nothing, not that it goes secret.

@@ -563,9 +563,6 @@ do
             bCenterY = PPa.SnapCenterForDim(bCenterY, childBar:GetHeight() or 0, cS)
         end
         local okPt, point, relTo, relPoint, curX, curY = pcall(childBar.GetPoint, childBar, 1)
-        -- A child still on a followed edge reads its anchor back secret: never compared.
-        if okPt and issecretvalue and (issecretvalue(point) or issecretvalue(relPoint)
-           or issecretvalue(curX) or issecretvalue(curY)) then okPt = false end
         if okPt and point == "CENTER" and relPoint == "CENTER" and relTo == UIParent then
             local onePx = ((PPa and PPa.perfect) or 1) / cS
             local tol = onePx * 0.5
@@ -807,10 +804,6 @@ EllesmereUI._RectHeldByClamp = function(key, f)
     if not (f and f:IsClampedToScreen()) then return false end
     local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
     if not (l and r and t and b) then return true end
-    if issecretvalue and (issecretvalue(l) or issecretvalue(r)
-        or issecretvalue(t) or issecretvalue(b)) then
-        return true
-    end
     local s = f:GetEffectiveScale() / UIParent:GetEffectiveScale()
     local w, h = UIParent:GetSize()
     return l * s <= 0.5 or b * s <= 0.5 or r * s >= w - 0.5 or t * s >= h - 0.5
@@ -1104,13 +1097,6 @@ UM.ApplyAnchorPosition = function(childKey, targetKey, side, noMark, noMove, fro
     -- No valid target screen bounds (hidden/not yet laid out): bail rather than
     -- compute garbage coordinates that oscillate. Same for the child under noMove, which reads its actual position.
     local tL0 = targetBar:GetLeft()
-    -- A target hanging off an engine aura container (a Blizzard Style cast bar
-    -- under its frame's aura stack) has secret edges under aura restriction:
-    -- no compare or arithmetic may touch them. Park until regen.
-    if issecretvalue and issecretvalue(tL0) then
-        EllesmereUI._AnchorPark.Park(childKey)
-        return
-    end
     if not tL0 then return end
     if noMove then
         -- A child on a follow anchor reports a secret rect: it cannot "stay
@@ -1118,9 +1104,7 @@ UM.ApplyAnchorPosition = function(childKey, targetKey, side, noMark, noMove, fro
         -- instead -- unlock mode keeps the follow provider inert, so that is
         -- its resting spot, which the movers can read.
         local cl0 = childBar:GetLeft()
-        if issecretvalue and issecretvalue(cl0) then
-            noMove = false
-        elseif not cl0 then
+        if not cl0 then
             return
         end
     end
@@ -1155,23 +1139,6 @@ UM.ApplyAnchorPosition = function(childKey, targetKey, side, noMark, noMove, fro
     -- Get child size in UIParent space (a child riding an engine aura
     -- container reads back secret under aura restriction: park until regen).
     local cW0, cH0 = childBar:GetWidth(), childBar:GetHeight()
-    if issecretvalue and (issecretvalue(cW0) or issecretvalue(cH0)) then
-        -- Unlock mode: a child still hanging off a followed edge (the unit's
-        -- live aura stack when unlock opened with a target up) is placed at
-        -- its absolute resting spot below, which frees its rect, so its
-        -- stored size stands in for the unreadable one. Parking here would
-        -- wait for a regen that never comes out of combat, leaving the bar
-        -- on the stack and its mover unsized.
-        local elem = UM.isUnlocked and registeredElements[childKey]
-        local gw, gh
-        if elem and elem.getSize then gw, gh = elem.getSize(childKey) end
-        if type(gw) ~= "number" or type(gh) ~= "number"
-           or issecretvalue(gw) or issecretvalue(gh) then
-            EllesmereUI._AnchorPark.Park(childKey)
-            return
-        end
-        cW0, cH0 = gw, gh
-    end
     local cW = (cW0 or 50) * cS / uiS
     local cH = (cH0 or 50) * cS / uiS
 
@@ -1661,8 +1628,6 @@ UM.ApplyAnchorPosition = function(childKey, targetKey, side, noMark, noMove, fro
             bEdgeX, bEdgeY = bEdgeX + exDX, bEdgeY + exDY
             local skip = false
             local okPt, point, relTo, relPoint, curX, curY = pcall(childBar.GetPoint, childBar, 1)
-            if okPt and issecretvalue and (issecretvalue(point) or issecretvalue(relPoint)
-               or issecretvalue(curX) or issecretvalue(curY)) then okPt = false end
             if okPt and point == cdmEdgeAnchor and relPoint == "CENTER" and relTo == UIParent then
                 local onePx = ((PP and PP.perfect) or 1) / cS
                 -- Sub-pixel tolerance only: identical recomputes differ by float dust,
@@ -1712,8 +1677,6 @@ UM.ApplyAnchorPosition = function(childKey, targetKey, side, noMark, noMove, fro
             fx, fy = fx + exFX, fy + exFY
             local skip = false
             local okPt, point, relTo, relPoint, curX, curY = pcall(childBar.GetPoint, childBar, 1)
-            if okPt and issecretvalue and (issecretvalue(point) or issecretvalue(relPoint)
-               or issecretvalue(curX) or issecretvalue(curY)) then okPt = false end
             if okPt and point == "TOP" and relPoint == "BOTTOM" and relTo == follow then
                 local onePx = ((PP and PP.perfect) or 1) / cS
                 local tol = onePx * 0.5
@@ -1753,10 +1716,6 @@ UM.ApplyAnchorPosition = function(childKey, targetKey, side, noMark, noMove, fro
             -- position (sub-physical-pixel tolerance). Kills flicker when multiple cascade passes compute the same answer (steady state).
             local skip = false
             local okPt, point, relTo, relPoint, curX, curY = pcall(childBar.GetPoint, childBar, 1)
-            -- A child still on a followed edge (unlock opened with its unit's
-            -- aura stack up) reads its anchor back secret: never compared.
-            if okPt and issecretvalue and (issecretvalue(point) or issecretvalue(relPoint)
-               or issecretvalue(curX) or issecretvalue(curY)) then okPt = false end
             if okPt and point == "CENTER" and relPoint == "CENTER" and relTo == UIParent then
                 local onePx = ((PP and PP.perfect) or 1) / cS
                 local tol = onePx * 0.5
@@ -1782,7 +1741,7 @@ UM.ApplyAnchorPosition = function(childKey, targetKey, side, noMark, noMove, fro
         -- Read only while plain (unlock mode never runs under aura restriction).
         if follow then
             local fbB = follow:GetBottom()
-            if not (issecretvalue and issecretvalue(fbB)) and fbB then
+            if fbB then
                 tB = fbB * follow:GetEffectiveScale() / uiS
             end
         end
@@ -1839,7 +1798,7 @@ UM.ApplyAnchorPosition = function(childKey, targetKey, side, noMark, noMove, fro
             -- restriction; the deferred re-anchor below corrects any rest).
             if follow then
                 local fbB = follow:GetBottom()
-                if not (issecretvalue and issecretvalue(fbB)) and fbB then
+                if fbB then
                     mY = mY + (fbB * follow:GetEffectiveScale() / uiS - tB)
                 end
             end

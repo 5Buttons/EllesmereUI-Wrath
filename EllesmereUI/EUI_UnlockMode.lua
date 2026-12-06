@@ -423,7 +423,7 @@ local blankedAlpha = setmetatable({}, { __mode = "k" })
 function EllesmereUI._UnlockBlankBar(frame)
     if not blankedAlpha[frame] then
         local a = frame:GetAlpha()
-        blankedAlpha[frame] = (type(a) == "number" and not issecretvalue(a)) and a or 1
+        blankedAlpha[frame] = (type(a) == "number") and a or 1
     end
     EllesmereUI._UnlockSetBarAlpha(frame, 0)
 end

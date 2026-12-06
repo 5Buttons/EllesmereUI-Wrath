@@ -284,7 +284,7 @@ function EAB.PlaceButtonText(fs, parent, anchor, ox, oy)
     -- compared.
     if prevJustify ~= justify then
         local text = fs:GetText()
-        if (issecretvalue and issecretvalue(text)) or (text and text ~= "") then
+        if (text and text ~= "") then
             fs:SetText("")
             fs:SetText(text)
         end

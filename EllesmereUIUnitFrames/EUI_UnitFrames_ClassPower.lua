@@ -10,7 +10,6 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 local _, ns = ...
 
 local math_floor = math.floor
-local issecretvalue = issecretvalue
 local PP = EllesmereUI.PP
 local MakeBorder = EllesmereUI.MakeBorder
 -- The writer of a secret-value pip overlay's color (a status bar fill) for
@@ -150,7 +149,6 @@ local function CreateCustomClassPower(playerFrame, style)
         elseif powerType == "BREWMASTER_STAGGER" then
             -- Bar mode: "max" is player max HP; StatusBar fills with UnitStagger.
             local mh = UnitHealthMax("player") or 0
-            if issecretvalue and issecretvalue(mh) then mh = 0 end
             maxPower = (mh > 0) and mh or 1
             customMax = maxPower
         else
@@ -430,8 +428,7 @@ local function CreateCustomClassPower(playerFrame, style)
             if powerType == "BREWMASTER_STAGGER" then
                 local stagger = UnitStagger and UnitStagger("player") or 0
                 local maxHP   = UnitHealthMax("player") or 0
-                local tainted = issecretvalue
-                             and (issecretvalue(stagger) or issecretvalue(maxHP))
+                local tainted = false
                 if tainted then
                     staggerBar:Hide()
                     return
@@ -564,7 +561,7 @@ local function CreateCustomClassPower(playerFrame, style)
         -- classifies depends on the client, and combo points come back secret on
         -- Forever. Classifying the value itself keeps the compare below legal
         -- whatever the resource, at the cost of one test per update.
-        if isSecretResource or issecretvalue(cur) then
+        if isSecretResource then
             -- Secret-value path: use StatusBar overlays per pip
             for i = 1, #pips do
                 if pips[i] then

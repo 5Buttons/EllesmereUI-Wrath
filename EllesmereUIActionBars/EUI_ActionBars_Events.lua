@@ -69,7 +69,6 @@ function ns.AB_SyncAttackState(btn, action, onlyAttacks)
     if repeatOn == false then repeating = false end
     local fd = ns._eabFD[btn]
     local checked = btn:GetChecked()
-    if issecretvalue and issecretvalue(checked) then checked = nil end
     if onlyAttacks and not (attacking or repeating or checked or (fd and fd.attackFlashing)) then
         return
     end
@@ -364,7 +363,7 @@ function ns.UpdateChargeNumbersVisibility(btn, chargeCd, cdInfo, chargeInfo)
     local zeroCharges = false
     if chargeInfo then
         local cur = chargeInfo.currentCharges
-        if not (issecretvalue and issecretvalue(cur)) and cur == 0 then
+        if cur == 0 then
             zeroCharges = true
         end
     end
@@ -490,7 +489,7 @@ function EAB_VTABLE.ForceButtonRefresh(btn, action)
             -- restricted, and coercing one before the guard is what strands the
             -- count. SetText accepts a secret, so only the plain nil needs healing.
             display = C_ActionBar.GetActionDisplayCount(action)
-            if not (issecretvalue and issecretvalue(display)) and display == nil then
+            if display == nil then
                 display = ""
             end
         end
@@ -753,7 +752,7 @@ do
                 -- call per frame no matter how many buttons repaint in it.
                 _gcdStepAt = nowG
                 local haste = UnitSpellHaste and UnitSpellHaste("player") or 0
-                if (issecretvalue and issecretvalue(haste)) or type(haste) ~= "number" then
+                if type(haste) ~= "number" then
                     haste = 0
                 end
                 local len = 1.5 / (1 + haste / 100)
@@ -886,16 +885,14 @@ do
             if active then
                 if useRealCurve and chargeInfo then
                     local cur = chargeInfo.currentCharges
-                    if not (issecretvalue and issecretvalue(cur))
-                        and type(cur) == "number" and cur > 0 then
+                    if type(cur) == "number" and cur > 0 then
                         banked = true
                     end
                 elseif not useRealCurve and GetActionCount and MountedNow() then
                     -- Mounted-only: the count shape exists only for vigor
                     -- abilities, so dismounted repaints skip the probe.
                     local cnt = GetActionCount(action)
-                    if not (issecretvalue and issecretvalue(cnt))
-                        and type(cnt) == "number" and cnt > 0 then
+                    if type(cnt) == "number" and cnt > 0 then
                         banked = true
                     end
                 end
@@ -1302,15 +1299,10 @@ do
                         -- is the SOLE owner of the count text, so the number
                         -- freezes at its last value.
                         local display = C_ActionBar.GetActionDisplayCount(action)
-                        if issecretvalue and issecretvalue(display) then
+                        if display == nil then display = "" end
+                        if fd.lastCountText ~= display then
+                            fd.lastCountText = display
                             btn.Count:SetText(display)
-                            fd.lastCountText = nil
-                        else
-                            if display == nil then display = "" end
-                            if fd.lastCountText ~= display then
-                                fd.lastCountText = display
-                                btn.Count:SetText(display)
-                            end
                         end
                         ns._EABZeroCountAlpha(fd, btn.Count, display, action)
                     end
@@ -1550,7 +1542,6 @@ do
                                             g[#g + 1] = btn
                                         elseif aType == "macro" and aSub == "spell"
                                             and type(aID) == "number"
-                                            and not (issecretvalue and issecretvalue(aID))
                                             and (not haveCurated or curated[aID]
                                                 or curated[GetBaseSpell and GetBaseSpell(aID) or 0]) then
                                             macroFast[#macroFast + 1] = btn
@@ -1577,8 +1568,7 @@ do
                 local a = btn:GetAttribute("action")
                 local t, id, sub
                 if a then t, id, sub = GetActionInfo(a) end
-                if t == "macro" and sub == "spell" and type(id) == "number"
-                   and not (issecretvalue and issecretvalue(id)) and id > 0 then
+                if t == "macro" and sub == "spell" and type(id) == "number" and id > 0 then
                     if not only1 or id == only1 or id == only2 then
                         local ci = _macCi[id]
                         if ci == nil then
@@ -2011,8 +2001,7 @@ do
             -- changes paint the same frame. Secret payloads fail open to the sweep: a
             -- secret value cannot be a table key.
             if event == "SPELL_UPDATE_COOLDOWN" and arg1 ~= nil
-               and not ns._cdFilledDirty
-               and not (issecretvalue and (issecretvalue(arg1) or issecretvalue(arg2))) then
+               and not ns._cdFilledDirty then
                 local fastT, slowT = ns._cdFastSpells, ns._cdSlowSpells
                 local key = arg1
                 local g = (fastT and fastT[key]) or (slowT and slowT[key])
@@ -2146,15 +2135,13 @@ do
                 -- repaints from live state), and the icon memo is write-behind, so a
                 -- stale memo can never wrongly skip.
                 if not ns._cdFilledDirty
-                   and type(arg1) == "number"
-                   and not (issecretvalue and issecretvalue(arg1)) then
+                   and type(arg1) == "number" then
                     local fastT, slowT = ns._cdFastSpells, ns._cdSlowSpells
                     local g1 = fastT and fastT[arg1]
                     local g2 = slowT and slowT[arg1]
                     local ovr = C_SpellBook and C_SpellBook.FindSpellOverrideByID
                         and C_SpellBook.FindSpellOverrideByID(arg1) or nil
                     if not (type(ovr) == "number"
-                            and not (issecretvalue and issecretvalue(ovr))
                             and ovr > 0 and ovr ~= arg1) then
                         ovr = nil
                     end
@@ -2288,9 +2275,7 @@ do
                         -- dirty above still runs: tier groups key on the RESOLVED
                         -- spell, which this event flips.
                         local cur = ns._cdCuratedMemo
-                        if issecretvalue and (issecretvalue(arg1) or issecretvalue(arg2)) then
-                            ns._cdCuratedDirty = true
-                        elseif cur and arg1 and arg2 and cur[arg1] ~= nil and cur[arg2] == nil then
+                        if cur and arg1 and arg2 and cur[arg1] ~= nil and cur[arg2] == nil then
                             cur[arg2] = cur[arg1]
                         end
                     elseif event == "COOLDOWN_VIEWER_DATA_LOADED"
@@ -2325,17 +2310,10 @@ do
                                             -- the issecretvalue check.
                                             local d2 = C_ActionBar.GetActionDisplayCount(a2)
                                             local f2 = EFD(b2)
-                                            if issecretvalue and issecretvalue(d2) then
-                                                -- Secret string (combat): write through
-                                                -- and dirty the memo (never store one).
+                                            if d2 == nil then d2 = "" end
+                                            if f2.lastCountText ~= d2 then
+                                                f2.lastCountText = d2
                                                 b2.Count:SetText(d2)
-                                                f2.lastCountText = nil
-                                            else
-                                                if d2 == nil then d2 = "" end
-                                                if f2.lastCountText ~= d2 then
-                                                    f2.lastCountText = d2
-                                                    b2.Count:SetText(d2)
-                                                end
                                             end
                                             ns._EABZeroCountAlpha(f2, b2.Count, d2, a2)
                                         end
@@ -2431,9 +2409,7 @@ do
             -- or missing payload keeps the full pass.
             local _ovrSlots
             if event == "COOLDOWN_VIEWER_SPELL_OVERRIDE_UPDATED" and arg1
-                and C_ActionBar.FindSpellActionButtons
-                and not (issecretvalue and (issecretvalue(arg1)
-                    or (arg2 ~= nil and issecretvalue(arg2)))) then
+                and C_ActionBar.FindSpellActionButtons then
                 _ovrSlots = ns._eabOvrSlots
                 if _ovrSlots then wipe(_ovrSlots) else _ovrSlots = {}; ns._eabOvrSlots = _ovrSlots end
                 local ok1, found1 = pcall(C_ActionBar.FindSpellActionButtons, arg1)
@@ -2443,13 +2419,8 @@ do
                 for pass = 1, 2 do
                     local found = (pass == 1) and found1 or found2
                     if usable and found then
-                        if issecretvalue and issecretvalue(found) then
-                            usable = false
-                        else
-                            for _, s in ipairs(found) do
-                                if issecretvalue and issecretvalue(s) then usable = false; break end
-                                _ovrSlots[s] = true
-                            end
+                        for _, s in ipairs(found) do
+                            _ovrSlots[s] = true
                         end
                     end
                 end
@@ -2601,15 +2572,7 @@ do
                                         local take = _ovrSlots[a]
                                         if not take then
                                             local aType = GetActionInfo(a)
-                                            if issecretvalue and issecretvalue(aType) then
-                                                -- Instanced combat: the content token the
-                                                -- SPELLS_CHANGED gate cached ("macro..."),
-                                                -- unknown refreshes.
-                                                local tok = EFD(b).spellsTok
-                                                take = tok == nil or tok == "?" or tok:find("^macro") ~= nil
-                                            else
-                                                take = aType == "macro"
-                                            end
+                                            take = aType == "macro"
                                         end
                                         if take then pick[#pick + 1] = b end
                                     end
