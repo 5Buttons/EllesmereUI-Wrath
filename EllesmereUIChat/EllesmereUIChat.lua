@@ -543,7 +543,7 @@ function ECHAT.ApplyBackground()
             if bgTex then
                 if stock and bgTex.SetColorTexture then
                     if bgTex.SetVertexColor then bgTex:SetVertexColor(1, 1, 1, 1) end
-                    bgTex:SetColorTexture(0, 0, 0, 0)
+                    bgTex:SetTexture(0, 0, 0, 0)
                     G.Forget(bgTex)
                 elseif texPath and bgTex.SetTexture then
                     bgTex:SetTexture(texPath)
@@ -776,7 +776,7 @@ function ECHAT.ApplyExtendedBackground()
             local div = sext:CreateTexture(nil, "OVERLAY", nil, 7)
             div._euiOwned = true
             div:SetWidth((PP and PP.mult) or 1)
-            div:SetColorTexture(GetInnerBorderColor(cfg))
+            div:SetTexture(GetInnerBorderColor(cfg))
             if PP and PP.DisablePixelSnap then PP.DisablePixelSnap(div) end
             d1.sidebarExt = sext
             d1.sidebarExtTex = t
@@ -787,7 +787,7 @@ function ECHAT.ApplyExtendedBackground()
             if d1.sidebarExtTex then ECHAT.PaintPanelFill(d1.sidebarExtTex, "sideBand", BG_R, BG_G, BG_B, BG_A) end
             local div = d1.sidebarExtDiv
             if div then
-                div:SetColorTexture(GetInnerBorderColor(cfg))
+                div:SetTexture(GetInnerBorderColor(cfg))
                 div:ClearAllPoints()
                 if cfg.sidebarRight then
                     div:SetPoint("TOPLEFT", sext, "TOPLEFT", 0, 0)
@@ -1146,7 +1146,7 @@ function ECHAT.ApplyBorders()
             PP.GetBorders(CFD(cf).bg):SetShown(not hide)
         end
         if cf and CFD(cf).inputDiv then
-            CFD(cf).inputDiv:SetColorTexture(r, g, b, a)
+            CFD(cf).inputDiv:SetTexture(r, g, b, a)
             -- Input-on-top: the divider marks the overlaid input's edge, so it
             -- shares that input's shown state (ECHAT.ApplyInputTopStrip) --
             -- otherwise it cuts across a message once the strip is released.
@@ -1162,7 +1162,7 @@ function ECHAT.ApplyBorders()
             PP.GetBorders(CFD(cf1).sidebar):SetShown(not hide and not sbBgHidden)
         end
         if CFD(cf1).sidebarDiv then
-            CFD(cf1).sidebarDiv:SetColorTexture(r, g, b, a)
+            CFD(cf1).sidebarDiv:SetTexture(r, g, b, a)
             CFD(cf1).sidebarDiv:SetShown(not hide)
         end
     end

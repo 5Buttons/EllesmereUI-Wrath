@@ -136,13 +136,13 @@ BuildPopup = function()
     bg:SetTexCoord(0.25, 1, 0, 0.75)
     local overlay = popup:CreateTexture(nil, "BACKGROUND", nil, 1)
     overlay:SetAllPoints()
-    overlay:SetColorTexture(0, 0, 0, 0.55)
+    overlay:SetTexture(0, 0, 0, 0.55)
 
     if PP and PP.CreateBorder then PP.CreateBorder(popup, 0.1, 0.1, 0.1, 1, 1, "OVERLAY", 7) end
 
     -- Header bar with the dungeon title
     local hdrBg = popup:CreateTexture(nil, "BORDER")
-    hdrBg:SetColorTexture(0, 0, 0, 0.25)
+    hdrBg:SetTexture(0, 0, 0, 0.25)
     hdrBg:SetPoint("TOPLEFT", 1, -1); hdrBg:SetPoint("TOPRIGHT", -1, 0); hdrBg:SetHeight(TITLE_H)
 
     local title = MakeLabel(popup, 11, 1, 1, 1, 1)
@@ -186,7 +186,7 @@ BuildPopup = function()
 
     local btnBg = secureBtn:CreateTexture(nil, "BACKGROUND")
     btnBg:SetAllPoints()
-    btnBg:SetColorTexture(0.044, 0.034, 0.026, 0.9)
+    btnBg:SetTexture(0.044, 0.034, 0.026, 0.9)
     if PP and PP.CreateBorder then PP.CreateBorder(secureBtn, 0, 0, 0, 1, 1, "OVERLAY", 7) end
 
     local icon = secureBtn:CreateTexture(nil, "ARTWORK")
@@ -205,7 +205,7 @@ BuildPopup = function()
 
     local hover = secureBtn:CreateTexture(nil, "HIGHLIGHT")
     hover:SetAllPoints()
-    hover:SetColorTexture(1, 1, 1, 0.12)
+    hover:SetTexture(1, 1, 1, 0.12)
 
     -- The cooldown inherits the button's protection, so anchor it to the button
     -- FRAME (matching the icon's position/size), never to the icon texture.
@@ -213,7 +213,6 @@ BuildPopup = function()
     cd:SetPoint("LEFT", secureBtn, "LEFT", 8, 0)
     cd:SetSize(40, 40)
     cd:SetHideCountdownNumbers(true)
-    cd:SetDrawSwipe(true); cd:SetDrawBling(false); cd:SetDrawEdge(false)
     secureBtn._cd = cd
 
     secureBtn:SetScript("OnEnter", function(self)

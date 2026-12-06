@@ -658,9 +658,6 @@ local function NewRow(parent)
             b:SetPushedTexture(info.file .. "-Down")
             b:SetHighlightTexture(info.file .. "-Highlight", "ADD")
         else
-            b:SetNormalAtlas(info.atlas .. "-up")
-            b:SetPushedAtlas(info.atlas .. "-down")
-            b:SetHighlightAtlas(info.atlas .. "-highlight", "ADD")
         end
         b:SetMotionScriptsWhileDisabled(true)
         b.info, b.row = info, r

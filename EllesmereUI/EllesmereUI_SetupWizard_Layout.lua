@@ -1042,11 +1042,11 @@ local function BuildLayoutStep(host, st, cx)
         local a = on and 0.85 or (c.hover and 0.26 or 0.10)
         if on then
             c.brd:SetColor(EG.r, EG.g, EG.b, a)
-            c.tint:SetColorTexture(EG.r, EG.g, EG.b, 0.05)
+            c.tint:SetTexture(EG.r, EG.g, EG.b, 0.05)
             c.title:SetTextColor(EG.r, EG.g, EG.b, 1)
         else
             c.brd:SetColor(1, 1, 1, a)
-            c.tint:SetColorTexture(1, 1, 1, c.hover and 0.025 or 0)
+            c.tint:SetTexture(1, 1, 1, c.hover and 0.025 or 0)
             c.title:SetTextColor(1, 1, 1, c.hover and 1 or 0.9)
         end
         if c.brd.accent then c.brd.accent:SetShown(on) end
@@ -1093,7 +1093,7 @@ local function BuildLayoutStep(host, st, cx)
         t:ClearAllPoints()
         t:SetPoint("BOTTOMLEFT", c.screen, "BOTTOMLEFT", floor(l + 0.5), floor(b + 0.5))
         t:SetSize(max(1, floor(w + 0.5)), max(1, floor(h + 0.5)))
-        t:SetColorTexture(r2, g2, b2, a)
+        t:SetTexture(r2, g2, b2, a)
         t:Show()
     end
 
@@ -1142,10 +1142,10 @@ local function BuildLayoutStep(host, st, cx)
         PP.Size(b, cardW, CARD_H)
         b:Hide()
         local brd = EllesmereUI.MakeRoundedCard(b, 0.10, 1, 2, 0.098, 0.090, 0.084)
-        if brd.accent then brd.accent:SetColorTexture(EG.r, EG.g, EG.b, 0.9) end
+        if brd.accent then brd.accent:SetTexture(EG.r, EG.g, EG.b, 0.9) end
         local tint = b:CreateTexture(nil, "BORDER")
         tint:SetAllPoints()
-        tint:SetColorTexture(1, 1, 1, 0)
+        tint:SetTexture(1, 1, 1, 0)
         if brd.Clip then brd:Clip(tint) end
 
         -- The stage and its small screen.
@@ -1159,7 +1159,7 @@ local function BuildLayoutStep(host, st, cx)
         PP.Size(screen, stageW, STAGE_H)
         local sbg = screen:CreateTexture(nil, "BACKGROUND")
         sbg:SetAllPoints()
-        sbg:SetColorTexture(0.035, 0.035, 0.04, 1)
+        sbg:SetTexture(0.035, 0.035, 0.04, 1)
         -- The outline rounds its body (the screen's background) too.
         EllesmereUI.MakeRoundedBorder(screen, 1, 1, 1, 0.08, sbg)
         local empty = screen:CreateFontString(nil, "OVERLAY")

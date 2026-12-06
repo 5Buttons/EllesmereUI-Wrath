@@ -398,8 +398,6 @@ local function ApplyStyleToRegions(button, style)
         if shapeActive then
             if d.akIconShapeKey ~= style.iconShape then
                 local ok = pcall(function()
-                    pcall(d.icon.RemoveMaskTexture, d.icon, d.shapeMask)
-                    d.icon:AddMaskTexture(d.shapeMask)
                 end)
                 if ok then
                     d.akIconShapeKey = style.iconShape
@@ -418,7 +416,6 @@ local function ApplyStyleToRegions(button, style)
 
     if d.cooldown then
         d.cooldown:SetReverse(style.cooldownReverse ~= false)
-        d.cooldown:SetDrawEdge(style.cooldownDrawEdge == true)
         d.cooldown:SetHideCountdownNumbers(true) -- duration text comes from the binding, not the swipe
         -- Hidden-swipe gate. SetShown alone does not stick: the engine calls
         -- Cooldown:SetCooldown on this frame whenever the slot's aura data
@@ -436,7 +433,6 @@ local function ApplyStyleToRegions(button, style)
         d.cooldown:SetShown(not hideSwipe)
         if d.akHideSwipe ~= hideSwipe then
             d.akHideSwipe = hideSwipe
-            if d.cooldown.SetDrawSwipe then d.cooldown:SetDrawSwipe(not hideSwipe) end
         end
 
         -- Clip the swipe to the shape and recolor its silhouette to match, instead
@@ -445,13 +441,8 @@ local function ApplyStyleToRegions(button, style)
         local cdMaskKey = shapeActive and style.iconShape or nil
         if d.akCdMaskKey ~= cdMaskKey then
             if cdMaskKey then
-                pcall(d.cooldown.AddMaskTexture, d.cooldown, d.shapeMask)
-                if d.cooldown.SetSwipeTexture then
-                    pcall(d.cooldown.SetSwipeTexture, d.cooldown, style.shapeMaskPath)
-                end
             else
-                if d.shapeMask then pcall(d.cooldown.RemoveMaskTexture, d.cooldown, d.shapeMask) end
-                if d.cooldown.SetSwipeTexture then pcall(d.cooldown.SetSwipeTexture, d.cooldown, "") end
+                if d.shapeMask then end
             end
             d.akCdMaskKey = cdMaskKey
         end
@@ -671,10 +662,6 @@ local function ApplyStyleToRegions(button, style)
                 -- Hidden on creation (the engine shows it per aura); no vertex
                 -- prewrite needed, the Border style writes white itself.
                 local tex = d.dispelHolder:CreateTexture(nil, "OVERLAY")
-                if tex.SetSnapToPixelGrid then
-                    tex:SetSnapToPixelGrid(false)
-                    tex:SetTexelSnappingBias(0)
-                end
                 tex:Hide()
                 d.blizzBorderTex = tex
             end
@@ -687,10 +674,6 @@ local function ApplyStyleToRegions(button, style)
                 -- aspect, so this must never be re-written on later restyle passes.
                 local tex = d.dispelHolder:CreateTexture(nil, "OVERLAY")
                 tex:SetVertexColor(1, 1, 1, 1)
-                if tex.SetSnapToPixelGrid then
-                    tex:SetSnapToPixelGrid(false)
-                    tex:SetTexelSnappingBias(0)
-                end
                 tex:Hide()
                 d.dispelShapeTex = tex
             end
@@ -740,11 +723,7 @@ local function ApplyStyleToRegions(button, style)
             local strips = {}
             for i = 1, 4 do
                 local tex = d.dispelHolder:CreateTexture(nil, "OVERLAY")
-                tex:SetColorTexture(1, 1, 1, 1)
-                if tex.SetSnapToPixelGrid then
-                    tex:SetSnapToPixelGrid(false)
-                    tex:SetTexelSnappingBias(0)
-                end
+                tex:SetTexture(1, 1, 1, 1)
                 tex:Hide()
                 strips[i] = tex
             end
@@ -762,10 +741,6 @@ local function ApplyStyleToRegions(button, style)
     if style.dispelTypeIcon and d.dispelHolder and not d.dispelIconTex
         and button.AddDispelTypeTexture and DISPEL_ICON_OPTS then
         local tex = d.dispelHolder:CreateTexture(nil, "OVERLAY", nil, 2)
-        if tex.SetSnapToPixelGrid then
-            tex:SetSnapToPixelGrid(false)
-            tex:SetTexelSnappingBias(0)
-        end
         tex:Hide()
         d.dispelIconTex = tex
     end
@@ -872,8 +847,6 @@ local function ApplyStyleToRegions(button, style)
                     PPx.Point(d.dispelShapeTex, "TOPLEFT", d.dispelHolder, "TOPLEFT", -bExp, bExp)
                     PPx.Point(d.dispelShapeTex, "BOTTOMRIGHT", d.dispelHolder, "BOTTOMRIGHT", bExp, -bExp)
                     if d.shapeMask then
-                        pcall(d.dispelShapeTex.RemoveMaskTexture, d.dispelShapeTex, d.shapeMask)
-                        pcall(d.dispelShapeTex.AddMaskTexture, d.dispelShapeTex, d.shapeMask)
                     end
                 end)
                 if ok then
@@ -1996,10 +1969,6 @@ function AK.ApplyBlizzEnchantRing(button, d, style)
     if not ring then
         ring = host:CreateTexture(nil, "OVERLAY")
         ring:SetTexture("Interface\\Buttons\\UI-TempEnchant-Border")
-        if ring.SetSnapToPixelGrid then
-            ring:SetSnapToPixelGrid(false)
-            ring:SetTexelSnappingBias(0)
-        end
         d.blizzEnchantRing = ring
     end
     local w = style.width or 32
@@ -2048,10 +2017,6 @@ function AK.ApplyBlizzRoundArt(button, d, style, shapeActive)
         if ring then ring:Hide() end
         if d.akBlizzRoundMasked then
             if d.icon and d.blizzRoundMask then
-                pcall(d.icon.RemoveMaskTexture, d.icon, d.blizzRoundMask)
-            end
-            if d.cooldown and d.cooldown.SetSwipeTexture then
-                pcall(d.cooldown.SetSwipeTexture, d.cooldown, "")
             end
             d.akBlizzRoundMasked = nil
         end
@@ -2065,10 +2030,6 @@ function AK.ApplyBlizzRoundArt(button, d, style, shapeActive)
         else
             EllesmereUI.StockAtlas(ring, AK.BLIZZ_ROUND_RING)
         end
-        if ring.SetSnapToPixelGrid then
-            ring:SetSnapToPixelGrid(false)
-            ring:SetTexelSnappingBias(0)
-        end
         d.blizzRoundRing = ring
     end
     if not d.blizzRoundMask then
@@ -2080,9 +2041,6 @@ function AK.ApplyBlizzRoundArt(button, d, style, shapeActive)
     if not d.akBlizzRoundMasked and d.icon then
         if pcall(d.icon.AddMaskTexture, d.icon, d.blizzRoundMask) then
             d.akBlizzRoundMasked = true
-            if d.cooldown and d.cooldown.SetSwipeTexture then
-                pcall(d.cooldown.SetSwipeTexture, d.cooldown, AK.BLIZZ_ROUND_SWIPE)
-            end
         elseif d.styleKey and AK.AurasRestricted() then
             deferredRestyles[d.styleKey] = true
         end

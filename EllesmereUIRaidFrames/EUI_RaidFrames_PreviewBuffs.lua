@@ -112,7 +112,7 @@ ns.PvBuffApply = function(spellInfo, frameIndex, slot)
         icon._tex:SetVertexColor(1, 1, 1)
     else
         local c = spellInfo.color or { r = 0.05, g = 0.82, b = 0.62 }
-        icon._tex:SetColorTexture(c.r, c.g, c.b, 1)
+        icon._tex:SetTexture(c.r, c.g, c.b, 1)
         icon._tex:SetTexCoord(0, 1, 0, 1)
     end
 
@@ -127,7 +127,6 @@ ns.PvBuffApply = function(spellInfo, frameIndex, slot)
             local dur = 15
             local startTime = GetTime() - math.random() * 10
             icon._cooldown:SetCooldown(startTime, dur)
-            icon._cooldown:SetDrawSwipe(true)
             icon._cooldown:SetHideCountdownNumbers(true)
             icon._cooldown:Show()
         else
@@ -298,7 +297,6 @@ ns.RefreshPvAuraVisuals = function()
                     ns.RFC_PreviewIconCoords(ic._tex, s2, dbZ)
                     ns.RFC_PreviewAuraBorder(ic, ic._borderFrame, s2, "debuffBorder")
                     if ic._cooldown then
-                        ic._cooldown:SetDrawSwipe(dbShowSwipe)
                         ic._cooldown:SetHideCountdownNumbers(not dbShowDurText)
                         if dbShowDurText then
                             local cdText = ic._cooldown.GetCountdownFontString and ic._cooldown:GetCountdownFontString()
@@ -327,7 +325,6 @@ ns.RefreshPvAuraVisuals = function()
                     ic._tex:SetTexCoord(defZ, 1 - defZ, defZ, 1 - defZ)
                     ns.RFC_PreviewAuraBorder(ic, ic._borderFrame, s2, "defBorder")
                     if ic._cooldown then
-                        ic._cooldown:SetDrawSwipe(defShowSwipe)
                         ic._cooldown:SetHideCountdownNumbers(not defShowDurText)
                         if defShowDurText then
                             local cdText = ic._cooldown.GetCountdownFontString and ic._cooldown:GetCountdownFontString()

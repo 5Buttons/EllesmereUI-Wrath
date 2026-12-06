@@ -1013,11 +1013,7 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
     divider:SetWidth(1)
     divider:SetPoint("TOP", container, "TOP", 0, 0)
     divider:SetPoint("BOTTOM", container, "BOTTOM", 0, 0)
-    divider:SetColorTexture(1, 1, 1, 0.15)
-    if divider.SetSnapToPixelGrid then
-        divider:SetSnapToPixelGrid(false)
-        divider:SetTexelSnappingBias(0)
-    end
+    divider:SetTexture(1, 1, 1, 0.15)
 
     ---------------------------------------------------------------------------
     --  BuildMacroGroup: creates a titled grid of macro icons
@@ -1050,7 +1046,6 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
             sf:SetSize(halfW, visH)
             sf:SetFrameLevel(container:GetFrameLevel() + 1)
             sf:EnableMouseWheel(true)
-            sf:SetClipsChildren(true)
 
             local sc = CreateFrame("Frame", nil, sf)
             sc:SetSize(halfW, contentH)
@@ -1110,18 +1105,18 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
             flashFS:SetFont(fontPath, 9, ""); flashFS:SetTextColor(1, 1, 1, 0)
             flashFS:SetPoint("TOP", btn, "BOTTOM", 0, -4); flashFS:Hide()
             local flashTex = btn:CreateTexture(nil, "OVERLAY")
-            flashTex:SetAllPoints(); flashTex:SetColorTexture(1, 1, 1, 0)
+            flashTex:SetAllPoints(); flashTex:SetTexture(1, 1, 1, 0)
             local flashDriver = CreateFrame("Frame", nil, iconParent); flashDriver:Hide()
             local flashElapsed = 0
             flashDriver:SetScript("OnUpdate", function(self, dt)
                 flashElapsed = flashElapsed + dt
-                if flashElapsed < 0.08 then flashTex:SetColorTexture(1, 1, 1, 0.7 * (flashElapsed / 0.08))
-                elseif flashElapsed < 0.38 then flashTex:SetColorTexture(1, 1, 1, 0.7 * (1 - (flashElapsed - 0.08) / 0.3))
-                else flashTex:SetColorTexture(1, 1, 1, 0) end
+                if flashElapsed < 0.08 then flashTex:SetTexture(1, 1, 1, 0.7 * (flashElapsed / 0.08))
+                elseif flashElapsed < 0.38 then flashTex:SetTexture(1, 1, 1, 0.7 * (1 - (flashElapsed - 0.08) / 0.3))
+                else flashTex:SetTexture(1, 1, 1, 0) end
                 if flashElapsed < 0.15 then flashFS:SetTextColor(1, 1, 1, flashElapsed / 0.15)
                 elseif flashElapsed < 0.95 then flashFS:SetTextColor(1, 1, 1, 1)
                 elseif flashElapsed < 1.55 then flashFS:SetTextColor(1, 1, 1, 1 - (flashElapsed - 0.95) / 0.6)
-                else flashFS:Hide(); flashTex:SetColorTexture(1, 1, 1, 0); btn._label:Show(); self:Hide() end
+                else flashFS:Hide(); flashTex:SetTexture(1, 1, 1, 0); btn._label:Show(); self:Hide() end
             end)
             local function PlayFlash()
                 flashElapsed = 0; flashFS:SetText(EllesmereUI.L("Macro Created")); flashFS:SetTextColor(1, 1, 1, 0)
@@ -1196,7 +1191,7 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
                 menuFrame:SetSize(MW, menuH)
                 menuFrame:Hide()
                 local mBg = menuFrame:CreateTexture(nil, "BACKGROUND"); mBg:SetAllPoints()
-                mBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA or 0.92)
+                mBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA or 0.92)
                 EllesmereUI.MakeRoundedBorder(menuFrame, 1, 1, 1, EllesmereUI.DD_BRD_A, mBg, nil, true)
                 local mY = -4
 
@@ -1208,13 +1203,13 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
                 local aL = aR:CreateFontString(nil, "OVERLAY")
                 aL:SetFont(fontPath, 13, ""); aL:SetTextColor(0.75, 0.75, 0.75, 1)
                 aL:SetPoint("LEFT", aR, "LEFT", 12, 0)
-                local aHL = aR:CreateTexture(nil, "ARTWORK"); aHL:SetAllPoints(); aHL:SetColorTexture(1, 1, 1, 0)
+                local aHL = aR:CreateTexture(nil, "ARTWORK"); aHL:SetAllPoints(); aHL:SetTexture(1, 1, 1, 0)
                 local function RefAct()
                     if MacroExists() then aL:SetText(EllesmereUI.L("|cffff4444Delete Macro|r")) else aL:SetText(EllesmereUI.L("Create Macro")) end
                 end
                 RefAct(); menuFrame._refreshAction = RefAct
-                aR:SetScript("OnEnter", function() aL:SetTextColor(1, 1, 1, 1); aHL:SetColorTexture(1, 1, 1, 0.04) end)
-                aR:SetScript("OnLeave", function() RefAct(); aHL:SetColorTexture(1, 1, 1, 0) end)
+                aR:SetScript("OnEnter", function() aL:SetTextColor(1, 1, 1, 1); aHL:SetTexture(1, 1, 1, 0.04) end)
+                aR:SetScript("OnLeave", function() RefAct(); aHL:SetTexture(1, 1, 1, 0) end)
                 aR:SetScript("OnClick", function()
                     if InCombatLockdown() then return end
                     if MacroExists() then
@@ -1240,22 +1235,22 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
                 tR:SetPoint("TOPLEFT", menuFrame, "TOPLEFT", 1, mY)
                 tR:SetPoint("TOPRIGHT", menuFrame, "TOPRIGHT", -1, mY)
                 local tB = CreateFrame("Frame", nil, tR); tB:SetSize(16, 16); tB:SetPoint("RIGHT", tR, "RIGHT", -10, 0)
-                local tBg = tB:CreateTexture(nil, "BACKGROUND"); tBg:SetAllPoints(); tBg:SetColorTexture(0.114, 0.106, 0.099, 1)
+                local tBg = tB:CreateTexture(nil, "BACKGROUND"); tBg:SetAllPoints(); tBg:SetTexture(0.114, 0.106, 0.099, 1)
                 local tBrd = EllesmereUI.MakeRoundedBorder(tB, 0.4, 0.4, 0.4, 0.6, tBg)
                 local tCk = tB:CreateTexture(nil, "ARTWORK"); PP.SetInside(tCk, tB, 2, 2)
-                tCk:SetColorTexture(EG.r, EG.g, EG.b, 1); tCk:SetSnapToPixelGrid(false)
+                tCk:SetTexture(EG.r, EG.g, EG.b, 1); 
                 EllesmereUI.RoundBody(tB, tCk, 2)
                 local tL = tR:CreateFontString(nil, "OVERLAY"); tL:SetFont(fontPath, 13, "")
                 tL:SetTextColor(0.75, 0.75, 0.75, 1); tL:SetPoint("LEFT", tR, "LEFT", 12, 0); tL:SetText(EllesmereUI.L("Show Tooltip"))
-                local tHL = tR:CreateTexture(nil, "ARTWORK"); tHL:SetAllPoints(); tHL:SetColorTexture(1, 1, 1, 0)
+                local tHL = tR:CreateTexture(nil, "ARTWORK"); tHL:SetAllPoints(); tHL:SetTexture(1, 1, 1, 0)
                 local function RefTT()
                     local db = GetDB()
                     if db.showTooltip ~= false then tCk:Show(); tBrd:SetColor(EG.r, EG.g, EG.b, 0.8)
                     else tCk:Hide(); tBrd:SetColor(0.4, 0.4, 0.4, 0.6) end
                 end
                 RefTT()
-                tR:SetScript("OnEnter", function() tL:SetTextColor(1, 1, 1, 1); tHL:SetColorTexture(1, 1, 1, 0.04) end)
-                tR:SetScript("OnLeave", function() tL:SetTextColor(0.75, 0.75, 0.75, 1); tHL:SetColorTexture(1, 1, 1, 0) end)
+                tR:SetScript("OnEnter", function() tL:SetTextColor(1, 1, 1, 1); tHL:SetTexture(1, 1, 1, 0.04) end)
+                tR:SetScript("OnLeave", function() tL:SetTextColor(0.75, 0.75, 0.75, 1); tHL:SetTexture(1, 1, 1, 0) end)
                 tR:SetScript("OnClick", function()
                     local db = GetDB()
                     if db.showTooltip ~= false then db.showTooltip = false
@@ -1274,7 +1269,7 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
                     xdv:SetPoint("TOPRIGHT", menuFrame, "TOPRIGHT", -1, mY)
                     local xdl = xdv:CreateTexture(nil, "ARTWORK"); xdl:SetHeight(1)
                     xdl:SetPoint("LEFT", xdv, "LEFT", 10, 0); xdl:SetPoint("RIGHT", xdv, "RIGHT", -10, 0)
-                    xdl:SetColorTexture(1, 1, 1, 0.08)
+                    xdl:SetTexture(1, 1, 1, 0.08)
                     mY = mY - DH
 
                     for _, xt in ipairs(xToggles or {}) do
@@ -1283,23 +1278,23 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
                         xR:SetPoint("TOPLEFT", menuFrame, "TOPLEFT", 1, mY)
                         xR:SetPoint("TOPRIGHT", menuFrame, "TOPRIGHT", -1, mY)
                         local xB = CreateFrame("Frame", nil, xR); xB:SetSize(16, 16); xB:SetPoint("RIGHT", xR, "RIGHT", -10, 0)
-                        local xBg = xB:CreateTexture(nil, "BACKGROUND"); xBg:SetAllPoints(); xBg:SetColorTexture(0.114, 0.106, 0.099, 1)
+                        local xBg = xB:CreateTexture(nil, "BACKGROUND"); xBg:SetAllPoints(); xBg:SetTexture(0.114, 0.106, 0.099, 1)
                         local xBrd = EllesmereUI.MakeRoundedBorder(xB, 0.4, 0.4, 0.4, 0.6, xBg)
                         local xCk = xB:CreateTexture(nil, "ARTWORK"); PP.SetInside(xCk, xB, 2, 2)
-                        xCk:SetColorTexture(EG.r, EG.g, EG.b, 1); xCk:SetSnapToPixelGrid(false)
+                        xCk:SetTexture(EG.r, EG.g, EG.b, 1); 
                         EllesmereUI.RoundBody(xB, xCk, 2)
                         local xL = xR:CreateFontString(nil, "OVERLAY"); xL:SetFont(fontPath, 13, "")
                         xL:SetTextColor(0.75, 0.75, 0.75, 1); xL:SetPoint("LEFT", xR, "LEFT", 12, 0)
                         xL:SetText(EllesmereUI.L(xt.label))
-                        local xHL = xR:CreateTexture(nil, "ARTWORK"); xHL:SetAllPoints(); xHL:SetColorTexture(1, 1, 1, 0)
+                        local xHL = xR:CreateTexture(nil, "ARTWORK"); xHL:SetAllPoints(); xHL:SetTexture(1, 1, 1, 0)
                         local function RefX()
                             local db = GetDB()
                             if db[xt.key] then xCk:Show(); xBrd:SetColor(EG.r, EG.g, EG.b, 0.8)
                             else xCk:Hide(); xBrd:SetColor(0.4, 0.4, 0.4, 0.6) end
                         end
                         RefX()
-                        xR:SetScript("OnEnter", function() xL:SetTextColor(1, 1, 1, 1); xHL:SetColorTexture(1, 1, 1, 0.04) end)
-                        xR:SetScript("OnLeave", function() xL:SetTextColor(0.75, 0.75, 0.75, 1); xHL:SetColorTexture(1, 1, 1, 0) end)
+                        xR:SetScript("OnEnter", function() xL:SetTextColor(1, 1, 1, 1); xHL:SetTexture(1, 1, 1, 0.04) end)
+                        xR:SetScript("OnLeave", function() xL:SetTextColor(0.75, 0.75, 0.75, 1); xHL:SetTexture(1, 1, 1, 0) end)
                         xR:SetScript("OnClick", function()
                             local db = GetDB()
                             -- Store nil rather than false when off, so an untouched
@@ -1321,7 +1316,7 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
                         cR:SetHeight(MH); cR:SetFrameLevel(menuFrame:GetFrameLevel() + 2)
                         cR:SetPoint("TOPLEFT", menuFrame, "TOPLEFT", 1, mY)
                         cR:SetPoint("TOPRIGHT", menuFrame, "TOPRIGHT", -1, mY)
-                        local cHL = cR:CreateTexture(nil, "ARTWORK"); cHL:SetAllPoints(); cHL:SetColorTexture(1, 1, 1, 0)
+                        local cHL = cR:CreateTexture(nil, "ARTWORK"); cHL:SetAllPoints(); cHL:SetTexture(1, 1, 1, 0)
                         local cL = cR:CreateFontString(nil, "OVERLAY"); cL:SetFont(fontPath, 13, "")
                         cL:SetTextColor(0.75, 0.75, 0.75, 1); cL:SetPoint("LEFT", cR, "LEFT", 12, 0)
                         cL:SetText(EllesmereUI.L(xc.label))
@@ -1345,8 +1340,8 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
                             cVal:SetText(_G["RAID_TARGET_" .. v] or tostring(v))
                         end
                         RefChoice()
-                        cR:SetScript("OnEnter", function() cL:SetTextColor(1, 1, 1, 1); cHL:SetColorTexture(1, 1, 1, 0.04) end)
-                        cR:SetScript("OnLeave", function() cL:SetTextColor(0.75, 0.75, 0.75, 1); cHL:SetColorTexture(1, 1, 1, 0) end)
+                        cR:SetScript("OnEnter", function() cL:SetTextColor(1, 1, 1, 1); cHL:SetTexture(1, 1, 1, 0.04) end)
+                        cR:SetScript("OnLeave", function() cL:SetTextColor(0.75, 0.75, 0.75, 1); cHL:SetTexture(1, 1, 1, 0) end)
 
                         local list
                         local function BuildList()
@@ -1361,7 +1356,7 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
                             list:SetSize(MW - 24, (8 * LRH) + 4)
                             list:Hide()
                             local lBg = list:CreateTexture(nil, "BACKGROUND"); lBg:SetAllPoints()
-                            lBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, 0.98)
+                            lBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, 0.98)
                             EllesmereUI.MakeRoundedBorder(list, 1, 1, 1, EllesmereUI.DD_BRD_A, lBg, nil, true)
                             for oi = 1, 8 do
                                 local oY = -2 - (oi - 1) * LRH
@@ -1369,7 +1364,7 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
                                 oR:SetHeight(LRH); oR:SetFrameLevel(list:GetFrameLevel() + 2)
                                 oR:SetPoint("TOPLEFT", list, "TOPLEFT", 1, oY)
                                 oR:SetPoint("TOPRIGHT", list, "TOPRIGHT", -1, oY)
-                                local oHL = oR:CreateTexture(nil, "ARTWORK"); oHL:SetAllPoints(); oHL:SetColorTexture(1, 1, 1, 0)
+                                local oHL = oR:CreateTexture(nil, "ARTWORK"); oHL:SetAllPoints(); oHL:SetTexture(1, 1, 1, 0)
                                 local oIc = oR:CreateTexture(nil, "OVERLAY"); oIc:SetSize(16, 16)
                                 oIc:SetPoint("LEFT", oR, "LEFT", 10, 0)
                                 oIc:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcons")
@@ -1377,8 +1372,8 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
                                 local oFs = oR:CreateFontString(nil, "OVERLAY"); oFs:SetFont(fontPath, 12, "")
                                 oFs:SetTextColor(0.8, 0.8, 0.8, 1); oFs:SetPoint("LEFT", oIc, "RIGHT", 8, 0)
                                 oFs:SetText(_G["RAID_TARGET_" .. oi] or tostring(oi))
-                                oR:SetScript("OnEnter", function() oFs:SetTextColor(1, 1, 1, 1); oHL:SetColorTexture(1, 1, 1, 0.06) end)
-                                oR:SetScript("OnLeave", function() oFs:SetTextColor(0.8, 0.8, 0.8, 1); oHL:SetColorTexture(1, 1, 1, 0) end)
+                                oR:SetScript("OnEnter", function() oFs:SetTextColor(1, 1, 1, 1); oHL:SetTexture(1, 1, 1, 0.06) end)
+                                oR:SetScript("OnLeave", function() oFs:SetTextColor(0.8, 0.8, 0.8, 1); oHL:SetTexture(1, 1, 1, 0) end)
                                 oR:SetScript("OnClick", function()
                                     local db = GetDB()
                                     db[xc.key] = oi
@@ -1409,7 +1404,7 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
                     dv:SetPoint("TOPRIGHT", menuFrame, "TOPRIGHT", -1, mY)
                     local dl = dv:CreateTexture(nil, "ARTWORK"); dl:SetHeight(1)
                     dl:SetPoint("LEFT", dv, "LEFT", 10, 0); dl:SetPoint("RIGHT", dv, "RIGHT", -10, 0)
-                    dl:SetColorTexture(1, 1, 1, 0.08)
+                    dl:SetTexture(1, 1, 1, 0.08)
                     mY = mY - DH
 
                     -- Hint text
@@ -1425,7 +1420,7 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
                     local rowFrames = {}
                     local isDragging = false
                     local insLine = menuFrame:CreateTexture(nil, "OVERLAY", nil, 7)
-                    insLine:SetHeight(2); insLine:SetColorTexture(EG.r, EG.g, EG.b, 0.9); insLine:Hide()
+                    insLine:SetHeight(2); insLine:SetTexture(EG.r, EG.g, EG.b, 0.9); insLine:Hide()
 
                     local savedOrder = EnsureOrder(GetDB(), #cbItems)
                     for ci = 1, #cbItems do
@@ -1439,12 +1434,12 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
                         local rl = row:CreateFontString(nil, "OVERLAY"); rl:SetFont(fontPath, 13, "")
                         rl:SetTextColor(0.75, 0.75, 0.75, 1); rl:SetPoint("LEFT", row, "LEFT", 12, 0); rl:SetText(OptionDisplayName(cb))
                         local rb = CreateFrame("Frame", nil, row); rb:SetSize(16, 16); rb:SetPoint("RIGHT", row, "RIGHT", -10, 0)
-                        local rBg = rb:CreateTexture(nil, "BACKGROUND"); rBg:SetAllPoints(); rBg:SetColorTexture(0.114, 0.106, 0.099, 1)
+                        local rBg = rb:CreateTexture(nil, "BACKGROUND"); rBg:SetAllPoints(); rBg:SetTexture(0.114, 0.106, 0.099, 1)
                         local rBrd = EllesmereUI.MakeRoundedBorder(rb, 0.4, 0.4, 0.4, 0.6, rBg)
                         local rCk = rb:CreateTexture(nil, "ARTWORK"); PP.SetInside(rCk, rb, 2, 2)
-                        rCk:SetColorTexture(EG.r, EG.g, EG.b, 1); rCk:SetSnapToPixelGrid(false)
+                        rCk:SetTexture(EG.r, EG.g, EG.b, 1); 
                         EllesmereUI.RoundBody(rb, rCk, 2)
-                        local rHL = row:CreateTexture(nil, "ARTWORK"); rHL:SetAllPoints(); rHL:SetColorTexture(1, 1, 1, 0)
+                        local rHL = row:CreateTexture(nil, "ARTWORK"); rHL:SetAllPoints(); rHL:SetTexture(1, 1, 1, 0)
 
                         local function UC()
                             local db = GetDB()
@@ -1456,11 +1451,11 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
 
                         row:SetScript("OnEnter", function()
                             if isDragging then return end
-                            rl:SetTextColor(1, 1, 1, 1); rHL:SetColorTexture(1, 1, 1, 0.04)
+                            rl:SetTextColor(1, 1, 1, 1); rHL:SetTexture(1, 1, 1, 0.04)
                         end)
                         row:SetScript("OnLeave", function()
                             if isDragging then return end
-                            rl:SetTextColor(0.75, 0.75, 0.75, 1); rHL:SetColorTexture(1, 1, 1, 0)
+                            rl:SetTextColor(0.75, 0.75, 0.75, 1); rHL:SetTexture(1, 1, 1, 0)
                         end)
                         row:SetScript("OnClick", function()
                             if isDragging then return end

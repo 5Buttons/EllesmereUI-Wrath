@@ -569,7 +569,6 @@ initFrame:SetScript("OnEvent", function(self)
             local icon = btn:CreateTexture(nil, "ARTWORK")
             icon:SetAllPoints(); icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
             icon:SetTexture(iconData.texture or 134400)
-            if icon.SetSnapToPixelGrid then icon:SetSnapToPixelGrid(false); icon:SetTexelSnappingBias(0) end
             btn._icon = icon
 
             -- The live border helper owns the preview border too, keeping the
@@ -909,8 +908,7 @@ initFrame:SetScript("OnEvent", function(self)
             -- 1px dividers at column boundaries (full height, matching _showRowDivider style)
             for d = 1, GRID_COLS - 1 do
                 local div = rowFrame:CreateTexture(nil, "ARTWORK")
-                div:SetColorTexture(1, 1, 1, 0.06)
-                if div.SetSnapToPixelGrid then div:SetSnapToPixelGrid(false); div:SetTexelSnappingBias(0) end
+                div:SetTexture(1, 1, 1, 0.06)
                 div:SetWidth(1)
                 local xPos = d * colW
                 PP.Point(div, "TOP", rowFrame, "TOPLEFT", xPos, 0)
@@ -946,17 +944,15 @@ initFrame:SetScript("OnEvent", function(self)
 
                 local boxBg = box:CreateTexture(nil, "BACKGROUND")
                 boxBg:SetAllPoints()
-                boxBg:SetColorTexture(0.114, 0.106, 0.099, 1)
-                if boxBg.SetSnapToPixelGrid then boxBg:SetSnapToPixelGrid(false); boxBg:SetTexelSnappingBias(0) end
+                boxBg:SetTexture(0.114, 0.106, 0.099, 1)
 
                 local boxBrd = EllesmereUI.MakeRoundedBorder(box, 0.224, 0.215, 0.207, 0.6, boxBg)
 
                 local check = box:CreateTexture(nil, "ARTWORK")
                 check:SetPoint("TOPLEFT", box, "TOPLEFT", 3, -3)
                 check:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -3, 3)
-                check:SetColorTexture(eg.r, eg.g, eg.b, 1)
+                check:SetTexture(eg.r, eg.g, eg.b, 1)
                 EllesmereUI.RoundBody(box, check, 1)
-                if check.SetSnapToPixelGrid then check:SetSnapToPixelGrid(false); check:SetTexelSnappingBias(0) end
 
                 -- Click area covers the whole cell
                 local btn = CreateFrame("Button", nil, cell)
@@ -3316,7 +3312,7 @@ initFrame:SetScript("OnEvent", function(self)
             btn:SetFrameLevel(parentRow:GetFrameLevel() + 1)
             local btnBg = btn:CreateTexture(nil, "BACKGROUND")
             btnBg:SetAllPoints()
-            btnBg:SetColorTexture(0.103, 0.095, 0.088, 0.9)
+            btnBg:SetTexture(0.103, 0.095, 0.088, 0.9)
             EllesmereUI.MakeRoundedBorder(btn, 1, 1, 1, 0.20, btnBg)
             local btnLbl = btn:CreateFontString(nil, "OVERLAY")
             btnLbl:SetFont(fontPath, 13, GetABROptOutline())
@@ -3328,8 +3324,8 @@ initFrame:SetScript("OnEvent", function(self)
             local arrow = EllesmereUI.MakeDropdownArrow(btn, 14, EllesmereUI.PanelPP)
             btnLbl:SetPoint("LEFT", btn, "LEFT", 14, 0)
             btnLbl:SetPoint("RIGHT", arrow, "LEFT", -5, 0)
-            btn:SetScript("OnEnter", function() btnBg:SetColorTexture(0.128, 0.120, 0.113, 1) end)
-            btn:SetScript("OnLeave", function() btnBg:SetColorTexture(0.103, 0.095, 0.088, 0.9) end)
+            btn:SetScript("OnEnter", function() btnBg:SetTexture(0.128, 0.120, 0.113, 1) end)
+            btn:SetScript("OnLeave", function() btnBg:SetTexture(0.103, 0.095, 0.088, 0.9) end)
             btn:SetScript("OnClick", function()
                 EllesmereUI.ShowTalentConditionsPopup({
                     title = EllesmereUI.L("Select a Talent"),

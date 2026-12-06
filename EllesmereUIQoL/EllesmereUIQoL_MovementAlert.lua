@@ -462,18 +462,14 @@ local function CreateDisplaySlot()
     slot.icon:SetPoint("CENTER")
     slot.icon.border = slot.icon:CreateTexture(nil, "BACKGROUND")
     slot.icon.border:SetAllPoints()
-    slot.icon.border:SetColorTexture(0, 0, 0, 1)
+    slot.icon.border:SetTexture(0, 0, 0, 1)
     slot.icon.tex = slot.icon:CreateTexture(nil, "ARTWORK")
     slot.icon.tex:SetPoint("TOPLEFT", 2, -2)
     slot.icon.tex:SetPoint("BOTTOMRIGHT", -2, 2)
     slot.icon.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     slot.icon.cooldown = CreateFrame("Cooldown", nil, slot.icon, "CooldownFrameTemplate")
     slot.icon.cooldown:SetAllPoints(slot.icon.tex)
-    slot.icon.cooldown:SetDrawEdge(false)
     slot.icon.cooldown:SetScript("OnCooldownDone", OnSlotCooldownDone)
-    if slot.icon.cooldown.SetCountdownFont then
-        slot.icon.cooldown:SetCountdownFont("EUI_MovementAlertCdFont")
-    end
     -- Own countdown text for icon mode: the poll drives this FontString for
     -- readable durations (our precision/decimal control); the engine numbers
     -- take over only for secret durations, which Lua cannot format (see the
@@ -486,20 +482,11 @@ local function CreateDisplaySlot()
 
     -- Engine-drawn countdown for text modes. See ShowEngineCountdown.
     slot.cdNum = CreateFrame("Cooldown", nil, slot, "CooldownFrameTemplate")
-    slot.cdNum:SetDrawSwipe(false)
-    slot.cdNum:SetDrawEdge(false)
     slot.cdNum:SetScript("OnCooldownDone", OnSlotCooldownDone)
-    if slot.cdNum.SetDrawBling then slot.cdNum:SetDrawBling(false) end
     slot.cdNum:SetHideCountdownNumbers(false)
-    if slot.cdNum.SetCountdownFont then
-        slot.cdNum:SetCountdownFont("EUI_MovementAlertCdFont")
-    end
     -- Blizzard suppresses countdown text on short cooldowns by default, which
     -- would silently drop the number on exactly the short mobility cooldowns
     -- this feature exists for.
-    if slot.cdNum.SetMinimumCountdownDuration then
-        slot.cdNum:SetMinimumCountdownDuration(0)
-    end
     -- The engine exposes the FontString it draws into, so the number can be
     -- placed and sized against our own text instead of being inferred from the
     -- host frame's geometry (which is what made it render at a different size).
@@ -516,7 +503,7 @@ local function CreateDisplaySlot()
     slot.bar:SetValue(0)
     slot.bar.bg = slot.bar:CreateTexture(nil, "BACKGROUND")
     slot.bar.bg:SetAllPoints()
-    slot.bar.bg:SetColorTexture(0.1, 0.1, 0.1, 0.8)
+    slot.bar.bg:SetTexture(0.1, 0.1, 0.1, 0.8)
     slot.bar.text = slot.bar:CreateFontString(nil, "OVERLAY")
     slot.bar.text:SetPoint("CENTER")
     slot.bar.icon = slot.bar:CreateTexture(nil, "OVERLAY")
@@ -668,9 +655,6 @@ local function ShowEngineCountdown(slot, displayMode, duration)
     end
     -- Blizzard abbreviates past two minutes by default, so a 90s cooldown would
     -- print "1:30" where every other path in this feature prints "90".
-    if cd.SetCountdownAbbrevThreshold then
-        cd:SetCountdownAbbrevThreshold(0)
-    end
     -- Layout. The number is a separate object from the name, so the pair has to
     -- be centred as a unit: reserve a fixed width for the number and slide the
     -- name half of that the other way. The width is RESERVED rather than
@@ -743,9 +727,6 @@ local function ShowEngineCountdownCentred(slot, anchor, duration)
     end
     -- Blizzard abbreviates past two minutes by default, so a 90s cooldown would
     -- print "1:30" where every other path in this feature prints "90".
-    if cd.SetCountdownAbbrevThreshold then
-        cd:SetCountdownAbbrevThreshold(0)
-    end
     cd:ClearAllPoints()
     -- The host frame is created before slot.bar, so without this the number is
     -- painted under the bar's background and fill and never appears.

@@ -569,7 +569,7 @@ function GO.BuildPreview(parent, desc, opts)
     -- opts.icon: a texture, or a function re-read on every refresh.
     local iconFn = type(opts.icon) == "function" and opts.icon or nil
     if isBar then
-        tex:SetColorTexture(0.2, 0.2, 0.2, 1)
+        tex:SetTexture(0.2, 0.2, 0.2, 1)
     else
         tex:SetTexture((iconFn and iconFn()) or opts.icon or PREVIEW_ICON)
         tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)

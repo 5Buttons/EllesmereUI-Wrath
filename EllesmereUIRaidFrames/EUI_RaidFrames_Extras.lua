@@ -424,7 +424,7 @@ do
         end
         shown = nil
         frame:SetSize(PixelSnap(w), PixelSnap(h))
-        frame.bg:SetColorTexture(bg.r, bg.g, bg.b, bg.a or 1)
+        frame.bg:SetTexture(bg.r, bg.g, bg.b, bg.a or 1)
         local tex = s.borderTexture or "solid"
         -- The frame border's exact pixels apply only at its own size.
         local px = (pg.borderSize == nil) and EllesmereUI.BorderPx(s.borderSizePx, bs, tex) or nil

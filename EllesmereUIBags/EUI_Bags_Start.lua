@@ -152,7 +152,7 @@ local function StartAddon()
     -- Dark overlay on top of the atlas (25% black)
     EUI_Bags.bgOverlay = EUI_Bags:CreateTexture(nil, "BACKGROUND", nil, 1)
     EUI_Bags.bgOverlay:SetAllPoints()
-    EUI_Bags.bgOverlay:SetColorTexture(0, 0, 0, 0.25)
+    EUI_Bags.bgOverlay:SetTexture(0, 0, 0, 0.25)
 
     if not ns.SkinForeverBagWindow(EUI_Bags, EUI_Bags.bg, EUI_Bags.bgOverlay, true, true) and EUI.PanelPP then
         EUI.PanelPP.CreateBorder(EUI_Bags, 0.1, 0.1, 0.1, 1, 1, "OVERLAY", 7)
@@ -349,7 +349,7 @@ local function StartAddon()
         b:SetFrameLevel(footer:GetFrameLevel() + 20)
         local bg = b:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.15, 0.15, 0.15, 1)
+        bg:SetTexture(0.15, 0.15, 0.15, 1)
         local PP = EUI and EUI.PP
         if PP and PP.CreateBorder then PP.CreateBorder(b, 0.25, 0.25, 0.25, 1) end
         local fs = b:CreateFontString(nil, "OVERLAY")
@@ -358,8 +358,8 @@ local function StartAddon()
         fs:SetTextColor(1, 1, 1, 0.9)
         fs:SetText(EllesmereUI.L("Place in Bags"))
         b:SetWidth(fs:GetStringWidth() + 20)
-        b:SetScript("OnEnter", function() bg:SetColorTexture(0.2, 0.2, 0.2, 1) end)
-        b:SetScript("OnLeave", function() bg:SetColorTexture(0.15, 0.15, 0.15, 1) end)
+        b:SetScript("OnEnter", function() bg:SetTexture(0.2, 0.2, 0.2, 1) end)
+        b:SetScript("OnLeave", function() bg:SetTexture(0.15, 0.15, 0.15, 1) end)
         b:SetScript("OnClick", function() PlaceExternalCursorItem() end)
         b:Hide()
         EUI_Bags._padPlaceBtn = b
@@ -402,7 +402,7 @@ local function StartAddon()
     EUI_BagsWindow:EnableMouse(true)
     EUI_BagsWindow.bg = EUI_BagsWindow:CreateTexture(nil, "BACKGROUND")
     EUI_BagsWindow.bg:SetAllPoints()
-    EUI_BagsWindow.bg:SetColorTexture(0.02, 0.02, 0.02, 0.95)
+    EUI_BagsWindow.bg:SetTexture(0.02, 0.02, 0.02, 0.95)
     if not ns.SkinForeverBagWindow(EUI_BagsWindow, EUI_BagsWindow.bg) and EUI.PanelPP then
         EUI.PanelPP.CreateBorder(EUI_BagsWindow, 0.1, 0.1, 0.1, 1, 1, "OVERLAY", 7)
     end
@@ -425,7 +425,7 @@ local function StartAddon()
     EUI_BagsReagent:EnableMouse(true)
     EUI_BagsReagent.bg = EUI_BagsReagent:CreateTexture(nil, "BACKGROUND")
     EUI_BagsReagent.bg:SetAllPoints()
-    EUI_BagsReagent.bg:SetColorTexture(0.02, 0.02, 0.02, 0.95)
+    EUI_BagsReagent.bg:SetTexture(0.02, 0.02, 0.02, 0.95)
     if not ns.SkinForeverBagWindow(EUI_BagsReagent, EUI_BagsReagent.bg, nil, true, true) and EUI.PanelPP then
         EUI.PanelPP.CreateBorder(EUI_BagsReagent, 0.1, 0.1, 0.1, 1, 1, "OVERLAY", 7)
     end
@@ -1052,7 +1052,7 @@ local function StartAddon()
                     btn._cdS, btn._cdD = start, duration
                     -- A list row shows a cooldown only on its icon column.
                     if start and (not btn._lvIcon or btn._lvIcon:IsShown()) then
-                        if not btn._lvIcon then btn.Cooldown:SetDrawEdge(true) end
+                        if not btn._lvIcon then end
                         btn.Cooldown:SetCooldown(start, duration)
                     else
                         btn.Cooldown:Clear()

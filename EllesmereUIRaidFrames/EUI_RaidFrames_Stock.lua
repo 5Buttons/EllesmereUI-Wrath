@@ -754,7 +754,7 @@ local function MakeBevel(bar, mask)
         t:SetTexture(WHITE)
         local PP = EllesmereUI.PP or EllesmereUI.PanelPP
         if PP and PP.DisablePixelSnap then PP.DisablePixelSnap(t) end
-        if mask then t:AddMaskTexture(mask) end
+        if mask then end
         sh[i] = t
     end
     -- VERTICAL runs bottom -> top, HORIZONTAL left -> right.
@@ -788,8 +788,7 @@ local function SeatFillMasks(st)
         local fill = st.kitHealth:GetStatusBarTexture()
         if fill and st._kitHFill ~= fill then
             local old = st._kitHFill
-            if old then pcall(old.RemoveMaskTexture, old, hm) end
-            fill:AddMaskTexture(hm)
+            if old then end
             st._kitHFill = fill
         end
     end
@@ -798,8 +797,7 @@ local function SeatFillMasks(st)
         local fill = power:GetStatusBarTexture()
         if fill and st._kitPFill ~= fill then
             local old = st._kitPFill
-            if old then pcall(old.RemoveMaskTexture, old, pm) end
-            fill:AddMaskTexture(pm)
+            if old then end
             st._kitPFill = fill
         end
     end
@@ -883,7 +881,6 @@ function ns.RF_KitBuild(owner, st, health, power, bdr)
     local pmask = under:CreateMaskTexture()
     pmask:SetAtlas("CircleMask")
     pmask:SetAllPoints(portrait)
-    portrait:AddMaskTexture(pmask)
     st.kitPortrait = portrait
     local art, flash, hov, sel
     if K.artAbove then
@@ -892,7 +889,7 @@ function ns.RF_KitBuild(owner, st, health, power, bdr)
         hov = under:CreateTexture(nil, "BACKGROUND", nil, -3)
         sel = under:CreateTexture(nil, "BACKGROUND", nil, -2)
         local back = under:CreateTexture(nil, "BACKGROUND", nil, 2)
-        back:SetColorTexture(0, 0, 0, 0.5)
+        back:SetTexture(0, 0, 0, 0.5)
         st.kitBack = back
         local over = CreateFrame("Frame", nil, owner)
         over:EnableMouse(false)
@@ -932,7 +929,7 @@ function ns.RF_KitBuild(owner, st, health, power, bdr)
             EllesmereUI.StockMask(pm, K.power.mask)
             st.kitPMask = pm
             local pbg = st.powerBg or st._powerBg
-            if pbg then pbg:AddMaskTexture(pm) end
+            if pbg then end
             if K.bevel then st.kitPShade = MakeBevel(power, pm) end
         end
     end

@@ -94,8 +94,6 @@ local function AttachSliderTooltip(region, label, cfg, trackFrame, thumb, valBox
     end)
     local function Hide() HideWidgetTooltip() end
     hit:SetScript("OnLeave", Hide)
-    hit:SetPropagateMouseClicks(true)
-    hit:SetPropagateMouseMotion(true)
     trackFrame:HookScript("OnMouseDown", Hide)
     if thumb then thumb:HookScript("OnMouseDown", Hide) end
     valBox:HookScript("OnMouseDown", Hide)
@@ -199,7 +197,7 @@ function EllesmereUI.BuildKeybindButton(parent, opts)
         if padArmed and not padHeld then padArmed = false; btn:EnableGamePadButton(false) end
         -- OnLeave keeps the hover look while armed; drop it once capture ends.
         if not btn:IsMouseOver() then
-            bg:SetColorTexture(DD_BG_R, DD_BG_G, DD_BG_B, DD_BG_A)
+            bg:SetTexture(DD_BG_R, DD_BG_G, DD_BG_B, DD_BG_A)
             btn._border:SetColor(1, 1, 1, DD_BRD_A)
         end
     end
@@ -325,7 +323,7 @@ function EllesmereUI.BuildKeybindButton(parent, opts)
             ShowWidgetTooltip(self, DisabledTooltip(tip))
             return
         end
-        bg:SetColorTexture(DD_BG_R, DD_BG_G, DD_BG_B, DD_BG_HA)
+        bg:SetTexture(DD_BG_R, DD_BG_G, DD_BG_B, DD_BG_HA)
         btn._border:SetColor(1, 1, 1, 0.3)
         local hint = EllesmereUI.L("Left-click to set, right-click to unbind.")
         local tip = opts.tooltip
@@ -335,7 +333,7 @@ function EllesmereUI.BuildKeybindButton(parent, opts)
     btn:SetScript("OnLeave", function()
         HideWidgetTooltip()
         if listening then return end
-        bg:SetColorTexture(DD_BG_R, DD_BG_G, DD_BG_B, DD_BG_A)
+        bg:SetTexture(DD_BG_R, DD_BG_G, DD_BG_B, DD_BG_A)
         btn._border:SetColor(1, 1, 1, DD_BRD_A)
     end)
     btn:SetScript("OnHide", function()
@@ -343,7 +341,7 @@ function EllesmereUI.BuildKeybindButton(parent, opts)
         -- A hidden button gets no release: drop a controller press still held.
         if padHeld then padHeld = nil; padArmed = false; btn:EnableGamePadButton(false) end
         -- Hidden is never hovered: always come back in the resting look.
-        bg:SetColorTexture(DD_BG_R, DD_BG_G, DD_BG_B, DD_BG_A)
+        bg:SetTexture(DD_BG_R, DD_BG_G, DD_BG_B, DD_BG_A)
         btn._border:SetColor(1, 1, 1, DD_BRD_A)
         HideWidgetTooltip()
     end)
@@ -756,7 +754,7 @@ function WidgetFactory:DualRow(parent, yOffset, leftCfg, rightCfg)
                 box:SetFont(EXPRESSWAY or "Fonts\\FRIZQT__.TTF", 11, "")
                 box:SetJustifyH(centered and "CENTER" or "LEFT")
                 box:SetTextInsets(10, 10, 0, 0)
-                boxBg:SetColorTexture(0, 0, 0, 0.5)
+                boxBg:SetTexture(0, 0, 0, 0.5)
                 MakeRoundedBorder(box, 1, 1, 1, 0.2, boxBg)
                 if cfg.placeholder then
                     local ph = box:CreateFontString(nil, "ARTWORK")
@@ -776,7 +774,7 @@ function WidgetFactory:DualRow(parent, yOffset, leftCfg, rightCfg)
                 box:SetFont(EXPRESSWAY or "Fonts\\FRIZQT__.TTF", 13, "")
                 box:SetJustifyH("CENTER")
                 box:SetTextInsets(4, 4, 0, 0)
-                boxBg:SetColorTexture(0.12, 0.12, 0.12, 0.85)
+                boxBg:SetTexture(0.12, 0.12, 0.12, 0.85)
                 EllesmereUI.RoundBody(box, boxBg)
             end
             local function RefreshInput()
@@ -844,7 +842,7 @@ function WidgetFactory:DualRow(parent, yOffset, leftCfg, rightCfg)
     -- 1px center divider (global BORDER style)
     if not fullWidth then
         local div = frame:CreateTexture(nil, "ARTWORK")
-        div:SetColorTexture(BORDER_R, BORDER_G, BORDER_B, 0.05)
+        div:SetTexture(BORDER_R, BORDER_G, BORDER_B, 0.05)
         div:SetWidth(1)
         div:SetPoint("TOP", frame, "TOP", 0, 0)
         div:SetPoint("BOTTOM", frame, "BOTTOM", 0, 0)
@@ -1203,8 +1201,7 @@ function WidgetFactory:TripleRow(parent, yOffset, leftCfg, midCfg, rightCfg, spl
     -- 1px column-boundary dividers (RowBg center-divider style)
     for _, rgn in ipairs({ leftRegion, midRegion }) do
         local div = frame:CreateTexture(nil, "ARTWORK")
-        div:SetColorTexture(1, 1, 1, 0.06)
-        if div.SetSnapToPixelGrid then div:SetSnapToPixelGrid(false); div:SetTexelSnappingBias(0) end
+        div:SetTexture(1, 1, 1, 0.06)
         div:SetWidth(1)
         PP.Point(div, "TOP", rgn, "TOPRIGHT", 0, 0)
         PP.Point(div, "BOTTOM", rgn, "BOTTOMRIGHT", 0, 0)
@@ -1404,7 +1401,7 @@ function WidgetFactory:DropdownWithOffsets(parent, yOffset, dropdownCfg, xSlider
 
     -- 1px center divider between dropdown and sliders
     local div = frame:CreateTexture(nil, "ARTWORK")
-    div:SetColorTexture(BORDER_R, BORDER_G, BORDER_B, 0.05)
+    div:SetTexture(BORDER_R, BORDER_G, BORDER_B, 0.05)
     div:SetWidth(1)
     div:SetPoint("TOP", frame, "TOP", 0, 0)
     div:SetPoint("BOTTOM", frame, "BOTTOM", 0, 0)

@@ -89,7 +89,6 @@ local function CreateHUD(parent)
     bannerTex:SetTexture(BANNER_TEX)
     bannerTex:SetSize(BANNER_PX_W, BANNER_PX_H)
     bannerTex:SetPoint("TOPLEFT", UM.hudFrame, "TOPLEFT", 0, 0)
-    if bannerTex.SetSnapToPixelGrid then bannerTex:SetSnapToPixelGrid(false); bannerTex:SetTexelSnappingBias(0) end
     UM.hudFrame._bannerTex = bannerTex
 
     -- Icons at native 28x28 resolution (banner frame is already pixel-perfect scaled)
@@ -493,7 +492,7 @@ local function CreateHUD(parent)
         local eg = EllesmereUI.ELLESMERE_GREEN or { r = 12/255, g = 210/255, b = 157/255 }
         local bg = btn:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.077, 0.068, 0.058, 0.92)
+        bg:SetTexture(0.077, 0.068, 0.058, 0.92)
         local outlines = UM.hudFrame._outlines
         local saveBrd = EllesmereUI.MakeRoundedBorder(btn, eg.r, eg.g, eg.b, 0.7, bg)
         outlines[#outlines + 1] = saveBrd
@@ -1013,7 +1012,7 @@ do
             specOvBanner:SetPoint("TOP", UM.unlockFrame, "TOP", 0, -64)
             local bg = specOvBanner:CreateTexture(nil, "BACKGROUND")
             bg:SetAllPoints()
-            bg:SetColorTexture(0.16, 0.12, 0.04, 0.92)
+            bg:SetTexture(0.16, 0.12, 0.04, 0.92)
             specOvBanner._brd = EllesmereUI.MakeRoundedBorder(specOvBanner, 199/255, 166/255, 90/255, 0.7, bg)
             local fs = specOvBanner:CreateFontString(nil, "OVERLAY")
             fs:SetFont(FONT_PATH, 12, "OUTLINE, SLUG")
@@ -1673,7 +1672,7 @@ local function CreateUnlockFrame()
     overlayFrame:SetAllPoints(UIParent)
     local overlay = overlayFrame:CreateTexture(nil, "BACKGROUND")
     overlay:SetAllPoints()
-    overlay:SetColorTexture(0.030, 0.023, 0.018, 0.20)
+    overlay:SetTexture(0.030, 0.023, 0.018, 0.20)
     UM.unlockFrame._overlay = overlay
     UM.unlockFrame._overlayMaxAlpha = 0.20
 
@@ -1690,8 +1689,6 @@ local function CreateUnlockFrame()
         if anchorLinePool[idx] then return anchorLinePool[idx] end
         local line = anchorLineFrame:CreateLine(nil, "ARTWORK", nil, 1)
         line:SetThickness(3)
-        line:SetSnapToPixelGrid(false)
-        line:SetTexelSnappingBias(0)
         line:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\textures\\soft-line")
         anchorLinePool[idx] = line
         return line
@@ -1701,8 +1698,6 @@ local function CreateUnlockFrame()
         if anchorPulsePool[idx] then return anchorPulsePool[idx] end
         local line = anchorLineFrame:CreateLine(nil, "ARTWORK", nil, 2)
         line:SetThickness(3)
-        line:SetSnapToPixelGrid(false)
-        line:SetTexelSnappingBias(0)
         line:SetTexture("Interface\\AnimaChannelingDevice\\AnimaChannelingDeviceLineVerticalMask")
         anchorPulsePool[idx] = line
         return line
@@ -1971,21 +1966,18 @@ local function CreateOpenAnimFrame(parent)
     outer:SetTexture(LOCK_OUTER)
     outer:SetSize(OUTER_W, OUTER_H)
     outer:SetPoint("CENTER", container, "CENTER", 0, OUTER_Y_OFFSET)
-    if outer.SetSnapToPixelGrid then outer:SetSnapToPixelGrid(false); outer:SetTexelSnappingBias(0) end
     UM.openAnimFrame._outer = outer
 
     local inner = container:CreateTexture(nil, "ARTWORK", nil, 2)
     inner:SetTexture(LOCK_INNER)
     inner:SetSize(INNER_W, INNER_H)
     inner:SetPoint("CENTER", container, "CENTER", 0, 0)
-    if inner.SetSnapToPixelGrid then inner:SetSnapToPixelGrid(false); inner:SetTexelSnappingBias(0) end
     UM.openAnimFrame._inner = inner
 
     local top = container:CreateTexture(nil, "ARTWORK", nil, 3)
     top:SetTexture(LOCK_TOP)
     top:SetSize(TOP_W, TOP_H)
     top:SetPoint("CENTER", container, "CENTER", 0, 0)
-    if top.SetSnapToPixelGrid then top:SetSnapToPixelGrid(false); top:SetTexelSnappingBias(0) end
     UM.openAnimFrame._top = top
 
     -- Sweep shine: tightly clipped to logo center (lives inside container)
@@ -1993,11 +1985,10 @@ local function CreateOpenAnimFrame(parent)
     sweepClip:SetSize(CONTAINER_SZ * 0.75, CONTAINER_SZ * 0.75)
     sweepClip:SetPoint("CENTER", container, "CENTER", 0, 0)
     sweepClip:SetFrameLevel(container:GetFrameLevel() + 5)
-    sweepClip:SetClipsChildren(true)
     UM.openAnimFrame._sweepClip = sweepClip
 
     local sweep = sweepClip:CreateTexture(nil, "OVERLAY", nil, 7)
-    sweep:SetColorTexture(1, 1, 1, 0.30)
+    sweep:SetTexture(1, 1, 1, 0.30)
     sweep:SetSize(12, 120)
     sweep:SetRotation(math.rad(20))
     sweep:ClearAllPoints()
@@ -2317,7 +2308,7 @@ function ns.OpenUnlockMode()
 
     -- Start overlay at 0 alpha, will fade in during animation
     if UM.unlockFrame._overlay then
-        UM.unlockFrame._overlay:SetColorTexture(0.030, 0.023, 0.018, 0)
+        UM.unlockFrame._overlay:SetTexture(0.030, 0.023, 0.018, 0)
     end
 
     -- Phase timings
@@ -2407,7 +2398,7 @@ function ns.OpenUnlockMode()
         local OVERLAY_FADE_DUR = 0.75
         if UM.unlockFrame._overlay then
             local oa = min(1, elapsed / OVERLAY_FADE_DUR) * (UM.unlockFrame._overlayMaxAlpha or 0.20)
-            UM.unlockFrame._overlay:SetColorTexture(0.030, 0.023, 0.018, oa)
+            UM.unlockFrame._overlay:SetTexture(0.030, 0.023, 0.018, oa)
         end
 
         ---------------------------------------------------------------

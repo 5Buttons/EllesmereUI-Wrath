@@ -64,7 +64,7 @@ function ns.RF_OptMoveFramesButton(row, rgn, opts)
     btn:SetFrameLevel(row:GetFrameLevel() + 5)
     local bbg = btn:CreateTexture(nil, "BACKGROUND")
     bbg:SetAllPoints()
-    bbg:SetColorTexture(0.077, 0.068, 0.058, 0.92)
+    bbg:SetTexture(0.077, 0.068, 0.058, 0.92)
     EllesmereUI.MakeRoundedBorder(btn, 1, 1, 1, 0.25, bbg)
     local lbl = btn:CreateFontString(nil, "OVERLAY")
     EllesmereUI.ApplyModuleFont(lbl, nil, 13, "raidFrames")
@@ -1173,7 +1173,7 @@ initFrame:SetScript("OnEvent", function(self)
         panel:Hide()  -- shown once the overlay container is positioned
         panel:SetFrameLevel(testModeFrame:GetFrameLevel() + 5)
         local panelBg = panel:CreateTexture(nil, "BACKGROUND")
-        panelBg:SetAllPoints(); panelBg:SetColorTexture(17/255, 15/255, 12/255, 0.9)
+        panelBg:SetAllPoints(); panelBg:SetTexture(17/255, 15/255, 12/255, 0.9)
         EllesmereUI.MakeBorder(panel, 1, 1, 1, 0.1, PP)
         local panelFadeAG = panel:CreateAnimationGroup()
         local panelFadeA = panelFadeAG:CreateAnimation("Alpha")
@@ -1205,7 +1205,7 @@ initFrame:SetScript("OnEvent", function(self)
             line:SetHeight(1)
             line:SetPoint("LEFT", lbl, "RIGHT", 8, 0)
             line:SetPoint("RIGHT", panel, "RIGHT", -PAD, 0)
-            line:SetColorTexture(1, 1, 1, 0.06)
+            line:SetTexture(1, 1, 1, 0.06)
             cy = cy - 15
         end
 
@@ -1226,13 +1226,13 @@ initFrame:SetScript("OnEvent", function(self)
             cb:SetPoint("LEFT", row, "LEFT", 0, 0)
 
             local cbBg = cb:CreateTexture(nil, "BACKGROUND")
-            cbBg:SetAllPoints(); cbBg:SetColorTexture(0.15, 0.15, 0.15, 1)
+            cbBg:SetAllPoints(); cbBg:SetTexture(0.15, 0.15, 0.15, 1)
             EllesmereUI.MakeBorder(cb, 1, 1, 1, 0.2, PP)
 
             local checkMark = cb:CreateTexture(nil, "OVERLAY")
             checkMark:SetSize(12, 12)
             checkMark:SetPoint("CENTER")
-            checkMark:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 1)
+            checkMark:SetTexture(accentColor.r, accentColor.g, accentColor.b, 1)
             checks[#checks + 1] = cb
             checks[#checks + 1] = checkMark
 
@@ -1267,16 +1267,16 @@ initFrame:SetScript("OnEvent", function(self)
                 editBtn:SetPoint("RIGHT", row, "RIGHT", 0, 0)
                 editBtn:SetFrameLevel(row:GetFrameLevel() + 1)
                 local eBg = editBtn:CreateTexture(nil, "BACKGROUND")
-                eBg:SetAllPoints(); eBg:SetColorTexture(1, 1, 1, 0.05)
+                eBg:SetAllPoints(); eBg:SetTexture(1, 1, 1, 0.05)
                 local eLbl = MakeFont(editBtn, 10, 1, 1, 1, 0.4)
                 eLbl:SetPoint("CENTER"); eLbl:SetText(EllesmereUI.L("Edit"))
                 editParts[#editParts + 1] = eBg
                 editParts[#editParts + 1] = eLbl
                 editBtn:SetScript("OnEnter", function()
-                    eBg:SetColorTexture(1, 1, 1, 0.1); eLbl:SetAlpha(0.7)
+                    eBg:SetTexture(1, 1, 1, 0.1); eLbl:SetAlpha(0.7)
                 end)
                 editBtn:SetScript("OnLeave", function()
-                    eBg:SetColorTexture(1, 1, 1, 0.05); eLbl:SetAlpha(0.4)
+                    eBg:SetTexture(1, 1, 1, 0.05); eLbl:SetAlpha(0.4)
                 end)
                 editBtn:SetScript("OnClick", function()
                     CloseTestMode()
@@ -1457,11 +1457,11 @@ initFrame:SetScript("OnEvent", function(self)
         closeBtn:SetPoint("BOTTOM", panel, "BOTTOM", 0, PAD)
         closeBtn:SetFrameLevel(panel:GetFrameLevel() + 1)
         local clBg = closeBtn:CreateTexture(nil, "BACKGROUND")
-        clBg:SetAllPoints(); clBg:SetColorTexture(0.25, 0.25, 0.25, 0.6)
+        clBg:SetAllPoints(); clBg:SetTexture(0.25, 0.25, 0.25, 0.6)
         local clLbl = MakeFont(closeBtn, 12, 1, 1, 1, 0.7)
         clLbl:SetPoint("CENTER"); clLbl:SetText(EllesmereUI.L("Close"))
-        closeBtn:SetScript("OnEnter", function() clBg:SetColorTexture(0.35, 0.35, 0.35, 0.8); clLbl:SetAlpha(1) end)
-        closeBtn:SetScript("OnLeave", function() clBg:SetColorTexture(0.25, 0.25, 0.25, 0.6); clLbl:SetAlpha(0.7) end)
+        closeBtn:SetScript("OnEnter", function() clBg:SetTexture(0.35, 0.35, 0.35, 0.8); clLbl:SetAlpha(1) end)
+        closeBtn:SetScript("OnLeave", function() clBg:SetTexture(0.25, 0.25, 0.25, 0.6); clLbl:SetAlpha(0.7) end)
         closeBtn:SetScript("OnClick", CloseTestMode)
 
         -- Dead space closes.
@@ -1487,13 +1487,13 @@ initFrame:SetScript("OnEvent", function(self)
             for i = 1, #fonts, 2 do fonts[i]:SetFont(fp, fonts[i + 1], "") end
             for i = 1, #checks, 2 do
                 checks[i]:SetChecked(false)
-                checks[i + 1]:SetColorTexture(ac.r, ac.g, ac.b, 1)
+                checks[i + 1]:SetTexture(ac.r, ac.g, ac.b, 1)
             end
             for i = 1, #editParts, 2 do
-                editParts[i]:SetColorTexture(1, 1, 1, 0.05)
+                editParts[i]:SetTexture(1, 1, 1, 0.05)
                 editParts[i + 1]:SetAlpha(1)
             end
-            clBg:SetColorTexture(0.25, 0.25, 0.25, 0.6)
+            clBg:SetTexture(0.25, 0.25, 0.25, 0.6)
             clLbl:SetAlpha(1)
             for _, fn in ipairs(allRefreshFns) do fn() end
             for _, row2 in ipairs(nonIndicatorRows) do
@@ -1527,7 +1527,7 @@ initFrame:SetScript("OnEvent", function(self)
             testModeFrame:SetAllPoints()
             testModeFrame:EnableMouse(true)
             local dimBg = testModeFrame:CreateTexture(nil, "BACKGROUND")
-            dimBg:SetAllPoints(); dimBg:SetColorTexture(0, 0, 0, 0.75)
+            dimBg:SetAllPoints(); dimBg:SetTexture(0, 0, 0, 0.75)
         end
         testModeFrame:SetFrameLevel(50)
         testModeFrame:SetAlpha(0)

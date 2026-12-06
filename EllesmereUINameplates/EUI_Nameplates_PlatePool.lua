@@ -31,21 +31,19 @@ local p
 I.profileSetters[#I.profileSetters + 1] = function(v) p = v end
 
 local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(plate)
-    plate:SetFlattensRenderLayers(true)
     plate.health = CreateFrame("StatusBar", nil, plate)
     plate.health:SetFrameLevel(10)
     plate.health:SetPoint("CENTER", plate, "CENTER", 0, GetNameplateYOffset())
     plate.health:SetSize(GetHealthBarWidth(), GetHealthBarHeight())
     plate.health:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
-    plate.health:SetClipsChildren(false)
     plate.healthBG = plate.health:CreateTexture(nil, "BACKGROUND")
     plate.healthBG:SetAllPoints()
     local _bg = (p and p.bgColor) or defaults.bgColor
     local _bga = (p and p.bgAlpha) or defaults.bgAlpha
-    plate.healthBG:SetColorTexture(_bg.r, _bg.g, _bg.b, _bga)
+    plate.healthBG:SetTexture(_bg.r, _bg.g, _bg.b, _bga)
     -- Hash line: thin vertical marker at a configurable health percentage
     plate.hashLine = plate.health:CreateTexture(nil, "OVERLAY", nil, 3)
-    plate.hashLine:SetColorTexture(1, 1, 1, 0.8)
+    plate.hashLine:SetTexture(1, 1, 1, 0.8)
     plate.hashLine:SetWidth(2)
     plate.hashLine:SetPoint("TOP", plate.health, "TOP", 0, 0)
     plate.hashLine:SetPoint("BOTTOM", plate.health, "BOTTOM", 0, 0)
@@ -193,7 +191,7 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
     plate.highlight:SetAllPoints(plate.health)
     local _hc = (p and p.hoverColor) or defaults.hoverColor
     local _ha = (p and p.hoverAlpha) or defaults.hoverAlpha
-    plate.highlight:SetColorTexture(_hc.r, _hc.g, _hc.b, _ha)
+    plate.highlight:SetTexture(_hc.r, _hc.g, _hc.b, _ha)
     plate.highlight:Hide()
     -- Top text overlay: renders above health bar + borders so top-slot text is never hidden
     plate.topTextFrame = CreateFrame("Frame", nil, plate)
@@ -270,7 +268,7 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
     plate.castBG:SetAllPoints()
     local _cbg = (p and p.castBgColor) or defaults.castBgColor
     local _cba = (p and p.castBgAlpha) or defaults.castBgAlpha
-    plate.castBG:SetColorTexture(_cbg.r, _cbg.g, _cbg.b, _cba)
+    plate.castBG:SetTexture(_cbg.r, _cbg.g, _cbg.b, _cba)
     -- Cast bar border: pixel-perfect PP.CreateBorder, lazy-created (size 0 default, costs
     -- nothing unless enabled). Mirrors the health border; a child of plate.cast.
     function plate:ApplyCastBorder()
@@ -439,7 +437,7 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
     end
     plate:ApplyCastBorder()
     plate.castLeftBorder = plate.cast:CreateTexture(nil, "OVERLAY", nil, 7)
-    plate.castLeftBorder:SetColorTexture(0, 0, 0, 1)
+    plate.castLeftBorder:SetTexture(0, 0, 0, 1)
     plate.castLeftBorder:SetWidth(1)
     plate.castLeftBorder:SetPoint("TOPLEFT", plate.cast, "TOPLEFT", 0, 0)
     plate.castLeftBorder:SetPoint("BOTTOMLEFT", plate.cast, "BOTTOMLEFT", 0, 0)
@@ -489,7 +487,6 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
     -- remaining cast time. ONLY kick elements go here; icon/text/shield/spark stay unclipped.
     plate.kickClip = CreateFrame("Frame", nil, plate.cast)
     plate.kickClip:SetAllPoints(plate.cast)
-    plate.kickClip:SetClipsChildren(true)
     plate.kickPositioner = CreateFrame("StatusBar", nil, plate.kickClip)
     plate.kickPositioner:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
     plate.kickPositioner:GetStatusBarTexture():SetAlpha(0)
@@ -499,26 +496,18 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
     -- jitter. Belt-and-suspenders: the load-bearing unsnap is after each SetFillStyle in
     -- UpdateKickTick (SetFillStyle re-mints the fill to snap-ON; the global SetStatusBarTexture
     -- hook won't re-fire on an already-cached bar).
-    if plate.kickPositioner:GetStatusBarTexture().SetSnapToPixelGrid then
-        plate.kickPositioner:GetStatusBarTexture():SetSnapToPixelGrid(false)
-        plate.kickPositioner:GetStatusBarTexture():SetTexelSnappingBias(0)
-    end
     plate.kickPositioner:SetPoint("CENTER", plate.cast)
     plate.kickPositioner:SetFrameLevel(plate.cast:GetFrameLevel() + 1)
     plate.kickPositioner:Hide()
     plate.kickMarker = CreateFrame("StatusBar", nil, plate.kickClip)
     plate.kickMarker:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
     plate.kickMarker:GetStatusBarTexture():SetAlpha(0)
-    if plate.kickMarker:GetStatusBarTexture().SetSnapToPixelGrid then
-        plate.kickMarker:GetStatusBarTexture():SetSnapToPixelGrid(false)
-        plate.kickMarker:GetStatusBarTexture():SetTexelSnappingBias(0)
-    end
     plate.kickMarker:SetPoint("LEFT", plate.kickPositioner:GetStatusBarTexture(), "RIGHT")
     plate.kickMarker:SetSize(1, 1) -- sized later in UpdateKickTick
     plate.kickMarker:SetFrameLevel(plate.cast:GetFrameLevel() + 2)
     plate.kickMarker:Hide()
     plate.kickTick = plate.kickMarker:CreateTexture(nil, "OVERLAY", nil, 3)
-    plate.kickTick:SetColorTexture(1, 1, 1, 1)
+    plate.kickTick:SetTexture(1, 1, 1, 1)
     plate.kickTick:SetWidth(2)
     plate.kickTick:SetPoint("TOP", plate.kickMarker, "TOP", 0, 0)
     plate.kickTick:SetPoint("BOTTOM", plate.kickMarker, "BOTTOM", 0, 0)
@@ -532,7 +521,7 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
     -- bar fill, below the OVERLAY cast text and uninterruptible grey overlay (sublevel 2).
     -- Anchors (re)applied per cast in UpdateKickTick.
     plate.kickReadyFill = plate.cast:CreateTexture(nil, "ARTWORK", nil, 1)
-    plate.kickReadyFill:SetColorTexture(1, 1, 1, 1)
+    plate.kickReadyFill:SetTexture(1, 1, 1, 1)
     plate.kickReadyFill:SetAlpha(0)
     plate.kickReadyFill:Hide()
     -- Cast bar text: three independent fixed zones [castName LEFT 50%] [castTarget
@@ -929,10 +918,10 @@ function ns._ApplyHitboxOverlay(plate)
             ov = CreateFrame("Frame", nil, np)
             local fill = ov:CreateTexture(nil, "BACKGROUND")
             fill:SetAllPoints()
-            fill:SetColorTexture(0.047, 0.824, 0.624, 0.18)
+            fill:SetTexture(0.047, 0.824, 0.624, 0.18)
             local function Edge()
                 local t = ov:CreateTexture(nil, "BORDER")
-                t:SetColorTexture(0.047, 0.824, 0.624, 0.85)
+                t:SetTexture(0.047, 0.824, 0.624, 0.85)
                 return t
             end
             local top, bottom, left, right = Edge(), Edge(), Edge(), Edge()

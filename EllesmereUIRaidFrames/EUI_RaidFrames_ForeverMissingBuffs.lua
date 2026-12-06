@@ -405,7 +405,7 @@ local function Overlay(host, level)
     o.slots = {}
     for i = 1, NUM_FAMILIES do
         local bg = o:CreateTexture(nil, "ARTWORK", nil, 0)
-        bg:SetColorTexture(0, 0, 0, 1)
+        bg:SetTexture(0, 0, 0, 1)
         local tex = o:CreateTexture(nil, "ARTWORK", nil, 1)
         tex:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         bg:Hide(); tex:Hide()

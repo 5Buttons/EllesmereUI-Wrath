@@ -90,7 +90,7 @@ local function PlaySyncFlash(targetFrame)
         local ar, ag, ab = EllesmereUI.GetAccentColor()
         local function MkEdge()
             local t = glow:CreateTexture(nil, "OVERLAY", nil, 7)
-            t:SetColorTexture(ar, ag, ab, 1)
+            t:SetTexture(ar, ag, ab, 1)
             glow["_c_" .. (glow._edgeN or 0)] = t
             glow._edgeN = (glow._edgeN or 0) + 1
             return t
@@ -111,7 +111,7 @@ local function PlaySyncFlash(targetFrame)
     local ar, ag, ab = EllesmereUI.GetAccentColor()
     for i = 0, (glow._edgeN or 0) - 1 do
         local e = glow["_c_" .. i]
-        if e then e:SetColorTexture(ar, ag, ab, 1) end
+        if e then e:SetTexture(ar, ag, ab, 1) end
     end
     glow:SetAllPoints(targetFrame)
     glow:SetFrameLevel(targetFrame:GetFrameLevel() + 5)
@@ -144,7 +144,7 @@ local function PlayWhiteFlash(targetFrame)
     -- Recolor edges white
     for i = 0, (glow._edgeN or 0) - 1 do
         local e = glow["_c_" .. i]
-        if e then e:SetColorTexture(1, 1, 1, 1) end
+        if e then e:SetTexture(1, 1, 1, 1) end
     end
     glow:SetAllPoints(targetFrame)
     glow:SetFrameLevel(targetFrame:GetFrameLevel() + 5)
@@ -194,7 +194,7 @@ local function MakeMultiApplyRow(menu, fontPath)
     box:SetPoint("LEFT", row, "LEFT", 10, 0)
     local boxBg = box:CreateTexture(nil, "BACKGROUND")
     boxBg:SetAllPoints()
-    boxBg:SetColorTexture(0.114, 0.106, 0.099, 1)
+    boxBg:SetTexture(0.114, 0.106, 0.099, 1)
     row._boxBrd = EllesmereUI.MakeRoundedBorder(box, 0.4, 0.4, 0.4, 0.6, boxBg)
 
     local chk = box:CreateTexture(nil, "ARTWORK")
@@ -249,7 +249,7 @@ local function BuildMultiApplyDropdown(anchorFrame, opts, flashTargets, syncOpts
 
         local mBg = menu:CreateTexture(nil, "BACKGROUND")
         mBg:SetAllPoints()
-        mBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, 0.96)
+        mBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, 0.96)
         EllesmereUI.MakeRoundedBorder(menu, 1, 1, 1, EllesmereUI.DD_BRD_A, mBg, nil, true)
 
         -- "Apply" button at top -- styled like the footer Reset/Reload buttons (white, muted, fade hover)
@@ -262,7 +262,7 @@ local function BuildMultiApplyDropdown(anchorFrame, opts, flashTargets, syncOpts
         local DB_BG = EllesmereUI.DARK_BG
         local applyBg = applyRow:CreateTexture(nil, "BACKGROUND")
         applyBg:SetAllPoints()
-        applyBg:SetColorTexture(DB_BG.r, DB_BG.g, DB_BG.b, 0.92)
+        applyBg:SetTexture(DB_BG.r, DB_BG.g, DB_BG.b, 0.92)
         local applyBrd = EllesmereUI.MakeRoundedBorder(applyRow, 1, 1, 1, 0.4, applyBg)
 
         local applyLbl = applyRow:CreateFontString(nil, "OVERLAY")
@@ -306,7 +306,7 @@ local function BuildMultiApplyDropdown(anchorFrame, opts, flashTargets, syncOpts
         sep:SetHeight(1)
         sep:SetPoint("TOPLEFT", applyRow, "BOTTOMLEFT", 0, -1)
         sep:SetPoint("TOPRIGHT", applyRow, "BOTTOMRIGHT", 0, -1)
-        sep:SetColorTexture(1, 1, 1, 0.08)
+        sep:SetTexture(1, 1, 1, 0.08)
 
         -- Click-outside-to-close
         local blocker = CreateFrame("Button", nil, EllesmereUI.OverlayParent())
@@ -372,12 +372,12 @@ local function BuildMultiApplyDropdown(anchorFrame, opts, flashTargets, syncOpts
         if n > 0 then
             applyLbl:SetTextColor(1, 1, 1, 0.5)
             applyBrd:SetColor(1, 1, 1, 0.4)
-            applyBg:SetColorTexture(DB_BG.r, DB_BG.g, DB_BG.b, 0.92)
+            applyBg:SetTexture(DB_BG.r, DB_BG.g, DB_BG.b, 0.92)
             applyRow:Enable()
         else
             applyLbl:SetTextColor(1, 1, 1, 0.2)
             applyBrd:SetColor(1, 1, 1, 0.15)
-            applyBg:SetColorTexture(DB_BG.r, DB_BG.g, DB_BG.b, 0.92)
+            applyBg:SetTexture(DB_BG.r, DB_BG.g, DB_BG.b, 0.92)
             applyRow:Disable()
         end
     end
@@ -400,12 +400,12 @@ local function BuildMultiApplyDropdown(anchorFrame, opts, flashTargets, syncOpts
 
         local boxBrd, chk, lbl, hl = row._boxBrd, row._chk, row._lbl, row._hl
         local gr = EllesmereUI.ELLESMERE_GREEN
-        chk:SetColorTexture(gr.r, gr.g, gr.b, 1)
+        chk:SetTexture(gr.r, gr.g, gr.b, 1)
         chk:SetAlpha(1)
 
         lbl:SetText(EllesmereUI.L(labels[key] or key))
 
-        hl:SetColorTexture(1, 1, 1, 0)
+        hl:SetTexture(1, 1, 1, 0)
 
         local function UpdateCheck()
             if checked[key] then
@@ -433,11 +433,11 @@ local function BuildMultiApplyDropdown(anchorFrame, opts, flashTargets, syncOpts
             UpdateCheck()
             row:SetScript("OnEnter", function()
                 lbl:SetTextColor(1, 1, 1, 1)
-                hl:SetColorTexture(1, 1, 1, 0.04)
+                hl:SetTexture(1, 1, 1, 0.04)
             end)
             row:SetScript("OnLeave", function()
                 lbl:SetTextColor(0.75, 0.75, 0.75, 1)
-                hl:SetColorTexture(1, 1, 1, 0)
+                hl:SetTexture(1, 1, 1, 0)
             end)
             row:SetScript("OnClick", function()
                 checked[key] = not checked[key]
@@ -861,8 +861,6 @@ local function BuildSyncIcon(opts)
             if lingering then return end
             HoverTo(0)
         end)
-        hit:SetPropagateMouseClicks(true)
-        hit:SetPropagateMouseMotion(true)
         local function SetLinger(on)
             if Redressed() then return end
             lingering = on

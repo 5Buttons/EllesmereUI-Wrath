@@ -857,7 +857,6 @@ function EllesmereUI.BuildUnlockJump(rgn, opts)
     -- The glyph's art is square (30x30), so the cog icon's own fill of the
     -- button is its fit; drawn unsnapped, since it lands between texel sizes.
     local icon = btn._icon
-    if icon.SetSnapToPixelGrid then icon:SetSnapToPixelGrid(false); icon:SetTexelSnappingBias(0) end
     return btn
 end
 
@@ -1199,7 +1198,7 @@ local function PaintSwatchGradient(swatch, stops)
         local seg = swatch:CreateTexture(nil, "ARTWORK", nil, 1)
         seg:SetPoint("TOPLEFT", swatch, "TOPLEFT", w * (i - 1) / steps, 0)
         seg:SetPoint("BOTTOMRIGHT", swatch, "BOTTOMLEFT", w * i / steps, 0)
-        seg:SetColorTexture(1, 1, 1, 1)
+        seg:SetTexture(1, 1, 1, 1)
         seg:SetGradient("HORIZONTAL", CreateColor(from[1], from[2], from[3], 1), CreateColor(to[1], to[2], to[3], 1))
     end
 end

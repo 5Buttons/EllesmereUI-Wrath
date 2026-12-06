@@ -294,7 +294,7 @@ initFrame:SetScript("OnEvent", function(self)
                         sizeDragOverlay:SetTexture("Interface\\AddOns\\EllesmereUIMinimap\\Media\\minimap_rectangular-mask.blp")
                         sizeDragOverlay:SetVertexColor(0, 0, 0, 1)
                     else
-                        sizeDragOverlay:SetColorTexture(0, 0, 0, 1)
+                        sizeDragOverlay:SetTexture(0, 0, 0, 1)
                     end
                     sizeDragOverlay:Show()
                 end

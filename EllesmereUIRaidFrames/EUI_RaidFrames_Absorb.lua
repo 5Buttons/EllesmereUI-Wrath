@@ -28,8 +28,6 @@ I.dbSetters[#I.dbSetters + 1] = function(v) db = v end
 -- with its masks. With rounded corners the backfill fill holds the absorb, current-health
 -- and corner masks, so it sits at the cap.
 local function AddMaskOnce(tex, mask)
-    pcall(tex.RemoveMaskTexture, tex, mask)
-    tex:AddMaskTexture(mask)
 end
 ns.RF_AddMaskOnce = AddMaskOnce
 
@@ -165,11 +163,9 @@ local function CreateAbsorbBar(button, healthBar)
 
     -- Current HP clip: bounds the backfill bar to the filled health area
     local curClip = CreateFrame("Frame", nil, healthBar)
-    curClip:SetClipsChildren(true)
 
     -- Missing HP clip: bounds the forward bar to the empty health area
     local missClip = CreateFrame("Frame", nil, healthBar)
-    missClip:SetClipsChildren(true)
 
     -- Filled-region bound for the backfill, as a MASK shadowing curClip's rect
     -- instead of scissor clipping: in restricted content the clip frame's
@@ -194,13 +190,12 @@ local function CreateAbsorbBar(button, healthBar)
     local backfillBar = CreateFrame("StatusBar", nil, healthBar)
     backfillBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     local bfFill = backfillBar:GetStatusBarTexture()
-    if bfFill then bfFill:SetDrawLayer("ARTWORK", 1); bfFill:AddMaskTexture(absorbMask); bfFill:AddMaskTexture(curMask) end
+    if bfFill then bfFill:SetDrawLayer("ARTWORK", 1);  end
     -- Compound "Blizzard (Modern)" solid base (c6c8ff): BEHIND the striped fill (ARTWORK sublevel
     -- 0 < fill 1). Masked once here; shown only for that style, re-anchored to the fill each update.
     local bfBase = backfillBar:CreateTexture(nil, "ARTWORK", nil, 0)
-    bfBase:SetColorTexture(0.776, 0.784, 1.0, 1)
-    if absorbMask then bfBase:AddMaskTexture(absorbMask) end
-    bfBase:AddMaskTexture(curMask)
+    bfBase:SetTexture(0.776, 0.784, 1.0, 1)
+    if absorbMask then end
     bfBase:Hide()
     backfillBar._modernBase = bfBase
     backfillBar:SetStatusBarColor(1, 1, 1, 0.8)
@@ -218,11 +213,11 @@ local function CreateAbsorbBar(button, healthBar)
     local forwardBar = CreateFrame("StatusBar", nil, missClip)
     forwardBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     local fwFill = forwardBar:GetStatusBarTexture()
-    if fwFill then fwFill:SetDrawLayer("ARTWORK", 1); fwFill:AddMaskTexture(absorbMask) end
+    if fwFill then fwFill:SetDrawLayer("ARTWORK", 1); end
     -- Modern solid base (c6c8ff) for the forward bar (see backfill above).
     local fwBase = forwardBar:CreateTexture(nil, "ARTWORK", nil, 0)
-    fwBase:SetColorTexture(0.776, 0.784, 1.0, 1)
-    if absorbMask then fwBase:AddMaskTexture(absorbMask) end
+    fwBase:SetTexture(0.776, 0.784, 1.0, 1)
+    if absorbMask then end
     fwBase:Hide()
     forwardBar._modernBase = fwBase
     forwardBar:SetStatusBarColor(1, 1, 1, 0.8)
@@ -241,7 +236,6 @@ local function CreateAbsorbBar(button, healthBar)
     -- shield -- self-gates off the secret absorb, no boolean/mask.
     local sparkHost = CreateFrame("Frame", nil, healthBar)
     sparkHost:SetAllPoints(healthBar)
-    sparkHost:SetClipsChildren(true)
     sparkHost:SetFrameLevel(healthBar:GetFrameLevel() + 4)
     -- Invisible gate bar (16px on the seam): binary fill -- full with ANY shield, zero with none. Only its fill GEOMETRY is used.
     local gateBar = CreateFrame("StatusBar", nil, sparkHost)
@@ -553,7 +547,6 @@ local function CreateAbsorbBar(button, healthBar)
     -- independent: overlay clips to filled health, right/left span the FULL bar (filled +
     -- missing). Bounds set per healAbsorbEdgeMode in ReanchorAbsorbToFill (initial = overlay).
     healClip = CreateFrame("Frame", nil, healthBar)
-    healClip:SetClipsChildren(true)
     healClip:SetPoint("TOPLEFT", healthBar, "TOPLEFT", 0, 0)
     healClip:SetPoint("BOTTOMRIGHT", healthBar:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
     -- Heal absorb bar: red overlay eating into filled health
@@ -561,7 +554,7 @@ local function CreateAbsorbBar(button, healthBar)
     healAbsorbBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     healAbsorbBar._absorbMask = absorbMask
     local haFill = healAbsorbBar:GetStatusBarTexture()
-    if haFill then haFill:SetDrawLayer("ARTWORK", 2); haFill:AddMaskTexture(absorbMask) end
+    if haFill then haFill:SetDrawLayer("ARTWORK", 2); end
     healAbsorbBar:SetStatusBarColor(0.8, 0.15, 0.15, 0.65)
     healAbsorbBar:SetReverseFill(true)
     healAbsorbBar:SetPoint("TOPRIGHT", healthBar:GetStatusBarTexture(), "TOPRIGHT", 0, 0)
@@ -576,8 +569,8 @@ local function CreateAbsorbBar(button, healthBar)
     -- UNDER the fill (ARTWORK sublevel 1 < the fill's 2), masked + SetAllPoints'd to the fill rect
     -- each update so it tracks the secret heal-absorb amount and collapses to nothing at zero.
     local haBg = healAbsorbBar:CreateTexture(nil, "ARTWORK", nil, 1)
-    haBg:SetColorTexture(0, 0, 0, 0.25)
-    if absorbMask then haBg:AddMaskTexture(absorbMask) end
+    haBg:SetTexture(0, 0, 0, 0.25)
+    if absorbMask then end
     haBg:Hide()
     healAbsorbBar._bg = haBg
 
@@ -585,7 +578,7 @@ local function CreateAbsorbBar(button, healthBar)
     healPredBar = CreateFrame("StatusBar", nil, missClip)
     healPredBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     local hpFill = healPredBar:GetStatusBarTexture()
-    if hpFill then hpFill:SetDrawLayer("ARTWORK", 2); hpFill:AddMaskTexture(absorbMask) end
+    if hpFill then hpFill:SetDrawLayer("ARTWORK", 2); end
     healPredBar:SetStatusBarColor(0.3, 0.8, 0.3, 0.4)
     healPredBar:SetReverseFill(false)
     healPredBar:SetPoint("TOPLEFT", healthBar:GetStatusBarTexture(), "TOPRIGHT", 0, 0)
@@ -612,7 +605,7 @@ local function CreateAbsorbBar(button, healthBar)
     reducedBar:SetMinMaxValues(0, 1)
     reducedBar:Hide()
     local rmhBg = reducedBar:CreateTexture(nil, "ARTWORK", nil, 2)
-    rmhBg:SetColorTexture(0, 0, 0, 1)
+    rmhBg:SetTexture(0, 0, 0, 1)
 
     -- Store references in FFD (never on the Blizzard-owned button)
     backfillBar._forward      = forwardBar
@@ -1000,7 +993,7 @@ local function UpdateAbsorb(button, unit, now)
                 -- -- the statusbar texture region persists across SetValue, so anchor once.
                 local hbg = ha._bg
                 if hbg then
-                    hbg:SetColorTexture(0, 0, 0, (s.healAbsorbBgOpacity or 25) / 100)
+                    hbg:SetTexture(0, 0, 0, (s.healAbsorbBgOpacity or 25) / 100)
                     if not hbg._fillAnchored then
                         hbg._fillAnchored = true
                         hbg:SetAllPoints(ha:GetStatusBarTexture())
@@ -1219,7 +1212,7 @@ local function UpdateAbsorb(button, unit, now)
                 end
                 local rmhBg = ab._reducedMaxBg
                 if rmhBg then
-                    rmhBg:SetColorTexture(0, 0, 0, (s.maxHealthBgOpacity or 100) / 100)
+                    rmhBg:SetTexture(0, 0, 0, (s.maxHealthBgOpacity or 100) / 100)
                     if not rmhBg._fillAnchored then
                         rmhBg._fillAnchored = true
                         rmhBg:SetAllPoints(rmh:GetStatusBarTexture())

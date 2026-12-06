@@ -37,7 +37,7 @@ local function BuildSortByControl(rgn, opts)
 
     local sBg = sortBtn:CreateTexture(nil, "BACKGROUND")
     sBg:SetAllPoints()
-    sBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+    sBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
     local sBrd = EllesmereUI.MakeRoundedBorder(sortBtn, 1, 1, 1, EllesmereUI.DD_BRD_A, sBg)
 
     local sLabel = EllesmereUI.MakeFont(sortBtn, 13, nil, 1, 1, 1)
@@ -60,12 +60,12 @@ local function BuildSortByControl(rgn, opts)
     UpdateSortLabel()
 
     sortBtn:SetScript("OnEnter", function()
-        sBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
+        sBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_HA)
         sBrd:SetColor(1, 1, 1, EllesmereUI.DD_BRD_HA)
         sLabel:SetAlpha(EllesmereUI.DD_TXT_HA)
     end)
     sortBtn:SetScript("OnLeave", function()
-        sBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+        sBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
         sBrd:SetColor(1, 1, 1, EllesmereUI.DD_BRD_A)
         sLabel:SetAlpha(EllesmereUI.DD_TXT_A)
     end)
@@ -85,7 +85,7 @@ local function BuildSortByControl(rgn, opts)
 
     local mBg = menuFrame:CreateTexture(nil, "BACKGROUND")
     mBg:SetAllPoints()
-    mBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, 0.98)
+    mBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, 0.98)
     EllesmereUI.MakeRoundedBorder(menuFrame, 1, 1, 1, EllesmereUI.DD_BRD_A, mBg, nil, true)
 
     -- Declared before OnShow: its OnUpdate suppresses click-away dismiss while a row is dragged.
@@ -135,7 +135,7 @@ local function BuildSortByControl(rgn, opts)
         rl:SetJustifyH("LEFT")
 
         local rHL = rr:CreateTexture(nil, "ARTWORK")
-        rHL:SetAllPoints(); rHL:SetColorTexture(1, 1, 1, 1); rHL:SetAlpha(0)
+        rHL:SetAllPoints(); rHL:SetTexture(1, 1, 1, 1); rHL:SetAlpha(0)
 
         local function UpdateRadio()
             local isSel = opts.readMode() == ri.key
@@ -167,7 +167,7 @@ local function BuildSortByControl(rgn, opts)
     dl:SetHeight(1)
     dl:SetPoint("LEFT", dv, "LEFT", 10, 0)
     dl:SetPoint("RIGHT", dv, "RIGHT", -10, 0)
-    dl:SetColorTexture(1, 1, 1, 0.08)
+    dl:SetTexture(1, 1, 1, 0.08)
     mY = mY - DH
 
     local ht = CreateFrame("Frame", nil, menuFrame)
@@ -196,7 +196,7 @@ local function BuildSortByControl(rgn, opts)
     local rowFrames = {}
     local insLine = menuFrame:CreateTexture(nil, "OVERLAY", nil, 7)
     insLine:SetHeight(2)
-    insLine:SetColorTexture(EG.r, EG.g, EG.b, 0.9)
+    insLine:SetTexture(EG.r, EG.g, EG.b, 0.9)
     insLine:Hide()
 
     for ci, cb in ipairs(roleItems) do
@@ -225,15 +225,15 @@ local function BuildSortByControl(rgn, opts)
         grip:SetTextColor(1, 1, 1, 0.2)
 
         local rHL = row:CreateTexture(nil, "ARTWORK")
-        rHL:SetAllPoints(); rHL:SetColorTexture(1, 1, 1, 0)
+        rHL:SetAllPoints(); rHL:SetTexture(1, 1, 1, 0)
 
         row:SetScript("OnEnter", function()
             if isDragging then return end
-            rl:SetTextColor(1, 1, 1, 1); rHL:SetColorTexture(1, 1, 1, 0.04)
+            rl:SetTextColor(1, 1, 1, 1); rHL:SetTexture(1, 1, 1, 0.04)
         end)
         row:SetScript("OnLeave", function()
             if isDragging then return end
-            rl:SetTextColor(0.75, 0.75, 0.75, 1); rHL:SetColorTexture(1, 1, 1, 0)
+            rl:SetTextColor(0.75, 0.75, 0.75, 1); rHL:SetTexture(1, 1, 1, 0)
         end)
 
         row:SetScript("OnMouseDown", function(self, b)
@@ -2175,7 +2175,7 @@ local function BuildPartyPage(pageName, parent, yOffset)
         ov:EnableMouse(true)
         local bg = ov:CreateTexture(nil, "OVERLAY")
         bg:SetAllPoints()
-        bg:SetColorTexture(17/255, 15/255, 12/255, 0.98)
+        bg:SetTexture(17/255, 15/255, 12/255, 0.98)
         local label = ov:CreateFontString(nil, "OVERLAY")
         label:SetFont(FONT, 13, "")
         label:SetPoint("CENTER", ov, "CENTER", 0, 0)

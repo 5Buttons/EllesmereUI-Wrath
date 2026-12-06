@@ -394,7 +394,6 @@ local function CreatePreviewIcon(box)
     -- icon but below both (live ladder).
     btn.cooldown = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate")
     btn.cooldown:SetAllPoints()
-    btn.cooldown:SetDrawEdge(false)
     btn.cooldown:SetHideCountdownNumbers(true)
     btn.cooldown:Hide()
     -- A cooldown the pool dressed before keeps the swipe texture an earlier
@@ -1016,13 +1015,10 @@ local function RenderPreviewIcons(box, icons, isBuff, cfg, fontPath, pool)
                 btn.shapeMask:SetAllPoints(btn)
                 btn.shapeMask:Show()
                 if btn._shapeApplied ~= style.iconShape then
-                    pcall(btn.icon.RemoveMaskTexture, btn.icon, btn.shapeMask)
-                    btn.icon:AddMaskTexture(btn.shapeMask)
                     btn._shapeApplied = style.iconShape
                 end
             else
                 if btn._shapeApplied then
-                    pcall(btn.icon.RemoveMaskTexture, btn.icon, btn.shapeMask)
                     btn._shapeApplied = nil
                 end
                 btn.shapeMask:Hide()
@@ -1105,13 +1101,7 @@ local function RenderPreviewIcons(box, icons, isBuff, cfg, fontPath, pool)
             local cdMaskKey = shapeActive and style.iconShape or nil
             if btn._cdShapeApplied ~= cdMaskKey then
                 if cdMaskKey then
-                    pcall(btn.cooldown.AddMaskTexture, btn.cooldown, btn.shapeMask)
-                    if btn.cooldown.SetSwipeTexture then
-                        pcall(btn.cooldown.SetSwipeTexture, btn.cooldown, style.shapeMaskPath)
-                    end
                 else
-                    pcall(btn.cooldown.RemoveMaskTexture, btn.cooldown, btn.shapeMask)
-                    if btn.cooldown.SetSwipeTexture then pcall(btn.cooldown.SetSwipeTexture, btn.cooldown, "") end
                 end
                 btn._cdShapeApplied = cdMaskKey
             end
@@ -1234,7 +1224,6 @@ function ns.PAB_BuildPreviewBox(outerFrame, fontPath, startY, kind, id, cfg)
         local hdrClip = CreateFrame("Frame", nil, outerFrame)
         hdrClip:SetPoint("TOPLEFT", outerFrame, "TOPLEFT", -padDiff, sy)
         hdrClip:SetSize(math.max(visibleW, 1) + padDiff * 2, hdrH)
-        hdrClip:SetClipsChildren(true)
 
         local hdrBody = CreateFrame("Frame", nil, hdrClip)
         hdrBody:SetSize(visibleW + padDiff * 2, hdrH)
@@ -1248,7 +1237,7 @@ function ns.PAB_BuildPreviewBox(outerFrame, fontPath, startY, kind, id, cfg)
 
         local BC = EllesmereUI.BORDER_COLOR or { r = 1, g = 1, b = 1 }
         local sep = hdrBody:CreateTexture(nil, "ARTWORK")
-        sep:SetColorTexture(BC.r, BC.g, BC.b, 0.02)
+        sep:SetTexture(BC.r, BC.g, BC.b, 0.02)
         sep:SetHeight(1)
         sep:SetPoint("BOTTOMLEFT", hdrBody, "BOTTOMLEFT", contentPad, 0)
         sep:SetPoint("BOTTOMRIGHT", hdrBody, "BOTTOMRIGHT", -contentPad, 0)
@@ -1270,7 +1259,7 @@ function ns.PAB_BuildPreviewBox(outerFrame, fontPath, startY, kind, id, cfg)
     local headerBg = outerFrame._pabPreviewHeaderBg
     if not headerBg then
         headerBg = outerFrame:CreateTexture(nil, "BACKGROUND")
-        headerBg:SetColorTexture(0, 0, 0, 0.15)
+        headerBg:SetTexture(0, 0, 0, 0.15)
         outerFrame._pabPreviewHeaderBg = headerBg
     end
     -- The tinted band covers the PREVIEW header + box only, starting at startY --
@@ -1282,7 +1271,7 @@ function ns.PAB_BuildPreviewBox(outerFrame, fontPath, startY, kind, id, cfg)
     local divider = outerFrame._pabPreviewDivider
     if not divider then
         divider = outerFrame:CreateTexture(nil, "OVERLAY")
-        divider:SetColorTexture(1, 1, 1, 0.10)
+        divider:SetTexture(1, 1, 1, 0.10)
         divider:SetHeight(1)
         outerFrame._pabPreviewDivider = divider
     end

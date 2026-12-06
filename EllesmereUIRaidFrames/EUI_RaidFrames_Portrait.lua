@@ -190,7 +190,7 @@ local function Ensure(owner, st, health)
     bd:EnableMouse(false)
     local bg = bd:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.1, 0.1, 0.1, 1)
+    bg:SetTexture(0.1, 0.1, 0.1, 1)
     local t2 = bd:CreateTexture(nil, "ARTWORK")
     t2:SetTexCoord(0.15, 0.85, 0.15, 0.85)
     t2:Hide()
@@ -308,17 +308,13 @@ local function Seat(owner, bd, health, style, side, inside, size, px, py, bh)
         end
         bd._lvl = 11
     end
-    bd:SetClipsChildren(inside and true or false)
     return w, h
 end
 
 local function Unmask(bd)
     local mk = bd._mask
     if not (mk and bd._masked) then return end
-    bd._2d:RemoveMaskTexture(mk)
-    bd._class:RemoveMaskTexture(mk)
-    bd._bg:RemoveMaskTexture(mk)
-    if bd._border then bd._border:RemoveMaskTexture(mk) end
+    if bd._border then end
     bd._masked = nil
     mk:Hide()
 end
@@ -374,10 +370,6 @@ local function Shape(bd, s, shaped, w, h)
         Point(bt, "BOTTOMRIGHT", bd, "BOTTOMRIGHT", e, -e)
         bt:SetTexture(BORDERS[shape])
         if not bd._masked then
-            bd._2d:AddMaskTexture(mk)
-            bd._class:AddMaskTexture(mk)
-            bd._bg:AddMaskTexture(mk)
-            bt:AddMaskTexture(mk)
             bd._masked = true
         end
         bd._bA = op / 100
@@ -963,9 +955,9 @@ function ns.RF_PtApply(owner, st, s, bw, bh, unit)
     -- Detached: the Background Color (unset = the stock grey).
     local bgc = style == "detached" and s.partyPortraitBgColor
     if bgc then
-        bd._bg:SetColorTexture(bgc.r, bgc.g, bgc.b, bgc.a or 1)
+        bd._bg:SetTexture(bgc.r, bgc.g, bgc.b, bgc.a or 1)
     else
-        bd._bg:SetColorTexture(0.1, 0.1, 0.1, 1)
+        bd._bg:SetTexture(0.1, 0.1, 0.1, 1)
     end
     local reshaped = Shape(bd, s, shaped, bd._w, bd._h)
     local wasOn = bd._on

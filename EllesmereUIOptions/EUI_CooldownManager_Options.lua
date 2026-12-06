@@ -881,7 +881,7 @@ initFrame:SetScript("OnEvent", function(self)
             PP.Size(ddBtn, ddW, DD_H)
             ddBtn:SetFrameLevel(headerFrame:GetFrameLevel() + 5)
             local ddBg  = ddBtn:CreateTexture(nil, "BACKGROUND")
-            ddBg:SetAllPoints(); ddBg:SetColorTexture(mBgR, mBgG, mBgB, mBgA)
+            ddBg:SetAllPoints(); ddBg:SetTexture(mBgR, mBgG, mBgB, mBgA)
             local ddBrd = EllesmereUI.MakeRoundedBorder(ddBtn, 1, 1, 1, mBrdA, ddBg)
             local ddLbl = ddBtn:CreateFontString(nil, "OVERLAY")
             ddLbl:SetFont(FONT_PATH, 13, GetCDMOptOutline())
@@ -904,7 +904,7 @@ initFrame:SetScript("OnEvent", function(self)
                 menu:SetPoint("TOPLEFT", ddBtn, "BOTTOMLEFT", 0, -2)
                 menu:SetPoint("TOPRIGHT", ddBtn, "BOTTOMRIGHT", 0, -2)
                 local bg2 = menu:CreateTexture(nil, "BACKGROUND")
-                bg2:SetAllPoints(); bg2:SetColorTexture(mBgR, mBgG, mBgB, mBgHA)
+                bg2:SetAllPoints(); bg2:SetTexture(mBgR, mBgG, mBgB, mBgHA)
                 EllesmereUI.MakeRoundedBorder(menu, 1, 1, 1, mBrdA, bg2, nil, true)
                 local mH = 4
                 local targets = BuildBGTargetList()
@@ -922,7 +922,7 @@ initFrame:SetScript("OnEvent", function(self)
                     iLbl:SetPoint("LEFT", item, "LEFT", 10, 0)
                     iLbl:SetText(t.label)
                     local iHl = item:CreateTexture(nil, "ARTWORK")
-                    iHl:SetAllPoints(); iHl:SetColorTexture(1, 1, 1, 1)
+                    iHl:SetAllPoints(); iHl:SetTexture(1, 1, 1, 1)
                     local isCurrent = (entryVal == sel)
                     iHl:SetAlpha(isCurrent and selA or 0)
                     item:SetScript("OnEnter", function() iLbl:SetTextColor(1,1,1,1); iHl:SetAlpha(hlA) end)
@@ -945,10 +945,10 @@ initFrame:SetScript("OnEvent", function(self)
                 ddMenu = menu
             end
 
-            ddBtn:SetScript("OnEnter", function() ddLbl:SetAlpha(mTxtHA); ddBrd:SetColor(1,1,1,mBrdHA); ddBg:SetColorTexture(mBgR,mBgG,mBgB,mBgHA) end)
+            ddBtn:SetScript("OnEnter", function() ddLbl:SetAlpha(mTxtHA); ddBrd:SetColor(1,1,1,mBrdHA); ddBg:SetTexture(mBgR,mBgG,mBgB,mBgHA) end)
             ddBtn:SetScript("OnLeave", function()
                 if ddMenu and ddMenu:IsShown() then return end
-                ddLbl:SetAlpha(mTxtA); ddBrd:SetColor(1,1,1,mBrdA); ddBg:SetColorTexture(mBgR,mBgG,mBgB,mBgA)
+                ddLbl:SetAlpha(mTxtA); ddBrd:SetColor(1,1,1,mBrdA); ddBg:SetTexture(mBgR,mBgG,mBgB,mBgA)
             end)
             ddBtn:SetScript("OnClick", function() if ddMenu and ddMenu:IsShown() then ddMenu:Hide() else BuildDDMenu() end end)
             ddBtn:HookScript("OnHide", function() if ddMenu then ddMenu:Hide() end end)
@@ -963,7 +963,6 @@ initFrame:SetScript("OnEvent", function(self)
             info:SetMouseMotionEnabled(true)
             local infoIco = info:CreateTexture(nil, "OVERLAY")
             infoIco:SetAllPoints()
-            if infoIco.SetSnapToPixelGrid then infoIco:SetSnapToPixelGrid(false); infoIco:SetTexelSnappingBias(0) end
             infoIco:SetTexture([[Interface\AddOns\EllesmereUI\media\icons\eui-info.tga]])
             infoIco:SetVertexColor(1, 1, 1, 0.45)
             info:SetScript("OnEnter", function(self)
@@ -1088,7 +1087,7 @@ initFrame:SetScript("OnEvent", function(self)
 
                 local bgTex = bf:CreateTexture(nil, "BACKGROUND")
                 bgTex:SetAllPoints()
-                bgTex:SetColorTexture(0.077, 0.068, 0.058, 0.5)
+                bgTex:SetTexture(0.077, 0.068, 0.058, 0.5)
 
                 -- Icon from real action button or CDM bar icon
                 local realBtn
@@ -1130,7 +1129,7 @@ initFrame:SetScript("OnEvent", function(self)
                         iconTex:SetTexCoord(0, 1, 0, 1)
                     end
                 else
-                    iconTex:SetColorTexture(0, 0, 0, 0.5)
+                    iconTex:SetTexture(0, 0, 0, 0.5)
                 end
 
                 -- Shape mask
@@ -1140,8 +1139,6 @@ initFrame:SetScript("OnEvent", function(self)
                     local mask = bf:CreateMaskTexture()
                     mask:SetAllPoints(bf)
                     mask:SetTexture(SHAPE_MASKS[btnShape], "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-                    iconTex:AddMaskTexture(mask)
-                    bgTex:AddMaskTexture(mask)
                     -- Store shape metadata for glow preview (StartNativeGlow reads these)
                     bf._shapeApplied = true
                     bf._shapeName = btnShape
@@ -1875,16 +1872,10 @@ initFrame:SetScript("OnEvent", function(self)
         if not slot._previewCD then
             local cd = CreateFrame("Cooldown", nil, slot, "CooldownFrameTemplate")
             cd:SetAllPoints()
-            cd:SetDrawEdge(false)
-            cd:SetDrawSwipe(true)
-            cd:SetDrawBling(false)
             cd:SetReverse(false)
             cd:SetHideCountdownNumbers(false)
             -- Blizzard Style: the viewer's rounded swipe, matching its mask
             -- (classic icons are square and keep the plain swipe).
-            cd:SetSwipeTexture((EllesmereUI.BlizzStyle.Active("cdmicons") == "blizzard" and ns.CDM_BLIZZ_SWIPE)
-                or "Interface\\Buttons\\WHITE8x8")
-            if cd.SetSnapToPixelGrid then cd:SetSnapToPixelGrid(false); cd:SetTexelSnappingBias(0) end
             slot._previewCD = cd
         end
 
@@ -1935,12 +1926,10 @@ initFrame:SetScript("OnEvent", function(self)
         local PREVIEW_DURATION = 5  -- seconds
 
         if anim == "none" then
-            slot._previewCD:SetSwipeColor(0, 0, 0, swAlpha)
             slot._previewCD:SetCooldown(GetTime(), PREVIEW_DURATION)
             slot._previewCD:Show()
             ns.StopNativeGlow(_cdmActivePreviewOverlay)
         else
-            slot._previewCD:SetSwipeColor(animR, animG, animB, swAlpha)
             slot._previewCD:SetCooldown(GetTime(), PREVIEW_DURATION)
             slot._previewCD:Show()
 

@@ -443,7 +443,6 @@ local function ApplyAbsorbGate(frame, unit, textOverlay, zone, fs, content)
             g:SetMinMaxValues(0, 1)
             g:SetValue(0)
             local clip = CreateFrame("Frame", nil, textOverlay)
-            clip:SetClipsChildren(true)
             clip:SetFrameLevel(textOverlay:GetFrameLevel() + 1)
             clip:SetPoint("TOPLEFT", g, "TOPLEFT", 0, 0)
             clip:SetPoint("BOTTOMRIGHT", g:GetStatusBarTexture(), "BOTTOMRIGHT", 0, 0)
@@ -1035,7 +1034,7 @@ local function StyleSimpleFrame(frame, unit)
     local bg = health:CreateTexture(nil, "BACKGROUND")
     PP.Point(bg, "TOPLEFT", health, "TOPLEFT", 0, 0)
     PP.Point(bg, "BOTTOMRIGHT", health, "BOTTOMRIGHT", 0, 0)
-    bg:SetColorTexture(0, 0, 0, 0.5)
+    bg:SetTexture(0, 0, 0, 0.5)
     health.bg = bg
 
     if unit ~= "pet" then health.colorClass = true end

@@ -283,11 +283,10 @@ local function ApplyRFDebuffText(button, d, style)
         end
         local round = d.auraRound
         if round and round.on and not round.cover then
-            tex:AddMaskTexture(round.mask)
             round.cover = tex
         end
         local c = style.squareColor
-        tex:SetColorTexture(c.r or 1, c.g or 0.35, c.b or 0.35, c.a or 1)
+        tex:SetTexture(c.r or 1, c.g or 0.35, c.b or 0.35, c.a or 1)
         tex:Show()
     elseif d.dmSqTex then
         d.dmSqTex:Hide()
@@ -783,7 +782,7 @@ local function ApplyRFDispelSlot(button, dd, style)
         tex:Show()
         tex:SetAllPoints(health)
         tex:SetTexCoord(0, 1, 0, 1)
-        tex:SetColorTexture(r, g, b, alpha)
+        tex:SetTexture(r, g, b, alpha)
         tex:SetVertexColor(1, 1, 1, 1)
     else -- "fill"
         tex:Show()
@@ -799,7 +798,7 @@ local function ApplyRFDispelSlot(button, dd, style)
         -- styler gives it one, the anchor above is the whole bar.
         ns.RF_RegisterBarTint(health, tex, nil, "dispel")
         tex:SetTexCoord(0, 1, 0, 1)
-        tex:SetColorTexture(r, g, b, alpha)
+        tex:SetTexture(r, g, b, alpha)
         tex:SetVertexColor(1, 1, 1, 1)
     end
 
@@ -1605,7 +1604,7 @@ local function ApplyBmPandemicBorder(button, dd, style)
     end
     for i, edge in ipairs(dd.bmPandemicEdges) do
         if i <= 2 then edge:SetHeight(width) else edge:SetWidth(width) end
-        edge:SetColorTexture(r, g, b, (border or rounded) and 0 or alpha)
+        edge:SetTexture(r, g, b, (border or rounded) and 0 or alpha)
     end
     if not dd.bmPandemicBound then
         button:AddPandemicRegion(holder)
@@ -1779,7 +1778,7 @@ local function BmApplySquare(button, dd, style)
     if not dd.tex then return end
     local ind = style.ind
     local r, g, b = BmColor(style.sqColor, 12 / 255, 210 / 255, 157 / 255)
-    dd.tex:SetColorTexture(r, g, b, 1)
+    dd.tex:SetTexture(r, g, b, 1)
     -- Same hidden-swipe gate as AuraKit's style pass (engine SetCooldown re-shows
     -- a hidden swipe on aura churn; SetDrawSwipe is the persistent style knob
     -- that survives it), needed here too because square cooldowns are created
@@ -1790,7 +1789,6 @@ local function BmApplySquare(button, dd, style)
         dd.cooldown:SetShown(not hideSwipe)
         if dd.akHideSwipe ~= hideSwipe then
             dd.akHideSwipe = hideSwipe
-            if dd.cooldown.SetDrawSwipe then dd.cooldown:SetDrawSwipe(not hideSwipe) end
         end
     end
     ApplyRFDebuffText(button, dd, style)
@@ -1854,7 +1852,7 @@ local function BmApplyBar(button, dd, style)
     end
     dd.bar:SetReverseFill(ind.reverseFill == true)
     local bgr, bgg, bgb = BmColor(ind.barBgColor, 0, 0, 0)
-    dd.barBg:SetColorTexture(bgr, bgg, bgb, (ind.barBgOpacity or 50) / 100)
+    dd.barBg:SetTexture(bgr, bgg, bgb, (ind.barBgOpacity or 50) / 100)
     -- Cached base + change-guarded level: see ApplyBmIconExtra.
     local base = dd.bmBase
     if not base then
@@ -1889,7 +1887,7 @@ local function BmApplyEffect(button, dd, style)
                 ns.RF_TintOverBarFill(dd.tex, dd.bmHealthBar, r, g, b, a)
             else
                 ns.RF_TexBgTint(dd.tex, style.texBgPath, style.texBgVert)
-                dd.tex:SetColorTexture(r, g, b, a)
+                dd.tex:SetTexture(r, g, b, a)
             end
         end
     elseif ind.type == "border" then
@@ -1921,7 +1919,6 @@ local function BmSquareInit(button, dd, style, ind, health)
     local cd = CreateFrame("Cooldown", nil, button, "CooldownFrameTemplate")
     cd:SetAllPoints(button)
     cd:SetReverse(true)
-    cd:SetDrawEdge(false)
     cd:SetHideCountdownNumbers(true)
     dd.cooldown = cd
     button:SetDurationCooldown(cd)

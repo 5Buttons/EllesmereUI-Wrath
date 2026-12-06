@@ -150,8 +150,7 @@ function ns.ApplyPipShape(plate, pip, shape, borderOn, bc, bSize)
     -- Icon shapes draw real atlas art (set in the render): drop mask, borders, and the dark bg.
     if ns.CP_ICON_SHAPE[shape] then
         if pip._shapeMask then
-            pcall(pip.RemoveMaskTexture, pip, pip._shapeMask)
-            if bg then pcall(bg.RemoveMaskTexture, bg, pip._shapeMask) end
+            if bg then end
             pip._shapeMask:Hide()
         end
         if pip._border then pip._border:Hide() end
@@ -167,11 +166,9 @@ function ns.ApplyPipShape(plate, pip, shape, borderOn, bc, bSize)
         m:ClearAllPoints()
         m:SetAllPoints(pip)
         m:Show()
-        pcall(pip.RemoveMaskTexture, pip, m); pip:AddMaskTexture(m)
-        if bg then pcall(bg.RemoveMaskTexture, bg, m); bg:AddMaskTexture(m) end
+        if bg then  end
     elseif pip._shapeMask then
-        pcall(pip.RemoveMaskTexture, pip, pip._shapeMask)
-        if bg then pcall(bg.RemoveMaskTexture, bg, pip._shapeMask) end
+        if bg then end
         pip._shapeMask:Hide()
     end
 
@@ -242,7 +239,7 @@ local function EnsureClassPowerBar(plate)
     -- Background texture behind the bar
     local bg = bar:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.082, 0.082, 0.082, 1)
+    bg:SetTexture(0.082, 0.082, 0.082, 1)
     bar._bg = bg
     plate._cpBar = bar
 end
@@ -297,7 +294,7 @@ function ns.CP_UpdateEnergyBar(plate, anchorFrame, anchorRelPoint, leftAnchor, x
     bar:SetMinMaxValues(0, UnitPowerMax("player", energy))
     bar:SetValue(UnitPower("player", energy))
     bar:SetStatusBarColor(color[1], color[2], color[3], 1)
-    bar._bg:SetColorTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
+    bar._bg:SetTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
     bar:SetAlpha(ns.CP_EnergyFullAlpha())
     bar:Show()
 end
@@ -400,7 +397,7 @@ local function UpdateClassPowerOnPlate(plate)
             end
         end
 
-        bar._bg:SetColorTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
+        bar._bg:SetTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
         bar:Show()
         return
     end
@@ -434,7 +431,7 @@ local function UpdateClassPowerOnPlate(plate)
         end
         bar:SetStatusBarColor(cpColor[1], cpColor[2], cpColor[3], 1)
 
-        bar._bg:SetColorTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
+        bar._bg:SetTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
         bar:Show()
         return
     end
@@ -468,7 +465,7 @@ local function UpdateClassPowerOnPlate(plate)
         end
         bar:SetStatusBarColor(cpColor[1], cpColor[2], cpColor[3], 1)
 
-        bar._bg:SetColorTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
+        bar._bg:SetTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
         bar:Show()
         return
     end
@@ -504,7 +501,7 @@ local function UpdateClassPowerOnPlate(plate)
         end
         bar:SetStatusBarColor(cpColor[1], cpColor[2], cpColor[3], 1)
 
-        bar._bg:SetColorTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
+        bar._bg:SetTexture(bgCol.r, bgCol.g, bgCol.b, bgCol.a)
         bar:Show()
         return
     end

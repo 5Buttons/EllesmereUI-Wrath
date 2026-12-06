@@ -240,7 +240,7 @@ ns.BlockFactories.spec = function(blockCfg, slot, content, barCtx)
                 btn._hl = btn:CreateTexture(nil, "HIGHLIGHT")
                 btn._hl:SetAllPoints()
             end
-            btn._hl:SetColorTexture(1, 1, 1, 0.10)
+            btn._hl:SetTexture(1, 1, 1, 0.10)
 
             if not btn._icon then btn._icon = btn:CreateTexture(nil, "OVERLAY") end
             btn._icon:SetSize(iconSz, iconSz)

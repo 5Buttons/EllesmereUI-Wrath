@@ -43,7 +43,7 @@ function EllesmereUI.BuildUnlockPlaceholder(opts)
     -- Dark background matching unlock mode movers
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.103, 0.095, 0.088, 0.95)
+    bg:SetTexture(0.103, 0.095, 0.088, 0.95)
     f._bg = bg
 
     -- Accent border at 60% alpha
@@ -194,11 +194,10 @@ function EllesmereUI.MakeStatusDot(parent, r, g, b)
     PP.Size(dot, 8, 8)
     local tex = dot:CreateTexture(nil, "OVERLAY")
     tex:SetAllPoints()
-    tex:SetColorTexture(r, g, b, 1)
+    tex:SetTexture(r, g, b, 1)
     local mask = dot:CreateMaskTexture()
     mask:SetTexture(DOT_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     mask:SetAllPoints(tex)
-    tex:AddMaskTexture(mask)
     return dot, tex
 end
 
@@ -268,7 +267,7 @@ function EllesmereUI.BuildLinkRow(parent, y, label, module, page, section, highl
             c = c or EllesmereUI.STATUS_COLORS.grey
             st:SetText(text or "")
             st:SetTextColor(c[1], c[2], c[3], 1)
-            dotTex:SetColorTexture(c[1], c[2], c[3], 1)
+            dotTex:SetTexture(c[1], c[2], c[3], 1)
             hit._tip = tip
             hit:EnableMouse(tip ~= nil)
         end
@@ -335,7 +334,6 @@ local function BuildInlineRow(parent, y, cards, availW, fullW, footer, cols)
         local card = CreateFrame("Button", nil, rowFrame)
         card:SetFrameLevel(rowFrame:GetFrameLevel() + 2)
         local icon = card:CreateTexture(nil, "ARTWORK")
-        if icon.SetSnapToPixelGrid then icon:SetSnapToPixelGrid(false); icon:SetTexelSnappingBias(0) end
         icon:SetAlpha(p.iconA)
         local titleFs = EllesmereUI.MakeFont(card, TITLE_SZ, nil, 1, 1, 1, TITLE_A)
         titleFs:SetJustifyH("LEFT")
@@ -404,7 +402,7 @@ local function BuildInlineRow(parent, y, cards, availW, fullW, footer, cols)
         end
         if c > 1 then
             local div = rowFrame:CreateTexture(nil, "ARTWORK")
-            div:SetColorTexture(1, 1, 1, 0.10)
+            div:SetTexture(1, 1, 1, 0.10)
             div:SetWidth(1)
             div:SetHeight(DIV_H)
             PP.Point(div, "TOPLEFT", rowFrame, "TOPLEFT", x + DIV_GAP, lineY - math.floor((ROW_H - DIV_H) / 2))
@@ -434,9 +432,9 @@ local function BuildInlineRow(parent, y, cards, availW, fullW, footer, cols)
             local ac = spec.accent or EllesmereUI.ELLESMERE_GREEN
             icon:SetVertexColor(ac.r, ac.g, ac.b)
             if boxed then
-                accentLine:SetColorTexture(ac.r, ac.g, ac.b, 0.6)
-                if hover then bg:SetColorTexture(0.119, 0.111, 0.104, 0.50)
-                else bg:SetColorTexture(0.077, 0.068, 0.058, 0.50) end
+                accentLine:SetTexture(ac.r, ac.g, ac.b, 0.6)
+                if hover then bg:SetTexture(0.119, 0.111, 0.104, 0.50)
+                else bg:SetTexture(0.077, 0.068, 0.058, 0.50) end
                 brd:SetColor(1, 1, 1, hover and (BOX_BRD_A + 0.10) or BOX_BRD_A)
             end
         end
@@ -500,13 +498,12 @@ function EllesmereUI.BuildActionCardRow(parent, y, cards, opts)
         -- Card look with the accent top edge (EllesmereUI_RoundedCorners.lua).
         local brd = EllesmereUI.MakeRoundedCard(card, BRD_A, 0.50, 2)
         local bg = brd.bg
-        brd.accent:SetColorTexture(ac.r, ac.g, ac.b, 0.6)
+        brd.accent:SetTexture(ac.r, ac.g, ac.b, 0.6)
 
         local ICON_A, TITLE_A = 0.6, 0.9
         local icon = card:CreateTexture(nil, "ARTWORK")
         icon:SetVertexColor(ac.r, ac.g, ac.b)
         icon:SetAlpha(ICON_A)
-        if icon.SetSnapToPixelGrid then icon:SetSnapToPixelGrid(false); icon:SetTexelSnappingBias(0) end
 
         -- Icon on the left, title and description to its right.
         local iconSz = spec.iconSize or M.icon
@@ -565,13 +562,13 @@ function EllesmereUI.BuildActionCardRow(parent, y, cards, opts)
 
         -- The title's resting alpha is its text color's (as BuildInlineRow's).
         card:SetScript("OnEnter", function()
-            bg:SetColorTexture(0.119, 0.111, 0.104, 0.50)
+            bg:SetTexture(0.119, 0.111, 0.104, 0.50)
             brd:SetColor(1, 1, 1, BRD_A + 0.10)
             titleFs:SetTextColor(1, 1, 1, 1)
             icon:SetAlpha(ICON_A + 0.25)
         end)
         card:SetScript("OnLeave", function()
-            bg:SetColorTexture(0.077, 0.068, 0.058, 0.50)
+            bg:SetTexture(0.077, 0.068, 0.058, 0.50)
             brd:SetColor(1, 1, 1, BRD_A)
             titleFs:SetTextColor(1, 1, 1, TITLE_A)
             icon:SetAlpha(ICON_A)
@@ -726,7 +723,7 @@ function EllesmereUI.BuildAccentLink(parent, text, onClick, opts)
         local hc = hot and opts.hotColor
         if hc then fs:SetTextColor(hc[1], hc[2], hc[3], 1) else fs:SetTextColor(r, g, b, a) end
         if dashes then
-            for i = 1, #dashes do dashes[i]:SetColorTexture(r, g, b, hot and 0.6 or 1) end
+            for i = 1, #dashes do dashes[i]:SetTexture(r, g, b, hot and 0.6 or 1) end
         end
     end
     Paint()
@@ -852,14 +849,14 @@ function EllesmereUI.BuildModuleCard(parent, y, W, tile, opts)
     -- The title's resting alpha is its text color's (MakeFont), so the hover
     -- moves that alpha: a leave puts back exactly the look a new card has.
     local function ApplyHeaderHover()
-        hbg:SetColorTexture(1, 1, 1, 0.05)
+        hbg:SetTexture(1, 1, 1, 0.05)
         title:SetTextColor(1, 1, 1, 1)
         if chev then chev:SetAlpha(0.85) end
         if brd then brd:SetColor(1, 1, 1, 0.22) end
     end
     local function ClearHeaderHover()
         if hdr:IsMouseOver() then return end
-        hbg:SetColorTexture(0, 0, 0, 0)
+        hbg:SetTexture(0, 0, 0, 0)
         title:SetTextColor(1, 1, 1, 0.9)
         if chev then chev:SetAlpha(0.45) end
         if brd then brd:SetColor(1, 1, 1, expanded and 0.16 or 0.12) end
@@ -934,7 +931,7 @@ function EllesmereUI.BuildModuleCard(parent, y, W, tile, opts)
 
     if expanded then
         local div = hdr:CreateTexture(nil, "ARTWORK")
-        div:SetColorTexture(1, 1, 1, 0.07)
+        div:SetTexture(1, 1, 1, 0.07)
         div:SetHeight(1)
         PP.Point(div, "BOTTOMLEFT", hdr, "BOTTOMLEFT", 1, 0)
         PP.Point(div, "BOTTOMRIGHT", hdr, "BOTTOMRIGHT", -1, 0)
@@ -954,24 +951,23 @@ function EllesmereUI.BuildModuleCard(parent, y, W, tile, opts)
     brd = EllesmereUI.MakeRoundedCard(bg, expanded and 0.16 or 0.12)
     hbg = bg:CreateTexture(nil, "BACKGROUND", nil, 1)
     hbg:SetAllPoints(hdr)
-    hbg:SetColorTexture(0, 0, 0, 0)
+    hbg:SetTexture(0, 0, 0, 0)
     brd:Clip(hbg)
 
     strip = bg:CreateTexture(nil, "ARTWORK")
     brd:Clip(strip)
     strip:SetWidth(2)
     if enabled then
-        strip:SetColorTexture(EG.r, EG.g, EG.b, 0.7)
+        strip:SetTexture(EG.r, EG.g, EG.b, 0.7)
     else
-        strip:SetColorTexture(1, 1, 1, 0.10)
+        strip:SetTexture(1, 1, 1, 0.10)
     end
     PP.Point(strip, "TOPLEFT", hdr, "TOPLEFT", 1, -1)
     PP.Point(strip, "BOTTOMLEFT", hdr, "BOTTOMLEFT", 1, 1)
-    if strip.SetSnapToPixelGrid then strip:SetSnapToPixelGrid(false); strip:SetTexelSnappingBias(0) end
     -- The accent parts follow a live accent change (it refreshes the shown page).
     if enabled then
         EllesmereUI.RegisterWidgetRefresh(function()
-            strip:SetColorTexture(EG.r, EG.g, EG.b, 0.7)
+            strip:SetTexture(EG.r, EG.g, EG.b, 0.7)
             if chev and expanded then chev:SetVertexColor(EG.r, EG.g, EG.b) end
         end)
     end
@@ -1003,23 +999,23 @@ function EllesmereUI.BuildManagerTile(parentFrame, y, opts)
 
     local bg = tile:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(1, 1, 1, opts.selected and 0.06 or 0)
+    bg:SetTexture(1, 1, 1, opts.selected and 0.06 or 0)
 
     if opts.selected then
         local accent = tile:CreateTexture(nil, "ARTWORK", nil, 2)
         accent:SetSize(2, TILE_H)
         accent:SetPoint("TOPLEFT", tile, "TOPLEFT", 0, 0)
         if opts.inheritedTooltip then
-            accent:SetColorTexture(IR, IG, IB, 1)
+            accent:SetTexture(IR, IG, IB, 1)
         else
             local ac = EllesmereUI.ELLESMERE_GREEN
-            accent:SetColorTexture(ac.r, ac.g, ac.b, 1)
+            accent:SetTexture(ac.r, ac.g, ac.b, 1)
         end
     elseif opts.inheritedTooltip then
         local edge = tile:CreateTexture(nil, "ARTWORK", nil, 2)
         edge:SetSize(2, TILE_H)
         edge:SetPoint("TOPLEFT", tile, "TOPLEFT", 0, 0)
-        edge:SetColorTexture(IR, IG, IB, 0.45)
+        edge:SetTexture(IR, IG, IB, 0.45)
     end
 
     local textX = 12
@@ -1100,13 +1096,13 @@ function EllesmereUI.BuildManagerTile(parentFrame, y, opts)
 
     local tipText = opts.inheritedTooltip or opts.tooltip
     tile:SetScript("OnEnter", function()
-        if not opts.selected then bg:SetColorTexture(1, 1, 1, 0.04) end
+        if not opts.selected then bg:SetTexture(1, 1, 1, 0.04) end
         if tipText then
             EllesmereUI.ShowWidgetTooltip(tile, tipText)
         end
     end)
     tile:SetScript("OnLeave", function()
-        bg:SetColorTexture(1, 1, 1, opts.selected and 0.06 or 0)
+        bg:SetTexture(1, 1, 1, opts.selected and 0.06 or 0)
         if tipText then
             EllesmereUI.HideWidgetTooltip()
         end
@@ -1128,9 +1124,6 @@ function EllesmereUI.BuildManagerTile(parentFrame, y, opts)
         toggleBtn:SetFrameLevel(tile:GetFrameLevel() + 2)
         -- Inherited rows: the pill is the per-spec control and stays
         -- full-brightness when the row dims.
-        if opts.inheritedTooltip and toggleBtn.SetIgnoreParentAlpha then
-            toggleBtn:SetIgnoreParentAlpha(true)
-        end
         -- Pill and knob on a pixel layer, as the settings toggle draws them.
         local on = opts.enabled and true or false
         local L = EllesmereUI.MakePixelLayer(toggleBtn, EllesmereUI.TogglePillFit)
@@ -1187,9 +1180,6 @@ function EllesmereUI.BuildManagerTile(parentFrame, y, opts)
         editBtn:SetFrameLevel(tile:GetFrameLevel() + 2)
         local editTex = editBtn:CreateTexture(nil, "OVERLAY")
         editTex:SetAllPoints()
-        if not opts.editSnap and editTex.SetSnapToPixelGrid then
-            editTex:SetSnapToPixelGrid(false); editTex:SetTexelSnappingBias(0)
-        end
         editTex:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-edit.tga")
         editBtn:SetAlpha(0.5)
         local tip = opts.editTooltip
@@ -1208,7 +1198,7 @@ function EllesmereUI.BuildManagerTile(parentFrame, y, opts)
     sep:SetHeight(1)
     sep:SetPoint("BOTTOMLEFT", tile, "BOTTOMLEFT", 0, 0)
     sep:SetPoint("BOTTOMRIGHT", tile, "BOTTOMRIGHT", 0, 0)
-    sep:SetColorTexture(1, 1, 1, 0.04)
+    sep:SetTexture(1, 1, 1, 0.04)
 
     if opts.statusDot then
         local dot = tile:CreateTexture(nil, "ARTWORK")
@@ -1236,7 +1226,7 @@ function EllesmereUI.BuildActivationOverlay(outerRoot, opts)
     ov._searchIgnore = true
     local bg = ov:CreateTexture(nil, "OVERLAY")
     bg:SetAllPoints()
-    bg:SetColorTexture(17/255, 15/255, 12/255, 0.98)
+    bg:SetTexture(17/255, 15/255, 12/255, 0.98)
     local title = ov:CreateFontString(nil, "OVERLAY")
     title:SetFont(fontPath, 15, "")
     title:SetPoint("CENTER", ov, "CENTER", 0, 60)

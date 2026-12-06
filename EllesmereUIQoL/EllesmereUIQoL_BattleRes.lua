@@ -191,7 +191,6 @@ local function _applyShapeOutline(host, shape, bs, r, g, b, a, dir, er, eg, eb)
     if not t then
         t = host:CreateTexture(nil, "BACKGROUND", nil, 7)
         host._euiOutlineMask = host:CreateMaskTexture()
-        t:AddMaskTexture(host._euiOutlineMask)
         host._euiOutline = t
     end
     local m = host._euiOutlineMask
@@ -359,12 +358,7 @@ local function ApplyShape()
             -- swipe texture BEFORE we nil out the mask reference.
             -- Otherwise the swipe stays cropped to the previous shape.
             if cooldownFrame and not cooldownFrame:IsForbidden() then
-                pcall(cooldownFrame.RemoveMaskTexture, cooldownFrame, iconTex._mask)
-                if cooldownFrame.SetSwipeTexture then
-                    pcall(cooldownFrame.SetSwipeTexture, cooldownFrame, "")
-                end
             end
-            iconTex:RemoveMaskTexture(iconTex._mask)
             iconTex._mask:SetTexture(nil)
             iconTex._mask:ClearAllPoints()
             iconTex._mask:SetSize(0.001, 0.001)
@@ -405,7 +399,6 @@ local function ApplyShape()
         if not iconTex._mask then
             iconTex._mask = frame:CreateMaskTexture()
             iconTex._mask:SetAllPoints(iconTex)
-            iconTex:AddMaskTexture(iconTex._mask)
         end
         iconTex._mask:SetTexture(maskPath, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
         iconTex._mask:Show()
@@ -415,18 +408,10 @@ local function ApplyShape()
         -- the mask path as the swipe texture so the spinning swipe
         -- follows the custom outline rather than a square.
         if cooldownFrame and not cooldownFrame:IsForbidden() then
-            pcall(cooldownFrame.AddMaskTexture, cooldownFrame, iconTex._mask)
-            if cooldownFrame.SetSwipeTexture then
-                pcall(cooldownFrame.SetSwipeTexture, cooldownFrame, maskPath)
-            end
         end
     elseif cooldownFrame and not cooldownFrame:IsForbidden() then
         -- Default shape: remove any prior mask + restore default swipe.
         if iconTex._mask then
-            pcall(cooldownFrame.RemoveMaskTexture, cooldownFrame, iconTex._mask)
-        end
-        if cooldownFrame.SetSwipeTexture then
-            pcall(cooldownFrame.SetSwipeTexture, cooldownFrame, "")
         end
     end
 
@@ -766,7 +751,6 @@ local function CreateBrezFrame()
 
     cooldownFrame = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate")
     cooldownFrame:SetAllPoints(frame)
-    cooldownFrame:SetDrawEdge(false)
     cooldownFrame:SetHideCountdownNumbers(true)  -- we render our own duration text
     cooldownFrame:SetFrameLevel(frame:GetFrameLevel() + 1)
 

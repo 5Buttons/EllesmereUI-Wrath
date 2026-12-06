@@ -811,7 +811,7 @@ function ns.UF_PortraitDragon(host, e, mirrored)
             holder:Hide()
             if holder._unclipped then
                 holder._unclipped = nil
-                if host._isInside then host:SetClipsChildren(true) end
+                if host._isInside then end
             end
         end
         return nil
@@ -836,7 +836,6 @@ function ns.UF_PortraitDragon(host, e, mirrored)
     -- backdrop that left Inside this session keeps that clip (the reload
     -- pass resets it only for attached portraits).
     if not host._isPreview then
-        host:SetClipsChildren(false)
         holder._unclipped = true
     end
     return tex
@@ -1040,7 +1039,6 @@ function ns.UF_PortraitExtras(host, s, shape)
         end
         local mask = host._shapeMask
         if mask and shadow._mask ~= mask then
-            shadow:AddMaskTexture(mask)
             shadow._mask = mask
         end
         shadow:Show()
@@ -1075,12 +1073,10 @@ function ns.UF_SetClassPortraitPoints(tex, host, zoom, insetX, insetY)
             tex._classZoomMask = mask
         end
         if not tex._classZoomMasked then
-            tex:AddMaskTexture(mask)
             mask:Show()
             tex._classZoomMasked = true
         end
     elseif tex._classZoomMasked then
-        tex:RemoveMaskTexture(mask)
         mask:Hide()
         tex._classZoomMasked = nil
     end
@@ -1240,18 +1236,18 @@ local function ApplyDetachedPortraitShape(backdrop, uSettings, unitToken)
     if backdrop._bg then
         local bgc = isDetached and uSettings and uSettings.detachedPortraitBgColor
         if bgc then
-            backdrop._bg:SetColorTexture(bgc.r, bgc.g, bgc.b, bgc.a or 1)
+            backdrop._bg:SetTexture(bgc.r, bgc.g, bgc.b, bgc.a or 1)
         else
-            backdrop._bg:SetColorTexture(0.1, 0.1, 0.1, 1)
+            backdrop._bg:SetTexture(0.1, 0.1, 0.1, 1)
         end
     end
 
     -- Not detached: drop the mask and reset texture positions.
     if not isDetached then
         if backdrop._shapeMask then
-            if backdrop._2d then backdrop._2d:RemoveMaskTexture(backdrop._shapeMask) end
-            if backdrop._class then backdrop._class:RemoveMaskTexture(backdrop._shapeMask) end
-            if backdrop._bg then backdrop._bg:RemoveMaskTexture(backdrop._shapeMask) end
+            if backdrop._2d then end
+            if backdrop._class then end
+            if backdrop._bg then end
             backdrop._shapeMask:Hide()
         end
         if backdrop._shapeBorderTex then backdrop._shapeBorderTex:Hide() end
@@ -1286,9 +1282,9 @@ local function ApplyDetachedPortraitShape(backdrop, uSettings, unitToken)
         -- Drop mask, border and background.
         if backdrop._bg then backdrop._bg:Hide() end
         if backdrop._shapeMask then
-            if backdrop._2d then pcall(backdrop._2d.RemoveMaskTexture, backdrop._2d, backdrop._shapeMask) end
-            if backdrop._class then pcall(backdrop._class.RemoveMaskTexture, backdrop._class, backdrop._shapeMask) end
-            if backdrop._bg then pcall(backdrop._bg.RemoveMaskTexture, backdrop._bg, backdrop._shapeMask) end
+            if backdrop._2d then end
+            if backdrop._class then end
+            if backdrop._bg then end
             backdrop._shapeMask:Hide()
         end
         if backdrop._shapeBorderTex then backdrop._shapeBorderTex:Hide() end
@@ -1332,9 +1328,9 @@ local function ApplyDetachedPortraitShape(backdrop, uSettings, unitToken)
         end
         backdrop._shapeMask:SetTexture(maskPath, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
         backdrop._shapeMask:Show()
-        if backdrop._2d then backdrop._2d:AddMaskTexture(backdrop._shapeMask) end
-        if backdrop._class then backdrop._class:AddMaskTexture(backdrop._shapeMask) end
-        if backdrop._bg then backdrop._bg:AddMaskTexture(backdrop._shapeMask) end
+        if backdrop._2d then end
+        if backdrop._class then end
+        if backdrop._bg then end
     end
 
     -- Hide legacy square border textures if this frame has them.
@@ -1363,9 +1359,8 @@ local function ApplyDetachedPortraitShape(backdrop, uSettings, unitToken)
         PP.Point(sbt, "TOPLEFT", backdrop, "TOPLEFT", -off, off)
         PP.Point(sbt, "BOTTOMRIGHT", backdrop, "BOTTOMRIGHT", off, -off)
         if sbtMask then
-            pcall(sbt.RemoveMaskTexture, sbt, sbtMask)
             -- Mask the border too so its inner edge is clipped.
-            if not ringInset then sbt:AddMaskTexture(sbtMask) end
+            if not ringInset then end
         end
         local borderPath = PORTRAIT_BORDERS[shape]
         if borderPath then sbt:SetTexture(borderPath) end
@@ -1482,12 +1477,11 @@ local function CreatePortrait(frame, side, frameHeight, unit)
     else
         PP.Size(backdrop, adjustedHeight, adjustedHeight)
     end
-    backdrop:SetClipsChildren(false)
 
     local bgTex = backdrop:CreateTexture(nil, "BACKGROUND")
     PP.Point(bgTex, "TOPLEFT", backdrop, "TOPLEFT", 0, 0)
     PP.Point(bgTex, "BOTTOMRIGHT", backdrop, "BOTTOMRIGHT", 0, 0)
-    bgTex:SetColorTexture(0.1, 0.1, 0.1, 1)
+    bgTex:SetTexture(0.1, 0.1, 0.1, 1)
     if isInside or isBarOverlay then bgTex:Hide() end
     backdrop._bg = bgTex
 
@@ -1826,7 +1820,6 @@ function ns.UF_ApplyPortraitBarOverlay(frame, unit, settings)
     local op = (settings.portraitOverlayOpacity or 25) / 100
     if bd then
         if bd._bg then bd._bg:Hide() end
-        bd:SetClipsChildren(false)
         bd:SetFrameStrata(frame:GetFrameStrata())
         bd:SetFrameLevel(baseLevel + 3)
         bd:ClearAllPoints()

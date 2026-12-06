@@ -335,10 +335,7 @@ local function LayoutFlyoutButtons()
 
         btn:SetParent(flyoutPanel)
         -- Unlock fixed strata/level first (LibDBIcon locks these)
-        if btn.SetFixedFrameStrata then btn:SetFixedFrameStrata(false) end
-        if btn.SetFixedFrameLevel then btn:SetFixedFrameLevel(false) end
         btn:SetFrameStrata("DIALOG")
-        if btn.SetFixedFrameStrata then btn:SetFixedFrameStrata(true) end
         btn:ClearAllPoints()
         btn:SetPoint("TOPLEFT", flyoutPanel, "TOPLEFT", xOff, yOff)
         btn:SetSize(btnSize, btnSize)
@@ -356,7 +353,6 @@ local function LayoutFlyoutButtons()
         btn:Show()
         EBS._suppressVisTrack = false
         btn:SetFrameLevel(flyoutPanel:GetFrameLevel() + 5)
-        if btn.SetFixedFrameLevel then btn:SetFixedFrameLevel(true) end
         StripButtonDecorations(btn)
         if names then
             btn:SetHitRectInsets(0, -(FLYOUT_NAME_GAP + nameW), 0, 0)

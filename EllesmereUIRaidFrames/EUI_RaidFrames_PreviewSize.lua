@@ -262,7 +262,7 @@ ns._ShowSizePreview = function(tier)
         if f._health:GetStatusBarTexture() then f._health:GetStatusBarTexture():SetHorizTile(false) end
         f._health:SetStatusBarColor(0.24, 0.26, 0.30, 1)
         f._health:SetValue(100)
-        f._bg:SetColorTexture(0.09, 0.09, 0.11, 1)
+        f._bg:SetTexture(0.09, 0.09, 0.11, 1)
         if f._power then f._power:Hide() end
         if f._topNameBar then f._topNameBar:Hide() end
         if f._roleIcon then

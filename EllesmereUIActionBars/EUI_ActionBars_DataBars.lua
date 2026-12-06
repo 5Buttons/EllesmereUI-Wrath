@@ -254,7 +254,7 @@ function ns.DataBarPlaceText(frame, s)
     if bg then
         if bgOn then
             local c = s.textBgColor
-            bg:SetColorTexture(c and c.r or 0.06, c and c.g or 0.06, c and c.b or 0.08, c and c.a or 0.9)
+            bg:SetTexture(c and c.r or 0.06, c and c.g or 0.06, c and c.b or 0.08, c and c.a or 0.9)
             bg:Show()
         else
             bg:Hide()
@@ -393,7 +393,7 @@ local function CreateDataBarFrame(barKey, updateFunc, parent)
 
     -- Pixel-perfect background
     local bg = holder:CreateTexture(nil, "BACKGROUND")
-    bg:SetColorTexture(0.06, 0.06, 0.08, 0.85)
+    bg:SetTexture(0.06, 0.06, 0.08, 0.85)
     local PP = EllesmereUI and EllesmereUI.PP
     if PP then
         PP.SetInside(bg, holder, 1, 1)

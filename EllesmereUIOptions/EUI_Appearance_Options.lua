@@ -76,7 +76,7 @@ end
 -- A line of light (a line of text stood in for).
 local function LightLine(parent, PP, w, h, x, y, r, g, b, a)
     local t = parent:CreateTexture(nil, "ARTWORK")
-    t:SetColorTexture(r, g, b, a)
+    t:SetTexture(r, g, b, a)
     PP.Size(t, w, h)
     PP.Point(t, "TOPLEFT", parent, "TOPLEFT", x, y)
     return t
@@ -114,7 +114,7 @@ local function DrawMenuMock(stage, PP, MakeBorder, font, relaxed, r, g, b)
     PP.Point(dd, "TOPLEFT", stage, "TOPLEFT", SHOW_PAD, -26)
     local dbg = dd:CreateTexture(nil, "BACKGROUND")
     dbg:SetAllPoints()
-    dbg:SetColorTexture(0.075, 0.072, 0.07, 1)
+    dbg:SetTexture(0.075, 0.072, 0.07, 1)
     MakeBorder(dd, 1, 1, 1, 0.18, PP)
     local dtx = dd:CreateFontString(nil, "OVERLAY")
     dtx:SetFont(font, 11, "")
@@ -131,7 +131,6 @@ local function DrawMenuMock(stage, PP, MakeBorder, font, relaxed, r, g, b)
     -- words never move.
     local clip = CreateFrame("Frame", nil, stage)
     clip:SetFrameLevel(stage:GetFrameLevel() + 3)
-    clip:SetClipsChildren(true)
     PP.Point(clip, "TOP", dd, "BOTTOM", 0, -2)
     PP.Size(clip, DD_W, MENU_H)
     local menu = CreateFrame("Frame", nil, clip)
@@ -140,13 +139,13 @@ local function DrawMenuMock(stage, PP, MakeBorder, font, relaxed, r, g, b)
     PP.Point(menu, "TOPLEFT", clip, "TOPLEFT", 0, 0)
     local mbg = menu:CreateTexture(nil, "BACKGROUND")
     mbg:SetAllPoints()
-    mbg:SetColorTexture(0.09, 0.086, 0.082, 1)
+    mbg:SetTexture(0.09, 0.086, 0.082, 1)
     MakeBorder(menu, 1, 1, 1, 0.14, PP)
     for i, name in ipairs(MENU_ROWS) do
         local top = -2 - (i - 1) * MENU_ROW_H
         if i == 2 then
             local hl = menu:CreateTexture(nil, "ARTWORK")
-            hl:SetColorTexture(r, g, b, 0.16)
+            hl:SetTexture(r, g, b, 0.16)
             PP.Point(hl, "TOPLEFT", menu, "TOPLEFT", 1, top)
             PP.Size(hl, DD_W - 2, MENU_ROW_H)
         end
@@ -192,7 +191,7 @@ local function DrawQuestMock(stage, PP, MakeBorder, font, relaxed, r, g, b)
     PP.Point(qt, "TOPLEFT", stage, "TOPLEFT", SHOW_PAD, top)
     local qbg = qt:CreateTexture(nil, "BACKGROUND")
     qbg:SetAllPoints()
-    qbg:SetColorTexture(0.075, 0.072, 0.07, 1)
+    qbg:SetTexture(0.075, 0.072, 0.07, 1)
     MakeBorder(qt, 1, 1, 1, 0.14, PP)
     -- Three quests: a title and an objective each; the second is the one clicked.
     local picked
@@ -207,7 +206,6 @@ local function DrawQuestMock(stage, PP, MakeBorder, font, relaxed, r, g, b)
     -- grows from the tracker side, so nothing on the window moves.
     local clip = CreateFrame("Frame", nil, stage)
     clip:SetFrameLevel(stage:GetFrameLevel() + 2)
-    clip:SetClipsChildren(true)
     PP.Point(clip, "TOPLEFT", qt, "TOPRIGHT", QW_GAP, 0)
     PP.Size(clip, QD_W, QW_H)
     local win = CreateFrame("Frame", nil, clip)
@@ -216,7 +214,7 @@ local function DrawQuestMock(stage, PP, MakeBorder, font, relaxed, r, g, b)
     PP.Point(win, "TOPLEFT", clip, "TOPLEFT", 0, 0)
     local wbg = win:CreateTexture(nil, "BACKGROUND")
     wbg:SetAllPoints()
-    wbg:SetColorTexture(0.09, 0.086, 0.082, 1)
+    wbg:SetTexture(0.09, 0.086, 0.082, 1)
     MakeBorder(win, 1, 1, 1, 0.16, PP)
     LightLine(win, PP, 96, 4, 11, -10, 1, 0.82, 0.18, 0.95)
     LightLine(win, PP, 170, 2, 11, -24, r, g, b, 0.6)
@@ -225,7 +223,7 @@ local function DrawQuestMock(stage, PP, MakeBorder, font, relaxed, r, g, b)
     end
     clip:Hide()
 
-    local function Pick(on) picked:SetColorTexture(on and r or 1, on and g or 0.82, on and b or 0.18, on and 1 or 0.85) end
+    local function Pick(on) picked:SetTexture(on and r or 1, on and g or 0.82, on and b or 0.18, on and 1 or 0.85) end
     return Loop(stage, {
         { 1.3, function() clip:Hide(); Pick(false) end },
         { relaxed and REVEAL_DUR or 0.01, function()
@@ -262,7 +260,7 @@ local function DrawPlateMock(stage, PP, MakeBorder, font, relaxed)
     bar:SetValue(86)
     local bg = bar:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.063, 0.063, 0.063, 1)
+    bg:SetTexture(0.063, 0.063, 0.063, 1)
     MakeBorder(bar, 0, 0, 0, 1, PP)
     local pct = stage:CreateFontString(nil, "OVERLAY")
     pct:SetFont(font, 11, "OUTLINE")

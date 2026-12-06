@@ -803,8 +803,6 @@ end
 -- The layer's routing (out of combat only), then the layer goes over the link
 local function RouteCatch(f)
     local catch = f.catch
-    catch:SetPassThroughButtons("RightButton")
-    catch:SetPropagateMouseMotion(true)
     catch:Show()
 end
 
@@ -977,9 +975,6 @@ local function MakeRow(slot)
     local btn = CreateFrame("Button", nil, f)
     btn:SetFrameLevel(f:GetFrameLevel() + 6)
     btn:SetPoint("RIGHT", f, "RIGHT", -EDGE_PAD, 0)
-    btn:SetNormalAtlas(BTN_NORMAL)
-    btn:SetPushedAtlas(BTN_PUSHED)
-    btn:SetHighlightAtlas(BTN_NORMAL, "ADD")
     btn:SetMotionScriptsWhileDisabled(true)
     btn.icon = btn:CreateTexture(nil, "OVERLAY")
     btn.icon:SetPoint("CENTER", btn, "CENTER", 0, 0)
@@ -1465,10 +1460,10 @@ local function MakeHeader(slot)
     h:SetHeight(HEADER_H)
     local bg = h:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(1, 1, 1, 0.04)
+    bg:SetTexture(1, 1, 1, 0.04)
     h.hover = h:CreateTexture(nil, "ARTWORK", nil, -5)
     h.hover:SetAllPoints()
-    h.hover:SetColorTexture(1, 1, 1, 0.06)
+    h.hover:SetTexture(1, 1, 1, 0.06)
     h.hover:Hide()
 
     -- A group's name, as the player typed it: a font family, set by PaintHeader
@@ -1485,12 +1480,12 @@ local function MakeHeader(slot)
     h.x:SetPoint("RIGHT", h.down, "LEFT", -4, 0)
 
     h.lineL = h:CreateTexture(nil, "OVERLAY")
-    h.lineL:SetColorTexture(1, 1, 1, 0.1)
+    h.lineL:SetTexture(1, 1, 1, 0.1)
     h.lineL:SetHeight(1)
     h.lineL:SetPoint("LEFT", h.edit, "RIGHT", 6, 0)
     h.lineL:SetPoint("RIGHT", h.label, "LEFT", -6, 0)
     h.lineR = h:CreateTexture(nil, "OVERLAY")
-    h.lineR:SetColorTexture(1, 1, 1, 0.1)
+    h.lineR:SetTexture(1, 1, 1, 0.1)
     h.lineR:SetHeight(1)
 
     -- A click anywhere on the bar but its icons, the name included, collapses

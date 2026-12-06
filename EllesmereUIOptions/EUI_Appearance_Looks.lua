@@ -1536,7 +1536,7 @@ function Looks.PerModuleGlyph(hdr)
     local PP = EllesmereUI.PanelPP
     for i = 0, 2 do
         local bar = hdr:CreateTexture(nil, "ARTWORK")
-        bar:SetColorTexture(1, 1, 1, 0.45)
+        bar:SetTexture(1, 1, 1, 0.45)
         PP.Size(bar, 14, 2)
         PP.Point(bar, "LEFT", hdr, "LEFT", 20, 4 - i * 4)
     end

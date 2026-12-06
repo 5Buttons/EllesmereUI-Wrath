@@ -199,7 +199,7 @@ initFrame:SetScript("OnEvent", function(self)
 
             local bg = editOverlayFrame:CreateTexture(nil, "BACKGROUND")
             bg:SetAllPoints()
-            bg:SetColorTexture(0.103, 0.095, 0.088, 0.85)
+            bg:SetTexture(0.103, 0.095, 0.088, 0.85)
             editOverlayFrame._bg = bg
 
             if EllesmereUI and EllesmereUI.MakeBorder then
@@ -813,7 +813,6 @@ initFrame:SetScript("OnEvent", function(self)
                 local kbIcon = kbBtn:CreateTexture(nil, "ARTWORK")
                 kbIcon:SetSize(24, 24)
                 kbIcon:SetPoint("CENTER")
-                if kbIcon.SetSnapToPixelGrid then kbIcon:SetSnapToPixelGrid(false); kbIcon:SetTexelSnappingBias(0) end
                 kbIcon:SetTexture(EllesmereUI.MEDIA_PATH .. "icons\\eui-keyboard.tga")
                 kbIcon:SetAlpha(EllesmereUI.DD_TXT_A)
                 kbBtn:HookScript("OnEnter", function(self)

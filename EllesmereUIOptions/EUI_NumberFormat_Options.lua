@@ -210,7 +210,7 @@ local function AddHeaderHint(hdr, word, tag)
     tagFs:SetText(tag)
     PP.Point(tagFs, "BOTTOMRIGHT", hdr, "BOTTOMRIGHT", 0, 8)
     local dot = hdr:CreateTexture(nil, "ARTWORK")
-    dot:SetColorTexture(a.r, a.g, a.b, 0.6)
+    dot:SetTexture(a.r, a.g, a.b, 0.6)
     PP.Size(dot, 2, 2)
     PP.Point(dot, "RIGHT", tagFs, "LEFT", -6, 0)
     local wordFs = EllesmereUI.MakeFont(hdr, 11, nil, a.r, a.g, a.b, 0.6)
@@ -334,7 +334,7 @@ function _G._EUI_BuildNumberFormatSection(parent, yOffset)
         end
         local lastX = ((n - 1) / 2) * PREVIEW_COL_W - shift
         local div = block:CreateTexture(nil, "ARTWORK")
-        div:SetColorTexture(1, 1, 1, 0.1)
+        div:SetTexture(1, 1, 1, 0.1)
         PP.Size(div, 1, 36)
         PP.Point(div, "TOP", block, "TOP", lastX + shift, top)
         local tagX = lastX + PREVIEW_COL_W + PREVIEW_DIV_GAP

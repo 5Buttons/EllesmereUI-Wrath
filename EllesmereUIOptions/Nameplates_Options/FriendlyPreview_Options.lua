@@ -62,7 +62,7 @@ local function NewSample()
     s.health:SetValue(1)
     local bg = s.health:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.12, 0.12, 0.12, 1)
+    bg:SetTexture(0.12, 0.12, 0.12, 1)
     -- Read as a plate by the live stock-style builders (PaintBar): the bar's
     -- background, and the unit whose level the level art shows.
     s.healthBG = bg

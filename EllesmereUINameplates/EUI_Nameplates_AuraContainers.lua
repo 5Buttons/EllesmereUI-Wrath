@@ -1867,10 +1867,8 @@ function ns.NPC_UpdateLockout(plate)
             f.cd = CreateFrame("Cooldown", nil, f, "CooldownFrameTemplate")
             f.cd:SetAllPoints(f)
             f.cd:SetReverse(true)
-            f.cd:SetDrawEdge(false)
             local kit = AK or EllesmereUI.AuraKit
             local swipe = px == 0 and not ns.NP_Classic() and kit and kit.BLIZZ_ROUND_SWIPE
-            if swipe and f.cd.SetSwipeTexture then f.cd:SetSwipeTexture(swipe) end
             -- scaleGuard: a plate child, as every Basic nameplate border
             EllesmereUI.PP.CreateBorder(f, 0, 0, 0, 1, 1, nil, nil, true)
             NPLockoutBorder(f)

@@ -230,10 +230,7 @@ local function _applyBuffShape()
     -- rounding (a Corner Radius) sets the rounded swipe last.
     if (shape == "none" or shape == "cropped") and buffTex._mask then
         if not buffCooldown:IsForbidden() then
-            pcall(buffCooldown.RemoveMaskTexture, buffCooldown, buffTex._mask)
-            pcall(buffCooldown.SetSwipeTexture, buffCooldown, "")
         end
-        buffTex:RemoveMaskTexture(buffTex._mask)
         buffTex._mask:SetTexture(nil)
         buffTex._mask:Hide()
         buffTex._mask = nil
@@ -264,14 +261,11 @@ local function _applyBuffShape()
         if not buffTex._mask then
             buffTex._mask = buffOverlay:CreateMaskTexture()
             buffTex._mask:SetAllPoints(buffTex)
-            buffTex:AddMaskTexture(buffTex._mask)
         end
         buffTex._mask:SetTexture(maskPath, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
         buffTex._mask:Show()
         buffTex:SetTexCoord(0, 1, 0, 1)
         if not buffCooldown:IsForbidden() then
-            pcall(buffCooldown.AddMaskTexture, buffCooldown, buffTex._mask)
-            pcall(buffCooldown.SetSwipeTexture, buffCooldown, maskPath)
         end
     end
 end
@@ -325,12 +319,7 @@ local function ApplyShape()
     -- rounding (a Corner Radius) sets the rounded swipe last.
     if (shape == "none" or shape == "cropped") and iconTex._mask then
         if cooldownFrame and not cooldownFrame:IsForbidden() then
-            pcall(cooldownFrame.RemoveMaskTexture, cooldownFrame, iconTex._mask)
-            if cooldownFrame.SetSwipeTexture then
-                pcall(cooldownFrame.SetSwipeTexture, cooldownFrame, "")
-            end
         end
-        iconTex:RemoveMaskTexture(iconTex._mask)
         iconTex._mask:SetTexture(nil)
         iconTex._mask:ClearAllPoints()
         iconTex._mask:SetSize(0.001, 0.001)
@@ -369,23 +358,14 @@ local function ApplyShape()
         if not iconTex._mask then
             iconTex._mask = frame:CreateMaskTexture()
             iconTex._mask:SetAllPoints(iconTex)
-            iconTex:AddMaskTexture(iconTex._mask)
         end
         iconTex._mask:SetTexture(maskPath, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
         iconTex._mask:Show()
         iconTex:SetTexCoord(0, 1, 0, 1)
         if cooldownFrame and not cooldownFrame:IsForbidden() then
-            pcall(cooldownFrame.AddMaskTexture, cooldownFrame, iconTex._mask)
-            if cooldownFrame.SetSwipeTexture then
-                pcall(cooldownFrame.SetSwipeTexture, cooldownFrame, maskPath)
-            end
         end
     elseif cooldownFrame and not cooldownFrame:IsForbidden() then
         if iconTex._mask then
-            pcall(cooldownFrame.RemoveMaskTexture, cooldownFrame, iconTex._mask)
-        end
-        if cooldownFrame.SetSwipeTexture then
-            pcall(cooldownFrame.SetSwipeTexture, cooldownFrame, "")
         end
     end
 end
@@ -918,7 +898,6 @@ local function CreateBloodlustFrame()
 
     cooldownFrame = CreateFrame("Cooldown", nil, frame, "CooldownFrameTemplate")
     cooldownFrame:SetAllPoints(frame)
-    cooldownFrame:SetDrawEdge(false)
     cooldownFrame:SetHideCountdownNumbers(true)  -- we render our own duration text
     cooldownFrame:SetFrameLevel(frame:GetFrameLevel() + 1)
 
@@ -964,7 +943,6 @@ local function CreateBloodlustFrame()
 
     buffCooldown = CreateFrame("Cooldown", nil, buffOverlay, "CooldownFrameTemplate")
     buffCooldown:SetAllPoints(buffOverlay)
-    buffCooldown:SetDrawEdge(false)
     buffCooldown:SetHideCountdownNumbers(true)
     buffCooldown:SetReverse(true)  -- active buff: starts bright and darkens as it runs out
     buffCooldown:SetFrameLevel(buffOverlay:GetFrameLevel() + 1)

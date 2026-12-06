@@ -581,7 +581,7 @@ local function ApplyPreviewData(f, index, roles, classTokens)
             f._healAbsorbBar:Show()
             local hbg = f._healAbsorbBar._bg
             if hbg then
-                hbg:SetColorTexture(0, 0, 0, (s.healAbsorbBgOpacity or 25) / 100)
+                hbg:SetTexture(0, 0, 0, (s.healAbsorbBgOpacity or 25) / 100)
                 hbg:SetAllPoints(f._healAbsorbBar:GetStatusBarTexture())
                 hbg:Show()
             end
@@ -710,7 +710,7 @@ local function ApplyPreviewData(f, index, roles, classTokens)
             f._reducedMaxHealthBar:SetValue(rmhAmt)
             local rmhBg = f._reducedMaxHealthBg
             if rmhBg then
-                rmhBg:SetColorTexture(0, 0, 0, (s.maxHealthBgOpacity or 100) / 100)
+                rmhBg:SetTexture(0, 0, 0, (s.maxHealthBgOpacity or 100) / 100)
                 rmhBg:SetAllPoints(f._reducedMaxHealthBar:GetStatusBarTexture())
             end
             f._reducedMaxHealthBar:Show()
@@ -769,7 +769,7 @@ local function ApplyPreviewData(f, index, roles, classTokens)
             local pf = bgc and EllesmereUI.GetPowerBgDarkenFactor() or 1
             bgc = bgc or s.powerBgColor
             ns.RF_TexBgTint(f._powerBg, ns.RF_TexBgPath(s))
-            f._powerBg:SetColorTexture(((bgc or {}).r or 0) * pf, ((bgc or {}).g or 0) * pf, ((bgc or {}).b or 0) * pf, (s.powerBgDarkness or 70) / 100)
+            f._powerBg:SetTexture(((bgc or {}).r or 0) * pf, ((bgc or {}).g or 0) * pf, ((bgc or {}).b or 0) * pf, (s.powerBgDarkness or 70) / 100)
             f._powerBg:Show()
         end
     end
@@ -940,10 +940,10 @@ local function ApplyPreviewData(f, index, roles, classTokens)
                 -- Current health, as on the live frames (the fill, or the rest of
                 -- the bar under Inverted Fill), off the bar oriented above.
                 ns.RF_AnchorCurHealth(olTex, f._health, f._health:GetStatusBarTexture())
-                olTex:SetColorTexture(dispelDC.r, dispelDC.g, dispelDC.b, olAlpha)
+                olTex:SetTexture(dispelDC.r, dispelDC.g, dispelDC.b, olAlpha)
             elseif olMode == "full" then
                 olTex:SetAllPoints(f._health)
-                olTex:SetColorTexture(dispelDC.r, dispelDC.g, dispelDC.b, olAlpha)
+                olTex:SetTexture(dispelDC.r, dispelDC.g, dispelDC.b, olAlpha)
             elseif olMode == "gradient" or olMode == "gradient_sharp" or olMode == "gradient_reverse" then
                 -- Same pre-baked gradient textures as the live frames so the preview matches.
                 olTex:SetAllPoints(f._health)

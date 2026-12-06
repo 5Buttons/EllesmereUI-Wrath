@@ -381,7 +381,7 @@ local function SubHeader(parent, y, text)
     PP.Point(fs, "BOTTOMLEFT", f, "BOTTOMLEFT", 20, 7)
     fs:SetText(text)
     local line = f:CreateTexture(nil, "ARTWORK")
-    line:SetColorTexture(1, 1, 1, 0.06)
+    line:SetTexture(1, 1, 1, 0.06)
     line:SetHeight(1)
     PP.Point(line, "LEFT", fs, "RIGHT", 10, 0)
     PP.Point(line, "RIGHT", f, "RIGHT", -20, 0)
@@ -398,7 +398,7 @@ local function CardDivider(parent, y)
     PP.Size(f, parent:GetWidth() - EllesmereUI.CONTENT_PAD * 2, DIV_H)
     PP.Point(f, "TOPLEFT", parent, "TOPLEFT", EllesmereUI.CONTENT_PAD, y)
     local line = f:CreateTexture(nil, "ARTWORK")
-    line:SetColorTexture(1, 1, 1, 0.1)
+    line:SetTexture(1, 1, 1, 0.1)
     line:SetHeight(1)
     PP.Point(line, "LEFT", f, "LEFT", 20, 0)
     PP.Point(line, "RIGHT", f, "RIGHT", -20, 0)
@@ -422,7 +422,7 @@ local function InfoGlyph(rgn, kind)
         PP.Size(b, size, size)
         local tex = b:CreateTexture(nil, "ARTWORK")
         tex:SetAllPoints()
-        tex:SetColorTexture(0.1, 0.1, 0.1, 1)
+        tex:SetTexture(0.1, 0.1, 0.1, 1)
         if glow then
             EllesmereUI.MakeBorder(b, EG.r, EG.g, EG.b, 0.8, PP)
         else
@@ -520,7 +520,7 @@ local function SiteRow(parent, y, W, site)
             local c, s, l = SiteStatus(site, Template())
             local lbl = rrgn._label
             if lbl then lbl:SetText(s); lbl:SetTextColor(c[1], c[2], c[3], 1) end
-            if dotTex then dotTex:SetColorTexture(c[1], c[2], c[3], 1) end
+            if dotTex then dotTex:SetTexture(c[1], c[2], c[3], 1) end
             if rrgn._cfg then rrgn._cfg.tooltip = l end
         end)
     end

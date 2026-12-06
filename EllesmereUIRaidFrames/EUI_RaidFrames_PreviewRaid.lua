@@ -64,7 +64,7 @@ local function GetOrCreateOverlayContainer()
 
     local bg = oc:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0, 0, 0, 0.9)
+    bg:SetTexture(0, 0, 0, 0.9)
     oc._bg = bg
 
     -- Centered title at the top of the preview. Font/text/color/visibility are

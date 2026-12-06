@@ -486,7 +486,7 @@ function EllesmereUI._BuildRaidHoroscopePage(parent, yOffset)
         local star = skies[i % 2 + 1].frame:CreateTexture(nil, "ARTWORK")
         PP.Size(star, st[3], st[3])
         PP.Point(star, "CENTER", card, "TOP", math.floor(st[1] * width), -st[2])
-        star:SetColorTexture(1, 1, 1, 1)
+        star:SetTexture(1, 1, 1, 1)
     end
 
     -- The Moon: a lit disc, a card-colored disc over it for the shadow (the
@@ -614,7 +614,7 @@ function EllesmereUI._BuildRaidHoroscopePage(parent, yOffset)
         if lit then
             local col = TIER_COLOR[r.tier]
             border:SetColor(acR, acG, acB, 0.45)
-            edge:SetColorTexture(acR, acG, acB, 1)
+            edge:SetTexture(acR, acG, acB, 1)
             moon:SetVertexColor(0.95, 0.95, 1, 1)
             halo:SetVertexColor(acR, acG, acB, 0.22)
             halo:Show()
@@ -640,7 +640,7 @@ function EllesmereUI._BuildRaidHoroscopePage(parent, yOffset)
             corners[4].val:SetText(r.avoid)
         else
             border:SetColor(1, 1, 1, 0.12)
-            edge:SetColorTexture(1, 1, 1, 0.12)
+            edge:SetTexture(1, 1, 1, 0.12)
             moon:SetVertexColor(1, 1, 1, 0.1)
             halo:Hide()
             shade:Hide()

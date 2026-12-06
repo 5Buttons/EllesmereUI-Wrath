@@ -448,7 +448,7 @@ function EllesmereUI.CreatePortalFlyout(opts)
 
     local bg = flyout:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(opts.bg[1], opts.bg[2], opts.bg[3], 0.95)
+    bg:SetTexture(opts.bg[1], opts.bg[2], opts.bg[3], 0.95)
 
     if PP and PP.CreateBorder then
         PP.CreateBorder(flyout, 1, 1, 1, 0.06, 1, "OVERLAY", 7)
@@ -472,9 +472,6 @@ function EllesmereUI.CreatePortalFlyout(opts)
         local cd = CreateFrame("Cooldown", nil, btn, "CooldownFrameTemplate")
         cd:SetAllPoints()
         cd:SetHideCountdownNumbers(true)
-        cd:SetDrawSwipe(true)
-        cd:SetDrawBling(false)
-        cd:SetDrawEdge(false)
         btn.cooldown = cd
         return btn, cd
     end
@@ -482,11 +479,11 @@ function EllesmereUI.CreatePortalFlyout(opts)
     local function AddHighlights(btn)
         local hover = btn:CreateTexture(nil, "HIGHLIGHT")
         hover:SetAllPoints()
-        hover:SetColorTexture(1, 1, 1, 0.20)
+        hover:SetTexture(1, 1, 1, 0.20)
         -- Casting highlight overlay
         local castHL = btn:CreateTexture(nil, "OVERLAY", nil, 1)
         castHL:SetAllPoints()
-        castHL:SetColorTexture(1, 1, 1, 0.4)
+        castHL:SetTexture(1, 1, 1, 0.4)
         castHL:Hide()
         btn._castHL = castHL
     end
@@ -1148,7 +1145,7 @@ end
 
 local function SolidTex(parent, layer, r, g, b, a)
     local tex = parent:CreateTexture(nil, layer or "BACKGROUND")
-    tex:SetColorTexture(r, g, b, a or 1)
+    tex:SetTexture(r, g, b, a or 1)
     return tex
 end
 
@@ -1157,10 +1154,6 @@ local PP = EllesmereUI.PP
 
 -- Disable WoW pixel snapping on a texture/frame so 1px elements never round to 0.
 local function DisablePixelSnap(obj)
-    if obj.SetSnapToPixelGrid then
-        obj:SetSnapToPixelGrid(false)
-        obj:SetTexelSnappingBias(0)
-    end
 end
 
 -- Dropdown arrow: square canvas, arrow centered, two-point anchored so it inherits the parent's pixel-aligned bounds.
@@ -1226,11 +1219,10 @@ local function RowBg(frame, parent)
     local splitParent = parent._splitParent
     local bgParent = splitParent or frame
     local bg = bgParent:CreateTexture(nil, "BACKGROUND")
-    bg:SetColorTexture(0, 0, 0, alpha)
+    bg:SetTexture(0, 0, 0, alpha)
     -- Always panel context: PanelPP (EllesmereUI_PixelPerfect.lua, loaded before this file)
     local ppp = EllesmereUI.PanelPP or PP
     ppp.DisablePixelSnap(bg)
-    bg:SetIgnoreParentAlpha(true)
     if splitParent then
         bg:SetPoint("LEFT", splitParent, "LEFT", 0, 0)
         bg:SetPoint("RIGHT", splitParent, "RIGHT", 0, 0)
@@ -1242,8 +1234,7 @@ local function RowBg(frame, parent)
     -- Center divider (1px vertical at row midpoint); only when parent._showRowDivider is set
     if parent._showRowDivider and not frame._skipRowDivider then
         local div = frame:CreateTexture(nil, "ARTWORK")
-        div:SetColorTexture(1, 1, 1, 0.06)
-        if div.SetSnapToPixelGrid then div:SetSnapToPixelGrid(false); div:SetTexelSnappingBias(0) end
+        div:SetTexture(1, 1, 1, 0.06)
         div:SetWidth(1)
         ppp.Point(div, "TOP",    frame, "TOP",    0, 0)
         ppp.Point(div, "BOTTOM", frame, "BOTTOM", 0, 0)
@@ -1298,17 +1289,9 @@ function EllesmereUI.FormatDuration(sec)
     return string.format(EllesmereUI.L("%dm"), m)
 end
 
--- Realm a character roster groups by. Forever is realmless: the ruleset name.
+-- Realm a character roster groups by (3.3.5a: the realm itself).
 function EllesmereUI.RealmGroupName()
-    if not EllesmereUI.IS_FOREVER then return GetRealmName() end
-    local R = Enum.GameRule
-    local function On(rule) return rule and C_GameRules.IsGameRuleActive(rule) end
-    if On(R.HardcoreRuleset) then return GUILD_PLAYSTYLE_HARDCORE end
-    local pvp, rp = On(R.PvPRuleset), On(R.RPRuleset)
-    if pvp and rp then return GDAPI_REALMTYPE_PVP_RP end
-    if pvp then return GDAPI_REALMTYPE_PVP end
-    if rp then return GDAPI_REALMTYPE_RP end
-    return GDAPI_REALMTYPE_NORMAL
+    return GetRealmName()
 end
 
 -- The ruleset a WoW Forever realm name ends in: "CAMWOWEU5Realm7PvE" (or, as
@@ -4025,10 +4008,10 @@ function EllesmereUI.BuildStatusBadge(parent, text, name, opts)
     -- Dark base + faint accent wash for an on-brand tint
     local bg = f:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.02, 0.02, 0.03, 0.62)
+    bg:SetTexture(0.02, 0.02, 0.03, 0.62)
     local wash = f:CreateTexture(nil, "BORDER")
     wash:SetAllPoints()
-    wash:SetColorTexture(accent.r, accent.g, accent.b, 0.06)
+    wash:SetTexture(accent.r, accent.g, accent.b, 0.06)
 
     PP.CreateBorder(f, accent.r, accent.g, accent.b, 0.9, 1, "OVERLAY", 7)
 
@@ -4064,17 +4047,17 @@ function EllesmereUI.BuildStatusBadge(parent, text, name, opts)
     if onClick then
         local tooltip = opts.tooltip
         f:SetScript("OnEnter", function(self)
-            wash:SetColorTexture(accent.r, accent.g, accent.b, 0.16)
+            wash:SetTexture(accent.r, accent.g, accent.b, 0.16)
             local tip = tooltip
             if type(tip) == "function" then tip = tip() end
             if tip then EllesmereUI.ShowWidgetTooltip(self, tip) end
         end)
         f:SetScript("OnLeave", function()
-            wash:SetColorTexture(accent.r, accent.g, accent.b, 0.06)
+            wash:SetTexture(accent.r, accent.g, accent.b, 0.06)
             EllesmereUI.HideWidgetTooltip()
         end)
         f:SetScript("OnClick", function(self)
-            wash:SetColorTexture(accent.r, accent.g, accent.b, 0.06)
+            wash:SetTexture(accent.r, accent.g, accent.b, 0.06)
             EllesmereUI.HideWidgetTooltip()
             onClick(self)
         end)
@@ -4582,170 +4565,66 @@ initFrame:SetScript("OnEvent", function(self, event)
     -- Create native minimap button
     EllesmereUI.CreateMinimapButton()
 
-    -- Add EllesmereUI + Unlock Mode + Reload UI buttons to the Game Menu (pause menu); all share a single Layout hook to avoid double-push conflicts.
+    -- EllesmereUI + Unlock Mode + Reload UI buttons in the 3.3.5 game menu. The
+    -- menu is a static XML layout: insert below Macros (or Ratings), push Logout down.
     if GameMenuFrame and not EllesmereUI._GetFFD(GameMenuFrame).euiBtn then
-        -- The pause menu's skin lives in Blizzard Skins+ (its window packs, the
-        -- Pause Menu card), which also dresses these buttons as window
-        -- buttons. While it skins the menu, their labels take the house font
-        -- here, as the menu's own buttons do. Defined only while Blizzard
-        -- Skins+ loads.
-        local _reskinMenu = EllesmereUI.GameMenuWindowStyle ~= nil and EllesmereUI.GameMenuWindowStyle() == "eui"
-
-        local btn = CreateFrame("Button", "EllesmereUI_GameMenuButton", GameMenuFrame, "MainMenuFrameButtonTemplate")
-        btn:SetSize(200, 35)
-        btn:SetScript("OnClick", function()
-            if InCombatLockdown() then
-                EllesmereUI.PrintError("Cannot open options during combat.")
-                return
-            end
-            HideUIPanel(GameMenuFrame)
-            EllesmereUI:Toggle()
-            -- Controller cursor: the pause menu turned the gamepad pointer off as it
-            -- hid; unfolding the mini window fires no OnShow, so raise it here too.
-            if EllesmereUI.PadNative() and EllesmereUI:IsShown() then
-                EllesmereUI.RaiseGamePadCursor()
-            end
-        end)
-        EllesmereUI._GetFFD(GameMenuFrame).euiBtn = btn
-
-        local unlockBtn = CreateFrame("Button", "EllesmereUI_UnlockMenuButton", GameMenuFrame, "MainMenuFrameButtonTemplate")
-        unlockBtn:SetSize(200, 35)
-        unlockBtn:SetScript("OnClick", function()
-            if InCombatLockdown() then
-                EllesmereUI.PrintError("Cannot toggle Unlock Mode during combat.")
-                return
-            end
-            HideUIPanel(GameMenuFrame)
-            if EllesmereUI.ToggleUnlockMode then
-                EllesmereUI:ToggleUnlockMode()
-            end
-            -- Controller cursor: the pause menu turned the gamepad pointer off as it hid.
-            if EllesmereUI.PadNative() and EllesmereUI._unlockActive then
-                EllesmereUI.RaiseGamePadCursor()
-            end
-        end)
-        EllesmereUI._GetFFD(GameMenuFrame).unlockBtn = unlockBtn
-
-        -- Reload UI button: built on first use, while its toggle is on.
-        local reloadBtn
-        local function GetReloadBtn()
-            if reloadBtn then return reloadBtn end
-            reloadBtn = CreateFrame("Button", "EllesmereUI_ReloadMenuButton", GameMenuFrame, "MainMenuFrameButtonTemplate")
-            reloadBtn:SetSize(200, 35)
-            reloadBtn:SetScript("OnClick", function() EllesmereUI.RequestReload() end)
-            EllesmereUI._GetFFD(GameMenuFrame).reloadBtn = reloadBtn
-            if EllesmereUI._StyleGameMenuButton then EllesmereUI._StyleGameMenuButton(reloadBtn) end
-            return reloadBtn
-        end
-
-        local _gameMenuBaseHeight = nil
-        hooksecurefunc(GameMenuFrame, "Layout", function()
-            if InCombatLockdown() then
-                btn:Hide()
-                unlockBtn:Hide()
-                if reloadBtn then reloadBtn:Hide() end
-                return
-            end
-
-            -- Determine which buttons are visible
-            local showEUI = not (EllesmereUIDB and EllesmereUIDB.hideGameMenuButton)
-            local showUnlock = EllesmereUIDB and EllesmereUIDB.hideUnlockMenuButton == false
-            local showReload = EllesmereUIDB and EllesmereUIDB.hideReloadMenuButton == false
-
-            if not showEUI then btn:Hide() end
-            if not showUnlock then unlockBtn:Hide() end
-            if not showReload and reloadBtn then reloadBtn:Hide() end
-            if not showEUI and not showUnlock and not showReload then return end
-
-            -- Find the Shop button to anchor below (fall back to Options)
-            local anchorBtn
-            for menuBtn in GameMenuFrame.buttonPool:EnumerateActive() do
-                local text = menuBtn:GetText()
-                if text == BLIZZARD_STORE then
-                    anchorBtn = menuBtn
-                    break
-                elseif text == GAMEMENU_OPTIONS then
-                    anchorBtn = menuBtn
+        local function MakeMenuButton(name, onClick)
+            local b = CreateFrame("Button", name, GameMenuFrame, "GameMenuButtonTemplate")
+            b:SetScript("OnClick", function()
+                PlaySound("igMainMenuOption")
+                if InCombatLockdown() then
+                    EllesmereUI.PrintError("Cannot do that during combat.")
+                    return
                 end
-            end
-            if not anchorBtn then return end
+                HideUIPanel(GameMenuFrame)
+                onClick()
+            end)
+            b:Hide()
+            return b
+        end
+        local btn = MakeMenuButton("EllesmereUI_GameMenuButton", function()
+            EllesmereUI:Toggle()
+        end)
+        local unlockBtn = MakeMenuButton("EllesmereUI_UnlockMenuButton", function()
+            if EllesmereUI.ToggleUnlockMode then EllesmereUI:ToggleUnlockMode() end
+        end)
+        local reloadBtn = MakeMenuButton("EllesmereUI_ReloadMenuButton", function()
+            EllesmereUI.RequestReload()
+        end)
+        local ffd = EllesmereUI._GetFFD(GameMenuFrame)
+        ffd.euiBtn, ffd.unlockBtn, ffd.reloadBtn = btn, unlockBtn, reloadBtn
 
-            -- Match our buttons to the Blizzard button size
-            local anchorW, anchorH = anchorBtn:GetWidth(), anchorBtn:GetHeight()
-            if anchorW and anchorW > 0 then
-                btn:SetSize(anchorW, anchorH or 35)
-                unlockBtn:SetSize(anchorW, anchorH or 35)
-                if showReload then GetReloadBtn():SetSize(anchorW, anchorH or 35) end
-            end
-
-            -- Position our buttons in a chain below the anchor
-            local extraH = 0
-            local lastBtn = anchorBtn
-            local euiFont = EllesmereUI.GetFontPath() or "Fonts\\FRIZQT__.TTF"
-            local btnFontSize = 13
-            -- Branded two-tone labels, through inline color codes in SetText, so they
-            -- read the same on Blizzard's menu and on the skinned one.
+        local baseHeight = GameMenuFrame:GetHeight()
+        -- Runs after Logout's own OnShow, which re-anchors it below Ratings.
+        GameMenuButtonLogout:HookScript("OnShow", function(logout)
+            local db = EllesmereUIDB
             local EG = EllesmereUI.ELLESMERE_GREEN or { r = .27, g = .86, b = .49 }
             local brandHex = EllesmereUI.HexColor(EG.r, EG.g, EG.b)
-
-            if showEUI then
-                btn:Show()
-                btn:SetText(brandHex .. "Ellesmere|r|cffffffffUI|r")
-                if _reskinMenu then
-                    local fs = btn:GetFontString()
-                    if fs then fs:SetFont(euiFont, btnFontSize, "") end
-                end
-                btn:ClearAllPoints()
-                btn:SetPoint("TOP", lastBtn, "BOTTOM", 0, -12)
-                lastBtn = btn
-                extraH = extraH + 40
-            end
-            if showUnlock then
-                unlockBtn:Show()
-                unlockBtn:SetText(brandHex .. "EUI|r |cffffffff" .. EllesmereUI.L("Unlock Mode") .. "|r")
-                if _reskinMenu then
-                    local fs2 = unlockBtn:GetFontString()
-                    if fs2 then fs2:SetFont(euiFont, btnFontSize, "") end
-                end
-                unlockBtn:ClearAllPoints()
-                unlockBtn:SetPoint("TOP", lastBtn, "BOTTOM", 0, showEUI and -4 or -12)
-                lastBtn = unlockBtn
-                extraH = extraH + 40
-            end
-            if showReload then
-                local rlBtn = GetReloadBtn()
-                rlBtn:Show()
-                rlBtn:SetText(brandHex .. "EUI|r |cffffffff" .. EllesmereUI.L("Reload UI") .. "|r")
-                if _reskinMenu then
-                    local fs3 = rlBtn:GetFontString()
-                    if fs3 then fs3:SetFont(euiFont, btnFontSize, "") end
-                end
-                rlBtn:ClearAllPoints()
-                rlBtn:SetPoint("TOP", lastBtn, "BOTTOM", 0, lastBtn == anchorBtn and -12 or -4)
-                extraH = extraH + 40
-            end
-
-            -- Move every Blizzard button laid out after the anchor down. Their order is
-            -- layoutIndex, the key Blizzard's layout sorts by, never a screen position:
-            -- a button has no rect until it has been drawn once.
-            local anchorIndex = anchorBtn.layoutIndex
-            if anchorIndex then
-                for menuBtn in GameMenuFrame.buttonPool:EnumerateActive() do
-                    local idx = menuBtn.layoutIndex
-                    if idx and idx > anchorIndex then
-                        local p, rel, rp, x, y = menuBtn:GetPoint(1)
-                        if p then
-                            menuBtn:ClearAllPoints()
-                            menuBtn:SetPoint(p, rel, rp, x, (y or 0) - extraH)
-                        end
-                    end
+            local rows = {
+                { btn, not (db and db.hideGameMenuButton), brandHex .. "Ellesmere|r|cffffffffUI|r" },
+                { unlockBtn, db and db.hideUnlockMenuButton == false,
+                  brandHex .. "EUI|r |cffffffff" .. EllesmereUI.L("Unlock Mode") .. "|r" },
+                { reloadBtn, db and db.hideReloadMenuButton == false,
+                  brandHex .. "EUI|r |cffffffff" .. EllesmereUI.L("Reload UI") .. "|r" },
+            }
+            local last = GameMenuButtonRatings:IsShown() and GameMenuButtonRatings or GameMenuButtonMacros
+            local added = 0
+            for _, row in ipairs(rows) do
+                local b = row[1]
+                if row[2] then
+                    b:SetText(row[3])
+                    b:ClearAllPoints()
+                    b:SetPoint("TOP", last, "BOTTOM", 0, -1)
+                    b:Show()
+                    last = b
+                    added = added + b:GetHeight() + 1
+                else
+                    b:Hide()
                 end
             end
-
-            if not _gameMenuBaseHeight then
-                _gameMenuBaseHeight = GameMenuFrame:GetHeight()
-            end
-            GameMenuFrame:SetHeight(_gameMenuBaseHeight + extraH)
+            logout:ClearAllPoints()
+            logout:SetPoint("TOP", last, "BOTTOM", 0, -1)
+            GameMenuFrame:SetHeight(baseHeight + added)
         end)
     end
 

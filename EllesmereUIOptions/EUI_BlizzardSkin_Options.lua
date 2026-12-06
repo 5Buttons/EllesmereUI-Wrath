@@ -4030,7 +4030,6 @@ initFrame:SetScript("OnEvent", function(self)
         glyphBar:SetHeight(4)
         PP.Point(glyphBar, "TOPLEFT", glyph, "TOPLEFT", 1, -1)
         PP.Point(glyphBar, "TOPRIGHT", glyph, "TOPRIGHT", -1, -1)
-        if glyphBar.SetSnapToPixelGrid then glyphBar:SetSnapToPixelGrid(false); glyphBar:SetTexelSnappingBias(0) end
 
         local title = EllesmereUI.MakeFont(hdr, 14, nil, 1, 1, 1, 0.9)
         PP.Point(title, "TOPLEFT", hdr, "TOPLEFT", 50, -12)
@@ -4080,26 +4079,26 @@ initFrame:SetScript("OnEvent", function(self)
             -- Glyph title bar: accent is reserved for cards that have settings; windows
             -- without any keep a gray bar darker than the glyph border.
             if not hasSettings then
-                glyphBar:SetColorTexture(1, 1, 1, 0.12)
+                glyphBar:SetTexture(1, 1, 1, 0.12)
             elseif on then
-                glyphBar:SetColorTexture(EG.r, EG.g, EG.b, 0.85)
+                glyphBar:SetTexture(EG.r, EG.g, EG.b, 0.85)
             else
-                glyphBar:SetColorTexture(1, 1, 1, 0.2)
+                glyphBar:SetTexture(1, 1, 1, 0.2)
             end
             -- Accent edge marks cards that actually have settings; windows
             -- without any keep the faint neutral strip.
             if strip then
                 if hasSettings then
-                    strip:SetColorTexture(EG.r, EG.g, EG.b, 0.7)
+                    strip:SetTexture(EG.r, EG.g, EG.b, 0.7)
                 else
-                    strip:SetColorTexture(1, 1, 1, 0.10)
+                    strip:SetTexture(1, 1, 1, 0.10)
                 end
             end
             if dd._refreshLabel then dd._refreshLabel() end
         end
 
         local function ApplyHeaderHover()
-            hbg:SetColorTexture(1, 1, 1, 0.05)
+            hbg:SetTexture(1, 1, 1, 0.05)
             title:SetAlpha(1)
             chev:SetAlpha(0.85)
             if brd then brd:SetColor(1, 1, 1, 0.22) end
@@ -4108,7 +4107,7 @@ initFrame:SetScript("OnEvent", function(self)
             -- Moving between the header and its dropdown fires OnLeave first;
             -- keep the row highlight while the pointer is still inside the header.
             if hdr:IsMouseOver() then return end
-            hbg:SetColorTexture(0, 0, 0, 0)
+            hbg:SetTexture(0, 0, 0, 0)
             title:SetAlpha(0.9)
             chev:SetAlpha(0.45)
             if brd then brd:SetColor(1, 1, 1, expanded and 0.16 or 0.12) end
@@ -4133,7 +4132,7 @@ initFrame:SetScript("OnEvent", function(self)
         if expanded then
             -- Divider between the header and the card's settings
             local div = hdr:CreateTexture(nil, "ARTWORK")
-            div:SetColorTexture(1, 1, 1, 0.07)
+            div:SetTexture(1, 1, 1, 0.07)
             div:SetHeight(1)
             PP.Point(div, "BOTTOMLEFT", hdr, "BOTTOMLEFT", 1, 0)
             PP.Point(div, "BOTTOMRIGHT", hdr, "BOTTOMRIGHT", -1, 0)
@@ -4185,7 +4184,7 @@ initFrame:SetScript("OnEvent", function(self)
         brd = EllesmereUI.MakeRoundedCard(bg, expanded and 0.16 or 0.12)
         hbg = bg:CreateTexture(nil, "BACKGROUND", nil, 1)
         hbg:SetAllPoints(hdr)
-        hbg:SetColorTexture(0, 0, 0, 0)
+        hbg:SetTexture(0, 0, 0, 0)
         brd:Clip(hbg)
 
         -- Header-height only: the strip marks the header, never the expanded
@@ -4195,7 +4194,6 @@ initFrame:SetScript("OnEvent", function(self)
         strip:SetWidth(2)
         PP.Point(strip, "TOPLEFT", hdr, "TOPLEFT", 1, -1)
         PP.Point(strip, "BOTTOMLEFT", hdr, "BOTTOMLEFT", 1, 1)
-        if strip.SetSnapToPixelGrid then strip:SetSnapToPixelGrid(false); strip:SetTexelSnappingBias(0) end
 
         EllesmereUI.RegisterWidgetRefresh(RefreshCardState)
         RefreshCardState()
@@ -4252,33 +4250,32 @@ initFrame:SetScript("OnEvent", function(self)
             PP.Point(card, "CENTER", host, "TOP", (i - 2) * (CARD_W + CARD_GAP), -64)
             local cbg = card:CreateTexture(nil, "BACKGROUND")
             cbg:SetAllPoints()
-            cbg:SetColorTexture(0.121, 0.113, 0.106, 1)
+            cbg:SetTexture(0.121, 0.113, 0.106, 1)
             local c = titleColors[i]
             local bar = card:CreateTexture(nil, "ARTWORK")
-            bar:SetColorTexture(c[1], c[2], c[3], isCenter and 0.95 or 0.75)
+            bar:SetTexture(c[1], c[2], c[3], isCenter and 0.95 or 0.75)
             bar:SetHeight(8)
             PP.Point(bar, "TOPLEFT", card, "TOPLEFT", 1, -1)
             PP.Point(bar, "TOPRIGHT", card, "TOPRIGHT", -1, -1)
-            if bar.SetSnapToPixelGrid then bar:SetSnapToPixelGrid(false); bar:SetTexelSnappingBias(0) end
             local dot = card:CreateTexture(nil, "OVERLAY")
-            dot:SetColorTexture(0, 0, 0, 0.4)
+            dot:SetTexture(0, 0, 0, 0.4)
             PP.Size(dot, 4, 4)
             PP.Point(dot, "RIGHT", bar, "RIGHT", -3, 0)
             local l1 = card:CreateTexture(nil, "ARTWORK")
-            l1:SetColorTexture(1, 1, 1, isCenter and 0.42 or 0.32)
+            l1:SetTexture(1, 1, 1, isCenter and 0.42 or 0.32)
             PP.Size(l1, w - 26, 5)
             PP.Point(l1, "TOPLEFT", card, "TOPLEFT", 13, -18)
             local l2 = card:CreateTexture(nil, "ARTWORK")
-            l2:SetColorTexture(1, 1, 1, 0.18)
+            l2:SetTexture(1, 1, 1, 0.18)
             PP.Size(l2, w - 46, 5)
             PP.Point(l2, "TOPLEFT", l1, "BOTTOMLEFT", 0, -7)
             if isCenter then
                 local l3 = card:CreateTexture(nil, "ARTWORK")
-                l3:SetColorTexture(1, 1, 1, 0.14)
+                l3:SetTexture(1, 1, 1, 0.14)
                 PP.Size(l3, w - 66, 5)
                 PP.Point(l3, "TOPLEFT", l2, "BOTTOMLEFT", 0, -7)
                 local grip = card:CreateTexture(nil, "OVERLAY")
-                grip:SetColorTexture(EG.r, EG.g, EG.b, 0.85)
+                grip:SetTexture(EG.r, EG.g, EG.b, 0.85)
                 PP.Size(grip, 5, 5)
                 PP.Point(grip, "BOTTOMRIGHT", card, "BOTTOMRIGHT", -2, 2)
             end
@@ -4325,7 +4322,7 @@ initFrame:SetScript("OnEvent", function(self)
             end
             bl:SetText(L(text))
             local bdot = host:CreateTexture(nil, "OVERLAY")
-            bdot:SetColorTexture(EG.r, EG.g, EG.b, 1)
+            bdot:SetTexture(EG.r, EG.g, EG.b, 1)
             PP.Size(bdot, 5, 5)
             PP.Point(bdot, "RIGHT", bl, "LEFT", -10, 0)
             prev = bl

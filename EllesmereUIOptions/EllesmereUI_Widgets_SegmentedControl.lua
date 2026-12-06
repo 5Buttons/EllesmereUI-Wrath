@@ -111,7 +111,7 @@ local function BuildSegmentedControl(cfg)
 
     local bg = pillBody:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0, 0, 0, 0)  -- transparent; per-segment segBg handles background
+    bg:SetTexture(0, 0, 0, 0)  -- transparent; per-segment segBg handles background
     local boxBdr = SQUARE and EllesmereUI.MakeRoundedBorder(pillBody, INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A, bg)
 
     -------------------------------------------------------------------
@@ -267,12 +267,12 @@ local function BuildSegmentedControl(cfg)
         -- Per-segment hover background overlay
         local segBg = btn:CreateTexture(nil, "BACKGROUND", nil, 1)
         segBg:SetAllPoints()
-        segBg:SetColorTexture(PILL_BG[1], PILL_BG[2], PILL_BG[3], PILL_BGA)
+        segBg:SetTexture(PILL_BG[1], PILL_BG[2], PILL_BG[3], PILL_BGA)
 
         -- Accent tint overlay for checked/active segments (5% opacity)
         local accentBg = btn:CreateTexture(nil, "BACKGROUND", nil, 2)
         accentBg:SetAllPoints()
-        accentBg:SetColorTexture(ACCENT.r, ACCENT.g, ACCENT.b, 0.05)
+        accentBg:SetTexture(ACCENT.r, ACCENT.g, ACCENT.b, 0.05)
         accentBg:Hide()
 
         -- Square mode: the marker, a rounded outline with segBg as its body.
@@ -282,26 +282,26 @@ local function BuildSegmentedControl(cfg)
         else
             -- Full 1px border on all 4 sides matches MakeBorder's pixel-perfect technique: vertical edges inset by 1px to avoid overlapping corners.
             segTop = btn:CreateTexture(nil, "ARTWORK", nil, 7)
-            segTop:SetColorTexture(INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A)
+            segTop:SetTexture(INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A)
             segTop:SetHeight(1)
             PP.Point(segTop, "TOPLEFT", btn, "TOPLEFT", 0, 0)
             PP.Point(segTop, "TOPRIGHT", btn, "TOPRIGHT", 0, 0)
 
             segBot = btn:CreateTexture(nil, "ARTWORK", nil, 7)
-            segBot:SetColorTexture(INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A)
+            segBot:SetTexture(INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A)
             segBot:SetHeight(1)
             PP.Point(segBot, "BOTTOMLEFT", btn, "BOTTOMLEFT", 0, 0)
             PP.Point(segBot, "BOTTOMRIGHT", btn, "BOTTOMRIGHT", 0, 0)
 
             -- Vertical edges anchored to horizontal edges (inset 1px) to avoid bright corners
             segLeft = btn:CreateTexture(nil, "ARTWORK", nil, 7)
-            segLeft:SetColorTexture(INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A)
+            segLeft:SetTexture(INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A)
             segLeft:SetWidth(1)
             PP.Point(segLeft, "TOPLEFT", segTop, "BOTTOMLEFT", 0, 0)
             PP.Point(segLeft, "BOTTOMLEFT", segBot, "TOPLEFT", 0, 0)
 
             segRight = btn:CreateTexture(nil, "ARTWORK", nil, 7)
-            segRight:SetColorTexture(INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A)
+            segRight:SetTexture(INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A)
             segRight:SetWidth(1)
             PP.Point(segRight, "TOPRIGHT", segTop, "BOTTOMRIGHT", 0, 0)
             PP.Point(segRight, "BOTTOMRIGHT", segBot, "TOPRIGHT", 0, 0)
@@ -408,10 +408,10 @@ local function BuildSegmentedControl(cfg)
                 br, bg2, bb, ba = INACTIVE_R, INACTIVE_G, INACTIVE_B, INACTIVE_A
             end
 
-            seg.segTop:SetColorTexture(br, bg2, bb, ba)
-            seg.segBot:SetColorTexture(br, bg2, bb, ba)
-            seg.segLeft:SetColorTexture(br, bg2, bb, ba)
-            seg.segRight:SetColorTexture(br, bg2, bb, ba)
+            seg.segTop:SetTexture(br, bg2, bb, ba)
+            seg.segBot:SetTexture(br, bg2, bb, ba)
+            seg.segLeft:SetTexture(br, bg2, bb, ba)
+            seg.segRight:SetTexture(br, bg2, bb, ba)
 
             -- All 4 borders visible, except: first segment hides its left, last hides its right -- the rounded caps draw those edges. (Square mode refreshes in RefreshBox.)
             seg.segTop:Show()
@@ -423,20 +423,20 @@ local function BuildSegmentedControl(cfg)
 
             -- Background: disabled = 50% opacity, hover = lighten by 4%, normal = PILL_BGA
             if disabled then
-                seg.segBg:SetColorTexture(PILL_BG[1], PILL_BG[2], PILL_BG[3], 0.50)
+                seg.segBg:SetTexture(PILL_BG[1], PILL_BG[2], PILL_BG[3], 0.50)
                 seg.accentBg:Hide()
             elseif isHover then
                 local hr, hg, hb = PILL_BG[1] + BG_HOVER_BOOST, PILL_BG[2] + BG_HOVER_BOOST, PILL_BG[3] + BG_HOVER_BOOST
-                seg.segBg:SetColorTexture(hr, hg, hb, PILL_BGA)
+                seg.segBg:SetTexture(hr, hg, hb, PILL_BGA)
                 if checked then
-                    seg.accentBg:SetColorTexture(ACCENT.r, ACCENT.g, ACCENT.b, 0.05); seg.accentBg:Show()
+                    seg.accentBg:SetTexture(ACCENT.r, ACCENT.g, ACCENT.b, 0.05); seg.accentBg:Show()
                 else
                     seg.accentBg:Hide()
                 end
             else
-                seg.segBg:SetColorTexture(PILL_BG[1], PILL_BG[2], PILL_BG[3], PILL_BGA)
+                seg.segBg:SetTexture(PILL_BG[1], PILL_BG[2], PILL_BG[3], PILL_BGA)
                 if checked then
-                    seg.accentBg:SetColorTexture(ACCENT.r, ACCENT.g, ACCENT.b, 0.05); seg.accentBg:Show()
+                    seg.accentBg:SetTexture(ACCENT.r, ACCENT.g, ACCENT.b, 0.05); seg.accentBg:Show()
                 else
                     seg.accentBg:Hide()
                 end
@@ -508,22 +508,22 @@ local function BuildSegmentedControl(cfg)
             end
             if disabled then
                 seg.marker:SetColor(ACTIVE_R, ACTIVE_G, ACTIVE_B, 0)
-                seg.segBg:SetColorTexture(0, 0, 0, 0)
+                seg.segBg:SetTexture(0, 0, 0, 0)
             elseif checked then
                 allDisabled = false
                 seg.marker:SetColor(ACTIVE_R, ACTIVE_G, ACTIVE_B, 1.0)
-                seg.segBg:SetColorTexture(
+                seg.segBg:SetTexture(
                     PILL_BG[1] * 0.95 + ACTIVE_R * 0.05 + boost,
                     PILL_BG[2] * 0.95 + ACTIVE_G * 0.05 + boost,
                     PILL_BG[3] * 0.95 + ACTIVE_B * 0.05 + boost, PILL_BGA)
             else
                 allDisabled = false
                 seg.marker:SetColor(ACTIVE_R, ACTIVE_G, ACTIVE_B, 0)
-                seg.segBg:SetColorTexture(PILL_BG[1] + boost, PILL_BG[2] + boost, PILL_BG[3] + boost, boost > 0 and PILL_BGA or 0)
+                seg.segBg:SetTexture(PILL_BG[1] + boost, PILL_BG[2] + boost, PILL_BG[3] + boost, boost > 0 and PILL_BGA or 0)
             end
         end
         boxBdr:SetColor(INACTIVE_R, INACTIVE_G, INACTIVE_B, allDisabled and 0.10 or INACTIVE_A)
-        bg:SetColorTexture(PILL_BG[1], PILL_BG[2], PILL_BG[3], allDisabled and 0.50 or PILL_BGA)
+        bg:SetTexture(PILL_BG[1], PILL_BG[2], PILL_BG[3], allDisabled and 0.50 or PILL_BGA)
     end
     if SQUARE then RefreshAll = RefreshBox end
 

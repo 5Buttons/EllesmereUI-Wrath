@@ -899,7 +899,7 @@ function NameplateFrame:ApplyTarget()
     if isTarget and ns.GetTargetGlowHighlight() then
         EnsureTargetHighlight(self)
         local c = ns.GetTargetHighlightColor()
-        self.targetHighlight:SetColorTexture(c.r, c.g, c.b, ns.GetTargetHighlightAlpha())
+        self.targetHighlight:SetTexture(c.r, c.g, c.b, ns.GetTargetHighlightAlpha())
         self.targetHighlight:Show()
     elseif self.targetHighlight then
         self.targetHighlight:Hide()

@@ -117,7 +117,7 @@ local function GetFeedButton(i)
     b._icon:SetTexCoord(6/64, 58/64, 6/64, 58/64)
     local hl = b:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
-    hl:SetColorTexture(1, 1, 1, 0.20)
+    hl:SetTexture(1, 1, 1, 0.20)
     local PP = EllesmereUI.PP
     if PP and PP.CreateBorder then PP.CreateBorder(b, 0, 0, 0, 1, 1, "OVERLAY", 7) end
     b._count = b:CreateFontString(nil, "OVERLAY")
@@ -215,7 +215,7 @@ local function BuildFeedMenu()
     m:Hide()
     local bg = m:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0.04, 0.04, 0.06, 0.95)
+    bg:SetTexture(0.04, 0.04, 0.06, 0.95)
     local PP = EllesmereUI.PP
     if PP and PP.CreateBorder then PP.CreateBorder(m, 1, 1, 1, 0.06, 1, "OVERLAY", 7) end
     m._empty = m:CreateFontString(nil, "OVERLAY")
@@ -414,8 +414,6 @@ function ns.UF_BuildComboArc(host)
         -- The pip's own gate spans its three textures (the shine rides 4 up).
         local g, m = ns.UF_ComboGate(pip, 14, 20)
         g:SetPoint("TOPLEFT", pip, "TOPLEFT", 0, 4)
-        hl:AddMaskTexture(m)
-        shine:AddMaskTexture(m)
         -- A newly filled point: the highlight fades in, then the shine flashes.
         local ag = pip:CreateAnimationGroup()
         ag:SetToFinalAlpha(true)
@@ -494,8 +492,7 @@ function ns.UF_ComboArcLayout(arc)
             -- extra points; every point in colorblind mode).
             local want = (cb or i >= extra) and pip._mask or arc._mask
             if pip._baseMask ~= want then
-                if pip._baseMask then pip._base:RemoveMaskTexture(pip._baseMask) end
-                pip._base:AddMaskTexture(want)
+                if pip._baseMask then end
                 pip._baseMask = want
             end
             pip:Show()

@@ -1022,7 +1022,7 @@ function NameplateFrame:SetUnit(unit, nameplate)
                     -- (union of its regions), NOT its SetSize. Without a full-size region the
                     -- bounds rect is empty and plates stop stacking. Alpha 0 so it never shows.
                     local tex = sb:CreateTexture(nil, "BACKGROUND")
-                    tex:SetColorTexture(1, 0, 0, 0)
+                    tex:SetTexture(1, 0, 0, 0)
                     tex:SetAllPoints(sb)
                     ns._npStackBounds[np] = sb
                 end

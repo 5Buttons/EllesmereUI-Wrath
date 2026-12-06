@@ -378,7 +378,7 @@ do
         do
             local totalW = parent:GetWidth() - EllesmereUI.CONTENT_PAD * 2
             local sep = parent:CreateTexture(nil, "ARTWORK", nil, 7)
-            sep:SetColorTexture(EllesmereUI.BORDER_R, EllesmereUI.BORDER_G, EllesmereUI.BORDER_B, 0.02)
+            sep:SetTexture(EllesmereUI.BORDER_R, EllesmereUI.BORDER_G, EllesmereUI.BORDER_B, 0.02)
             PP.Size(sep, totalW, 1)
             PP.Point(sep, "TOPLEFT", parent, "TOPLEFT", EllesmereUI.CONTENT_PAD, y + 1)
         end

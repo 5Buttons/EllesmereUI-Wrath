@@ -295,12 +295,11 @@ local function EnsureTargetHighlight(plate)
     local t = plate.health:CreateTexture(nil, "OVERLAY", nil, ns.NP_Style() == "blizzard" and 0 or 5)
     t:SetAllPoints(plate.health)
     local c = ns.GetTargetHighlightColor()
-    t:SetColorTexture(c.r, c.g, c.b, ns.GetTargetHighlightAlpha())
+    t:SetTexture(c.r, c.g, c.b, ns.GetTargetHighlightAlpha())
     t:Hide()
     plate.targetHighlight = t
     -- Blizzard Style: inside the stock bar shape like the fill.
     if plate._blizzBarMask then
-        t:AddMaskTexture(plate._blizzBarMask)
         plate._blizzMaskedTarget = true
     end
     ns.NP_ApplyRounding(plate, "health")
@@ -434,8 +433,6 @@ end
 local function MaskOverlayToBar(plate, fillT, bgT)
     local mask = plate._absorbMask
     if not mask then return end
-    fillT:AddMaskTexture(mask)
-    bgT:AddMaskTexture(mask)
 end
 
 -- A masked texture given art that is still loading can draw blank until something else
@@ -462,7 +459,6 @@ local function EnsureFocusOverlay(plate)
     local STRIPE_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\striped-v2.tga"
     local fillTex = plate.health:GetStatusBarTexture()
     plate.focusClipFill = CreateFrame("Frame", nil, plate.health)
-    plate.focusClipFill:SetClipsChildren(true)
     -- Vertical bounds come from the health bar itself so the overlay never pixel-snaps 1px short; only the RIGHT edge tracks the fill.
     plate.focusClipFill:SetPoint("TOPLEFT", plate.health, "TOPLEFT", 0, 0)
     plate.focusClipFill:SetPoint("BOTTOMLEFT", plate.health, "BOTTOMLEFT", 0, 0)
@@ -478,7 +474,6 @@ local function EnsureFocusOverlay(plate)
     plate.focusOverlayFill:SetVertexColor(overlayColor.r, overlayColor.g, overlayColor.b)
     plate.focusClipFill:Hide()
     plate.focusClipBg = CreateFrame("Frame", nil, plate.health)
-    plate.focusClipBg:SetClipsChildren(true)
     plate.focusClipBg:SetPoint("TOPRIGHT", plate.health, "TOPRIGHT", 0, 0)
     plate.focusClipBg:SetPoint("BOTTOMRIGHT", plate.health, "BOTTOMRIGHT", 0, 0)
     plate.focusClipBg:SetPoint("LEFT", fillTex, "RIGHT", 0, 0)
@@ -748,7 +743,6 @@ ns.EnsureHoverOverlay = function(plate)
     local STRIPE_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\striped-v2.tga"
     local fillTex = plate.health:GetStatusBarTexture()
     plate.hoverClipFill = CreateFrame("Frame", nil, plate.health)
-    plate.hoverClipFill:SetClipsChildren(true)
     plate.hoverClipFill:SetPoint("TOPLEFT", plate.health, "TOPLEFT", 0, 0)
     plate.hoverClipFill:SetPoint("BOTTOMLEFT", plate.health, "BOTTOMLEFT", 0, 0)
     plate.hoverClipFill:SetPoint("RIGHT", fillTex, "RIGHT", 0, 0)
@@ -762,7 +756,6 @@ ns.EnsureHoverOverlay = function(plate)
     plate.hoverOverlayFill:SetVertexColor(overlayColor.r, overlayColor.g, overlayColor.b)
     plate.hoverClipFill:Hide()
     plate.hoverClipBg = CreateFrame("Frame", nil, plate.health)
-    plate.hoverClipBg:SetClipsChildren(true)
     plate.hoverClipBg:SetPoint("TOPRIGHT", plate.health, "TOPRIGHT", 0, 0)
     plate.hoverClipBg:SetPoint("BOTTOMRIGHT", plate.health, "BOTTOMRIGHT", 0, 0)
     plate.hoverClipBg:SetPoint("LEFT", fillTex, "RIGHT", 0, 0)
@@ -789,7 +782,6 @@ ns.EnsureTargetOverlay = function(plate)
     local STRIPE_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\striped-v2.tga"
     local fillTex = plate.health:GetStatusBarTexture()
     plate.targetClipFill = CreateFrame("Frame", nil, plate.health)
-    plate.targetClipFill:SetClipsChildren(true)
     -- Vertical bounds come from the health bar itself so the overlay never pixel-snaps 1px short; only the RIGHT edge tracks the fill.
     plate.targetClipFill:SetPoint("TOPLEFT", plate.health, "TOPLEFT", 0, 0)
     plate.targetClipFill:SetPoint("BOTTOMLEFT", plate.health, "BOTTOMLEFT", 0, 0)
@@ -805,7 +797,6 @@ ns.EnsureTargetOverlay = function(plate)
     plate.targetOverlayFill:SetVertexColor(overlayColor.r, overlayColor.g, overlayColor.b)
     plate.targetClipFill:Hide()
     plate.targetClipBg = CreateFrame("Frame", nil, plate.health)
-    plate.targetClipBg:SetClipsChildren(true)
     plate.targetClipBg:SetPoint("TOPRIGHT", plate.health, "TOPRIGHT", 0, 0)
     plate.targetClipBg:SetPoint("BOTTOMRIGHT", plate.health, "BOTTOMRIGHT", 0, 0)
     plate.targetClipBg:SetPoint("LEFT", fillTex, "RIGHT", 0, 0)
@@ -862,8 +853,6 @@ local function EnsureCastTints(plate)
     local health = plate.health
     plate.castTintUnint = health:CreateTexture(nil, "ARTWORK", nil, 1)
     plate.castTintInt = health:CreateTexture(nil, "ARTWORK", nil, 2)
-    plate.castTintUnint:AddMaskTexture(plate._absorbMask)
-    plate.castTintInt:AddMaskTexture(plate._absorbMask)
     plate.castTintUnint:Hide()
     plate.castTintInt:Hide()
     plate._castIntOn, plate._castUnintOn = false, false

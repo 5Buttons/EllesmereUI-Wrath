@@ -939,7 +939,7 @@ do
     local function AddRowHighlight(b)
         local hl = b:CreateTexture(nil, "HIGHLIGHT")
         hl:SetAllPoints()
-        hl:SetColorTexture(1, 1, 1, 0.10)
+        hl:SetTexture(1, 1, 1, 0.10)
     end
 
     local function AcquireActionButton()
@@ -1834,10 +1834,10 @@ local function EnsureThemeTextures(host)
     bgAtlas:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\modern_blizz.tga")
     bgAtlas:SetAllPoints(host)
     local bgOverlay = host:CreateTexture(nil, "BACKGROUND", nil, -7)
-    bgOverlay:SetColorTexture(0, 0, 0, 0.5)
+    bgOverlay:SetTexture(0, 0, 0, 0.5)
     bgOverlay:SetAllPoints(host)
     local modernBg = host:CreateTexture(nil, "BACKGROUND", nil, -7)
-    modernBg:SetColorTexture(0.067, 0.067, 0.067, 0.95)
+    modernBg:SetTexture(0.067, 0.067, 0.067, 0.95)
     modernBg:SetAllPoints(host)
     -- Bar Texture layer: replaces the flat/art background when picked,
     -- tinted by the style's color+opacity knobs.
@@ -1923,7 +1923,7 @@ local function ApplyThemeToHost(host, theme, texKey, showBorder)
         if op == nil then op = 1 end
         host._edbBarTex:SetAlpha(0)
         host._edbBgAtlas:SetAlpha(op)
-        host._edbBgOverlay:SetColorTexture(0, 0, 0, theme.euiAlpha or 0.5)
+        host._edbBgOverlay:SetTexture(0, 0, 0, theme.euiAlpha or 0.5)
         host._edbBgOverlay:SetAlpha(op)
         host._edbModernBg:SetAlpha(0)
     end
@@ -2251,7 +2251,7 @@ local function ApplyBlockDecor(slot, blockCfg, barCfg)
         if not slot._edbHover then
             slot._edbHover = slot:CreateTexture(nil, "OVERLAY", nil, 6)
             slot._edbHover:SetAllPoints(slot)
-            slot._edbHover:SetColorTexture(1, 1, 1, 0.04)
+            slot._edbHover:SetTexture(1, 1, 1, 0.04)
             slot._edbHover:Hide()
         end
         if slot.EnableMouseMotion then slot:EnableMouseMotion(true) end
@@ -2746,7 +2746,7 @@ function ns.SetBlockEditHighlight(barId, blockId)
     if not slot._edbEditHL then
         local t = slot:CreateTexture(nil, "OVERLAY", nil, 6)
         t:SetAllPoints(slot)
-        t:SetColorTexture(1, 1, 1, 0.15)
+        t:SetTexture(1, 1, 1, 0.15)
         slot._edbEditHL = t
     end
     slot._edbEditHL:Show()

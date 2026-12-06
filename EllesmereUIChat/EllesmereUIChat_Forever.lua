@@ -143,7 +143,7 @@ local function PaintFill(t, tex, r, g, b, a)
         t:SetVertexColor(r, g, b, a)
     else
         t:SetVertexColor(1, 1, 1, 1)
-        t:SetColorTexture(r, g, b, a)
+        t:SetTexture(r, g, b, a)
     end
 end
 
@@ -252,7 +252,6 @@ function ECHAT.FV_StyleGhost(g, isActive)
     if not art then
         local clip = CreateFrame("Frame", nil, g)
         clip:SetAllPoints(g)
-        clip:SetClipsChildren(true)
         art = CreateFrame("Frame", nil, clip)
         local heavy = ns.ChatFvHeavy()
         if heavy then art:SetScale(FV.tabK) end
@@ -345,7 +344,7 @@ function ECHAT.FV_Plate(btn, on)
         host:SetAllPoints(btn)
         p = heavy and NewHeavyBox(host, true) or NewBox(host)
         local c = FV.plateFill
-        p.fill:SetColorTexture(c[1], c[2], c[3], c[4])
+        p.fill:SetTexture(c[1], c[2], c[3], c[4])
         if heavy then
             SeatHeavyBox(p, host, "TOPLEFT", 0, 0)
         else

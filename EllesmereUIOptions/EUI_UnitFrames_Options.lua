@@ -1526,7 +1526,7 @@ initFrame:SetScript("OnEvent", function(self)
                                 hFill:SetVertexColor(pv._hR or 0.8, pv._hG or 0.2, pv._hB or 0.2, 1)
                             else
                                 hFill:SetVertexColor(1, 1, 1, 1)
-                                hFill:SetColorTexture(pv._hR or 0.8, pv._hG or 0.2, pv._hB or 0.2, 1)
+                                hFill:SetTexture(pv._hR or 0.8, pv._hG or 0.2, pv._hB or 0.2, 1)
                             end
                         end
                         local pFill = pv._powerFill
@@ -1537,7 +1537,7 @@ initFrame:SetScript("OnEvent", function(self)
                                 pFill:SetVertexColor(pvR, pvG, pvB, 1)
                             else
                                 pFill:SetVertexColor(1, 1, 1, 1)
-                                pFill:SetColorTexture(pvR, pvG, pvB, 1)
+                                pFill:SetTexture(pvR, pvG, pvB, 1)
                             end
                         end
                     end
@@ -1765,9 +1765,9 @@ initFrame:SetScript("OnEvent", function(self)
         if pFrame._previewBg then
             local bgc = isDetached and s.detachedPortraitBgColor
             if bgc then
-                pFrame._previewBg:SetColorTexture(bgc.r, bgc.g, bgc.b, bgc.a or 1)
+                pFrame._previewBg:SetTexture(bgc.r, bgc.g, bgc.b, bgc.a or 1)
             else
-                pFrame._previewBg:SetColorTexture(0.082, 0.082, 0.082, 1)
+                pFrame._previewBg:SetTexture(0.082, 0.082, 0.082, 1)
             end
         end
 
@@ -1778,7 +1778,7 @@ initFrame:SetScript("OnEvent", function(self)
         -- Remove mask when not detached
         if not isDetached then
             if pFrame._shapeMask then
-                for _, tex in ipairs(texList) do tex:RemoveMaskTexture(pFrame._shapeMask) end
+                for _, tex in ipairs(texList) do end
                 pFrame._shapeMask:Hide()
             end
             if pFrame._shapeBorderTex then pFrame._shapeBorderTex:Hide() end
@@ -1810,7 +1810,7 @@ initFrame:SetScript("OnEvent", function(self)
             -- "None": remove mask, border, and background
             if pFrame._previewBg then pFrame._previewBg:Hide() end
             if pFrame._shapeMask then
-                for _, tex in ipairs(texList) do pcall(tex.RemoveMaskTexture, tex, pFrame._shapeMask) end
+                for _, tex in ipairs(texList) do end
                 pFrame._shapeMask:Hide()
             end
             if pFrame._shapeBorderTex then pFrame._shapeBorderTex:Hide() end
@@ -1844,7 +1844,7 @@ initFrame:SetScript("OnEvent", function(self)
             end
             pFrame._shapeMask:SetTexture(maskPath, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
             pFrame._shapeMask:Show()
-            for _, tex in ipairs(texList) do tex:AddMaskTexture(pFrame._shapeMask) end
+            for _, tex in ipairs(texList) do end
         end
 
         -- Hide old square border textures if they exist on this frame
@@ -1855,7 +1855,6 @@ initFrame:SetScript("OnEvent", function(self)
         -- === TGA BORDER OVERLAY ===
         if not pFrame._shapeBorderTex then
             pFrame._shapeBorderTex = pFrame:CreateTexture(nil, "OVERLAY")
-            if pFrame._shapeBorderTex.SetSnapToPixelGrid then pFrame._shapeBorderTex:SetSnapToPixelGrid(false); pFrame._shapeBorderTex:SetTexelSnappingBias(0) end
         end
         -- Pixels Circle (ns.UF_UNMASKED_RING) keeps its ring outside the mask,
         -- inset from the frame edge, exactly as on the live portrait.
@@ -1866,8 +1865,7 @@ initFrame:SetScript("OnEvent", function(self)
         PP.Point(pFrame._shapeBorderTex, "BOTTOMRIGHT", pFrame, "BOTTOMRIGHT", off, -off)
         -- Add border to mask so the mask clips its inner edge
         if pFrame._shapeMask then
-            pcall(pFrame._shapeBorderTex.RemoveMaskTexture, pFrame._shapeBorderTex, pFrame._shapeMask)
-            if not ringInset then pFrame._shapeBorderTex:AddMaskTexture(pFrame._shapeMask) end
+            if not ringInset then end
         end
         if showBorder then
             local bp = PORTRAIT_BORDERS_P[shape]
@@ -1932,7 +1930,6 @@ initFrame:SetScript("OnEvent", function(self)
         -- its own after this).
         ns.UF_PortraitExtras(pFrame, s, shape)
         if ringInset or (pFrame._outerRing and pFrame._outerRing:IsShown()) then
-            pFrame:SetClipsChildren(false)
         end
     end
 

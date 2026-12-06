@@ -282,7 +282,7 @@ do
         menuFrame:SetFrameStrata("TOOLTIP")
         local bg = menuFrame:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.05, 0.05, 0.05, 0.97)
+        bg:SetTexture(0.05, 0.05, 0.05, 0.97)
         menuBorder = EllesmereUI.MakeRoundedBorder(menuFrame, 0.3, 0.3, 0.3, 1, bg)
         menuFrame:EnableMouse(true)
 
@@ -310,7 +310,7 @@ do
                 div:SetPoint("TOPLEFT", menuFrame, "TOPLEFT", 8, y - 4)
                 div:SetPoint("TOPRIGHT", menuFrame, "TOPRIGHT", -8, y - 4)
                 div:SetHeight(1)
-                div:SetColorTexture(0.3, 0.3, 0.3, 0.6)
+                div:SetTexture(0.3, 0.3, 0.3, 0.6)
                 y = y - DIVIDER_H
             elseif item.fn then
                 -- Plain button (no secure template needed)
@@ -321,7 +321,7 @@ do
 
                 local hl = btn:CreateTexture(nil, "HIGHLIGHT")
                 hl:SetAllPoints()
-                hl:SetColorTexture(1, 1, 1, 0.08)
+                hl:SetTexture(1, 1, 1, 0.08)
 
                 local label = btn:CreateFontString(nil, "OVERLAY")
                 EllesmereUI.PrimeFontShadow(label, true)
@@ -374,7 +374,7 @@ do
 
                 local hl = btn:CreateTexture(nil, "HIGHLIGHT")
                 hl:SetAllPoints()
-                hl:SetColorTexture(1, 1, 1, 0.08)
+                hl:SetTexture(1, 1, 1, 0.08)
 
                 local label = btn:CreateFontString(nil, "OVERLAY")
                 EllesmereUI.PrimeFontShadow(label, true)

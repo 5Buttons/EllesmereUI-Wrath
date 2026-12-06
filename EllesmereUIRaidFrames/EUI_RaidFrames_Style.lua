@@ -615,7 +615,7 @@ local function StyleButton(button)
     local bg = button:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
     local bgc = s.customBgColor or defaults.customBgColor
-    bg:SetColorTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
+    bg:SetTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
     if PP then PP.DisablePixelSnap(bg) end
     d.bg = bg
 
@@ -671,7 +671,7 @@ local function StyleButton(button)
         power:SetStatusBarColor(0.12, 0.12, 0.12)
         local pwBg = power:CreateTexture(nil, "BACKGROUND")
         pwBg:SetAllPoints()
-        pwBg:SetColorTexture((s.powerBgColor or {}).r or 0, (s.powerBgColor or {}).g or 0, (s.powerBgColor or {}).b or 0, (s.powerBgDarkness or 70) / 100)
+        pwBg:SetTexture((s.powerBgColor or {}).r or 0, (s.powerBgColor or {}).g or 0, (s.powerBgColor or {}).b or 0, (s.powerBgDarkness or 70) / 100)
         if PP then PP.DisablePixelSnap(pwBg) end
         d.power = power
         d.powerBg = pwBg
@@ -940,8 +940,6 @@ local function StyleButton(button)
 
         if readyCheck.mouseHandlersEnabled then
             if not enable then
-                readyCheck:SetPropagateMouseMotion(false)
-                readyCheck:SetPropagateMouseClicks(false)
                 readyCheck:SetScript("OnEnter", nil)
                 readyCheck:SetScript("OnLeave", nil)
                 readyCheck:EnableMouse(false)
@@ -967,8 +965,6 @@ local function StyleButton(button)
                     if button:IsMouseOver() then ShowUnitTooltip(button) end
                 end
             end)
-            readyCheck:SetPropagateMouseMotion(true)
-            readyCheck:SetPropagateMouseClicks(true)
         end
     end
     ToggleReadyCheckMouseHandlers()

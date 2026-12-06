@@ -162,7 +162,7 @@ local function BuildCast()
     castBtn:SetFrameStrata("TOOLTIP")
     local hl = castBtn:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
-    hl:SetColorTexture(1, 1, 1, 0.15)
+    hl:SetTexture(1, 1, 1, 0.15)
     castBtn:SetScript("OnEnter", CastOnEnter)
     castBtn:SetScript("OnLeave", CastOnLeave)
     castBtn:Hide()
@@ -217,7 +217,7 @@ local function Marks(btn)
     m = {}
     m.shade = host:CreateTexture(nil, "OVERLAY", nil, 6)
     m.shade:SetAllPoints(host)
-    m.shade:SetColorTexture(0, 0, 0, SHADE_ALPHA)
+    m.shade:SetTexture(0, 0, 0, SHADE_ALPHA)
     m.spell = host:CreateTexture(nil, "OVERLAY", nil, 7)
     -- The item's top-right quarter: 16 px on a grid slot, smaller on a List
     -- row's icon, which it would otherwise cover.

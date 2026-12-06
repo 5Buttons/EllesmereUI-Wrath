@@ -47,7 +47,7 @@ do
         local ov = CreateFrame("Button", nil, parent)
         ov.bg = ov:CreateTexture(nil, "BACKGROUND")
         ov.bg:SetAllPoints()
-        ov.bg:SetColorTexture(0, 0, 0, 0.4)
+        ov.bg:SetTexture(0, 0, 0, 0.4)
         ov.plus = ov:CreateFontString(nil, "OVERLAY")
         ov.plus:SetFont(GetFont(), 18, (EllesmereUI.SlugFlag("OUTLINE, SLUG")) or "OUTLINE, SLUG")
         ov.plus:SetPoint("CENTER", 0, 0)
@@ -326,7 +326,7 @@ EnterAssignSelectMode = function(catKey, junk)
         ov:EnableMouse(true)
         ov.bg = ov:CreateTexture(nil, "BACKGROUND")
         ov.bg:SetAllPoints()
-        ov.bg:SetColorTexture(0, 0, 0, 0.6)
+        ov.bg:SetTexture(0, 0, 0, 0.6)
         ov:SetScript("OnMouseDown", function() ExitAssignSelectMode() end)
         -- Escape (and controller Back) ends the mode before closing the bags,
         -- through the escape proxy: the overlay takes no keyboard input
@@ -366,7 +366,7 @@ EnterAssignSelectMode = function(catKey, junk)
         cf:SetScript("OnEvent", function() ExitAssignSelectMode() end)
 
         local hoverOv = cf:CreateTexture(nil, "OVERLAY")
-        hoverOv:SetColorTexture(1, 1, 1, 0.4)
+        hoverOv:SetTexture(1, 1, 1, 0.4)
         hoverOv:Hide()
         local hoveredBtn = nil
         local savedR, savedG, savedB, savedA, savedBrdSize
@@ -560,7 +560,7 @@ local function BuildButtons()
     sell:SetPoint("RIGHT", junk, "LEFT", -6, 0)
     local bg = sell:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0, 0, 0, 0.4)
+    bg:SetTexture(0, 0, 0, 0.4)
     sell.label = sell:CreateFontString(nil, "OVERLAY")
     SetBagFont(sell.label, 10)
     sell.label:SetPoint("CENTER")
@@ -847,7 +847,7 @@ EnterPinSelectMode = function()
         ov:EnableMouse(true)
         ov.bg = ov:CreateTexture(nil, "BACKGROUND")
         ov.bg:SetAllPoints()
-        ov.bg:SetColorTexture(0, 0, 0, 0.6)
+        ov.bg:SetTexture(0, 0, 0, 0.6)
         ov:SetScript("OnMouseDown", function() ExitPinSelectMode() end)
         -- Escape (and controller Back) ends the mode before closing the bags,
         -- through the escape proxy: the overlay takes no keyboard input
@@ -887,7 +887,7 @@ EnterPinSelectMode = function()
 
         -- Hover highlight: accent border (2px) + white overlay
         local pinHoverOv = cf:CreateTexture(nil, "OVERLAY")
-        pinHoverOv:SetColorTexture(1, 1, 1, 0.4)
+        pinHoverOv:SetTexture(1, 1, 1, 0.4)
         pinHoverOv:Hide()
         local pinHoveredBtn = nil
         local pinSavedR, pinSavedG, pinSavedB, pinSavedA

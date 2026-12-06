@@ -146,7 +146,6 @@ local function SliceBanner(hud)
     for i = 1, #pieces do
         local t = pieces[i]
         t:SetTexture(BANNER_TEX)
-        if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
     end
     Coords()
     hooksecurefunc(logo, "SetTexture", function(_, path)
@@ -269,7 +268,7 @@ function UM.BuildFilter(hud, centerY)
     hud:HookScript("OnShow", Fit)
     local bg = frame:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(EllesmereUI.SL_INPUT_R, EllesmereUI.SL_INPUT_G, EllesmereUI.SL_INPUT_B, 0.9)
+    bg:SetTexture(EllesmereUI.SL_INPUT_R, EllesmereUI.SL_INPUT_G, EllesmereUI.SL_INPUT_B, 0.9)
     local brd = EllesmereUI.MakeRoundedBorder(frame, BR, BG, BB, 0.20, bg)
     hud._outlines[#hud._outlines + 1] = brd
 

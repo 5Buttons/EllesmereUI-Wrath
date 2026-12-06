@@ -579,7 +579,7 @@ _quickKeybindState.GetDimOverlay = function()
     dim:SetMouseMotionEnabled(false)
     local tex = dim:CreateTexture(nil, "BACKGROUND")
     tex:SetAllPoints()
-    tex:SetColorTexture(0, 0, 0, 0.40)
+    tex:SetTexture(0, 0, 0, 0.40)
     dim:SetAlpha(0)
     dim:Hide()
     _quickKeybindState.dimFrame = dim

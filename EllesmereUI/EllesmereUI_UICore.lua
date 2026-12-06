@@ -51,7 +51,7 @@ local function StyledPaint(btn, v)
     local c = st.c
     st.lbl:SetTextColor(c[17] + (c[21] - c[17]) * v, c[18] + (c[22] - c[18]) * v,
         c[19] + (c[23] - c[19]) * v, c[20] + (c[24] - c[20]) * v)
-    st.bg:SetColorTexture(c[1] + (c[5] - c[1]) * v, c[2] + (c[6] - c[2]) * v,
+    st.bg:SetTexture(c[1] + (c[5] - c[1]) * v, c[2] + (c[6] - c[2]) * v,
         c[3] + (c[7] - c[3]) * v, c[4] + (c[8] - c[4]) * v)
 end
 -- Eases the fill and the label to hover (to = 1) or rest (0). False: nothing
@@ -106,7 +106,7 @@ local function MakeStyledButton(btn, text, fontSize, colours, onClick, square)
         end
         lbl:SetTextColor(c[21], c[22], c[23], c[24])
         brd:SetColor(c[13], c[14], c[15], c[16])
-        bg:SetColorTexture(c[5], c[6], c[7], c[8])
+        bg:SetTexture(c[5], c[6], c[7], c[8])
     end)
     btn:SetScript("OnLeave", function(self)
         if Blend and self and StyledEase(self, bg, lbl, c, 0) then
@@ -115,7 +115,7 @@ local function MakeStyledButton(btn, text, fontSize, colours, onClick, square)
         end
         lbl:SetTextColor(c[17], c[18], c[19], c[20])
         brd:SetColor(c[9], c[10], c[11], c[12])
-        bg:SetColorTexture(c[1], c[2], c[3], c[4])
+        bg:SetTexture(c[1], c[2], c[3], c[4])
     end)
     btn:SetScript("OnClick", function(self)
         if Blend and self then StyledLand(self) end
@@ -166,9 +166,8 @@ local function TipArrowTex(holder, layer, sub, size, r, g, b, a)
     local t = holder:CreateTexture(nil, layer, nil, sub)
     t:SetSize(size, size)
     t:SetPoint("CENTER")
-    t:SetColorTexture(r, g, b, a)
+    t:SetTexture(r, g, b, a)
     t:SetRotation(math.rad(45))
-    if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
     return t
 end
 
@@ -196,7 +195,6 @@ function EllesmereUI.BuildTipCallout(parent, opts)
     local clip = CreateFrame("Frame", nil, tip)
     if strata then clip:SetFrameStrata(strata) end
     clip:SetFrameLevel(tip:GetFrameLevel() + 10)
-    clip:SetClipsChildren(true)
     local holder = CreateFrame("Frame", nil, clip)
     holder:SetFrameLevel(clip:GetFrameLevel() + 1)
     holder:SetSize(TIP_ARROW + 4, TIP_ARROW + 4)
@@ -329,7 +327,7 @@ function EllesmereUI.PaintTooltipLook(f)
         return
     end
     if f._tipSkinned then return end
-    f._tipBg:SetColorTexture(EllesmereUI.GetTooltipBg())
+    f._tipBg:SetTexture(EllesmereUI.GetTooltipBg())
     f._tipBrd:Fit()
 end
 
@@ -659,9 +657,9 @@ local _gradEnd   = CreateColor(0, 0, 0, 0)
 local function UpdateAccentElements(r, g, b)
     for _, entry in ipairs(EllesmereUI._accentElements) do
         if entry.type == "solid" and entry.obj then
-            entry.obj:SetColorTexture(r, g, b, entry.a or 1)
+            entry.obj:SetTexture(r, g, b, entry.a or 1)
         elseif entry.type == "gradient" and entry.obj then
-            entry.obj:SetColorTexture(r, g, b, 1)
+            entry.obj:SetTexture(r, g, b, 1)
             _gradStart.r, _gradStart.g, _gradStart.b, _gradStart.a = r, g, b, entry.startA or 0.15
             _gradEnd.r, _gradEnd.g, _gradEnd.b, _gradEnd.a = r, g, b, 0
             entry.obj:SetGradient("HORIZONTAL", _gradStart, _gradEnd)
@@ -887,7 +885,7 @@ end
 local CTX_HOVER = "ctxHover"
 local function CtxMixPaint(row, v)
     row._mCtx = v
-    row._hl:SetColorTexture(1, 1, 1, (EllesmereUI.DD_ITEM_HL_A or 0.08) * v)
+    row._hl:SetTexture(1, 1, 1, (EllesmereUI.DD_ITEM_HL_A or 0.08) * v)
     local EG = row._panel._look.lit or EllesmereUI.ELLESMERE_GREEN
     row._lbl:SetTextColor(1 + (EG.r - 1) * v, 1 + (EG.g - 1) * v, 1 + (EG.b - 1) * v, 1)
 end
@@ -926,7 +924,7 @@ end
 -- Lit: hovered or active.
 local function CtxPaint(row, lit)
     if Blend then CtxSnap(row, lit) end
-    row._hl:SetColorTexture(1, 1, 1, lit and (EllesmereUI.DD_ITEM_HL_A or 0.08) or 0)
+    row._hl:SetTexture(1, 1, 1, lit and (EllesmereUI.DD_ITEM_HL_A or 0.08) or 0)
     local EG = lit and (row._panel._look.lit or EllesmereUI.ELLESMERE_GREEN)
     if EG then
         row._lbl:SetTextColor(EG.r, EG.g, EG.b, 1)
@@ -1098,7 +1096,7 @@ local function CtxNewPanel(look, level)
     p:EnableMouse(true)
     local bg = p:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(RS.BG_R or 0.067, RS.BG_G or 0.067, RS.BG_B or 0.067,
+    bg:SetTexture(RS.BG_R or 0.067, RS.BG_G or 0.067, RS.BG_B or 0.067,
         look.ctxBg and (RS.CTX_ALPHA or 0.95) or (RS.QT_ALPHA or 0.97))
     p._bg = bg
     local PP_L = EllesmereUI.PP
@@ -1108,7 +1106,7 @@ local function CtxNewPanel(look, level)
         art:SetPoint("TOPLEFT", p, "TOPLEFT", -10, 7)
         art:SetPoint("BOTTOMRIGHT", p, "BOTTOMRIGHT", 10, -13)
         art:SetAlpha(0.925)
-        bg:SetColorTexture(0, 0, 0, 0)
+        bg:SetTexture(0, 0, 0, 0)
         p._art = art
     elseif look == CTX_LOOKS.default then
         -- The plain right-click menu is rounded; the meter looks follow the
@@ -1162,7 +1160,7 @@ local function CtxSep(row)
         sep:SetHeight(1)
         sep:SetPoint("LEFT", row, "LEFT", 6, 0)
         sep:SetPoint("RIGHT", row, "RIGHT", -6, 0)
-        sep:SetColorTexture(1, 1, 1, 0.12)
+        sep:SetTexture(1, 1, 1, 0.12)
         row._sep = sep
     end
     return sep
@@ -1193,7 +1191,7 @@ local function CtxBox(row, fontPath, outline)
         box:SetJustifyH("CENTER")
         local bg = box:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0, 0, 0, 0.4)
+        bg:SetTexture(0, 0, 0, 0.4)
         box:SetAutoFocus(false)
         box:SetNumeric(true)
         box:SetMaxLetters(5)
@@ -1263,15 +1261,15 @@ function EllesmereUI.CreateFlatCheckboxArt(parent)
     box:SetSize(14, 14)
     local fill = box:CreateTexture(nil, "BACKGROUND")
     fill:SetAllPoints()
-    fill:SetColorTexture(0.02, 0.02, 0.02, 1)
+    fill:SetTexture(0.02, 0.02, 0.02, 1)
     EllesmereUI.PP.CreateBorder(box, 0.25, 0.25, 0.25, 1, 1)
     local tick = box:CreateTexture(nil, "OVERLAY")
     tick:SetPoint("TOPLEFT", 3, -3)
     tick:SetPoint("BOTTOMRIGHT", -3, 3)
-    tick:SetColorTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
+    tick:SetTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
     local wash = box:CreateTexture(nil, "ARTWORK")
     wash:SetAllPoints()
-    wash:SetColorTexture(1, 1, 1, 0.1)
+    wash:SetTexture(1, 1, 1, 0.1)
     return box, tick, wash
 end
 
@@ -1354,7 +1352,7 @@ local function CtxLayout(panel, items, minW, fontKey)
             end
             lbl:SetFont(fontPath, size, outline)
         end
-        row._hl:SetColorTexture(1, 1, 1, 0)
+        row._hl:SetTexture(1, 1, 1, 0)
         if row._sep then row._sep:Hide() end
         if row._arrow then row._arrow:Hide() end
         if row._box then row._box:Hide() end

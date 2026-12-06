@@ -195,7 +195,6 @@ local function GetOrCreateReagentSlot(idx)
     if btn.IconBorder then btn.IconBorder:SetAlpha(0) end
 
     if btn.icon and btn.IconMask then
-        btn.icon:RemoveMaskTexture(btn.IconMask)
         btn.IconMask:Hide()
         btn.IconMask:SetTexture(nil)
         btn.IconMask:ClearAllPoints()

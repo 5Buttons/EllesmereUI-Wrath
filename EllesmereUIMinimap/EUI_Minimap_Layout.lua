@@ -667,7 +667,6 @@ function EBS._ClassicRingButton(btn, crop, ...)
                 end
             end
             if not tex._classicMasked then
-                tex:AddMaskTexture(btn._classicMask)
                 tex._classicMasked = true
             end
         end
@@ -726,7 +725,6 @@ function EBS._ClassicRingUndress(btn, ...)
     for i = 1, select("#", ...) do
         local tex = select(i, ...)
         if tex and tex._classicMasked then
-            tex:RemoveMaskTexture(btn._classicMask)
             tex._classicMasked = nil
         end
     end
@@ -1184,8 +1182,6 @@ local function LayoutIndicatorFrames(minimap, p, circleMode)
             if flyoutSavedParents[btn] then
                 if GetFFD(btn).flyoutRing then GetFFD(btn).flyoutRing:Hide() end
                 ClearFlyoutName(btn)
-                if btn.SetFixedFrameStrata then btn:SetFixedFrameStrata(false) end
-                if btn.SetFixedFrameLevel then btn:SetFixedFrameLevel(false) end
                 flyoutSavedParents[btn] = nil
             end
             btn:SetParent(minimap)

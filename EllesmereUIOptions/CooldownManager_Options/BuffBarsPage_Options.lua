@@ -151,7 +151,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
         oc:Hide()
         local bg = oc:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0, 0, 0, 0.9)
+        bg:SetTexture(0, 0, 0, 0.9)
         local title = oc:CreateFontString(nil, "OVERLAY")
         title:SetFont(FONT_PATH, 13, GetCDMOptOutline())
         title:SetPoint("TOP", oc, "TOP", 0, -7)
@@ -309,7 +309,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
             df:SetAllPoints(wrap)
             local tex = df:CreateTexture(nil, "ARTWORK")
             tex:SetAllPoints()
-            tex:SetColorTexture(0, 0, 0, 0.6)
+            tex:SetTexture(0, 0, 0, 0.6)
             local hintFS = df:CreateFontString(nil, "OVERLAY")
             hintFS:SetFont(FONT_PATH, 11, GetCDMOptOutline())
             hintFS:SetTextColor(1, 1, 1, 1)
@@ -720,7 +720,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
             dimmer:EnableMouse(true)
             dimmer:Hide()
             local dimTex = dimmer:CreateTexture(nil, "BACKGROUND")
-            dimTex:SetAllPoints(); dimTex:SetColorTexture(0, 0, 0, 0.25)
+            dimTex:SetAllPoints(); dimTex:SetTexture(0, 0, 0, 0.25)
 
             popup = CreateFrame("Frame", popupName, dimmer)
             popup:SetSize(POPUP_W, POPUP_H)
@@ -729,7 +729,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
             popup:SetFrameLevel(dimmer:GetFrameLevel() + 10)
             popup:EnableMouse(true)
             local popBg = popup:CreateTexture(nil, "BACKGROUND")
-            popBg:SetAllPoints(); popBg:SetColorTexture(0.077, 0.068, 0.058, 1)
+            popBg:SetAllPoints(); popBg:SetTexture(0.077, 0.068, 0.058, 1)
             EllesmereUI.MakeRoundedBorder(popup, 1, 1, 1, 0.15, popBg)
 
             local title = popup:CreateFontString(nil, "OVERLAY")
@@ -756,7 +756,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
             sidBox:SetTextColor(1, 1, 1, 0.9)
             sidBox:SetJustifyH("LEFT")
             local sidBg = sidBox:CreateTexture(nil, "BACKGROUND")
-            sidBg:SetAllPoints(); sidBg:SetColorTexture(0.060, 0.049, 0.037, 1)
+            sidBg:SetAllPoints(); sidBg:SetTexture(0.060, 0.049, 0.037, 1)
             EllesmereUI.MakeRoundedBorder(sidBox, 1, 1, 1, 0.12, sidBg)
             local sidPh = sidBox:CreateFontString(nil, "ARTWORK")
             sidPh:SetFont(FONT_PATH, 12, GetCDMOptOutline())
@@ -785,7 +785,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
             durBox:SetTextColor(1, 1, 1, 0.9)
             durBox:SetJustifyH("LEFT")
             local durBg = durBox:CreateTexture(nil, "BACKGROUND")
-            durBg:SetAllPoints(); durBg:SetColorTexture(0.060, 0.049, 0.037, 1)
+            durBg:SetAllPoints(); durBg:SetTexture(0.060, 0.049, 0.037, 1)
             EllesmereUI.MakeRoundedBorder(durBox, 1, 1, 1, 0.12, durBg)
             local durPh = durBox:CreateFontString(nil, "ARTWORK")
             durPh:SetFont(FONT_PATH, 12, GetCDMOptOutline())
@@ -810,7 +810,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
             addBtn:SetSize(80, 28)
             addBtn:SetPoint("BOTTOMRIGHT", popup, "BOTTOM", -4, 16)
             local addBg = addBtn:CreateTexture(nil, "BACKGROUND")
-            addBg:SetAllPoints(); addBg:SetColorTexture(ar, ag, ab, 0.15)
+            addBg:SetAllPoints(); addBg:SetTexture(ar, ag, ab, 0.15)
             EllesmereUI.MakeRoundedBorder(addBtn, ar, ag, ab, 0.3, addBg)
             local addLbl = addBtn:CreateFontString(nil, "OVERLAY")
             addLbl:SetFont(FONT_PATH, 12, GetCDMOptOutline())
@@ -824,7 +824,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
             cancelBtn:SetSize(80, 28)
             cancelBtn:SetPoint("BOTTOMLEFT", popup, "BOTTOM", 4, 16)
             local cBg = cancelBtn:CreateTexture(nil, "BACKGROUND")
-            cBg:SetAllPoints(); cBg:SetColorTexture(0.12, 0.12, 0.12, 0.5)
+            cBg:SetAllPoints(); cBg:SetTexture(0.12, 0.12, 0.12, 0.5)
             EllesmereUI.MakeRoundedBorder(cancelBtn, 1, 1, 1, 0.10, cBg)
             local cLbl = cancelBtn:CreateFontString(nil, "OVERLAY")
             cLbl:SetFont(FONT_PATH, 12, GetCDMOptOutline())
@@ -947,7 +947,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
         menu:SetSize(menuW, 10)
 
         local mbg = menu:CreateTexture(nil, "BACKGROUND")
-        mbg:SetAllPoints(); mbg:SetColorTexture(mBgR, mBgG, mBgB, mBgA)
+        mbg:SetAllPoints(); mbg:SetTexture(mBgR, mBgG, mBgB, mBgA)
         EllesmereUI.MakeRoundedBorder(menu, 1, 1, 1, mBrdA, mbg, nil, true)
 
         local inner = CreateFrame("Frame", nil, menu)
@@ -964,17 +964,17 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
         csItem:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -1, -mH)
         csItem:SetFrameLevel(menu:GetFrameLevel() + 2)
         local csHl = csItem:CreateTexture(nil, "ARTWORK", nil, -1)
-        csHl:SetAllPoints(); csHl:SetColorTexture(1, 1, 1, 0)
+        csHl:SetAllPoints(); csHl:SetTexture(1, 1, 1, 0)
         local csLbl = csItem:CreateFontString(nil, "OVERLAY")
         csLbl:SetFont(FONT_PATH, 11, GetCDMOptOutline())
         csLbl:SetPoint("LEFT", 10, 0)
         csLbl:SetJustifyH("LEFT")
         csLbl:SetText(EllesmereUI.L("Custom Buff ID"))
         csLbl:SetTextColor(isCustomSelected and 1 or tDimR, isCustomSelected and 1 or tDimG, isCustomSelected and 1 or tDimB, isCustomSelected and 1 or tDimA)
-        csItem:SetScript("OnEnter", function() csLbl:SetTextColor(1,1,1,1); csHl:SetColorTexture(1,1,1,hlA) end)
+        csItem:SetScript("OnEnter", function() csLbl:SetTextColor(1,1,1,1); csHl:SetTexture(1,1,1,hlA) end)
         csItem:SetScript("OnLeave", function()
             csLbl:SetTextColor(isCustomSelected and 1 or tDimR, isCustomSelected and 1 or tDimG, isCustomSelected and 1 or tDimB, isCustomSelected and 1 or tDimA)
-            csHl:SetColorTexture(1,1,1,0)
+            csHl:SetTexture(1,1,1,0)
         end)
         csItem:SetScript("OnClick", function()
             menu:Hide()
@@ -1000,7 +1000,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
         ccItem:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -1, -mH)
         ccItem:SetFrameLevel(menu:GetFrameLevel() + 2)
         local ccHl = ccItem:CreateTexture(nil, "ARTWORK", nil, -1)
-        ccHl:SetAllPoints(); ccHl:SetColorTexture(1, 1, 1, 0)
+        ccHl:SetAllPoints(); ccHl:SetTexture(1, 1, 1, 0)
         local ccLbl = ccItem:CreateFontString(nil, "OVERLAY")
         ccLbl:SetFont(FONT_PATH, 11, GetCDMOptOutline())
         ccLbl:SetPoint("LEFT", 10, 0)
@@ -1011,8 +1011,8 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
             ccLbl:SetTextColor(s and 1 or tDimR, s and 1 or tDimG, s and 1 or tDimB, s and 1 or tDimA)
         end
         PaintCc()
-        ccItem:SetScript("OnEnter", function() ccLbl:SetTextColor(1,1,1,1); ccHl:SetColorTexture(1,1,1,hlA) end)
-        ccItem:SetScript("OnLeave", function() PaintCc(); ccHl:SetColorTexture(1,1,1,0) end)
+        ccItem:SetScript("OnEnter", function() ccLbl:SetTextColor(1,1,1,1); ccHl:SetTexture(1,1,1,hlA) end)
+        ccItem:SetScript("OnLeave", function() PaintCc(); ccHl:SetTexture(1,1,1,0) end)
         ccItem:SetScript("OnClick", function()
             menu:Hide()
             ShowCustomBuffIDPopup(anchorFrame, barCfg, onChanged, true)
@@ -1020,7 +1020,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
         mH = mH + ITEM_H
 
         local div1 = inner:CreateTexture(nil, "ARTWORK")
-        div1:SetHeight(1); div1:SetColorTexture(1, 1, 1, 0.10)
+        div1:SetHeight(1); div1:SetTexture(1, 1, 1, 0.10)
         div1:SetPoint("TOPLEFT", inner, "TOPLEFT", 1, -mH - 4)
         div1:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -1, -mH - 4)
         mH = mH + 9
@@ -1058,12 +1058,12 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
 
             local hl = item:CreateTexture(nil, "ARTWORK", nil, -1)
             hl:SetAllPoints()
-            hl:SetColorTexture(1, 1, 1, isSelected and 0.12 or 0)
+            hl:SetTexture(1, 1, 1, isSelected and 0.12 or 0)
 
-            item:SetScript("OnEnter", function() lbl:SetTextColor(1,1,1,1); hl:SetColorTexture(1,1,1,hlA) end)
+            item:SetScript("OnEnter", function() lbl:SetTextColor(1,1,1,1); hl:SetTexture(1,1,1,hlA) end)
             item:SetScript("OnLeave", function()
                 lbl:SetTextColor(baseR, baseG, baseB, baseA)
-                hl:SetColorTexture(1, 1, 1, isSelected and 0.12 or 0)
+                hl:SetTexture(1, 1, 1, isSelected and 0.12 or 0)
             end)
             item:SetScript("OnClick", TbbStep("Spell", nil, function()
                 menu:Hide()
@@ -1100,7 +1100,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
         do
             if nPopular > 0 then
                 local div2 = inner:CreateTexture(nil, "ARTWORK")
-                div2:SetHeight(1); div2:SetColorTexture(1, 1, 1, 0.10)
+                div2:SetHeight(1); div2:SetTexture(1, 1, 1, 0.10)
                 div2:SetPoint("TOPLEFT", inner, "TOPLEFT", 1, -mH - 4)
                 div2:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -1, -mH - 4)
                 mH = mH + 9
@@ -1158,7 +1158,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
 
             local hl = item:CreateTexture(nil, "ARTWORK", nil, -1)
             hl:SetAllPoints()
-            hl:SetColorTexture(1, 1, 1, isSelected and 0.12 or 0)
+            hl:SetTexture(1, 1, 1, isSelected and 0.12 or 0)
 
             -- Gray out if already used on another bar
             if usedOnBar and not isSelected then
@@ -1166,7 +1166,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                 ico:SetDesaturated(true); ico:SetAlpha(0.4)
                 item:SetScript("OnEnter", function()
                     EllesmereUI.ShowWidgetTooltip(item, EllesmereUI.Lf("Already assigned to %s", EllesmereUI.L(usedOnBar)))
-                    hl:SetColorTexture(1, 1, 1, hlA * 0.3); hl:SetAlpha(1)
+                    hl:SetTexture(1, 1, 1, hlA * 0.3); hl:SetAlpha(1)
                 end)
                 item:SetScript("OnLeave", function()
                     EllesmereUI.HideWidgetTooltip()
@@ -1181,12 +1181,12 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
             local notLearned = (sp.isKnown == false)
             if notLearned then ico:SetDesaturated(true); ico:SetAlpha(0.5) end
             item:SetScript("OnEnter", function()
-                lbl:SetTextColor(1,1,1,1); hl:SetColorTexture(1,1,1,hlA)
+                lbl:SetTextColor(1,1,1,1); hl:SetTexture(1,1,1,hlA)
                 if notLearned then EllesmereUI.ShowWidgetTooltip(item, EllesmereUI.L("Not currently talented")) end
             end)
             item:SetScript("OnLeave", function()
                 lbl:SetTextColor(baseR, baseG, baseB, baseA)
-                hl:SetColorTexture(1, 1, 1, isSelected and 0.12 or 0)
+                hl:SetTexture(1, 1, 1, isSelected and 0.12 or 0)
                 if notLearned then EllesmereUI.HideWidgetTooltip() end
             end)
             item:SetScript("OnClick", TbbStep("Spell", nil, function()
@@ -1278,7 +1278,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
         -- (cdSpells, read above for the Custom Cooldown ID entry); skipped when empty.
         if #cdSpells > 0 then
             local cdDiv = inner:CreateTexture(nil, "ARTWORK")
-            cdDiv:SetHeight(1); cdDiv:SetColorTexture(1, 1, 1, 0.10)
+            cdDiv:SetHeight(1); cdDiv:SetTexture(1, 1, 1, 0.10)
             cdDiv:SetPoint("TOPLEFT", inner, "TOPLEFT", 1, -mH - 4)
             cdDiv:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -1, -mH - 4)
             mH = mH + 9
@@ -1326,7 +1326,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
 
                 local hl = item:CreateTexture(nil, "ARTWORK", nil, -1)
                 hl:SetAllPoints()
-                hl:SetColorTexture(1, 1, 1, isSelected and 0.12 or 0)
+                hl:SetTexture(1, 1, 1, isSelected and 0.12 or 0)
 
                 -- Gray out if already used on another cooldown-tracking bar
                 if usedOnBar and not isSelected then
@@ -1334,7 +1334,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                     ico:SetDesaturated(true); ico:SetAlpha(0.4)
                     item:SetScript("OnEnter", function()
                         EllesmereUI.ShowWidgetTooltip(item, EllesmereUI.Lf("Already assigned to %s", EllesmereUI.L(usedOnBar)))
-                        hl:SetColorTexture(1, 1, 1, hlA * 0.3); hl:SetAlpha(1)
+                        hl:SetTexture(1, 1, 1, hlA * 0.3); hl:SetAlpha(1)
                     end)
                     item:SetScript("OnLeave", function()
                         EllesmereUI.HideWidgetTooltip()
@@ -1348,12 +1348,12 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                 local notLearned = (sp.isKnown == false)
                 if notLearned then ico:SetDesaturated(true); ico:SetAlpha(0.5) end
                 item:SetScript("OnEnter", function()
-                    lbl:SetTextColor(1,1,1,1); hl:SetColorTexture(1,1,1,hlA)
+                    lbl:SetTextColor(1,1,1,1); hl:SetTexture(1,1,1,hlA)
                     if notLearned then EllesmereUI.ShowWidgetTooltip(item, EllesmereUI.L("Not currently talented")) end
                 end)
                 item:SetScript("OnLeave", function()
                     lbl:SetTextColor(baseR, baseG, baseB, baseA)
-                    hl:SetColorTexture(1, 1, 1, isSelected and 0.12 or 0)
+                    hl:SetTexture(1, 1, 1, isSelected and 0.12 or 0)
                     if notLearned then EllesmereUI.HideWidgetTooltip() end
                 end)
                 item:SetScript("OnClick", TbbStep("Spell", nil, function()
@@ -1503,7 +1503,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
 
         local bg = stPopup:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetColorTexture(0.077, 0.068, 0.058, 0.97)
+        bg:SetTexture(0.077, 0.068, 0.058, 0.97)
         stPopup._brd = EllesmereUI.MakeRoundedBorder(stPopup, 1, 1, 1, 0.18, bg)
 
         local clickCatcher = CreateFrame("Button", nil, stPopup)
@@ -1637,7 +1637,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
         input:SetNumeric(true)
         local inBg = input:CreateTexture(nil, "BACKGROUND")
         inBg:SetAllPoints()
-        inBg:SetColorTexture(0.12, 0.12, 0.12, 0.8)
+        inBg:SetTexture(0.12, 0.12, 0.12, 0.8)
         EllesmereUI.MakeRoundedBorder(input, 1, 1, 1, 0.08, inBg)
         row.input = input
 
@@ -2005,7 +2005,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
             PP.Size(ddBtn, ddW, DD_H)
             ddBtn:SetFrameLevel(parentFrame:GetFrameLevel() + 5)
             local ddBg = ddBtn:CreateTexture(nil, "BACKGROUND")
-            ddBg:SetAllPoints(); ddBg:SetColorTexture(mBgR, mBgG, mBgB, mBgA)
+            ddBg:SetAllPoints(); ddBg:SetTexture(mBgR, mBgG, mBgB, mBgA)
             local ddBrd = EllesmereUI.MakeRoundedBorder(ddBtn, 1, 1, 1, mBrdA, ddBg)
             local ddLbl = ddBtn:CreateFontString(nil, "OVERLAY")
             ddLbl:SetFont(FONT_PATH, 13, GetCDMOptOutline())
@@ -2080,7 +2080,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                 sm:EnableMouse(true)
                 sm:SetSize(W, 8 + ITEM_H * 2)
                 local smBg = sm:CreateTexture(nil, "BACKGROUND")
-                smBg:SetAllPoints(); smBg:SetColorTexture(mBgR, mBgG, mBgB, mBgHA)
+                smBg:SetAllPoints(); smBg:SetTexture(mBgR, mBgG, mBgB, mBgHA)
                 EllesmereUI.MakeRoundedBorder(sm, 1, 1, 1, mBrdA, smBg, nil, true)
                 -- A fixed spot, as the CDM icon menu sits under its icon: beside the clicked
                 -- row, just outside the bar menu, so it covers no other bar.
@@ -2112,7 +2112,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                     val:SetWordWrap(false); val:SetMaxLines(1)
                     val:SetTextColor(tDimR, tDimG, tDimB, tDimA)
                     local hl = row:CreateTexture(nil, "ARTWORK")
-                    hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 1); hl:SetAlpha(0)
+                    hl:SetAllPoints(); hl:SetTexture(1, 1, 1, 1); hl:SetAlpha(0)
 
                     local function Get() return cfg[field] or "none" end
                     -- Accent label while a sound is chosen, like the icon menu's rows.
@@ -2212,7 +2212,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                 menu:SetPoint("TOPLEFT", ddBtn, "BOTTOMLEFT", 0, -2)
                 menu:SetPoint("TOPRIGHT", ddBtn, "BOTTOMRIGHT", 0, -2)
                 local bg = menu:CreateTexture(nil, "BACKGROUND")
-                bg:SetAllPoints(); bg:SetColorTexture(mBgR, mBgG, mBgB, mBgHA)
+                bg:SetAllPoints(); bg:SetTexture(mBgR, mBgG, mBgB, mBgHA)
                 EllesmereUI.MakeRoundedBorder(menu, 1, 1, 1, mBrdA, bg, nil, true)
 
                 -- Rows build on an inner frame so tall menus can scroll.
@@ -2268,7 +2268,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                 local insLine = inner:CreateTexture(nil, "OVERLAY", nil, 7)
                 insLine:SetHeight(2)
                 local EG = EllesmereUI.ELLESMERE_GREEN
-                insLine:SetColorTexture(EG.r, EG.g, EG.b, 0.9)
+                insLine:SetTexture(EG.r, EG.g, EG.b, 0.9)
                 insLine:Hide()
                 local function ShowInsLine(rows, gap)
                     local r = rows[gap] or rows[#rows]
@@ -2392,7 +2392,6 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                         local delIcon = delBtn:CreateTexture(nil, "OVERLAY")
                         delIcon:SetSize(ICON_SZ, ICON_SZ)
                         delIcon:SetPoint("CENTER")
-                        if delIcon.SetSnapToPixelGrid then delIcon:SetSnapToPixelGrid(false); delIcon:SetTexelSnappingBias(0) end
                         delIcon:SetTexture(MEDIA .. "icons\\eui-close.tga")
                         delBtn:SetAlpha(0.6)
                         delBtn:SetScript("OnEnter", function()
@@ -2424,7 +2423,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                         eLbl:SetPoint("RIGHT", item, "RIGHT", -10, 0)
                     end
                     local hl = item:CreateTexture(nil, "ARTWORK")
-                    hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 1)
+                    hl:SetAllPoints(); hl:SetTexture(1, 1, 1, 1)
                     local isSel = _tbbSelectedGroup == gid
                     hl:SetAlpha(isSel and selA or 0)
                     item:SetScript("OnEnter", function()
@@ -2495,7 +2494,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                     iLbl:SetText(displayName)
 
                     local iHl = item:CreateTexture(nil, "ARTWORK")
-                    iHl:SetAllPoints(); iHl:SetColorTexture(1, 1, 1, 1)
+                    iHl:SetAllPoints(); iHl:SetTexture(1, 1, 1, 1)
                     iHl:SetAlpha(idx == _tbbSelectedBar and selA or 0)
 
                     local delBtn = CreateFrame("Button", nil, item)
@@ -2505,7 +2504,6 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                     local delIcon = delBtn:CreateTexture(nil, "OVERLAY")
                     delIcon:SetSize(ICON_SZ, ICON_SZ)
                     delIcon:SetPoint("CENTER")
-                    if delIcon.SetSnapToPixelGrid then delIcon:SetSnapToPixelGrid(false); delIcon:SetTexelSnappingBias(0) end
                     delIcon:SetTexture(MEDIA .. "icons\\eui-close.tga")
                     delBtn:SetAlpha(0.75)
                     iLbl:SetPoint("RIGHT", delBtn, "LEFT", -4, 0)
@@ -2627,7 +2625,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                     lbl:SetText(text)
                     lbl:SetTextColor(ar, ag, ab, 0.85)
                     local hl = item:CreateTexture(nil, "ARTWORK")
-                    hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 1); hl:SetAlpha(0)
+                    hl:SetAllPoints(); hl:SetTexture(1, 1, 1, 1); hl:SetAlpha(0)
                     item:SetScript("OnEnter", function() lbl:SetTextColor(1,1,1,1); hl:SetAlpha(hlA) end)
                     item:SetScript("OnLeave", function() lbl:SetTextColor(ar, ag, ab, 0.85); hl:SetAlpha(0) end)
                     item:SetScript("OnClick", onClick)
@@ -2711,7 +2709,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
 
                 -- Divider + creation actions
                 local div = inner:CreateTexture(nil, "ARTWORK")
-                div:SetHeight(1); div:SetColorTexture(1, 1, 1, 0.10)
+                div:SetHeight(1); div:SetTexture(1, 1, 1, 0.10)
                 div:SetPoint("TOPLEFT", inner, "TOPLEFT", 1, -mH - 4)
                 div:SetPoint("TOPRIGHT", inner, "TOPRIGHT", -1, -mH - 4)
                 mH = mH + 9
@@ -2795,10 +2793,10 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                 ddMenu = menu
             end
 
-            ddBtn:SetScript("OnEnter", function() ddLbl:SetAlpha(mTxtHA); ddBrd:SetColor(1,1,1,mBrdHA); ddBg:SetColorTexture(mBgR,mBgG,mBgB,mBgHA) end)
+            ddBtn:SetScript("OnEnter", function() ddLbl:SetAlpha(mTxtHA); ddBrd:SetColor(1,1,1,mBrdHA); ddBg:SetTexture(mBgR,mBgG,mBgB,mBgHA) end)
             ddBtn:SetScript("OnLeave", function()
                 if ddMenu and ddMenu:IsShown() then return end
-                ddLbl:SetAlpha(mTxtA); ddBrd:SetColor(1,1,1,mBrdA); ddBg:SetColorTexture(mBgR,mBgG,mBgB,mBgA)
+                ddLbl:SetAlpha(mTxtA); ddBrd:SetColor(1,1,1,mBrdA); ddBg:SetTexture(mBgR,mBgG,mBgB,mBgA)
             end)
             ddBtn:SetScript("OnClick", function()
                 -- An open buff picker (e.g. from "+ Add Bar to Group") yields to the management menu.
@@ -2860,7 +2858,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                 local cbg, accentLine = cbrd.bg, cbrd.accent
 
                 -- Accent top edge
-                accentLine:SetColorTexture(EGc.r, EGc.g, EGc.b, 0.6)
+                accentLine:SetTexture(EGc.r, EGc.g, EGc.b, 0.6)
 
                 local cIcon = card:CreateTexture(nil, "ARTWORK")
                 cIcon:SetSize(CARD_ICON, CARD_ICON)
@@ -2868,7 +2866,6 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                 cIcon:SetTexture(iconPath)
                 cIcon:SetVertexColor(EGc.r, EGc.g, EGc.b)
                 cIcon:SetAlpha(0.6)
-                if cIcon.SetSnapToPixelGrid then cIcon:SetSnapToPixelGrid(false); cIcon:SetTexelSnappingBias(0) end
 
                 local titleFs = EllesmereUI.MakeFont(card, 12, nil, 1, 1, 1, 0.9)
                 PP.Point(titleFs, "TOPLEFT", cIcon, "TOPRIGHT", 14, 1)
@@ -2892,13 +2889,13 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                     card:SetScript("OnLeave", function() EllesmereUI.HideWidgetTooltip() end)
                 else
                     card:SetScript("OnEnter", function()
-                        cbg:SetColorTexture(0.119, 0.111, 0.104, 0.50)
+                        cbg:SetTexture(0.119, 0.111, 0.104, 0.50)
                         cbrd:SetColor(1, 1, 1, 0.22)
                         titleFs:SetAlpha(1)
                         cIcon:SetAlpha(0.85)
                     end)
                     card:SetScript("OnLeave", function()
-                        cbg:SetColorTexture(0.077, 0.068, 0.058, 0.50)
+                        cbg:SetTexture(0.077, 0.068, 0.058, 0.50)
                         cbrd:SetColor(1, 1, 1, 0.12)
                         titleFs:SetAlpha(0.9)
                         cIcon:SetAlpha(0.6)
@@ -3032,7 +3029,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
             prDD:SetFrameLevel(prRow:GetFrameLevel() + 2)
             local prDDBg = prDD:CreateTexture(nil, "BACKGROUND")
             prDDBg:SetAllPoints()
-            prDDBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
+            prDDBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, EllesmereUI.DD_BG_A)
             local prDDBrd = EllesmereUI.MakeRoundedBorder(prDD, 1, 1, 1, EllesmereUI.DD_BRD_A, prDDBg)
             -- Resting alpha on the text color, the channel PrApplyNormal /
             -- PrApplyHover write, so a hover and leave land back on it.
@@ -3060,7 +3057,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
             prMenu:Hide()
             local prMenuBg = prMenu:CreateTexture(nil, "BACKGROUND")
             prMenuBg:SetAllPoints()
-            prMenuBg:SetColorTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, 0.98)
+            prMenuBg:SetTexture(EllesmereUI.DD_BG_R, EllesmereUI.DD_BG_G, EllesmereUI.DD_BG_B, 0.98)
             EllesmereUI.MakeRoundedBorder(prMenu, 1, 1, 1, EllesmereUI.DD_BRD_A, prMenuBg, nil, true)
             prMenu:SetScript("OnShow", function(self)
                 local sc = prDD:GetEffectiveScale() / UIParent:GetEffectiveScale()
@@ -3099,7 +3096,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                         itm._lbl = lbl
 
                         local hl = itm:CreateTexture(nil, "ARTWORK")
-                        hl:SetAllPoints(); hl:SetColorTexture(1, 1, 1, 1); hl:SetAlpha(0)
+                        hl:SetAllPoints(); hl:SetTexture(1, 1, 1, 1); hl:SetAlpha(0)
                         itm._hl = hl
 
                         local xBtn = CreateFrame("Button", nil, itm)
@@ -3108,7 +3105,6 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                         xBtn:SetFrameLevel(itm:GetFrameLevel() + 2)
                         local xIcon = xBtn:CreateTexture(nil, "OVERLAY")
                         xIcon:SetAllPoints()
-                        if xIcon.SetSnapToPixelGrid then xIcon:SetSnapToPixelGrid(false); xIcon:SetTexelSnappingBias(0) end
                         xIcon:SetTexture(MEDIA_PR .. "eui-close.tga")
                         xBtn:SetAlpha(0.4)
                         itm._xBtn = xBtn
@@ -3119,7 +3115,6 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                         editBtn:SetFrameLevel(itm:GetFrameLevel() + 2)
                         local editIcon = editBtn:CreateTexture(nil, "OVERLAY")
                         editIcon:SetAllPoints()
-                        if editIcon.SetSnapToPixelGrid then editIcon:SetSnapToPixelGrid(false); editIcon:SetTexelSnappingBias(0) end
                         editIcon:SetTexture(MEDIA_PR .. "eui-edit.tga")
                         editBtn:SetAlpha(0.4)
                         itm._editBtn = editBtn
@@ -3255,12 +3250,12 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
             local function PrApplyNormal()
                 prDDLbl:SetTextColor(aS[17], aS[18], aS[19], aS[20])
                 prDDBrd:SetColor(aS[9], aS[10], aS[11], aS[12])
-                prDDBg:SetColorTexture(aS[1], aS[2], aS[3], aS[4])
+                prDDBg:SetTexture(aS[1], aS[2], aS[3], aS[4])
             end
             local function PrApplyHover()
                 prDDLbl:SetTextColor(aS[21], aS[22], aS[23], aS[24])
                 prDDBrd:SetColor(aS[13], aS[14], aS[15], aS[16])
-                prDDBg:SetColorTexture(aS[5], aS[6], aS[7], aS[8])
+                prDDBg:SetTexture(aS[5], aS[6], aS[7], aS[8])
             end
             prDD:SetScript("OnClick", function()
                 if prMenu:IsShown() then prMenu:Hide()
@@ -4950,7 +4945,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
             -- Background matching slider input box
             local bg = box:CreateTexture(nil, "BACKGROUND")
             bg:SetAllPoints()
-            bg:SetColorTexture(
+            bg:SetTexture(
                 EllesmereUI.SL_INPUT_R or 0.08,
                 EllesmereUI.SL_INPUT_G or 0.08,
                 EllesmereUI.SL_INPUT_B or 0.08,

@@ -1159,7 +1159,7 @@ do
     function G.Solid(tex, dir, sr, sg, sb, sa, er, eg, eb, ea)
         if dir then
             tinted[tex] = true
-            tex:SetColorTexture(1, 1, 1, 1)
+            tex:SetTexture(1, 1, 1, 1)
             return G.Repaint(tex, dir, sr, sg, sb, sa, er, eg, eb, ea)
         end
         -- White first, then the color: an owner that turns SetColorTexture into
@@ -1169,7 +1169,7 @@ do
             Stale(tex)
             tex:SetVertexColor(1, 1, 1, 1)
         end
-        tex:SetColorTexture(sr, sg, sb, sa or 1)
+        tex:SetTexture(sr, sg, sb, sa or 1)
         return false
     end
 

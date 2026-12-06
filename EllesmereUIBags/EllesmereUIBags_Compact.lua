@@ -563,7 +563,7 @@ function ns.CompactLabel(pool, idx, owner)
     -- one physical pixel thick)
     local line = lf:CreateTexture(nil, "ARTWORK")
     line:SetHeight(EUI.PP.mult)
-    line:SetColorTexture(0.7, 0.7, 0.7, 0.2)
+    line:SetTexture(0.7, 0.7, 0.7, 0.2)
     line:Hide()
     lf._line = line
     lf:SetScript("OnEnter", LabelOnEnter)

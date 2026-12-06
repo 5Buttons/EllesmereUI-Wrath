@@ -153,15 +153,14 @@ local function MakeGhostSet(opts)
         local bg = g:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
         if UM.darkOverlaysEnabled then
-            bg:SetColorTexture(0.075 + (mr - 0.075) * 0.10, 0.113 + (mg - 0.113) * 0.10, 0.141 + (mb - 0.141) * 0.10, 0.95)
+            bg:SetTexture(0.075 + (mr - 0.075) * 0.10, 0.113 + (mg - 0.113) * 0.10, 0.141 + (mb - 0.141) * 0.10, 0.95)
         else
-            bg:SetColorTexture(wr, wg, wb, 0.10)
+            bg:SetTexture(wr, wg, wb, 0.10)
         end
         g._brd = EllesmereUI.MakeBorder(g, wr, wg, wb, 0.6)
 
         local labelFrame = CreateFrame("Frame", nil, g)
         labelFrame:SetAllPoints()
-        labelFrame:SetClipsChildren(true)
         labelFrame:SetFrameLevel(g:GetFrameLevel() + 2)
         local fs = labelFrame:CreateFontString(nil, "OVERLAY")
         EllesmereUI.PrimeFontShadow(fs, true)
@@ -958,8 +957,7 @@ EllesmereUI._ShowScreenEdgeMarker = function(edgeKey, flash)
         local vertical = (edgeKey == "SCREEN_LEFT" or edgeKey == "SCREEN_RIGHT")
         local thick = (PP and PP.mult or 1) * 5
         m = host:CreateTexture(nil, "OVERLAY")
-        if m.SetSnapToPixelGrid then m:SetSnapToPixelGrid(false); m:SetTexelSnappingBias(0) end
-        m:SetColorTexture(1, 0.7, 0.3, 0.9)
+        m:SetTexture(1, 0.7, 0.3, 0.9)
         if vertical then
             m:SetWidth(thick)
             local corner = (edgeKey == "SCREEN_LEFT") and "LEFT" or "RIGHT"

@@ -333,7 +333,6 @@ local function PvAuraApply(frameIndex, auraType, slotIndex)
             dtOY = s2.defDurTextOffsetY or 0
         end
         icon._cooldown:SetCooldown(startTime, dur)
-        icon._cooldown:SetDrawSwipe(showSwipe)
         icon._cooldown:SetHideCountdownNumbers(not showDurText)
         icon._cooldown:Show()
 
@@ -516,7 +515,6 @@ local function PvAuraTick()
                     icon:SetSize(ns.RFC_DebuffSize(s2), ns.RFC_IconH(s2, ns.RFC_DebuffSize(s2)))
                     if icon._cooldown then
                         icon._cooldown:SetCooldown(now, dur)
-                        icon._cooldown:SetDrawSwipe(s2.debuffShowSwipe ~= false)
                         icon._cooldown:SetHideCountdownNumbers(not s2.debuffShowDurText)
                         icon._cooldown:Show()
                         if s2.debuffShowDurText then

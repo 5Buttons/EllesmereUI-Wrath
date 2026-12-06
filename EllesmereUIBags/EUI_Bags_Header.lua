@@ -90,7 +90,7 @@ local function CreateHeader()
     end
     header.bg = header:CreateTexture(nil, "BACKGROUND")
     header.bg:SetAllPoints()
-    header.bg:SetColorTexture(0, 0, 0, 0.5)
+    header.bg:SetTexture(0, 0, 0, 0.5)
 
     header.title = header:CreateFontString(nil, "OVERLAY")
     SetBagFont(header.title, 13)
@@ -127,7 +127,7 @@ local function CreateHeader()
     search:SetTextInsets(5, 26, 0, 0)
     search.bg = search:CreateTexture(nil, "BACKGROUND")
     search.bg:SetAllPoints()
-    search.bg:SetColorTexture(0.02, 0.02, 0.02, 1)
+    search.bg:SetTexture(0.02, 0.02, 0.02, 1)
     if not forever and EUI.PanelPP then EUI.PanelPP.CreateBorder(search, 0.25, 0.25, 0.25, 1, 1, "OVERLAY", 7) end
 
     local placeholder = search:CreateFontString(nil, "OVERLAY")
@@ -1057,7 +1057,7 @@ local function CreateHeader()
         hdrSep:SetHeight(px)
         hdrSep:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", 0, 0)
         hdrSep:SetPoint("BOTTOMRIGHT", header, "BOTTOMRIGHT", 0, 0)
-        hdrSep:SetColorTexture(0.15, 0.15, 0.15, 1)
+        hdrSep:SetTexture(0.15, 0.15, 0.15, 1)
     end
 
     EUI_Bags.Header = header

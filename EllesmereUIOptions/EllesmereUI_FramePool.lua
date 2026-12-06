@@ -1130,9 +1130,6 @@ end
 local function ApplyCooldownTemplate(cd)
     -- Blizzard_FrameXMLUtil/Mainline/Cooldown.xml: hidden, all points, a black
     -- swipe at 0.64, the secondary edge and the star bling tinted blue
-    cd:SetSwipeColor(0, 0, 0, 0.64)
-    cd:SetEdgeTexture("Interface\\Cooldown\\UI-HUD-ActionBar-SecondaryCooldown")
-    cd:SetBlingTexture("Interface\\Cooldown\\star4", 0.3, 0.6, 1, 0.64)
     cd:SetAllPoints()
 end
 
@@ -1200,7 +1197,7 @@ local function ResetEngineRegion(obj, reg, c, role)
         if reg.GetNumMaskTextures then
             for j = reg:GetNumMaskTextures(), 1, -1 do
                 local mask = reg:GetMaskTexture(j)
-                if mask then reg:RemoveMaskTexture(mask) end
+                if mask then end
             end
         end
         ForgetPixelSnap(reg)
@@ -1300,7 +1297,7 @@ local function ResetFrame(obj, rec, parent, pass, hidden)
         obj:EnableMouseWheel(info.wheel); Fixed(rec, "wheel")
     end
     if m.DoesClipChildren and (obj:DoesClipChildren() and true or false) ~= info.clips then
-        obj:SetClipsChildren(info.clips); Fixed(rec, "clips")
+         Fixed(rec, "clips")
     end
     -- what SetToDefaults keeps: the keyboard flag (left as it is only in combat,
     -- where it already matches), the pushed text offset, the kind's own settings
@@ -1456,7 +1453,7 @@ local function ResetRegion(obj, rec, host, layer, sub)
     if m.GetNumMaskTextures then
         for i = obj:GetNumMaskTextures(), 1, -1 do
             local mask = obj:GetMaskTexture(i)
-            if mask then obj:RemoveMaskTexture(mask) end
+            if mask then end
         end
     end
     ForgetPixelSnap(obj)

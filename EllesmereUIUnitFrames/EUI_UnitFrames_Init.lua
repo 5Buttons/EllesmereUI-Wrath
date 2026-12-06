@@ -649,7 +649,7 @@ local function InitializeFrames()
             -- Show 1px bottom border matching frame border color
             if bar._bottomBdrFrame then
                 local bdrC = db.profile.player.borderColor or { r = 0, g = 0, b = 0 }
-                bar._bottomBdr:SetColorTexture(bdrC.r, bdrC.g, bdrC.b, 1)
+                bar._bottomBdr:SetTexture(bdrC.r, bdrC.g, bdrC.b, 1)
                 bar._bottomBdrFrame:Show()
             end
             if ns.UF_Blizz() then ns.UF_ApplyBlizzardLayout(frames.player, "player") end

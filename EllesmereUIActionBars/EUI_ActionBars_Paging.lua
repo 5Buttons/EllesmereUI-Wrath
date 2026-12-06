@@ -477,10 +477,6 @@ local function SetupPagingFrame()
     local upBtn = CreateFrame("Button", "EABPagingUp", f, "SecureActionButtonTemplate")
     upBtn:SetSize(18, 18)
     upBtn:RegisterForClicks("AnyUp", "AnyDown")
-    upBtn:SetNormalAtlas("UI-HUD-ActionBar-PageUpArrow-Up")
-    upBtn:SetPushedAtlas("UI-HUD-ActionBar-PageUpArrow-Down")
-    upBtn:SetDisabledAtlas("UI-HUD-ActionBar-PageUpArrow-Disabled")
-    upBtn:SetHighlightAtlas("UI-HUD-ActionBar-PageUpArrow-Mouseover")
     f._upBtn = upBtn
     InitPagingQuickKeybindButton(upBtn, "UI-HUD-ActionBar-PageUpArrow-Mouseover")
 
@@ -488,10 +484,6 @@ local function SetupPagingFrame()
     local downBtn = CreateFrame("Button", "EABPagingDown", f, "SecureActionButtonTemplate")
     downBtn:SetSize(18, 18)
     downBtn:RegisterForClicks("AnyUp", "AnyDown")
-    downBtn:SetNormalAtlas("UI-HUD-ActionBar-PageDownArrow-Up")
-    downBtn:SetPushedAtlas("UI-HUD-ActionBar-PageDownArrow-Down")
-    downBtn:SetDisabledAtlas("UI-HUD-ActionBar-PageDownArrow-Disabled")
-    downBtn:SetHighlightAtlas("UI-HUD-ActionBar-PageDownArrow-Mouseover")
     f._downBtn = downBtn
     InitPagingQuickKeybindButton(downBtn, "UI-HUD-ActionBar-PageDownArrow-Mouseover")
 

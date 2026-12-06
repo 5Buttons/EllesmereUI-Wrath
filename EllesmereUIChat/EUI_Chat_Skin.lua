@@ -268,7 +268,7 @@ local function SkinChatFrame(cf)
         local sbDiv = sidebar:CreateTexture(nil, "OVERLAY", nil, 7)
         sbDiv._euiOwned = true
         sbDiv:SetWidth(onePx)
-        sbDiv:SetColorTexture(GetInnerBorderColor(ECHAT.DB()))
+        sbDiv:SetTexture(GetInnerBorderColor(ECHAT.DB()))
         sbDiv:SetPoint("TOPRIGHT", sidebar, "TOPRIGHT", 0, 0)
         sbDiv:SetPoint("BOTTOMRIGHT", sidebar, "BOTTOMRIGHT", 0, 0)
         if PP and PP.DisablePixelSnap then PP.DisablePixelSnap(sbDiv) end
@@ -809,7 +809,7 @@ local function SkinChatFrame(cf)
         local div = CFD(cf).bg:CreateTexture(nil, "OVERLAY", nil, 7)
         div._euiOwned = true
         div:SetHeight(onePx)
-        div:SetColorTexture(GetInnerBorderColor(ECHAT.DB()))
+        div:SetTexture(GetInnerBorderColor(ECHAT.DB()))
         div:SetPoint("BOTTOMLEFT", cf, "BOTTOMLEFT", -10, -8)
         div:SetPoint("BOTTOMRIGHT", cf, "BOTTOMRIGHT", 10, -8)
         if PP and PP.DisablePixelSnap then PP.DisablePixelSnap(div) end
@@ -1033,7 +1033,7 @@ local function SkinChatFrame(cf)
 
             local qbfBg = qbf:CreateTexture(nil, "BACKGROUND")
             qbfBg:SetAllPoints()
-            qbfBg:SetColorTexture(BG_R, BG_G, BG_B, 1)
+            qbfBg:SetTexture(BG_R, BG_G, BG_B, 1)
             end
 
 
@@ -1042,7 +1042,7 @@ local function SkinChatFrame(cf)
             local qbfDiv = qbf:CreateTexture(nil, "OVERLAY", nil, 7)
             qbfDiv._euiOwned = true
             qbfDiv:SetHeight(onePx)
-            qbfDiv:SetColorTexture(1, 1, 1, 0.06)
+            qbfDiv:SetTexture(1, 1, 1, 0.06)
             qbfDiv:SetPoint("BOTTOMLEFT", qbf, "BOTTOMLEFT", 0, 0)
             qbfDiv:SetPoint("BOTTOMRIGHT", qbf, "BOTTOMRIGHT", 0, 0)
             if PP and PP.DisablePixelSnap then PP.DisablePixelSnap(qbfDiv) end

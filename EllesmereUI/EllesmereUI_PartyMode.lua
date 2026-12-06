@@ -1015,7 +1015,7 @@ local function Build()
     overlay:Hide()
     local bg = overlay:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(0, 0, 0, DIM_ALPHA)
+    bg:SetTexture(0, 0, 0, DIM_ALPHA)
     overlay:SetScript("OnMouseDown", function()
         dismissed = true
         HideAfk()

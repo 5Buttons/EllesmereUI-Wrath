@@ -244,7 +244,6 @@ function EllesmereUI.ForeverBorder(frame, layer, sub, add, src)
             m:SetTexture(RING_MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
             m:SetSize(2 * RC, 2 * RC)
             m:SetPoint(p, box, p)
-            ring[i]:AddMaskTexture(m)
         end
     end
     box._fvRing = ring
@@ -447,8 +446,6 @@ function EllesmereUI.ForeverHeavy(frame, layer, sub, add)
         t:SetTexture(info.file or info.filename, along == "h" and "REPEAT" or "CLAMP",
             along == "v" and "REPEAT" or "CLAMP")
         -- Unsharpened, as Blizzard draws this layout (scaled art, no shimmer).
-        t:SetTexelSnappingBias(0)
-        t:SetSnapToPixelGrid(false)
         if add then
             local l = EllesmereUI.FOREVER_HEAVY.lift
             t:SetBlendMode("ADD")

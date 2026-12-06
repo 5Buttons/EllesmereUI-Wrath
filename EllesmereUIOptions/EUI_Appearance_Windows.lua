@@ -53,7 +53,7 @@ local function NewWindow(grp, w, h, lines)
     PP.Point(win, "TOPLEFT", grp.frame, "TOPLEFT", 0, -PK.LABEL_H)
     local bg = win:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints(win)
-    bg:SetColorTexture(BG_R, BG_G, BG_B, BG_A)
+    bg:SetTexture(BG_R, BG_G, BG_B, BG_A)
     local bdr = CreateFrame("Frame", nil, win)
     bdr:SetAllPoints(win)
     bdr:SetFrameLevel(win:GetFrameLevel() + 2)
@@ -103,7 +103,7 @@ local function BuildWindows(host)
         PP.Point(b, "BOTTOMLEFT", pop, "BOTTOMLEFT", 9 + (i - 1) * 74, 9)
         local bt = b:CreateTexture(nil, "ARTWORK")
         bt:SetAllPoints(b)
-        bt:SetColorTexture(1, 1, 1, 0.08)
+        bt:SetTexture(1, 1, 1, 0.08)
         local fs = EllesmereUI.MakeFont(b, 9, nil, 1, 1, 1, 0.85)
         fs:SetPoint("CENTER", b, "CENTER", 0, 0)
         fs:SetText(text)
@@ -115,7 +115,7 @@ local function BuildWindows(host)
         { EllesmereUI.L("Character"), 1, 1, 1, 11 }, { EllesmereUI.L("Item Level") .. " 284" },
         { (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[cls]) or "", cr, cg, cb } })
     local line = skin:CreateTexture(nil, "ARTWORK")
-    line:SetColorTexture(EG.r, EG.g, EG.b, 0.5)
+    line:SetTexture(EG.r, EG.g, EG.b, 0.5)
     EllesmereUI.RegAccent({ type = "solid", obj = line, a = 0.5 })
     PP.Size(line, 152, 1)
     PP.Point(line, "TOPLEFT", skin, "TOPLEFT", 9, -23)
@@ -138,13 +138,13 @@ end
 local function PaintWindowGroup(grp, r, v, stock)
     local w = grp.win
     if stock then
-        w.bg:SetColorTexture(STOCK_BG_R, STOCK_BG_G, STOCK_BG_B, STOCK_BG_A)
+        w.bg:SetTexture(STOCK_BG_R, STOCK_BG_G, STOCK_BG_B, STOCK_BG_A)
         PK.StockBorder(w.bdr)
         EllesmereUI.RoundCorners(w.frame, PK.STOCK_RADIUS + 1, { style = "solid", border = w.bdr,
             roots = NO_ROOTS, textures = w.textures })
         return
     end
-    w.bg:SetColorTexture(BG_R, BG_G, BG_B, BG_A)
+    w.bg:SetTexture(BG_R, BG_G, BG_B, BG_A)
     PK.Border(w.bdr, v.borderStyle, v.borderSize, v.borderColor)
     EllesmereUI.RoundCorners(w.frame, tonumber(v.radius) or 0, { style = v.borderStyle or "solid",
         border = w.bdr, roots = NO_ROOTS, textures = w.textures })

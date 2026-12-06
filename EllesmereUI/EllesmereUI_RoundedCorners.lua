@@ -293,7 +293,6 @@ local function AddMask(tex, m)
 end
 -- Guarded the same way: the texture may no longer carry the mask.
 local function RemoveMask(tex, m)
-    pcall(tex.RemoveMaskTexture, tex, m)
 end
 
 local function SetRounded(obj, radius, corners, wrap)
@@ -968,8 +967,6 @@ end
 function EllesmereUI.ApplyRoundedIconSwipe(cd, st)
     cd:ClearAllPoints()
     cd:SetAllPoints(st.mask)
-    cd:SetSwipeTexture(AURA_SWIPE)
-    cd:SetTexCoordRange(st.swipeStart, st.swipeEnd)
 end
 
 -- Alternate artwork and backgrounds share the icon's screen-space mask.
@@ -994,8 +991,6 @@ local function ClearAuraCorners(st, owner, icon, cd)
     if cd then
         cd:ClearAllPoints()
         if st.swipeInset then Inset(cd, owner, st.swipeInset) else cd:SetAllPoints(owner) end
-        cd:SetSwipeTexture("")
-        cd:SetTexCoordRange(UV_ZERO, UV_ONE)
     end
     st.on = nil
 end
@@ -1057,8 +1052,8 @@ function EllesmereUI.RoundAuraCorners(owner, d, icon, cd, border, radius, w, h, 
         local inner = max(1, floor(radius - edge + 0.5))
         st.rect, st.auraInset = border, edge
         if icon then
-            if st.on then icon:RemoveMaskTexture(st.mask) end
-            if st.cover then st.cover:RemoveMaskTexture(st.mask) end
+            if st.on then end
+            if st.cover then end
             if st.layers then
                 for tex in pairs(st.layers) do RemoveMask(tex, st.mask) end
             end
@@ -1076,7 +1071,7 @@ function EllesmereUI.RoundAuraCorners(owner, d, icon, cd, border, radius, w, h, 
                 if st.on then ClearAuraCorners(st, owner, icon, cd) end
                 return
             end
-            if st.cover then st.cover:AddMaskTexture(st.mask) end
+            if st.cover then end
             if st.layers then
                 for tex in pairs(st.layers) do AddMask(tex, st.mask) end
             end
@@ -1156,11 +1151,10 @@ function EllesmereUI.RoundAuraDispel(st, host, px)
         st.hole:SetBlockingLoadsRequested(true)
     end
     local tex, hole = st.dispel[1], st.hole
-    if st.dispelEdge then tex:RemoveMaskTexture(hole) end
+    if st.dispelEdge then end
     SetRounded(tex, st.radius, ALL_CORNERS)
     SetHole(hole, max(1, floor(st.radius - edge + 0.5)), ALL_CORNERS)
     Inset(hole, host, edge)
-    tex:AddMaskTexture(hole)
     st.dispelEdge = edge
     st.dispelKey = ("rounded:%s|%s|%s|%s"):format(st.radius, edge, st.w, st.h)
 end
@@ -1487,7 +1481,7 @@ local function Clear(st)
     SolidOff(st)
     GlowOff(st)
     if st.border then byBorder[st.border] = nil end
-    if st.clip then st.clip:SetClipsChildren(true); st.clip = nil end
+    if st.clip then  st.clip = nil end
     st.on = nil
     EllesmereUI.RegisterPxReapply(st.owner, nil)
 end
@@ -1603,7 +1597,7 @@ local function DropStale(owner, st)
         local gl = st.glow
         if gl and gl.on and gl.bd and not (managed and managed(gl.bd)) then RestoreSquareGlow(gl) end
         local clip = st.clip
-        if clip and not (managed and managed(clip)) then clip:SetClipsChildren(true) end
+        if clip and not (managed and managed(clip)) then end
         EllesmereUI.RegisterPxReapply(owner, nil)
     end
     if st.border and byBorder[st.border] == st then byBorder[st.border] = nil end
@@ -1661,8 +1655,8 @@ function EllesmereUI.RoundCorners(owner, radius, opts)
     if border then EllesmereUI.TrackRoundedBorderColor(st, border) end
     local clip = opts.clip
     if st.clip ~= clip then
-        if st.clip then st.clip:SetClipsChildren(true) end
-        if clip then clip:SetClipsChildren(false) end
+        if st.clip then end
+        if clip then end
         st.clip = clip
     end
     local roots = opts.roots
@@ -1834,7 +1828,6 @@ end
 
 function EllesmereUI.MakePixelLayer(parent, fit)
     local layer = POOL.CreateFrame("Frame", nil, parent)
-    layer:SetIgnoreParentScale(true)
     layer:SetAllPoints(parent)
     layer:SetFrameLevel(parent:GetFrameLevel() + 1)
     layer:EnableMouse(false)
@@ -1896,7 +1889,7 @@ local function OutlineSetCover(self, r, g, b)
         self.cover = cover
         if self.r then HoleWhenLoaded(cover, self.hole) end
     end
-    cover:SetColorTexture(r, g, b, 1)
+    cover:SetTexture(r, g, b, 1)
 end
 
 -- The radius in whole pixels from the parent's scale (at most what the height
@@ -2241,7 +2234,7 @@ end
 function EllesmereUI.MakeRoundedCard(parent, brdA, bgA, accentH, r, g, b)
     local bg = parent:CreateTexture(nil, "BACKGROUND")
     bg:SetAllPoints()
-    bg:SetColorTexture(r or CARD_R, g or CARD_G, b or CARD_B, bgA or 0.5)
+    bg:SetTexture(r or CARD_R, g or CARD_G, b or CARD_B, bgA or 0.5)
     local o = EllesmereUI.MakeRoundedBorder(parent, 1, 1, 1, brdA or 0.12, bg)
     o.bg, o.Clip = bg, CardClip
     if accentH then

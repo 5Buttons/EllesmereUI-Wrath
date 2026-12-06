@@ -734,13 +734,13 @@ fBg:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\modern_blizz.tga")
 fBg:SetTexCoord(0.25, 1, 0, 0.75)
 local fBgOverlay = f:CreateTexture(nil, "BACKGROUND", nil, 1)
 fBgOverlay:SetAllPoints(f)
-fBgOverlay:SetColorTexture(0, 0, 0, 0.5)
+fBgOverlay:SetTexture(0, 0, 0, 0.5)
 
 function Calc.ApplyBgOpacity()
     local opts  = Opts()
     local alpha = opts and opts.bgOpacity
     if alpha == nil then alpha = 50 end
-    fBgOverlay:SetColorTexture(0, 0, 0, alpha / 100)
+    fBgOverlay:SetTexture(0, 0, 0, alpha / 100)
 end
 
 function Calc.ApplyScale()
@@ -843,7 +843,6 @@ tlTrack:SetPoint("RIGHT", f.charPane, "LEFT", 10 + TILE_ROW_W, 0)
 local tlClip = CreateFrame("Frame", nil, f.charPane)
 tlClip:SetPoint("TOPLEFT", tlTrack, "TOPLEFT", 0, 0)
 tlClip:SetPoint("BOTTOMRIGHT", tlTrack, "BOTTOMRIGHT", 0, 0)
-tlClip:SetClipsChildren(true)
 local tlFill = SolidTex(tlClip, "ARTWORK", G.r, G.g, G.b, 0.9)
 PP.Point(tlFill, "TOPLEFT", tlClip, "TOPLEFT", 0, 0)
 PP.Point(tlFill, "BOTTOMLEFT", tlClip, "BOTTOMLEFT", 0, 0)
@@ -865,8 +864,6 @@ for i = 1, 18 do
     PP.Point(accentBar, "TOPLEFT",    btn, "TOPLEFT",    0, 0)
     PP.Point(accentBar, "BOTTOMLEFT", btn, "BOTTOMLEFT", 0, 0)
     accentBar:SetWidth(PP.mult * 3)
-    accentBar:SetSnapToPixelGrid(false)
-    accentBar:SetTexelSnappingBias(0)
     btn.accentBar = accentBar
     -- Queue overlay: 50% black with "In Queue" text
     local queueOv = CreateFrame("Frame", nil, btn)
@@ -911,7 +908,7 @@ for i = 1, 18 do
         if self.tileEntry then ToggleTileQueue(self.tileEntry, self) end
     end)
     btn:SetScript("OnEnter", function(self)
-        self.bg:SetColorTexture(1, 1, 1, 0.1)
+        self.bg:SetTexture(1, 1, 1, 0.1)
         local e = self.tileEntry
         if not e or not EUI.ShowWidgetTooltip then return end
         local lines = {}
@@ -947,11 +944,11 @@ for i = 1, 18 do
         local e = self.tileEntry
         if not e then return end
         if e.isAtMax then
-            self.bg:SetColorTexture(0.1, 0.4, 0.1, 0.2)
+            self.bg:SetTexture(0.1, 0.4, 0.1, 0.2)
         elseif type(e.max) == "number" and (e.max - e.ilvl) >= 10 then
-            self.bg:SetColorTexture(0.5, 0.1, 0.1, 0.2)
+            self.bg:SetTexture(0.5, 0.1, 0.1, 0.2)
         else
-            self.bg:SetColorTexture(0.5, 0.35, 0.05, 0.2)
+            self.bg:SetTexture(0.5, 0.35, 0.05, 0.2)
         end
         EUI.HideWidgetTooltip()
     end)
@@ -1000,7 +997,7 @@ qHdrSep:SetHeight(math.max(PP.mult, 1))
 qHdrSep:SetFrameLevel(queuePane:GetFrameLevel() + 5)
 local qHdrSepTex = qHdrSep:CreateTexture(nil, "OVERLAY")
 qHdrSepTex:SetAllPoints()
-qHdrSepTex:SetColorTexture(1, 1, 1, 0.15)
+qHdrSepTex:SetTexture(1, 1, 1, 0.15)
 
 local qEmptyLbl = MFont(queuePane, 10, "OUTLINE", 0.32, 0.32, 0.32, 1)
 PP.Point(qEmptyLbl, "TOPLEFT", queuePane, "TOPLEFT", 4, -23)
@@ -1039,7 +1036,7 @@ qTotalSep:SetHeight(math.max(PP.mult, 1))
 qTotalSep:SetFrameLevel(queuePane:GetFrameLevel() + 5)
 local qTotalSepTex = qTotalSep:CreateTexture(nil, "OVERLAY")
 qTotalSepTex:SetAllPoints()
-qTotalSepTex:SetColorTexture(1, 1, 1, 0.15)
+qTotalSepTex:SetTexture(1, 1, 1, 0.15)
 qTotalSep:Hide()
 
 local qTotalLbl = MFont(queuePane, 10, "OUTLINE", G.r, G.g, G.b, 1)
@@ -1550,18 +1547,18 @@ PopulateGear = function()
 
             -- Tile background color by upgrade gap
             if entry.isAtMax then
-                btn.bg:SetColorTexture(0.1, 0.4, 0.1, 0.2)
+                btn.bg:SetTexture(0.1, 0.4, 0.1, 0.2)
             elseif type(entry.max) == "number" and (entry.max - entry.ilvl) >= 10 then
-                btn.bg:SetColorTexture(0.5, 0.1, 0.1, 0.2)
+                btn.bg:SetTexture(0.5, 0.1, 0.1, 0.2)
             else
-                btn.bg:SetColorTexture(0.5, 0.35, 0.05, 0.2)
+                btn.bg:SetTexture(0.5, 0.35, 0.05, 0.2)
             end
 
             -- Left accent bar: track color
             local rgb = (entry.trackKey and TRACK_RGB[entry.trackKey])
                    or TRACK_RGB[entry.trackName]
                    or {0.4, 0.4, 0.4}
-            btn.accentBar:SetColorTexture(rgb[1], rgb[2], rgb[3], 1)
+            btn.accentBar:SetTexture(rgb[1], rgb[2], rgb[3], 1)
 
             -- Text labels
             btn.sLbl:SetText(EUI.L(entry.slotName))

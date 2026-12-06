@@ -390,7 +390,7 @@ do
 
             local dimTex = dimmer:CreateTexture(nil, "BACKGROUND")
             dimTex:SetAllPoints()
-            dimTex:SetColorTexture(0, 0, 0, 0.25)
+            dimTex:SetTexture(0, 0, 0, 0.25)
 
             -- Popup frame
             local popup = CreateFrame("Frame", "EUISpecAssignPopup", dimmer)
@@ -406,7 +406,7 @@ do
             -- Background
             local bg = popup:CreateTexture(nil, "BACKGROUND")
             bg:SetAllPoints()
-            bg:SetColorTexture(0.077, 0.068, 0.058, 1)
+            bg:SetTexture(0.077, 0.068, 0.058, 1)
 
             -- Rounded 1 px outline like the other popups (was a square 2 px edge).
             local BRD_A_SP = 0.15
@@ -447,8 +447,7 @@ do
                 btn:SetSize(lbl:GetStringWidth() + 4, 20)
                 if prevLink then
                     local div = popup:CreateTexture(nil, "OVERLAY", nil, 7)
-                    div:SetColorTexture(1, 1, 1, 0.18)
-                    if div.SetSnapToPixelGrid then div:SetSnapToPixelGrid(false); div:SetTexelSnappingBias(0) end
+                    div:SetTexture(1, 1, 1, 0.18)
                     PP.Point(div, "LEFT", prevLink, "RIGHT", LINK_GAP / 2, 0)
                     div:SetWidth(1)
                     div:SetHeight(12)
@@ -521,7 +520,7 @@ do
 
             local defDDBg = defDDBtn:CreateTexture(nil, "BACKGROUND")
             defDDBg:SetAllPoints()
-            defDDBg:SetColorTexture(0.103, 0.095, 0.088, 0.9)
+            defDDBg:SetTexture(0.103, 0.095, 0.088, 0.9)
 
             popup._defBrd = EllesmereUI.MakeRoundedBorder(defDDBtn, 1, 1, 1, 0.20, defDDBg)
 
@@ -570,19 +569,19 @@ do
             defMenu:Hide()
             local defMenuBg = defMenu:CreateTexture(nil, "BACKGROUND")
             defMenuBg:SetAllPoints()
-            defMenuBg:SetColorTexture(0.103, 0.095, 0.088, 0.98)
+            defMenuBg:SetTexture(0.103, 0.095, 0.088, 0.98)
             popup._defMenuBrd = EllesmereUI.MakeRoundedBorder(defMenu, 1, 1, 1, 0.20, defMenuBg)
             popup._defMenu = defMenu
             popup._defMenuItems = {}
 
             defDDBtn:SetScript("OnEnter", function()
-                defDDBg:SetColorTexture(0.103, 0.095, 0.088, 0.98)
+                defDDBg:SetTexture(0.103, 0.095, 0.088, 0.98)
                 defDDLbl:SetTextColor(1, 1, 1, 0.60)
                 popup._defBrd:SetColor(1, 1, 1, 0.30)
             end)
             defDDBtn:SetScript("OnLeave", function()
                 if not defMenu:IsShown() then
-                    defDDBg:SetColorTexture(0.103, 0.095, 0.088, 0.9)
+                    defDDBg:SetTexture(0.103, 0.095, 0.088, 0.9)
                     defDDLbl:SetTextColor(1, 1, 1, 0.50)
                     popup._defBrd:SetColor(1, 1, 1, 0.20)
                 end
@@ -612,11 +611,11 @@ do
             defMenu:SetScript("OnHide", function(self)
                 self:SetScript("OnUpdate", nil)
                 if defDDBtn:IsMouseOver() then
-                    defDDBg:SetColorTexture(0.103, 0.095, 0.088, 0.98)
+                    defDDBg:SetTexture(0.103, 0.095, 0.088, 0.98)
                     defDDLbl:SetTextColor(1, 1, 1, 0.60)
                     popup._defBrd:SetColor(1, 1, 1, 0.30)
                 else
-                    defDDBg:SetColorTexture(0.103, 0.095, 0.088, 0.9)
+                    defDDBg:SetTexture(0.103, 0.095, 0.088, 0.9)
                     defDDLbl:SetTextColor(1, 1, 1, 0.50)
                     popup._defBrd:SetColor(1, 1, 1, 0.20)
                 end
@@ -634,7 +633,7 @@ do
             PP.Point(closeBtn, "BOTTOM", popup, "BOTTOM", 0, 38)
             local closeBg = closeBtn:CreateTexture(nil, "BACKGROUND")
             closeBg:SetAllPoints()
-            closeBg:SetColorTexture(0.077, 0.068, 0.058, 0.92)
+            closeBg:SetTexture(0.077, 0.068, 0.058, 0.92)
             local closeBrd = EllesmereUI.MakeRoundedBorder(closeBtn, EG.r, EG.g, EG.b, 0.9, closeBg)
             local closeLbl = closeBtn:CreateFontString(nil, "OVERLAY")
             closeLbl:SetFont(FONT, 16, "")
@@ -659,7 +658,7 @@ do
             PP.Point(cancelBtn, "BOTTOM", popup, "BOTTOM", 0, 38)
             local cancelBg = cancelBtn:CreateTexture(nil, "BACKGROUND")
             cancelBg:SetAllPoints()
-            cancelBg:SetColorTexture(0.077, 0.068, 0.058, 0.92)
+            cancelBg:SetTexture(0.077, 0.068, 0.058, 0.92)
             local cancelBrd = EllesmereUI.MakeRoundedBorder(cancelBtn, 1, 1, 1, 0.25, cancelBg)
             local cancelLbl = cancelBtn:CreateFontString(nil, "OVERLAY")
             cancelLbl:SetFont(FONT, 16, "")
@@ -836,14 +835,14 @@ do
                 box:SetFrameLevel(row:GetFrameLevel() + 1)
                 local boxBg = box:CreateTexture(nil, "BACKGROUND")
                 boxBg:SetAllPoints()
-                boxBg:SetColorTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 1)
+                boxBg:SetTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 1)
                 row._boxBg = boxBg
                 local boxBorder = EllesmereUI.MakeRoundedBorder(box, BORDER_R, BORDER_G, BORDER_B, CB_BRD_A, boxBg)
                 row._boxBorder = boxBorder
                 local check = box:CreateTexture(nil, "ARTWORK")
                 PP.Point(check, "TOPLEFT", box, "TOPLEFT", CHECK_INSET, -CHECK_INSET)
                 PP.Point(check, "BOTTOMRIGHT", box, "BOTTOMRIGHT", -CHECK_INSET, CHECK_INSET)
-                check:SetColorTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
+                check:SetTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
                 -- The outline's radius less the inset, so the fill's corners follow it.
                 EllesmereUI.RoundBody(box, check, 1)
                 row._check = check
@@ -863,22 +862,22 @@ do
                 -- Always-on (e.g. the sync source): checked but locked/grayed.
                 r._check:Show()
                 r._boxBorder:SetColor(EG.r, EG.g, EG.b, CB_ACT_BRD_A * 0.5)
-                r._boxBg:SetColorTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 0.5)
+                r._boxBg:SetTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 0.5)
                 r._lbl:SetTextColor(1, 1, 1, 0.4)
             elseif r._locked or r._disabled then
                 r._check:Hide()
                 r._boxBorder:SetColor(BORDER_R, BORDER_G, BORDER_B, CB_BRD_A * 0.4)
-                r._boxBg:SetColorTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 0.35)
+                r._boxBg:SetTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 0.35)
                 r._lbl:SetTextColor(1, 1, 1, 0.25)
             elseif r._checked then
                 r._check:Show()
                 r._boxBorder:SetColor(EG.r, EG.g, EG.b, CB_ACT_BRD_A)
-                r._boxBg:SetColorTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 1)
+                r._boxBg:SetTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 1)
                 r._lbl:SetTextColor(1, 1, 1, 0.65)
             else
                 r._check:Hide()
                 r._boxBorder:SetColor(BORDER_R, BORDER_G, BORDER_B, CB_BRD_A)
-                r._boxBg:SetColorTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 1)
+                r._boxBg:SetTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 1)
                 r._lbl:SetTextColor(1, 1, 1, 0.65)
             end
         end
@@ -1191,7 +1190,7 @@ do
                         itm._lbl = lbl
                         local hl = itm:CreateTexture(nil, "ARTWORK")
                         hl:SetAllPoints()
-                        hl:SetColorTexture(1, 1, 1, 1)
+                        hl:SetTexture(1, 1, 1, 1)
                         hl:SetAlpha(0)
                         itm._hl = hl
                         itm:SetScript("OnEnter", function() lbl:SetTextColor(1, 1, 1, 1); hl:SetAlpha(0.08) end)

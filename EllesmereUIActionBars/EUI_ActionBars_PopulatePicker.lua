@@ -167,13 +167,13 @@ local function Paint(c)
         local ac = EllesmereUI.ELLESMERE_GREEN
         local r, g, b = ac.r, ac.g, ac.b
         c.brd:SetColor(r, g, b, 1)
-        c.wash:SetColorTexture(r, g, b, hover and 0.22 or 0.14)
+        c.wash:SetTexture(r, g, b, hover and 0.22 or 0.14)
         c.boxBrd:SetColor(r, g, b, 1)
-        c.fill:SetColorTexture(r, g, b, 1)
+        c.fill:SetTexture(r, g, b, 1)
         c.fill:Show()
     else
         c.brd:SetColor(1, 1, 1, hover and 0.7 or 0.35)
-        c.wash:SetColorTexture(1, 1, 1, hover and 0.08 or 0)
+        c.wash:SetTexture(1, 1, 1, hover and 0.08 or 0)
         c.boxBrd:SetColor(1, 1, 1, hover and 0.9 or 0.5)
         c.fill:Hide()
     end
@@ -397,7 +397,7 @@ local function Dark(i, x0, y0, x1, y1)
     local tex = v.darks[i]
     if not tex then
         tex = v.dimmer:CreateTexture(nil, "BACKGROUND")
-        tex:SetColorTexture(0, 0, 0, DIM_A)
+        tex:SetTexture(0, 0, 0, DIM_A)
         v.darks[i] = tex
     end
     tex:ClearAllPoints()

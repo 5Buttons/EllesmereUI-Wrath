@@ -248,7 +248,7 @@ local function MakeRow(i)
     r:SetHeight(ROW_H)
     if i % 2 == 0 then
         local stripe = r:CreateTexture(nil, "BACKGROUND")
-        stripe:SetColorTexture(1, 1, 1, 0.03)
+        stripe:SetTexture(1, 1, 1, 0.03)
         stripe:SetAllPoints(r)
     end
     -- A member's name: a font family, which draws the scripts the font lacks
@@ -427,7 +427,7 @@ local function Build()
         local cb = CreateFrame("Button", nil, frame)
         cb:SetSize(14, 14)
         local box = cb:CreateTexture(nil, "BACKGROUND")
-        box:SetColorTexture(0.08, 0.08, 0.08, 0.92)
+        box:SetTexture(0.08, 0.08, 0.08, 0.92)
         box:SetAllPoints(cb)
         EllesmereUI.MakeBorder(cb, 0.35, 0.35, 0.35, 1)
         cb.check = cb:CreateTexture(nil, "ARTWORK")
@@ -492,7 +492,7 @@ local function Build()
         frame.totals[t] = tr
     end
     frame.sep = frame.table:CreateTexture(nil, "ARTWORK")
-    frame.sep:SetColorTexture(1, 1, 1, 0.15)
+    frame.sep:SetTexture(1, 1, 1, 0.15)
     frame.sep:SetHeight(1)
     frame.note = Text(frame, 10, 0.6, 0.6, 0.6)
     frame.note:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PAD, 4)

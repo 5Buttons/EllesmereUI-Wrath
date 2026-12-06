@@ -294,7 +294,7 @@ FB.PaintDarkBg = function(b)
     local gen = EllesmereUI._dmGen
     if FB.dbg[b] == gen then return end
     FB.dbg[b] = gen
-    b._bg:SetColorTexture(EllesmereUI.GetDarkModeBg())
+    b._bg:SetTexture(EllesmereUI.GetDarkModeBg())
 end
 
 -- The background's extent. In Dark Mode it covers only the part of the bar the fill does not paint,
@@ -688,7 +688,7 @@ FB.StyleVisuals = function(b, s, w, h, texPath, bgc, dark)
     if dark then
         FB.PaintDarkBg(b)
     else
-        b._bg:SetColorTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
+        b._bg:SetTexture(bgc.r, bgc.g, bgc.b, (s.bgDarkness or 50) / 100)
     end
     b._health:SetStatusBarTexture(texPath)
     local ft = b._health:GetStatusBarTexture()
@@ -1068,7 +1068,7 @@ FB.SetMoverShown = function(owner, show, frameName, labelText)
         m:RegisterForDrag("LeftButton")
         local mbg = m:CreateTexture(nil, "BACKGROUND")
         mbg:SetAllPoints()
-        mbg:SetColorTexture(0.103, 0.095, 0.088, 0.95)
+        mbg:SetTexture(0.103, 0.095, 0.088, 0.95)
         local ar, ag, ab = EllesmereUI.ResolveActiveAccent()
         EllesmereUI.MakeBorder(m, ar or 1, ag or 1, ab or 1, 0.6)
         local lbl = m:CreateFontString(nil, "OVERLAY")

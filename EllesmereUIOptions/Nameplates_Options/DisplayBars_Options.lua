@@ -254,7 +254,7 @@ local function BuildDisplayBars(parent, y, ctx)
             DB().castBgAlpha = v / 100
             local c = (DB() and DB().castBgColor) or defaults.castBgColor
             for _, plate in pairs(plates) do
-                plate.castBG:SetColorTexture(c.r, c.g, c.b, v / 100)
+                plate.castBG:SetTexture(c.r, c.g, c.b, v / 100)
             end
             UpdatePreview()
           end }),
@@ -275,7 +275,7 @@ local function BuildDisplayBars(parent, y, ctx)
             DB().castBgColor = { r = r, g = g, b = b }
             local a = DBVal("castBgAlpha") or defaults.castBgAlpha
             for _, plate in pairs(plates) do
-                plate.castBG:SetColorTexture(r, g, b, a)
+                plate.castBG:SetTexture(r, g, b, a)
             end
             UpdatePreview()
         end

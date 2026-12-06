@@ -1657,7 +1657,7 @@ function ns.NP_LayoutCastIconSeparator(seam)
         return
     end
     local onePixel = es > 0 and PP.perfect / es or PP.mult
-    t:SetColorTexture(1, 1, 1, 1)
+    t:SetTexture(1, 1, 1, 1)
     t:SetTexCoord(0, 1, 0, 1)
     t:ClearAllPoints()
     local top = seam._right and "TOPRIGHT" or "TOPLEFT"

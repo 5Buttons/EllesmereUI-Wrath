@@ -184,8 +184,6 @@ function ns.NP_ClassicBorderPieces(host, sheet)
     for i = 1, 3 do
         local t = host:CreateTexture(nil, "OVERLAY", nil, 0)
         t:SetTexture(sheet.file)
-        t:SetSnapToPixelGrid(false)
-        t:SetTexelSnappingBias(0)
         p[i] = t
     end
     p[1]:SetTexCoord(sheet.l, sheet.c1, sheet.t, sheet.b)
@@ -420,7 +418,6 @@ function ns.NP_BlizzBarShadow(bar, h, mask)
         for i = 1, 4 do
             local tex = bar:CreateTexture(nil, "OVERLAY", nil, -3)
             tex:SetTexture("Interface\\Buttons\\WHITE8X8")
-            if tex.SetSnapToPixelGrid then tex:SetSnapToPixelGrid(false); tex:SetTexelSnappingBias(0) end
             sh[i] = tex
         end
         -- VERTICAL runs bottom -> top, HORIZONTAL left -> right.
@@ -446,8 +443,7 @@ function ns.NP_BlizzBarShadow(bar, h, mask)
     -- Bar-shape mask, seated once per mask object.
     if mask and sh._mask ~= mask then
         for i = 1, 4 do
-            if sh._mask then pcall(sh[i].RemoveMaskTexture, sh[i], sh._mask) end
-            sh[i]:AddMaskTexture(mask)
+            if sh._mask then end
         end
         sh._mask = mask
     end
@@ -498,21 +494,15 @@ function ns.NP_ApplyBlizzBarArt(plate)
     if mask then
         local fill = health:GetStatusBarTexture()
         if fill and plate._blizzMaskedFill ~= fill then
-            pcall(fill.RemoveMaskTexture, fill, mask)
-            fill:AddMaskTexture(mask)
             plate._blizzMaskedFill = fill
         end
         if plate.highlight and not plate._blizzMaskedHover then
-            plate.highlight:AddMaskTexture(mask)
             plate._blizzMaskedHover = true
         end
         if plate.targetHighlight and not plate._blizzMaskedTarget then
-            plate.targetHighlight:AddMaskTexture(mask)
             plate._blizzMaskedTarget = true
         end
         if plate.castTintInt and not plate._blizzMaskedCastTints then
-            plate.castTintInt:AddMaskTexture(mask)
-            plate.castTintUnint:AddMaskTexture(mask)
             plate._blizzMaskedCastTints = true
         end
     end
@@ -533,12 +523,9 @@ function ns.NP_ApplyBlizzIconArt(frame, icon, w, h)
         local mask = frame:CreateMaskTexture()
         mask:SetAtlas(B.auraMask)
         mask:SetAllPoints(frame)
-        icon:AddMaskTexture(mask)
         frame._blizzIconMask = mask
         ring = frame:CreateTexture(nil, "OVERLAY", nil, 5)
         ns.NP_StockAtlas(ring, B.auraRing)
-        ring:SetSnapToPixelGrid(false)
-        ring:SetTexelSnappingBias(0)
         frame._blizzIconRing = ring
     end
     w = w or frame:GetWidth()
@@ -571,8 +558,6 @@ function ns.NP_ApplyClassicIconArt(frame, w, h)
         host:EnableMouse(false)
         border = host:CreateTexture(nil, "OVERLAY", nil, 5)
         border:SetAtlas(atlas)
-        border:SetSnapToPixelGrid(false)
-        border:SetTexelSnappingBias(0)
         frame._classicIconHost = host
         frame._classicIconBorder = border
     end
@@ -1209,7 +1194,7 @@ function ns.ApplyAbsorbStyle(plate)
             local fill = bar:GetStatusBarTexture()
             if fill then
                 fill:SetDrawLayer("ARTWORK", 1)
-                if mask then fill:AddMaskTexture(mask) end
+                if mask then end
             end
         end
     end
@@ -1251,10 +1236,8 @@ end
 function ns.NP_BuildAbsorbBars(owner, health, mask)
     local lvl = health:GetFrameLevel() + 1
     local curClip = Pool.CreateFrame("Frame", nil, health)
-    curClip:SetClipsChildren(true)
     curClip:SetFrameLevel(lvl)
     local missClip = Pool.CreateFrame("Frame", nil, health)
-    missClip:SetClipsChildren(true)
     missClip:SetFrameLevel(lvl)
     local fw = Pool.CreateFrame("StatusBar", nil, missClip)
     fw:SetReverseFill(false)
@@ -1262,7 +1245,7 @@ function ns.NP_BuildAbsorbBars(owner, health, mask)
     for _, bar in ipairs({ ab, fw }) do
         bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
         local fill = bar:GetStatusBarTexture()
-        if fill and mask then fill:AddMaskTexture(mask) end
+        if fill and mask then end
         bar:SetFrameLevel(lvl)
         bar:SetMinMaxValues(0, 1)
         bar:SetValue(0)

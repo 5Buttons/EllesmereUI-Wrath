@@ -175,7 +175,6 @@ local function PaintJunkCoin(btn, on)
         local mask = btn:CreateMaskTexture()
         mask:SetTexture("Interface\\CHARACTERFRAME\\TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
         mask:SetAllPoints(coin)
-        coin:AddMaskTexture(mask)
         coin:SetSize(12, 12)
         coin:SetPoint("BOTTOMLEFT", btn._lvIcon or btn, "BOTTOMLEFT", -3, -3)
         btn._junkCoin = coin
@@ -496,7 +495,7 @@ local function RenderButton(btn, data, _, col, row, startX, currentY, _, interac
             dimFrame:SetFrameLevel(btn:GetFrameLevel() + 6)
             local dim = dimFrame:CreateTexture(nil, "OVERLAY")
             dim:SetAllPoints()
-            dim:SetColorTexture(0, 0, 0, 0.75)
+            dim:SetTexture(0, 0, 0, 0.75)
             dimFrame:Hide()
             btn._warbankDim = dimFrame
         end
@@ -512,7 +511,6 @@ local function RenderButton(btn, data, _, col, row, startX, currentY, _, interac
 
         if btn.Cooldown then
             if data._cdStart then
-                btn.Cooldown:SetDrawEdge(true)
                 btn.Cooldown:SetCooldown(data._cdStart, data._cdDuration)
             else
                 btn.Cooldown:Clear()

@@ -146,7 +146,7 @@ local function ReloadFrames(skipButtons)
             end
         end
         if d.powerBg then
-            d.powerBg:SetColorTexture((s.powerBgColor or {}).r or 0, (s.powerBgColor or {}).g or 0, (s.powerBgColor or {}).b or 0, (s.powerBgDarkness or 70) / 100)
+            d.powerBg:SetTexture((s.powerBgColor or {}).r or 0, (s.powerBgColor or {}).g or 0, (s.powerBgColor or {}).b or 0, (s.powerBgDarkness or 70) / 100)
             d._pwBgTintType = nil
         end
         if d.UpdatePowerBorder then d.UpdatePowerBorder(true) end

@@ -21,9 +21,9 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 -- Detach it otherwise. Attach also lays the spark out, so hosts call it on
 -- every rebuild, after the bar's orientation and reverse fill are set.
 -- SetMana reports whether the bar shows mana, attached or not. The spark
--- rides an overlay StatusBar, shown only while the sweep draws on it, whose
--- fill the engine animates (SetTimerDuration); one reused animation group
--- times the sweep, so no Lua runs per frame and no sweep creates a timer.
+-- rides an overlay StatusBar, shown only while the sweep draws on it. 3.3.5a
+-- has no engine-driven fill: one OnUpdate frame, shown only while a sweep
+-- runs, sets the overlays' fill and ends the sweep.
 -- Cost: the cast event is registered only while an attached host bar is
 -- visible (OnShow/OnHide of our own bars), UNIT_POWER_UPDATE only while such
 -- a bar is in Regen Ticks mode. A bar showing Energy or Rage (a
@@ -43,8 +43,6 @@ local WINDOW = 5   -- five second rule
 local TICK = 2     -- regen tick interval (Regen Ticks mode)
 local SPARK_W = 8  -- spark thickness along the fill direction
 local SPARK_TEX = "Interface\\AddOns\\EllesmereUI\\media\\cast_spark.tga"
-local IMMEDIATE = Enum.StatusBarInterpolation.Immediate
-local ELAPSED = Enum.StatusBarTimerDirection.ElapsedTime
 
 local hosts = {}   -- key -> host record while attached
 local built = {}   -- bar -> host record (kept across detach)
@@ -54,10 +52,10 @@ local ticking = false     -- UNIT_POWER_UPDATE is registered (a Regen Ticks host
 local sweepEnd            -- end time of the running sweep; nil while idle
 local inWindow = false    -- true while the 5s sweep runs
 local regenSeen = false   -- mana update seen during the current tick sweep
-local dur = C_DurationUtil.CreateDuration()
+local sweepStart, sweepLen  -- running sweep (3.3.5a: OnUpdate fills the overlays)
 local ev = CreateFrame("Frame")
-local timer = ev:CreateAnimationGroup()   -- one-shot, one sweep long
-local timerSpan = timer:CreateAnimation("Animation")
+local timer = CreateFrame("Frame", nil, ev)   -- shown while a sweep runs
+timer:Hide()
 
 -- True when the spell's cost includes mana. A secret amount counts as a cost;
 -- only a plain 0 is free.
@@ -111,15 +109,15 @@ end
 local function Arm(h)
     local o = h.overlay
     if sweepEnd and (inWindow or h.ticks) and mana[h.key] and h.bar:IsVisible() then
+        o:SetValue(math.min(1, (GetTime() - sweepStart) / sweepLen))
         o:Show()
-        o:SetTimerDuration(dur, IMMEDIATE, ELAPSED)
     else
         o:Hide()
     end
 end
 
 local function Idle()
-    timer:Stop()
+    timer:Hide()
     sweepEnd = nil
     inWindow = false
     regenSeen = false
@@ -133,23 +131,30 @@ local function Sweep(len, start)
     local now = GetTime()
     if not start or start + len <= now then start = now end
     sweepEnd = start + len
-    dur:SetTimeFromStart(start, len)
+    sweepStart, sweepLen = start, len
     for _, h in pairs(hosts) do Arm(h) end
-    timer:Stop()
-    timerSpan:SetDuration(sweepEnd - now)
-    timer:Play()
+    timer:Show()
 end
 
 -- A sweep ended. With a Regen Ticks host listening, the window just closing
 -- or a mana update during a tick sweep runs another tick sweep; anything
 -- else ends the cycle (regen has resumed, or mana is full).
-timer:SetScript("OnFinished", function()
+local function OnSweepEnd()
     if ticking and (inWindow or regenSeen) then
         inWindow = false
         regenSeen = false
         Sweep(TICK, sweepEnd)
     else
         Idle()
+    end
+end
+
+timer:SetScript("OnUpdate", function()
+    local now = GetTime()
+    if now >= sweepEnd then return OnSweepEnd() end
+    local v = (now - sweepStart) / sweepLen
+    for _, h in pairs(hosts) do
+        if h.overlay:IsShown() then h.overlay:SetValue(v) end
     end
 end)
 
