@@ -252,18 +252,13 @@ local BAR_CONFIG = {
     { key = "Bar3",      label = "Action Bar 3",        barID = 3,  count = 12, blizzBtnPrefix = "MultiBarBottomRightButton",  blizzFrame = "MultiBarBottomRight", nativeActionPage = 5 },
     { key = "Bar4",      label = "Action Bar 4",        barID = 4,  count = 12, blizzBtnPrefix = "MultiBarRightButton",        blizzFrame = "MultiBarRight",       nativeActionPage = 3 },
     { key = "Bar5",      label = "Action Bar 5",        barID = 5,  count = 12, blizzBtnPrefix = "MultiBarLeftButton",         blizzFrame = "MultiBarLeft",        nativeActionPage = 4 },
-    { key = "Bar6",      label = "Action Bar 6",        barID = 6,  count = 12, blizzBtnPrefix = "MultiBar5Button",          blizzFrame = "MultiBar5",           nativeActionPage = 13 },
-    { key = "Bar7",      label = "Action Bar 7",        barID = 7,  count = 12, blizzBtnPrefix = "MultiBar6Button",          blizzFrame = "MultiBar6",           nativeActionPage = 14 },
-    { key = "Bar8",      label = "Action Bar 8",        barID = 8,  count = 12, blizzBtnPrefix = "MultiBar7Button",          blizzFrame = "MultiBar7",           nativeActionPage = 15 },
-    -- Bar9/Bar10: extra bars with NO native Blizzard frame; our own
-    -- EABButton<slot> buttons, paged like Bars 2-8 via explicit-action +
-    -- _childupdate-eab-page. customPage = the action page the slots live on:
-    -- Bar9 = page 2 (slots 13-24, so converts' existing spells stay placed),
-    -- Bar10 = page 10 (slots 109-120). Neither page has a Blizzard binding
-    -- command, so keys route via SetOverrideBindingClick through the
-    -- EUI_BAR9/10_BUTTON commands in Bindings.xml.
-    { key = "Bar9",      label = "Action Bar 9",        barID = 0,  count = 12, customPage = 2 },
-    { key = "Bar10",     label = "Action Bar 10",       barID = 0,  count = 12, customPage = 10 },
+    -- Bar9: the extra bar with NO native Blizzard frame (ElvUI's bar 6);
+    -- our own EABButton<slot> buttons on action page 2 (slots 13-24), paged
+    -- like Bars 2-5 via explicit-action + _childupdate-eab-page. Page 2 has
+    -- no Blizzard binding command, so keys route via SetOverrideBindingClick
+    -- through the EUI_BAR9_BUTTON commands in Bindings.xml. Key stays "Bar9"
+    -- for saved profiles; shown as Action Bar 6.
+    { key = "Bar9",      label = "Action Bar 6",        barID = 0,  count = 12, customPage = 2 },
     { key = "StanceBar", label = "Stance Bar",          barID = 0,  count = 10, blizzBtnPrefix = "ShapeshiftButton",           blizzFrame = "ShapeshiftBarFrame", isStance = true },
     { key = "PetBar",    label = "Pet Bar",             barID = 0,  count = 10, blizzBtnPrefix = "PetActionButton",            blizzFrame = "PetActionBarFrame", isPetBar = true },
 }
@@ -652,9 +647,9 @@ for _, info in ipairs(BAR_CONFIG) do
     }
 end
 
--- Bar9/Bar10 default to Hidden visibility (what the Visibility dropdown's
+-- Bar9 default to Hidden visibility (what the Visibility dropdown's
 -- Hidden option sets) so they never show until the user picks another mode.
-for _, k in ipairs({ "Bar9", "Bar10" }) do
+for _, k in ipairs({ "Bar9" }) do
     local b = defaults.profile.bars[k]
     if b then
         b.barVisibility = "never"
@@ -985,9 +980,6 @@ local STOCK_BAR_DISPOSAL = {
     { name = "MultiBarBottomRight" },
     { name = "MultiBarRight" },
     { name = "MultiBarLeft" },
-    { name = "MultiBar5" },
-    { name = "MultiBar6" },
-    { name = "MultiBar7" },
     { name = "ShapeshiftBarFrame" },
     { name = "PetActionBarFrame" },
 }
@@ -1221,9 +1213,6 @@ do
 
     local framesToHide = {
         "MainActionBar",
-        "MultiBar5",
-        "MultiBar6",
-        "MultiBar7",
         "MultiBarBottomLeft",
         "MultiBarBottomRight",
         "MultiBarLeft",
@@ -1932,11 +1921,7 @@ local BAR_SLOT_OFFSETS = {
     Bar3 = 48,      -- slots 49-60  (MultiBarBottomRight)
     Bar4 = 24,      -- slots 25-36  (MultiBarRight)
     Bar5 = 36,      -- slots 37-48  (MultiBarLeft)
-    Bar6 = 144,     -- slots 145-156 (MultiBar5)
-    Bar7 = 156,     -- slots 157-168 (MultiBar6)
-    Bar8 = 168,     -- slots 169-180 (MultiBar7)
     Bar9 = 12,      -- slots 13-24   (action page 2 -- custom bar)
-    Bar10 = 108,    -- slots 109-120 (action page 10 -- custom bar, no native frame)
 }
 
 -- Binding name prefixes per bar: MULTIACTIONBAR<N>BUTTON, where N is Blizzard's
@@ -1947,26 +1932,20 @@ local BINDING_MAP = {
     Bar3 = "MULTIACTIONBAR2BUTTON",
     Bar4 = "MULTIACTIONBAR3BUTTON",
     Bar5 = "MULTIACTIONBAR4BUTTON",
-    Bar6 = "MULTIACTIONBAR5BUTTON",
-    Bar7 = "MULTIACTIONBAR6BUTTON",
-    Bar8 = "MULTIACTIONBAR7BUTTON",
-    -- Bar9/Bar10 have no native binding commands; custom commands defined in
+    -- Bar9 have no native binding commands; custom commands defined in
     -- Bindings.xml route via SetOverrideBindingClick (keypress clicks our
     -- button, which reads the paged "action" attr).
     Bar9 = "EUI_BAR9_BUTTON",
-    Bar10 = "EUI_BAR10_BUTTON",
     StanceBar = "SHAPESHIFTBUTTON",
     PetBar = "BONUSACTIONBUTTON",
 }
 
--- Readable labels for the custom Bar9/Bar10 binding commands in Bindings.xml.
+-- Readable labels for the custom Bar9 binding commands in Bindings.xml.
 -- Global writes only (no file-scope locals); keybind UI reads
 -- BINDING_HEADER_<header> for the section title, BINDING_NAME_<command> per row.
-_G.BINDING_HEADER_EUI_BAR9  = "EllesmereUI Action Bar 9"
-_G.BINDING_HEADER_EUI_BAR10 = "EllesmereUI Action Bar 10"
+_G.BINDING_HEADER_EUI_BAR9  = "EllesmereUI Action Bar 6"
 for i = 1, 12 do
-    _G["BINDING_NAME_EUI_BAR9_BUTTON"  .. i] = "Action Bar 9 Button "  .. i
-    _G["BINDING_NAME_EUI_BAR10_BUTTON" .. i] = "Action Bar 10 Button " .. i
+    _G["BINDING_NAME_EUI_BAR9_BUTTON"  .. i] = "Action Bar 6 Button "  .. i
 end
 
 -- Flyout system lives in EUI_ActionBars_Flyout.lua (loaded after this file).
@@ -2268,8 +2247,8 @@ end
 -- Stored on EAB_VTABLE to avoid the 200-local Lua 5.1 limit.
 EAB_VTABLE.BAR_KEY_TO_PAGE = {
     MainBar = 1,  Bar2 = 6,  Bar3 = 5,  Bar4 = 3,
-    Bar5 = 4,     Bar6 = 13, Bar7 = 14, Bar8 = 15,
-    Bar9 = 2,     Bar10 = 10,
+    Bar5 = 4,
+    Bar9 = 2,
 }
 EAB_VTABLE.PAGING_STATES = {
     modifier = {
@@ -3650,7 +3629,7 @@ ns.IsNeverBar = function(info)
     return never and true or false
 end
 -- True when any of the bar's binding commands has a key. A hidden bar keeps
--- live bindings by contract, and a click-routed key (Bar9/Bar10, custom
+-- live bindings by contract, and a click-routed key (Bar9, custom
 -- paging, flyouts) has nothing to route to without a button, so the load-time
 -- button skip only applies to bars that are BOTH Never and unbound.
 ns.BarHasBoundKeys = function(info)
@@ -5437,223 +5416,6 @@ do
             end
         end)
     end
-end
-
--------------------------------------------------------------------------------
---  First-Install Capture: no saved vars, so read Blizzard Edit Mode settings
---  for initial bar positions, icon counts, orientation and visibility.
--------------------------------------------------------------------------------
-local function CaptureBlizzardDefaults()
-    local captured = {}
-    local uiW, uiH = UIParent:GetSize()
-    local uiScale = UIParent:GetEffectiveScale()
-
-    -- MainActionBar is the Edit Mode frame for Action Bar 1 (there is no MainMenuBar).
-    -- Chain: ActionButton1 > MainActionBarButtonContainer1 > MainActionBar > UIParent
-    local mainActionBar = _G["MainActionBar"]
-
-    for _, info in ipairs(BAR_CONFIG) do
-        local bar = _G[info.blizzFrame]
-        if info.key == "MainBar" then
-            -- MainBar reads Edit Mode settings + position from MainActionBar.
-            -- Early disposal reparents it to the full-screen hiddenParent, so
-            -- GetCenter still returns valid coordinates.
-            local data = {}
-            local mabPos = mainActionBar
-            if mabPos then
-                local cx, cy = mabPos:GetCenter()
-                if cx and cy then
-                    local bScale = mabPos:GetEffectiveScale()
-                    cx = cx * bScale / uiScale
-                    cy = cy * bScale / uiScale
-                    data.point = "CENTER"
-                    data.relPoint = "CENTER"
-                    data.x = cx - (uiW / 2)
-                    data.y = cy - (uiH / 2)
-                end
-            end
-
-            local mab = mainActionBar
-            if mab then
-                if mab.numButtonsShowable and mab.numButtonsShowable > 0 then
-                    data.numIcons = mab.numButtonsShowable
-                end
-                if mab.numRows and mab.numRows > 0 then
-                    data.numRows = mab.numRows
-                end
-                if mab.GetSettingValue then
-                    local ok, val = pcall(mab.GetSettingValue, mab, 0)
-                    if ok and val ~= nil then data.orientation = (val == 0) and "horizontal" or "vertical" end
-                    ok, val = pcall(mab.GetSettingValue, mab, 3)
-                    if ok and val ~= nil and val > 0 then data.blizzIconScale = val / 100 end
-                end
-            end
-
-            captured["MainBar"] = data
-
-        elseif bar and bar:GetPoint(1) then
-            local data = {}
-
-            -- Position: convert to UIParent-relative CENTER coords.
-            local cx, cy = bar:GetCenter()
-            if cx and cy then
-                local bScale = bar:GetEffectiveScale()
-                cx = cx * bScale / uiScale
-                cy = cy * bScale / uiScale
-                data.point = "CENTER"
-                data.relPoint = "CENTER"
-                data.x = cx - (uiW / 2)
-                data.y = cy - (uiH / 2)
-            end
-
-            -- Number of visible buttons try Edit Mode setting 2 first
-            if bar.GetSettingValue then
-                local ok, val = pcall(bar.GetSettingValue, bar, 2)
-                if ok and val and val >= 6 and val <= 12 then
-                    data.numIcons = val
-                end
-            end
-            if not data.numIcons and bar.numButtonsShowable and bar.numButtonsShowable > 0 then
-                data.numIcons = bar.numButtonsShowable
-            end
-
-            -- Number of rows try Edit Mode setting 1 first
-            if bar.GetSettingValue then
-                local ok, val = pcall(bar.GetSettingValue, bar, 1)
-                if ok and val and val >= 1 and val <= 4 then
-                    data.numRows = val
-                end
-            end
-            if not data.numRows and bar.numRows and bar.numRows > 0 then
-                data.numRows = bar.numRows
-            end
-
-            -- Orientation
-            if bar.isHorizontal ~= nil then
-                data.orientation = bar.isHorizontal and "horizontal" or "vertical"
-            end
-            if bar.GetSettingValue then
-                local ok, val = pcall(bar.GetSettingValue, bar, 0)
-                if ok and val ~= nil then
-                    data.orientation = (val == 0) and "horizontal" or "vertical"
-                end
-            end
-
-            -- Icon size (Edit Mode setting 3).
-            if bar.GetSettingValue then
-                local ok, val = pcall(bar.GetSettingValue, bar, 3)
-                if ok and val ~= nil and val > 0 then
-                    data.blizzIconScale = val / 100
-                end
-            end
-
-            -- Always Show Buttons (setting 9): 0=off, 1=on
-            if bar.GetSettingValue and info.key ~= "MainBar" and not info.isStance and not info.isPetBar then
-                local ok, val = pcall(bar.GetSettingValue, bar, 9)
-                if ok and val ~= nil then
-                    data.alwaysShowButtons = (val == 1)
-                end
-            end
-
-            -- An empty bar with alwaysShowButtons off would vanish entirely once we take over, so force it on.
-            if data.alwaysShowButtons == false and info.blizzBtnPrefix then
-                local numToCheck = data.numIcons or info.count or 12
-                local hasAny = false
-                for i = 1, numToCheck do
-                    local btn = _G[info.blizzBtnPrefix .. i]
-                    if btn and btn.action and HasAction(btn.action) then
-                        hasAny = true
-                        break
-                    end
-                end
-                if not hasAny then
-                    data.alwaysShowButtons = true
-                end
-            end
-
-            -- Visibility (setting 5, bars 2-8 only): 0=Always, 1=InCombat,
-            -- 2=OutOfCombat, 3=Hidden. A bar disabled via Gameplay > Action
-            -- Bars (CVars) reports IsShown()=false while setting 5 still
-            -- claims "Always Visible"; IsShown=false takes priority.
-            if not bar:IsShown() then
-                data.visibility = 3
-            elseif bar.GetSettingValue and not info.isStance and not info.isPetBar then
-                local ok, val = pcall(bar.GetSettingValue, bar, 5)
-                if ok and val ~= nil then
-                    data.visibility = val
-                end
-            end
-
-            captured[info.key] = data
-        end
-    end
-    return captured
-end
-
--- First-install end cap span: the elements in one row directly beside
--- Blizzard's Action Bar 1 at capture time (horizontal bars 2-8 shown at all
--- times, the micro menu, the bag bar; stance and pet bars depend on the class,
--- so never), walked outward from bar 1 on each side. The last one each way
--- carries bar 1's cap for that side (ns.AB_CapsSides). Same row = vertical
--- overlap of at least half the shorter one; directly beside = facing edges
--- -8..12 apart (Blizzard's WoW Forever row leaves 4.5 and 7), the nearest
--- first. Returns the left and right bar keys, nil for none.
-function ns.AB_CaptureCapSpan(captured)
-    local main = _G.MainActionBar
-    local mc = captured and captured.MainBar
-    if not main or not mc or mc.orientation == "vertical" then return nil, nil end
-    local uiS = UIParent:GetEffectiveScale()
-    local function Rect(f)
-        if not (f and f.GetLeft) then return nil end
-        local l, r, t, b = f:GetLeft(), f:GetRight(), f:GetTop(), f:GetBottom()
-        if not (l and r and t and b) or r - l < 1 or t - b < 1 then return nil end
-        local k = f:GetEffectiveScale() / uiS
-        return { l * k, r * k, t * k, b * k }
-    end
-    local home = Rect(main)
-    if not home or home[2] - home[1] < 20 then return nil, nil end
-    local cands = {}
-    for _, info in ipairs(BAR_CONFIG) do
-        local d = captured[info.key]
-        if info.key ~= "MainBar" and d and info.blizzFrame and not info.isStance and not info.isPetBar
-            and d.orientation == "horizontal" and (d.visibility == nil or d.visibility == 0) then
-            local r = Rect(_G[info.blizzFrame])
-            if r then cands[#cands + 1] = { key = info.key, r = r } end
-        end
-    end
-    local mcf, mm = _G.MicroMenuContainer, _G.MicroMenu
-    if mcf and mcf:IsShown() and mm and mm:GetParent() == mcf and mm:IsShown() and mm.isHorizontal ~= false then
-        local r = Rect(mcf)
-        if r then cands[#cands + 1] = { key = "MicroBar", r = r } end
-    end
-    local bags = _G.BagsBar
-    if bags and bags:IsShown() and bags.isHorizontal ~= false then
-        local r = Rect(bags)
-        if r then cands[#cands + 1] = { key = "BagBar", r = r } end
-    end
-    local function Walk(dir)
-        local cur, last, used = home, nil, {}
-        while true do
-            local best, bestGap
-            for i = 1, #cands do
-                local c = cands[i]
-                if not used[c] then
-                    local r = c.r
-                    local ov = min(cur[3], r[3]) - max(cur[4], r[4])
-                    if ov >= 0.5 * min(cur[3] - cur[4], r[3] - r[4]) then
-                        local gap = (dir > 0) and (r[1] - cur[2]) or (cur[1] - r[2])
-                        if gap >= -8 and gap <= 12 and (not bestGap or gap < bestGap) then
-                            best, bestGap = c, gap
-                        end
-                    end
-                end
-            end
-            if not best then return last end
-            used[best] = true
-            last, cur = best.key, best.r
-        end
-    end
-    return Walk(-1), Walk(1)
 end
 
 -------------------------------------------------------------------------------
@@ -11669,9 +11431,6 @@ do
                 MultiBarBottomRight = 5,
                 MultiBarRight       = 3,
                 MultiBarLeft        = 4,
-                MultiBar5           = 13,
-                MultiBar6           = 14,
-                MultiBar7           = 15,
             }
             hooksecurefunc("MultiActionButtonDown", function(barName, id)
                 local page = multiBarPage[barName]
@@ -12967,7 +12726,7 @@ end
 --  field-tested against it and failed -- the up is consumed as a second
 --  UseAction, not as a release attribute read). Click routing remains ONLY
 --  where native commands cannot express the slot: custom-paged bars and
---  Bar9/Bar10.
+--  Bar9.
 -------------------------------------------------------------------------------
 local _bindState = { housingCleared = false }
 
@@ -13102,7 +12861,7 @@ local function UpdateKeybinds()
                     -- command cannot express the slot: custom-paged bars
                     -- (above) and the custom bars.
                     local slot = btn:GetAttribute("action")
-                    -- Custom bars (Bar9/Bar10) have no native binding command, so
+                    -- Custom bars (Bar9) have no native binding command, so
                     -- their keys MUST click-route; SetOverrideBinding to a
                     -- non-existent command does nothing. isPH tracks empower
                     -- state separately from useClick: on a custom-paged bar
@@ -14370,7 +14129,7 @@ function EAB:OnInitialize()
     -- itself is deferred to PLAYER_ENTERING_WORLD, when Edit Mode has fully applied bar
     -- positions/sizes. Per-install flag on the SV root, not per-profile.
     local sv = self.db.sv
-    self._needsCapture = not sv._capturedOnce_EAB
+    self._needsCapture = not sv._layout335_EAB
 
     -- Expose apply hook for PP scale change re-apply
     _G._EAB_RecalcFlyouts = function()
@@ -14649,105 +14408,41 @@ function EAB:OnFirstLogin()
     -- A profile import can stamp the capture flag mid-session (imported data
     -- is a chosen layout). Honor the stamp here so a still-pending capture
     -- never overwrites the imported profile; just run the normal setup.
-    if self.db.sv._capturedOnce_EAB then
+    if self.db.sv._layout335_EAB then
         self._needsCapture = false
         self:FinishSetup()
         return
     end
 
-    -- Capture Blizzard layout while bars are still visible
-    local captured = CaptureBlizzardDefaults()
-    for barKey, data in pairs(captured) do
-        local s = self.db.profile.bars[barKey]
-        if s and data then
-            if data.numIcons then s.overrideNumIcons = data.numIcons end
-            if data.numRows then s.overrideNumRows = data.numRows end
-            if data.orientation then s.orientation = data.orientation end
-            if data.blizzIconScale then
-                -- Convert Blizzard's icon scale to explicit button dimensions.
-                -- barBaseSize isn't populated yet (SetupBar runs later), so
-                -- read the base size directly from the first Blizzard button.
-                local info = BAR_LOOKUP[barKey]
-                local baseW, baseH = 45, 45
-                if info and info.blizzBtnPrefix then
-                    local btn1 = _G[info.blizzBtnPrefix .. "1"]
-                    if btn1 then
-                        baseW = math.floor((btn1:GetWidth() or 45) + 0.5)
-                        baseH = math.floor((btn1:GetHeight() or 45) + 0.5)
-                    end
-                end
-                s.buttonWidth = math.floor(baseW * data.blizzIconScale + 0.5)
-                s.buttonHeight = math.floor(baseH * data.blizzIconScale + 0.5)
-            end
-            if data.alwaysShowButtons ~= nil then
-                s.alwaysShowButtons = data.alwaysShowButtons
-            end
-            -- Visibility: 3=Hidden, 1=InCombat, 2=OutOfCombat, 0=Always
-            -- Keep barVisibility and boolean flags in sync so the
-            -- options dropdown reflects the actual state.
-            if data.visibility then
-                if data.visibility == 3 then
-                    EAB.VisibilityCompat.ApplyMode(s, "never")
-                elseif data.visibility == 1 then
-                    EAB.VisibilityCompat.ApplyMode(s, "in_combat")
-                elseif data.visibility == 2 then
-                    EAB.VisibilityCompat.ApplyMode(s, "out_of_combat")
-                else
-                    EAB.VisibilityCompat.ApplyMode(s, "always")
-                end
-            end
-            if data.point then
-                self.db.profile.barPositions[barKey] = {
-                    point = data.point, relPoint = data.relPoint,
-                    x = data.x, y = data.y,
-                }
-            end
-        end
-    end
-
-    -- Action Bar 1's end caps go to the outer ends of a row of bars Blizzard
-    -- placed directly beside it (WoW Forever: the micro menu and bags).
+    -- First-install layout (3.3.5 has no Edit Mode to read): the stock
+    -- arrangement, ElvUI-style. Bars 1-3 stacked bottom center, 4 and 5
+    -- vertical on the right edge, stance and pet above the stack. Native
+    -- 36px buttons + 2px padding; CENTER offsets from UIParent's center.
     do
+        local W, H = UIParent:GetWidth(), UIParent:GetHeight()
+        local ROW, BTN = 38, 36
+        local base = -H / 2 + 4 + BTN / 2
+        local right = W / 2 - 4 - BTN / 2
+        local LAYOUT = {
+            MainBar   = { 0, base },
+            Bar2      = { 0, base + ROW },
+            Bar3      = { 0, base + ROW * 2 },
+            StanceBar = { 0, base + ROW * 3 },
+            PetBar    = { 0, base + ROW * 4 },
+            Bar9      = { 0, base + ROW * 5 },
+            Bar4      = { right, 0, true },
+            Bar5      = { right - ROW, 0, true },
+        }
         local p = self.db.profile
-        p.endCapSpanLeft, p.endCapSpanRight = ns.AB_CaptureCapSpan(captured)
-    end
-
-    -- WoW Forever keeps Blizzard's XP / reputation bars (useBlizzardDataBars),
-    -- which Edit Mode stacks right above action bar 1 and restacks as they come
-    -- and go (a watched reputation, max level). The bars it stacks above them
-    -- (2, 3, stance, pet) were captured over the stack as it stood, so they are
-    -- lifted by the steps its hidden containers would add (Edit Mode's
-    -- UpdateBottomActionBarPositions: the secondary container height - 1, the
-    -- main one height + 4), and a status bar that shows later never covers
-    -- them. Only while the containers and the bar sit where Edit Mode puts them.
-    if EllesmereUI.IS_FOREVER and self.db.profile.useBlizzardDataBars then
-        local mainC, secC = _G.MainStatusTrackingBarContainer, _G.SecondaryStatusTrackingBarContainer
-        local function AtDefault(f)
-            if not f.IsInDefaultPosition then return true end
-            local ok, v = pcall(f.IsInDefaultPosition, f)
-            return not ok or v ~= false
-        end
-        if mainC and secC and AtDefault(mainC) and AtDefault(secC) then
-            local lift = 0
-            if not secC:IsShown() then lift = lift + (secC:GetHeight() or 0) - 1 end
-            if not mainC:IsShown() then lift = lift + (mainC:GetHeight() or 0) + 4 end
-            if lift > 0 then
-                local STACKED = { MultiBarBottomLeft = true, MultiBarBottomRight = true,
-                                  ShapeshiftBarFrame = true, PetActionBarFrame = true }
-                local uiS = UIParent:GetEffectiveScale()
-                for _, info in ipairs(BAR_CONFIG) do
-                    local pos = self.db.profile.barPositions[info.key]
-                    local bf = STACKED[info.blizzFrame] and _G[info.blizzFrame]
-                    if pos and pos.y and bf and bf:IsShown() and AtDefault(bf) then
-                        pos.y = pos.y + lift * bf:GetEffectiveScale() / uiS
-                    end
-                end
-            end
+        for barKey, l in pairs(LAYOUT) do
+            p.barPositions[barKey] = { point = "CENTER", relPoint = "CENTER", x = l[1], y = l[2] }
+            local s = p.bars[barKey]
+            if s and l[3] then s.orientation = "vertical" end
         end
     end
 
-    -- Mark capture as done so we never read Edit Mode again (per-install flag)
-    self.db.sv._capturedOnce_EAB = true
+    -- Mark first-install layout as done (per-install flag)
+    self.db.sv._layout335_EAB = true
     self._needsCapture = false
 
     -- Stance bar visibility must always be "Always" it manages its own
@@ -14763,111 +14458,6 @@ function EAB:OnFirstLogin()
     self:FinishSetup()
 end
 
--------------------------------------------------------------------------------
---  Edit Mode Icon Count Sync: when EUI's configured icon count for a bar
---  exceeds Edit Mode's setting, update the Edit Mode layout data via
---  C_EditMode.SaveLayouts so Blizzard's own code applies the higher count
---  (untainted). Avoids writing numButtonsShowable directly, which taints.
--------------------------------------------------------------------------------
-local function SyncEditModeIconCounts()
-    if InCombatLockdown() then return end
-    if not C_EditMode or not C_EditMode.GetLayouts or not C_EditMode.SaveLayouts then return end
-
-    -- Never write while Blizzard's Edit Mode is open. The manager keeps its OWN copy of
-    -- layoutInfo for the whole session and pushes that copy whole on Save, so a write from here
-    -- is either discarded by the next Save or discards the edit in progress. This runs again on
-    -- the next options close, so skipping costs nothing.
-    local emf = _G.EditModeManagerFrame
-    if emf and (emf.editModeActive or (emf.IsShown and emf:IsShown())) then return end
-
-    local ok, layoutInfo = pcall(C_EditMode.GetLayouts)
-    if not ok or type(layoutInfo) ~= "table" or type(layoutInfo.layouts) ~= "table" then return end
-
-    -- SaveLayouts replaces the character's ENTIRE layout set (the client holds it and writes it
-    -- at logout), so the payload has to have the shape Blizzard always passes: the preset layouts
-    -- first, then the saved ones, with activeLayout an index into that merged list.
-    -- C_EditMode.GetLayouts returns only the saved half, so writing it straight back hands the
-    -- client a list whose indices no longer line up with the activeLayout riding along with it.
-    -- Rebuild the list the way EditModeManagerFrame:UpdateLayoutInfo does before saving, and if
-    -- the presets cannot be resolved, skip the write entirely rather than send the short list.
-    local numPresets = 0
-    if EditModePresetLayoutManager and EditModePresetLayoutManager.GetCopyOfPresetLayouts then
-        local presets = EditModePresetLayoutManager:GetCopyOfPresetLayouts()
-        if type(presets) == "table" then
-            numPresets = #presets
-            tAppendAll(presets, layoutInfo.layouts)
-            layoutInfo.layouts = presets
-        end
-    end
-    if numPresets == 0 then return end
-
-    -- Build desired icon counts keyed by systemIndex (all bars are system 0).
-    -- MainMenuBar has no system; MainActionBar is system=0 systemIndex=1.
-    local desired = {}
-    for _, info in ipairs(BAR_CONFIG) do
-        if not info.isStance and not info.isPetBar then
-            local s = EAB.db and EAB.db.profile and EAB.db.profile.bars[info.key]
-            local euiCount = s and (s.overrideNumIcons or s.numIcons) or info.count
-            if not euiCount or euiCount < 1 then euiCount = info.count end
-            local blizzBar = _G[info.blizzFrame]
-            if blizzBar and blizzBar.system == 0 and blizzBar.systemIndex then
-                desired[blizzBar.systemIndex] = euiCount
-            end
-            if info.nativeMainBar and _G.MainActionBar then
-                local mab = _G.MainActionBar
-                if mab.system == 0 and mab.systemIndex then
-                    desired[mab.systemIndex] = euiCount
-                end
-            end
-        end
-    end
-
-    -- Setting 2 = NumIcons. GetSettingValue(bar, 2) returns the actual count
-    -- (6-12), so the raw layout value appears to be the actual count too.
-    local ICON_COUNT_SETTING = 2
-    local changed = false
-
-    -- HideBarArt setting: force to 1 (hidden) on all action bar layouts
-    local HIDE_BAR_ART_SETTING = Enum and Enum.EditModeActionBarSetting
-        and Enum.EditModeActionBarSetting.HideBarArt
-
-    -- Check ALL saved layouts so switching never reverts to fewer icons. The merged-in presets
-    -- are read-only (SaveLayouts drops edits to them), so they are carried through untouched.
-    for layoutIndex, layout in ipairs(layoutInfo.layouts) do
-        if layoutIndex > numPresets and type(layout.systems) == "table" then
-            for _, sysInfo in ipairs(layout.systems) do
-                if sysInfo.system == 0 and sysInfo.systemIndex and type(sysInfo.settings) == "table" then
-                    local want = desired[sysInfo.systemIndex]
-                    for _, s in ipairs(sysInfo.settings) do
-                        if want and s.setting == ICON_COUNT_SETTING and s.value < want then
-                            s.value = want
-                            changed = true
-                        end
-                        if HIDE_BAR_ART_SETTING and s.setting == HIDE_BAR_ART_SETTING and s.value ~= 1 then
-                            s.value = 1
-                            changed = true
-                        end
-                    end
-                end
-            end
-        end
-    end
-
-    if changed then
-        C_EditMode.SaveLayouts(layoutInfo)
-    end
-end
-
-function EAB:SyncEditModeIcons()
-    if InCombatLockdown() then
-        -- Keyed: repeated calls in one combat collapse into one idempotent sync.
-        ns.CombatQueue.Defer("SyncEditModeIcons", SyncEditModeIconCounts)
-        return
-    end
-    SyncEditModeIconCounts()
-end
-
--- The actual bar creation, positioning, and event registration.
 function EAB:FinishSetup()
     -- Run-once: reachable from OnEnable AND OnFirstLogin, and a module
     -- disable/re-enable dispatches OnEnable again. Everything here using
@@ -15009,7 +14599,6 @@ function EAB:FinishSetup()
                 C_Timer_After(1.5, EllesmereUI._applySavedPositions)
             end
             ApplyKeyDownCVar()
-            self:SyncEditModeIcons()
             self:HookProcGlow()
             self:ScanExistingProcs()
             -- Re-scan after a delay to catch procs that Blizzard populates late
