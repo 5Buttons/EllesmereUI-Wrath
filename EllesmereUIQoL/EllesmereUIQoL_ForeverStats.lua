@@ -2,9 +2,9 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 if not EllesmereUI then return end
 -------------------------------------------------------------------------------
 --  EllesmereUIQoL_ForeverStats.lua
---  WoW Forever has none of retail's ratings, so its Secondary Stats block
---  shows the character pane's stats instead. This is that catalog, grouped as
---  the Choose Stats window lists it. Loads before EllesmereUIQoL.lua, which
+--  The Secondary Stats block shows the character pane's stats (3.3.5a: the
+--  WotLK pane, ratings as their percent bonus). This is that catalog, grouped
+--  as the Choose Stats window lists it. Loads before EllesmereUIQoL.lua, which
 --  reads ns.FvStats (nil on every other client) for the block's rows, their
 --  default order and the default hidden set.
 -------------------------------------------------------------------------------
@@ -27,6 +27,11 @@ local function SchoolPower(i) return function() return GetSpellBonusDamage(i) en
 local function Resist(i) return function() return (select(2, UnitResistance("player", i))) end end
 
 local NUM, PCT = "%.0f", "%.2f%%"
+-- The pane's combat rating indexes (PaperDollFrame.lua).
+local CR_HIT_MELEE, CR_HIT_RANGED, CR_HIT_SPELL = 6, 7, 8
+local CR_CRIT_TAKEN_MELEE = 15
+local CR_HASTE_MELEE, CR_HASTE_RANGED, CR_HASTE_SPELL = 18, 19, 20
+local function Rating(cr) return function() return GetCombatRatingBonus(cr) end end
 
 -- key, label, abbreviated label, label hue, figure format, getter, shown by default
 local function S(key, label, short, hex, fmt, get, on)
@@ -39,19 +44,13 @@ local GROUPS = {
         S("rap",    "Ranged AP",    "RAP",     HUE.ap, NUM, function() return Sum(UnitRangedAttackPower("player")) end),
         S("mcrit",  "Melee Crit",   "M.Crit",  HUE.crit, PCT, GetCritChance),
         S("rcrit",  "Ranged Crit",  "R.Crit",  HUE.crit, PCT, GetRangedCritChance),
-        S("mhaste", "Melee Haste",  "M.Haste", HUE.haste, PCT, GetMeleeHaste),
-        -- Base and ammo haste, as the character pane adds them.
-        S("rhaste", "Ranged Haste", "R.Haste", HUE.haste, PCT, function() return Sum(GetRangedHaste()) end),
-        -- Hit = gear rating + talent modifier, as the character pane adds them.
-        S("mhit",   "Melee Hit",    "Hit",     HUE.hit, PCT, function()
-            return Sum(GetCombatRatingBonus(CR_HIT_MELEE), GetHitModifier())
-        end),
-        -- "?" on a client without the off-hand getter.
-        S("ohit",   "Off-hand Hit", "OH Hit",  HUE.hit, PCT, function()
-            if GetOffhandHitModifier then
-                return Sum(GetCombatRatingBonus(CR_HIT_MELEE), GetOffhandHitModifier())
-            end
-        end),
+        S("mhaste", "Melee Haste",  "M.Haste", HUE.haste, PCT, Rating(CR_HASTE_MELEE)),
+        S("rhaste", "Ranged Haste", "R.Haste", HUE.haste, PCT, Rating(CR_HASTE_RANGED)),
+        S("mhit",   "Melee Hit",    "Hit",     HUE.hit, PCT, Rating(CR_HIT_MELEE)),
+        S("rhit",   "Ranged Hit",   "R.Hit",   HUE.hit, PCT, Rating(CR_HIT_RANGED)),
+        -- Main hand expertise (the pane's figure, not the rating).
+        S("expertise", "Expertise", "Exp",     HUE.hit, NUM, function() return (GetExpertise()) end),
+        S("arp",    "Armor Pen",    "ArP",     HUE.ap, PCT, GetArmorPenetration),
     } },
     { title = "Spell", stats = {
         -- The highest school's bonus, so school-specific gear counts.
@@ -64,11 +63,17 @@ local GROUPS = {
             return best
         end),
         S("healing", "Healing Power", "Heal",    HUE.healing, NUM, GetSpellBonusHealing),
-        S("scrit",   "Spell Crit",    "S.Crit",  HUE.crit, PCT, GetSpellCritChance),
-        S("shaste",  "Spell Haste",   "S.Haste", HUE.haste, PCT, function() return UnitSpellHaste("player") end),
-        S("shit",    "Spell Hit",     "S.Hit",   HUE.hit, PCT, function()
-            return Sum(GetCombatRatingBonus(CR_HIT_SPELL), GetSpellHitModifier())
+        -- The lowest school's, as the character pane shows it.
+        S("scrit",   "Spell Crit",    "S.Crit",  HUE.crit, PCT, function()
+            local low
+            for i = 2, 7 do
+                local v = GetSpellCritChance(i)
+                if not low or v < low then low = v end
+            end
+            return low
         end),
+        S("shaste",  "Spell Haste",   "S.Haste", HUE.haste, PCT, Rating(CR_HASTE_SPELL)),
+        S("shit",    "Spell Hit",     "S.Hit",   HUE.hit, PCT, Rating(CR_HIT_SPELL)),
         S("spen",    "Spell Pen",     "S.Pen",   HUE.spen, NUM, GetSpellPenetration),
     } },
     { title = "Spell Power / School", stats = {
@@ -81,11 +86,12 @@ local GROUPS = {
     } },
     { title = "Defensive", stats = {
         S("armor",    "Armor",       "Armor", HUE.armor, NUM, function() return (select(2, UnitArmor("player"))) end),
-        S("defense",  "Defense",     "Def",   HUE.armor, NUM, function() return Sum(UnitDefenseSkill("player")) end),
+        S("defense",  "Defense",     "Def",   HUE.armor, NUM, function() return Sum(UnitDefense("player")) end),
         S("dodge",    "Dodge",       "Dodge", HUE.avoid, PCT, GetDodgeChance),
         S("parry",    "Parry",       "Parry", HUE.avoid, PCT, GetParryChance),
         S("block",    "Block",       "Block", HUE.avoid, PCT, GetBlockChance),
         S("blockval", "Block Value", "Blk V", HUE.avoid, NUM, GetShieldBlock),
+        S("resil",    "Resilience",  "Resil", HUE.armor, NUM, function() return GetCombatRating(CR_CRIT_TAKEN_MELEE) end),
     } },
     -- No Holy: resistance index 1 is no player stat (always 0, not on the pane).
     { title = "Resistances", stats = {
@@ -95,20 +101,13 @@ local GROUPS = {
         S("res_shadow", "Shadow Resist", "Shad R",  HUE.shadow, NUM, Resist(5)),
         S("res_arcane", "Arcane Resist", "Arc R",   HUE.arcane, NUM, Resist(6)),
     } },
-    { title = "Regen & Utility", stats = {
+    { title = "Regen", stats = {
         S("mp5", "Mana Regen", "MP5", HUE.mp5, NUM, function()
             local regen = GetManaRegen()
             return floor(regen * 5)
         end, true),
-        S("hp5", "Health Regen", "HP5", HUE.hp5, NUM, function()
-            local regen = GetHealthRegen()
-            return floor(regen * 5)
-        end, true),
-        -- Run speed against the base 7 yards a second.
-        S("movespeed", "Movement Speed", "MS", HUE.speed, "%.0f%%", function()
-            local run = select(2, GetUnitSpeed("player"))
-            return floor(run / 7 * 100 + 0.5)
-        end, true),
+        -- No Movement Speed: 3.3.5's GetUnitSpeed reports only the current
+        -- speed (0 standing), not the run speed.
     } },
 }
 
