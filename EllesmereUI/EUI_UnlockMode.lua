@@ -715,7 +715,7 @@ EllesmereUI._ELEMENT_SETTINGS_MAP = {
     ["EDM_IconHistory"]    = { module = "EllesmereUIDamageMeters",    page = "Spell History",     sectionName = "ICON HISTORY",      highlightText = "Enable Icon History" },
 
     -- Raid + Party Frames (separate registered pages/tabs)
-    ["RF_RaidFrames"]      = { module = "EllesmereUIRaidFrames",      page = "Frames",            sectionName = "FRAME SIZES",       highlightText = "20 Man Frame Width" },
+    ["RF_RaidFrames"]      = { module = "EllesmereUIRaidFrames",      page = "Frames",            sectionName = "FRAME SIZES",       highlightText = "25 Man Frame Width" },
     ["RF_PartyFrames"]     = { module = "EllesmereUIRaidFrames",      page = "Party",             sectionName = "FRAMES",            highlightText = "Frame Width" },
 
     -- CDM dynamic bars: "CDM_<key>"/"TBB_<idx>" resolve to these shared tab entries

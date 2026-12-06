@@ -85,9 +85,9 @@ EllesmereUI.CLASS_POWER_MAP = {
 }
 
 -- Canonical 13-class token sequence (role order) for class pickers/grids, read-only; sites needing a DIFFERENT order (e.g. alphabetical) keep local lists.
-EllesmereUI.CLASS_TOKEN_ORDER = {
+EllesmereUI.CLASS_TOKEN_ORDER = {  -- 3.3.5: the ten WotLK classes
     "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT",
-    "SHAMAN", "MAGE", "WARLOCK", "MONK", "DRUID", "DEMONHUNTER", "EVOKER",
+    "SHAMAN", "MAGE", "WARLOCK", "DRUID",
 }
 
 -- Class -> resource type mapping (nil = no class resource)

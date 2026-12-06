@@ -16,12 +16,12 @@ if not I or I.broken then return end
 
 -------------------------------------------------------------------------------
 --  Options preview (fake raid members when options panel is open)
---  Shows 20 buttons with randomized class colors and names so the user
+--  Shows ns.RF_PREVIEW_N (25) buttons with randomized class colors and names so the user
 --  can see their settings applied without needing a real group.
 -------------------------------------------------------------------------------
 ns._PV_CLASS_TOKENS = EllesmereUI.CLASS_TOKEN_ORDER
-ns._PV_TANK_CLASSES   = { "WARRIOR", "PALADIN", "DEATHKNIGHT", "MONK", "DRUID", "DEMONHUNTER" }
-ns._PV_HEALER_CLASSES = { "PRIEST", "PALADIN", "SHAMAN", "MONK", "DRUID", "EVOKER" }
+ns._PV_TANK_CLASSES   = { "WARRIOR", "PALADIN", "DEATHKNIGHT", "DRUID" }
+ns._PV_HEALER_CLASSES = { "PRIEST", "PALADIN", "SHAMAN", "DRUID" }
 ns._PV_DPS_CLASSES    = ns._PV_CLASS_TOKENS
 ns._PV_EXT_ICONS = {
     572025, 135936, 237542, 627485, 135964, 135966, 4622478,
@@ -42,7 +42,7 @@ ns._PV_NAMES = {
 }
 -- EUI LEGENDS event roster (the parent's EllesmereUI.PREVIEW_ROSTER, shared with
 -- Group Finder's settings preview). Preview slot 1 is always the player; entries
--- 1-19 fill slots 2-20. Name, class and role travel together through the role
+-- 1-24 fill slots 2-25. Name, class and role travel together through the role
 -- sort (ns._pvNames).
 ns._PV_ROSTER = EllesmereUI.PREVIEW_ROSTER
 ns._PV_DISPEL_DB_ICONS = {
@@ -62,7 +62,7 @@ EllesmereUI.NewInternals(ns, "_previewInternals", {
     -- Created here: files that load ahead of CreatePreviewFrame and
     -- BuildPreviewRoles read them too.
     previewFrames = {},
-    previewClassTokens = {}, -- [1..20] class token per slot
+    previewClassTokens = {}, -- [1..25] class token per slot
     previewActiveSetters = {}, previewContainerSetters = {},
 }, {
     SetPreviewActive = "previewActiveSetters", SetPreviewContainer = "previewContainerSetters",

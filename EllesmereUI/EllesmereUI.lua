@@ -348,11 +348,11 @@ EllesmereUI.CLASS_ICON_SPRITE_COORDS = {
 -- class and role travel together through its role sort; hpal = a holy paladin),
 -- and Group Finder's settings preview names its sample members and applicants
 -- from it, a member's own class first. Read-only.
-EllesmereUI.PREVIEW_ROSTER = {
-    { name = "Xeno",          class = "MONK",        role = "TANK" },
+EllesmereUI.PREVIEW_ROSTER = {  -- 3.3.5: WotLK classes, slots 2-25 of a 25-player raid
+    { name = "Xeno",          class = "DEATHKNIGHT", role = "TANK" },
     { name = "Grimjaw",       class = "WARRIOR",     role = "TANK" },
     { name = "Stickymittens", class = "PALADIN",     role = "HEALER", hpal = true },
-    { name = "Toxik",         class = "MONK",        role = "HEALER" },
+    { name = "Toxik",         class = "PRIEST",      role = "HEALER" },
     { name = "Delasteve",     class = "PALADIN",     role = "HEALER", hpal = true },
     { name = "Burne",         class = "DRUID",       role = "HEALER" },
     { name = "Lily",          class = "PALADIN",     role = "HEALER", hpal = true },
@@ -361,13 +361,18 @@ EllesmereUI.PREVIEW_ROSTER = {
     { name = "Pelleas",       class = "SHAMAN",      role = "DAMAGER" },
     { name = "Khardi",        class = "HUNTER",      role = "DAMAGER" },
     { name = "Morgath",       class = "DEATHKNIGHT", role = "DAMAGER" },
-    { name = "Drakmoor",      class = "DEMONHUNTER", role = "DAMAGER" },
-    { name = "Embertide",     class = "EVOKER",      role = "DAMAGER" },
+    { name = "Drakmoor",      class = "WARRIOR",     role = "DAMAGER" },
+    { name = "Embertide",     class = "MAGE",        role = "DAMAGER" },
     { name = "Elyndra",       class = "MAGE",        role = "DAMAGER" },
     { name = "Fenwick",       class = "ROGUE",       role = "DAMAGER" },
     { name = "Zulkhar",       class = "WARLOCK",     role = "DAMAGER" },
     { name = "Luneth",        class = "DRUID",       role = "DAMAGER" },
-    { name = "Stormhelm",     class = "SHAMAN",      role = "DAMAGER" },
+    { name = "Stormhelm",     class = "SHAMAN",      role = "HEALER" },
+    { name = "Thaldrin",      class = "HUNTER",      role = "DAMAGER" },
+    { name = "Kaelara",       class = "ROGUE",       role = "DAMAGER" },
+    { name = "Sylvaris",      class = "WARLOCK",     role = "DAMAGER" },
+    { name = "Bronthar",      class = "PALADIN",     role = "DAMAGER" },
+    { name = "Velisara",      class = "PRIEST",      role = "DAMAGER" },
 }
 
 -- Font (Expressway lives in EllesmereUI/media)

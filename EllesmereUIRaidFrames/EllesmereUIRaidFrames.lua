@@ -1446,15 +1446,15 @@ end
 
 -------------------------------------------------------------------------------
 --  Raid size tier resolution: width/height for a group size from the defined
---  overrides, cascading toward 20-man (the base) when a tier is undefined.
---  Tiers: 10, 15, 20(base), 25, 30, 40
+--  overrides, cascading toward 25-man (the base) when a tier is undefined.
+--  Tiers: 10, 15, 20, 25(base), 30, 40
 -------------------------------------------------------------------------------
 ns._GetRaidSizeFrameDimensions = function(groupSize)
     local s = db.profile
     local baseW = s.frameWidth or 125
     local baseH = s.frameHeight or 60
     -- Single cascade authority (ns._RFResolveTierOverride, defined in the
-    -- growth-origin block): exact tier, then one step toward 20, then base.
+    -- growth-origin block): exact tier, then toward 25, then base.
     local _, ov = ns._RFResolveTierOverride(groupSize)
     if ov then return ov.width or baseW, ov.height or baseH end
     return baseW, baseH
@@ -1510,7 +1510,7 @@ ns._GetEffectiveRaidSize = function()
 end
 
 -- Track current active tier so we know when to re-layout
-ns._currentSizeTier = 20
+ns._currentSizeTier = 25
 
 -- Main-chunk locals the EUI_RaidFrames_*.lua files re-import by name.
 -- dbSetters and the five lists beside it: every file that reads one of

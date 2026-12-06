@@ -140,6 +140,13 @@ return {
                     local c = H.countVisibleText(G.EllesmereUIFrame)
                     H.out(("  %-28s %-30s %4d texts"):format(key, tostring(page), c))
                     H.expect(c >= 5, ("page %s / %s shows only %d texts"):format(key, tostring(page), c))
+                    if page == "Frames" then
+                        local pv = H.addonByName.ellesmereuiraidframes.ns._previewInternals.previewFrames
+                        local shown = 0
+                        for _, f in ipairs(pv) do if H.visible(f) then shown = shown + 1 end end
+                        H.out("  raid preview frames shown: " .. shown)
+                        H.expect(shown == 25, "raid preview shows " .. shown .. " frames, expected 25")
+                    end
                 end
             end
         end

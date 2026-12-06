@@ -565,7 +565,7 @@ local function PvAuraTick()
     -- Party is a single group of 5, so it gets a higher per-group defensive
     -- count (3) to read as a populated showcase; raid keeps 1 per group.
     local defTarget = ns._partyPvActive and 3 or 1
-    for group = 1, 4 do
+    for group = 1, (ns._partyPvActive and 1 or ns.RF_PREVIEW_N / 5) do
         while wantDef and PvAuraCountInGroup(group, "def") < defTarget do
             local fi = PvAuraPickFrame(group, "def")
             if not fi then break end
