@@ -541,3 +541,26 @@ local function MirrorChildren(header)
 end
 hooksecurefunc("SecureGroupHeader_Update", MirrorChildren)
 hooksecurefunc("SecureGroupPetHeader_Update", MirrorChildren)
+
+--------------------------------------------------------------------------------
+--  3.3.5 button templates name their children ($parentIcon, $parentCooldown ...)
+--  but set no parentKeys; retail code reads btn.icon / btn.cooldown / btn.Count.
+--  Mirrors the named children onto the retail keys (fills only what is missing).
+--------------------------------------------------------------------------------
+local BUTTON_KEYS = {
+    icon = "Icon", Icon = "Icon", cooldown = "Cooldown", Count = "Count", HotKey = "HotKey",
+    Name = "Name", Border = "Border", Flash = "Flash", AutoCastable = "AutoCastable",
+    AutoCastShine = "Shine",
+}
+C.Def("MirrorButtonKeys", function(btn)
+    local n = btn and btn:GetName()
+    if not n then return btn end
+    for key, suffix in pairs(BUTTON_KEYS) do
+        if btn[key] == nil then btn[key] = _G[n .. suffix] end
+    end
+    if btn.NormalTexture == nil and btn.GetNormalTexture then btn.NormalTexture = btn:GetNormalTexture() end
+    if btn.PushedTexture == nil and btn.GetPushedTexture then btn.PushedTexture = btn:GetPushedTexture() end
+    if btn.HighlightTexture == nil and btn.GetHighlightTexture then btn.HighlightTexture = btn:GetHighlightTexture() end
+    if btn.CheckedTexture == nil and btn.GetCheckedTexture then btn.CheckedTexture = btn:GetCheckedTexture() end
+    return btn
+end)

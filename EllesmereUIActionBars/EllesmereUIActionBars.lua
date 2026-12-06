@@ -2051,7 +2051,7 @@ local function GetOrCreateButton(slot, parent, info, index, skipProtected)
 
     local btn
     if info.isStance then
-        btn = _G["ShapeshiftButton" .. index] -- reuse Blizzard buttons (own secure stance handling)
+        btn = MirrorButtonKeys(_G["ShapeshiftButton" .. index]) -- reuse Blizzard buttons (own secure stance handling)
         if btn and not skipProtected then
             btn:SetAttributeNoHandler("statehidden", nil)
             ReRegisterButtonEvents(btn, "stance")
@@ -2067,6 +2067,7 @@ local function GetOrCreateButton(slot, parent, info, index, skipProtected)
         btn = _G[name]
         if not btn then
             btn = CreateFrame("CheckButton", name, parent, "ActionBarButtonTemplate, SecureActionButtonTemplate")
+            MirrorButtonKeys(btn)
             -- Neuter UpdateButtonArt: it resets NormalTexture/PushedTexture
             -- atlases on every call, causing mass GPU redraws across 96
             -- buttons. We handle art ourselves (MakeButtonSquare/ApplyPushedTextures).
@@ -3033,7 +3034,7 @@ ns.BuildBarButtons = function(info, frame, skipProtected)
     if info.isStance then
         -- Stance bar: reuse StanceButton1-N
         for i = 1, info.count do
-            local btn = _G["ShapeshiftButton" .. i]
+            local btn = MirrorButtonKeys(_G["ShapeshiftButton" .. i])
             if btn then
                 if not skipProtected then
                     ApplyShapeHitRects(btn, buttonShape)
@@ -3047,7 +3048,7 @@ ns.BuildBarButtons = function(info, frame, skipProtected)
     elseif info.isPetBar then
         -- Pet bar: reuse PetActionButton1-N
         for i = 1, info.count do
-            local btn = _G["PetActionButton" .. i]
+            local btn = MirrorButtonKeys(_G["PetActionButton" .. i])
             if btn then
                 if not skipProtected then
                     ApplyShapeHitRects(btn, buttonShape)
