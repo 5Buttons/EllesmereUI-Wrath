@@ -2634,8 +2634,7 @@ local function LayoutIndicatorFrames(minimap, p, circleMode)
         -- with Blizzard's difficulty tooltip at the top-right corner.
         local suppressed = p.hideRaidDifficulty or p.diffTextEnabled
         diffFrame:SetAlpha(suppressed and 0 or 1)
-        diffFrame:EnableMouseMotion(not suppressed)
-        if diffFrame.Guild then diffFrame.Guild:EnableMouseMotion(not suppressed) end
+        diffFrame:EnableMouse(not suppressed)
     end
     if not minimap.Layout then minimap.Layout = function() end end
 
@@ -3616,6 +3615,22 @@ local function ApplyMinimap()
             if EBS._HVRevealMapHover then EBS._HVRevealMapHover() end
         end)
         GetFFD(minimap).pingBlocker = blocker
+        -- 3.3.5 cannot pass clicks or the wheel through an overlay, so the map
+        -- itself takes them: middle = micro menu, right = tracking menu, left =
+        -- Blizzard's ping (Minimap_OnClick).
+        minimap:SetScript("OnMouseUp", function(self, btn)
+            local mp = EBS.db and EBS.db.profile and EBS.db.profile.minimap
+            if btn == "MiddleButton" and EBS._ToggleMicroMenu
+                and not (mp and mp.openMicroMenuOnMiddleClick == false) then
+                EBS._ToggleMicroMenu()
+            elseif btn == "RightButton" and _G.MiniMapTrackingDropDown then
+                ToggleDropDownMenu(1, nil, _G.MiniMapTrackingDropDown, "cursor")
+            else
+                Minimap_OnClick(self)
+            end
+        end)
+        minimap:EnableMouseWheel(true)
+        minimap:SetScript("OnMouseWheel", blocker:GetScript("OnMouseWheel"))
     end
 
     for _, name in ipairs(minimapDecorations) do
