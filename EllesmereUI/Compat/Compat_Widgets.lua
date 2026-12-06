@@ -346,6 +346,47 @@ do
     end
 end
 
+-- Retail FileDataIDs: 3.3.5 reads SetTexture(number) as a colour (a red
+-- block) and the button/bar setters as a missing file. A post-hook (never a
+-- replacement: Blizzard code calls these on secure paths) puts the texture's
+-- path back on at once: from C.FILE_IDS (Compat_FileIDs.lua), the question
+-- mark icon for a retail-only file. A real colour call passes g, b too.
+do
+    local FILE_IDS = C.FILE_IDS or {}
+    local QMARK = "Interface\\Icons\\INV_Misc_QuestionMark"
+    local function PathOf(id)
+        local p = FILE_IDS[id]
+        return p and ("Interface\\" .. p) or QMARK
+    end
+    C.FileIDPath = PathOf
+    local function IdOf(v, g)
+        if g ~= nil then return nil end
+        local n = (type(v) == "number" or (type(v) == "string" and v:find("^%d+$"))) and tonumber(v)
+        if n and n > 1 and n % 1 == 0 then return n end
+    end
+    hooksecurefunc(texMT, "SetTexture", function(self, v, g)
+        local id = IdOf(v, g)
+        if id then self:SetTexture(PathOf(id)) end
+    end)
+    local function HookSetter(list, name)
+        for i = 1, #list do
+            local idx = list[i]
+            if idx and type(rawget(idx, name)) == "function" then
+                hooksecurefunc(idx, name, function(self, v)
+                    local id = IdOf(v)
+                    if id then self[name](self, PathOf(id)) end
+                end)
+            end
+        end
+    end
+    local buttons = { byType.Button, byType.CheckButton }
+    for _, n in ipairs({ "SetNormalTexture", "SetPushedTexture", "SetHighlightTexture",
+                         "SetDisabledTexture", "SetCheckedTexture", "SetDisabledCheckedTexture" }) do
+        HookSetter(buttons, n)
+    end
+    HookSetter({ byType.StatusBar }, "SetStatusBarTexture")
+end
+
 -- Mask textures: CreateMaskTexture hands back a hidden plain texture so the
 -- chained SetTexture/SetAllPoints calls still work; nothing gets masked.
 -- Another addon may already have put a placeholder here that returns nothing
