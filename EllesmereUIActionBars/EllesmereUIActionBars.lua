@@ -271,8 +271,8 @@ for _, info in ipairs(BAR_CONFIG) do
 end
 
 local EXTRA_BARS = {
-    { key = "MicroBar", label = "Micro Menu Bar", frameName = "MicroMenuContainer", hoverFrame = "MicroMenu", visibilityOnly = true, blizzOwnedVisibility = true },
-    { key = "BagBar",   label = "Bag Bar",        frameName = "BagsBar", visibilityOnly = true, blizzOwnedVisibility = true },
+    { key = "MicroBar", label = "Micro Menu Bar", frameName = "EABMicroBar", visibilityOnly = true, blizzOwnedVisibility = true },
+    { key = "BagBar",   label = "Bag Bar",        frameName = "EABBagBar", visibilityOnly = true, blizzOwnedVisibility = true },
     { key = "QueueStatus", label = "Queue Status", frameName = "QueueStatusButton", visibilityOnly = true, blizzOwnedVisibility = true, noManagedVisibility = true },
     { key = "XPBar",    label = "XP Bar",         visibilityOnly = true, isDataBar = true },
     { key = "RepBar",   label = "Reputation Bar",  visibilityOnly = true, isDataBar = true },
@@ -280,6 +280,52 @@ local EXTRA_BARS = {
     { key = "ExtraActionButton", label = "Extra Action Button", visibilityOnly = true, isBlizzardMovable = true },
     { key = "EncounterBar",      label = "Encounter Bar",         visibilityOnly = true, isBlizzardMovable = true },
 }
+
+-- 3.3.5: the micro buttons and bag slots are children of MainMenuBarArtFrame,
+-- which goes to the hidden parent with the stock bar. Two plain containers of
+-- ours take them over (the retail MicroMenuContainer / BagsBar roles); the
+-- extra-bar holders position these like any other element. Blizzard hands the
+-- micro buttons back to MainMenuBarArtFrame on vehicle exit
+-- (VehicleMenuBar_MoveMicroButtons), so that hook docks them again.
+do
+    local MICRO = { "CharacterMicroButton", "SpellbookMicroButton", "TalentMicroButton",
+        "AchievementMicroButton", "QuestLogMicroButton", "SocialsMicroButton",
+        "PVPMicroButton", "LFDMicroButton", "MainMenuMicroButton", "HelpMicroButton" }
+    local BAGS = { "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot",
+        "CharacterBag2Slot", "CharacterBag3Slot", "KeyRingButton" }
+
+    local micro = CreateFrame("Frame", "EABMicroBar", UIParent)
+    micro:SetSize(253, 38)   -- 28 + 9 x 25 (Blizzard's -3 overlap per button)
+    micro:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -230, 4)
+    local bags = CreateFrame("Frame", "EABBagBar", UIParent)
+    bags:SetSize(190, 37)
+    bags:SetPoint("BOTTOMRIGHT", UIParent, "BOTTOMRIGHT", -4, 4)
+
+    local function DockMicro()
+        for i = 1, #MICRO do
+            local b = _G[MICRO[i]]
+            if b then b:SetParent(micro) end
+        end
+        CharacterMicroButton:ClearAllPoints()
+        -- The art sits in the lower 38px of the 58px button.
+        CharacterMicroButton:SetPoint("BOTTOMLEFT", micro, "BOTTOMLEFT", 0, 0)
+        SocialsMicroButton:ClearAllPoints()
+        SocialsMicroButton:SetPoint("BOTTOMLEFT", QuestLogMicroButton, "BOTTOMRIGHT", -3, 0)
+    end
+    local function DockBags()
+        for i = 1, #BAGS do
+            local b = _G[BAGS[i]]
+            if b then b:SetParent(bags) end
+        end
+        MainMenuBarBackpackButton:ClearAllPoints()
+        MainMenuBarBackpackButton:SetPoint("BOTTOMRIGHT", bags, "BOTTOMRIGHT", 0, 0)
+    end
+    DockMicro()
+    DockBags()
+    hooksecurefunc("VehicleMenuBar_MoveMicroButtons", function(skinName)
+        if not skinName then DockMicro() end
+    end)
+end
 
 local ALL_BARS = {}
 for _, info in ipairs(BAR_CONFIG) do ALL_BARS[#ALL_BARS + 1] = info end
@@ -13368,7 +13414,7 @@ function EAB:OnInitialize()
     -- itself is deferred to PLAYER_ENTERING_WORLD, when Edit Mode has fully applied bar
     -- positions/sizes. Per-install flag on the SV root, not per-profile.
     local sv = self.db.sv
-    self._needsCapture = not sv._layout335_EAB
+    self._needsCapture = not sv._layout335b_EAB
 
     -- Expose apply hook for PP scale change re-apply
     _G._EAB_RecalcFlyouts = function()
@@ -13647,7 +13693,7 @@ function EAB:OnFirstLogin()
     -- A profile import can stamp the capture flag mid-session (imported data
     -- is a chosen layout). Honor the stamp here so a still-pending capture
     -- never overwrites the imported profile; just run the normal setup.
-    if self.db.sv._layout335_EAB then
+    if self.db.sv._layout335b_EAB then
         self._needsCapture = false
         self:FinishSetup()
         return
@@ -13671,6 +13717,9 @@ function EAB:OnFirstLogin()
             Bar9      = { 0, base + ROW * 5 },
             Bar4      = { right, 0, true },
             Bar5      = { right - ROW, 0, true },
+            -- Bottom right, bags in the corner and the micro menu left of them.
+            BagBar    = { W / 2 - 4 - 95, base },
+            MicroBar  = { W / 2 - 4 - 190 - 8 - 127, base },
         }
         local p = self.db.profile
         for barKey, l in pairs(LAYOUT) do
@@ -13681,7 +13730,7 @@ function EAB:OnFirstLogin()
     end
 
     -- Mark first-install layout as done (per-install flag)
-    self.db.sv._layout335_EAB = true
+    self.db.sv._layout335b_EAB = true
     self._needsCapture = false
 
     -- Stance bar visibility must always be "Always" it manages its own
