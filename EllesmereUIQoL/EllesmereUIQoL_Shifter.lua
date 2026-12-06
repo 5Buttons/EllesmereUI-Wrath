@@ -23,80 +23,48 @@ local eventFrame
 --  Frame registry
 -------------------------------------------------------------------------------
 local PRELOADED = {
-    "ContainerFrameCombinedBags",
     "CharacterFrame",
     "FriendsFrame",
-    "PVEFrame",
+    "PVPParentFrame",
+    "LFDParentFrame",
+    "LFRParentFrame",
+    "SpellBookFrame",
+    "QuestLogFrame",
     "DressUpFrame",
     "BankFrame",
     "MailFrame",
     "GossipFrame",
     "QuestFrame",
     "MerchantFrame",
-    "AddonList",
+    "TaxiFrame",
+    "TradeFrame",
+    "PetStableFrame",
+    "PetitionFrame",
     "ChatConfigFrame",
     "ItemTextFrame",
-    "LFGDungeonReadyDialog",
-    "GuildInviteFrame",
     "TabardFrame",
     "GuildRegistrarFrame",
+    "HelpFrame",
 }
 
 local ADDON_FRAMES = {
-    ["Blizzard_AchievementUI"]                     = { "AchievementFrame" },
-    ["Blizzard_AlliedRacesUI"]                     = { "AlliedRacesFrame" },
-    ["Blizzard_ArchaeologyUI"]                     = { "ArchaeologyFrame" },
-    ["Blizzard_ArtifactUI"]                        = { "ArtifactFrame" },
-    ["Blizzard_AuctionHouseUI"]                    = { "AuctionHouseFrame" },
-    ["Blizzard_BlackMarketUI"]                     = { "BlackMarketFrame" },
-    ["Blizzard_Calendar"]                          = { "CalendarFrame", "CalendarViewEventFrame" },
-    ["Blizzard_ChallengesUI"]                      = { "ChallengesKeystoneFrame" },
-    ["Blizzard_ChromieTimeUI"]                     = { "ChromieTimeFrame" },
-    ["Blizzard_ClassTalentUI"]                     = { "ClassTalentFrame" },
-    ["Blizzard_Collections"]                       = { "CollectionsJournal", "WardrobeFrame" },
-    ["Blizzard_Communities"]                       = { "CommunitiesFrame" },
-    ["Blizzard_CooldownViewer"]                    = { "CooldownViewerSettings" },
-    ["Blizzard_EncounterJournal"]                  = { "EncounterJournal" },
-    ["Blizzard_ExpansionLandingPage"]              = { "ExpansionLandingPage" },
-    ["Blizzard_FlightMap"]                         = { "FlightMapFrame" },
-    ["Blizzard_GenericTraitUI"]                    = { "GenericTraitFrame" },
-    ["Blizzard_GuildBankUI"]                       = { "GuildBankFrame" },
-    ["Blizzard_GuildControlUI"]                    = { "GuildControlUI" },
-    ["Blizzard_InspectUI"]                         = { "InspectFrame" },
-    ["Blizzard_ItemInteractionUI"]                 = { "ItemInteractionFrame" },
-    ["Blizzard_ItemSocketingUI"]                   = { "ItemSocketingFrame" },
-    ["Blizzard_ItemUpgradeUI"]                     = { "ItemUpgradeFrame" },
-    ["Blizzard_MacroUI"]                           = { "MacroFrame" },
-    ["Blizzard_MajorFactions"]                     = { "MajorFactionRenownFrame" },
-    ["Blizzard_PlayerSpells"]                      = { "PlayerSpellsFrame" },
-    ["Blizzard_Professions"]                       = { "ProfessionsFrame" },
-    ["Blizzard_ProfessionsBook"]                   = { "ProfessionsBookFrame" },
-    ["Blizzard_ProfessionsCustomerOrders"]         = { "ProfessionsCustomerOrdersFrame" },
-    ["Blizzard_ScrappingMachineUI"]                = { "ScrappingMachineFrame" },
-    ["Blizzard_StableUI"]                          = { "StableFrame" },
-    ["Blizzard_TokenUI"]                           = { "CurrencyTransferMenu" },
-    ["Blizzard_TrainerUI"]                         = { "ClassTrainerFrame" },
-    ["Blizzard_TradeSkillUI"]                      = { "TradeSkillFrame" },
-    ["Blizzard_Transmog"]                          = { "TransmogFrame" },
-    ["Blizzard_WeeklyRewards"]                     = { "WeeklyRewardsFrame" },
-    ["Blizzard_WorldMap"]                          = { "WorldMapFrame" },
-    -- Midnight Housing
-    ["Blizzard_HousingDashboard"]                  = { "HousingDashboardFrame" },
-    ["Blizzard_HousingCornerstone"]                = { "HousingCornerstonePurchaseFrame" },
-    ["Blizzard_HousingHouseFinder"]                = { "HouseFinderFrame" },
-    ["Blizzard_HousingHouseSettings"]              = { "HousingHouseSettingsFrame" },
-    ["Blizzard_HousingBulletinBoard"]              = { "HousingBulletinBoardFrame" },
-    ["Blizzard_HousingModelPreview"]               = { "HousingModelPreviewFrame" },
-    -- Delves
-    ["Blizzard_DelvesCompanionConfigurationFrame"] = { "DelvesCompanionConfigurationFrame", "DelvesCompanionAbilityListFrame" },
-    ["Blizzard_DelvesDifficultyPicker"]            = { "DelvesDifficultyPickerFrame" },
+    ["Blizzard_AchievementUI"]   = { "AchievementFrame" },
+    ["Blizzard_AuctionUI"]       = { "AuctionFrame" },
+    ["Blizzard_BindingUI"]       = { "KeyBindingFrame" },
+    ["Blizzard_Calendar"]        = { "CalendarFrame", "CalendarViewEventFrame" },
+    ["Blizzard_GuildBankUI"]     = { "GuildBankFrame" },
+    ["Blizzard_InspectUI"]       = { "InspectFrame" },
+    ["Blizzard_ItemSocketingUI"] = { "ItemSocketingFrame" },
+    ["Blizzard_MacroUI"]         = { "MacroFrame" },
+    ["Blizzard_TalentUI"]        = { "PlayerTalentFrame" },
+    ["Blizzard_TimeManager"]     = { "TimeManagerFrame" },
+    ["Blizzard_TradeSkillUI"]    = { "TradeSkillFrame" },
+    ["Blizzard_TrainerUI"]       = { "ClassTrainerFrame" },
 }
 
 -- For these frames the drag target is a child header element, not the frame
 -- itself (avoids fighting model-rotate or interior click regions).
-local DRAG_HEADERS = {
-    ["WorldMapFrame"] = "WorldMapTitleButton",
-}
+local DRAG_HEADERS = {}
 
 -- Extra drag handles layered ON TOP of the frame body. Used when a
 -- mouse-enabled child sits over the frame and would otherwise swallow the
@@ -104,34 +72,14 @@ local DRAG_HEADERS = {
 -- to a child frame: either a global name or a function(frame) -> child.
 local EXTRA_DRAG_TARGETS = {
     ["AchievementFrame"] = function(frame) return frame.Header or _G["AchievementFrameHeader"] end,
-    ["ContainerFrameCombinedBags"] = function(frame) return frame.TitleContainer or _G["ContainerFrameCombinedBags"] end,
 }
 
--- Blizzard windows that normally dock beside CharacterFrame (Item Upgrade, Transmog,
--- Item Socketing, Merchant -- covers vendors like the Crest Exchange -- plus Friends,
--- Guild/Communities, and Professions, which normally sit to CharacterFrame's left with
--- CharacterFrame staying put). See the docking hook in HookFrame for why and how.
---
--- PVEFrame is deliberately NOT here: EllesmereUIBlizzardSkin_GroupFinder.lua owns that
--- pairing instead, docking CharacterFrame beside PVEFrame (rather than the reverse)
--- with room-detection that also accounts for third-party companion panels bolted onto
--- PVEFrame (e.g. RaiderIO's Mythic+ panel). Having both mechanisms active fought each
--- other: this one's plain room check has no idea RaiderIO's panel exists, so it could
--- re-dock PVEFrame right back on top of it the moment CharacterFrame got any saved/temp
--- Shifter position at all. PVEFrame being protected already skipped this module's
--- strata/Raise writes too (see the `else` branch below), so dropping it here leaves it
--- entirely to GroupFinder.lua, with nothing lost.
+-- Blizzard windows that normally dock beside CharacterFrame: when CharacterFrame
+-- has a Shifter position, these dock to its side instead of overlapping it.
 local DOCKING_COMPANIONS = {
-    ItemUpgradeFrame = true,
-    TransmogFrame = true,
     ItemSocketingFrame = true,
     MerchantFrame = true,
     FriendsFrame = true,
-    CommunitiesFrame = true,
-    ProfessionsFrame = true,
-    ProfessionsBookFrame = true,
-    WorldMapFrame = true,
-    HousingDashboardFrame = true,
 }
 
 -------------------------------------------------------------------------------
@@ -796,26 +744,16 @@ end
 -------------------------------------------------------------------------------
 --  Loot windows via Unlock Mode movers
 --
---  The Bonus Roll window and the group loot roll container cannot be made
---  drag-movable: their top-level frames take no mouse input, and Blizzard
---  re-anchors them on every show through the GroupLootContainer docking and
---  the UIParent managed-frame-position system. Instead each gets a mover in
---  Unlock Mode. The mover drags a proxy frame we own; the saved position is
---  pushed onto the Blizzard window with plain ClearAllPoints/SetPoint (the
---  windows are unprotected) and re-applied whenever Blizzard repositions
---  them. ignoreFramePositionManager is the sanctioned per-frame opt-out from
---  the managed position system. Protected or forbidden frames are skipped
---  entirely, and no mouse state is ever touched.
---
---  AlertFrame is the anchor every toast banner stacks up from (loot and
---  currency toasts, achievements, gold, recipes, Trading Post activities).
---  It rides the same enforcement; its own rect is a bare anchor rather than
---  a toast-sized box, so its mover uses a fixed size (fixedSize).
+--  The group loot roll frame (GroupLootFrame1, the rest stack on it) is placed
+--  by UIParent_ManageFramePositions on every layout pass, so it gets an Unlock
+--  Mode mover instead of a drag. The mover drags a proxy frame we own; the
+--  saved position is pushed onto the Blizzard frame with ClearAllPoints/
+--  SetPoint and re-applied whenever Blizzard repositions it.
+--  ignoreFramePositionManager is the sanctioned per-frame opt-out from the
+--  managed position system.
 -------------------------------------------------------------------------------
 local LOOT_WINDOWS = {
-    { name = "BonusRollFrame",     key = "EUI_BonusRoll",   label = "Bonus Roll",   order = 640, defW = 330, defH = 120, defY = 240 },
-    { name = "GroupLootContainer", key = "EUI_GroupLoot",   label = "Group Loot",   order = 641, defW = 300, defH = 80,  defY = 340 },
-    { name = "AlertFrame",         key = "EUI_AlertToasts", label = "Alert Toasts", order = 642, defW = 300, defH = 100, defY = 160, fixedSize = true },
+    { name = "GroupLootFrame1"   , key = "EUI_GroupLoot",   label = "Group Loot",   order = 641, defW = 300, defH = 80,  defY = 340 },
 }
 
 local lootProxies = {}
