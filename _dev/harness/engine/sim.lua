@@ -59,6 +59,7 @@ function H.report(kind, msg, stack, ctx)
         end
     end
     if origin == "harness" and ctx and ctx.kind then origin, addon = ctx.kind, ctx.addon end
+    if kind == "expect" then origin = "addon" end   -- a failed expectation is a finding about the tested addons
     local key = kind .. "|" .. msg
     local p = H.problemIndex[key]
     if p then p.count = p.count + 1; return p end
@@ -71,21 +72,23 @@ function H.report(kind, msg, stack, ctx)
 end
 function H.warn(msg, stack) return H.report("warn", msg, stack) end
 
--- The client's default handler; a handler set via seterrorhandler is called
--- too, but every error is recorded first.
-local function defaultHandler(msg) return msg end
-H.defaultErrorHandler = defaultHandler
-H.errorHandler = defaultHandler
+-- Error handler. In the client the default handler shows the error; here it
+-- records it. geterrorhandler() hands out this dispatcher, so addons that run
+-- code via xpcall(fn, geterrorhandler()) (timers, safe-call helpers) are
+-- covered too. A handler set with seterrorhandler is called after recording.
+H.userErrorHandler = nil
+local dispatching = false
 local function onError(err)
     H.report("lua", err, H.stack(2))
-    if H.errorHandler ~= defaultHandler then
-        local h = H.errorHandler
-        H.errorHandler = defaultHandler        -- no recursion if the handler fails
+    local h = H.userErrorHandler
+    if h and not dispatching then
+        dispatching = true                     -- no recursion if the handler fails
         pcall(h, err)
-        H.errorHandler = h
+        dispatching = false
     end
     return err
 end
+H.errorHandler = onError
 function H.call(fn, ...)
     if fn == nil then return end
     local n, args = select("#", ...), { ... }

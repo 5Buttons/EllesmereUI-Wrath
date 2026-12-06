@@ -682,13 +682,28 @@ end
 --  }
 --  EllesmereUIDB.activeProfile = "Default"  (name of active profile)
 --  EllesmereUIDB.profileOrder  = { "Default", ... }
---  EllesmereUIDB.specProfiles  = { [specID] = "profileName" }
+--  EllesmereUIDB.specProfiles  = { [talentGroup 1|2] = "profileName" }  (Dual Spec)
 -------------------------------------------------------------------------------
+-- Dual Spec: the "spec" a profile follows is the active talent group (1 or 2).
+local function CurrentSpecKey()
+    return GetActiveTalentGroup() or 1
+end
+EllesmereUI.CurrentSpecKey = CurrentSpecKey
+
+local specKeysChecked
 local function GetProfilesDB()
     if not EllesmereUIDB then EllesmereUIDB = {} end
     if not EllesmereUIDB.profiles then EllesmereUIDB.profiles = {} end
     if not EllesmereUIDB.profileOrder then EllesmereUIDB.profileOrder = {} end
     if not EllesmereUIDB.specProfiles then EllesmereUIDB.specProfiles = {} end
+    -- Saves from retail/Forever key specProfiles by spec ID: only the two
+    -- talent groups mean anything here.
+    if not specKeysChecked then
+        specKeysChecked = true
+        for k in pairs(EllesmereUIDB.specProfiles) do
+            if k ~= 1 and k ~= 2 then EllesmereUIDB.specProfiles[k] = nil end
+        end
+    end
     return EllesmereUIDB
 end
 EllesmereUI.GetProfilesDB = GetProfilesDB
@@ -942,10 +957,7 @@ end
 --  profile name. Used by both PreSeedSpecProfile (before OnEnable) and the
 --  runtime spec event handler.
 --
---  Resolution order:
---    1. Cached spec from EllesmereUIDB.chars[guid].lastSpec (reliable across sessions)
---    2. Live C_SpecializationInfo.GetSpecialization() API (available after ADDON_LOADED for
---       returning characters, may be nil for brand-new characters)
+--  The spec is the active talent group (Dual Spec), always available on 3.3.5.
 --
 --  Returns: targetProfileName, resolvedSpecID, charKey  -- or nil if no
 --           spec assignment exists or spec cannot be resolved yet.
@@ -958,26 +970,11 @@ local function ResolveSpecProfile()
     local charKey = EllesmereUI.CharGUID()
     local mine = EllesmereUI.CharEntry(true)
 
-    -- Prefer cached spec from last session (always reliable)
-    local resolvedSpecID = mine and mine.lastSpec
+    -- The active talent group is known from login on (3.3.5 Dual Spec).
+    local resolvedSpecID = CurrentSpecKey()
+    if mine then mine.lastSpec = resolvedSpecID end
 
-    -- Fall back to live API if no cached value
-    if not resolvedSpecID then
-        local specIdx = C_SpecializationInfo.GetSpecialization()
-        if specIdx and specIdx > 0 then
-            local liveSpecID = C_SpecializationInfo.GetSpecializationInfo(specIdx)
-            if liveSpecID then
-                resolvedSpecID = liveSpecID
-                if mine then mine.lastSpec = resolvedSpecID end
-            end
-        end
-    end
-
-    if not resolvedSpecID then return nil end
-
-    -- SpecFor: WoW Forever reports one spec per class; its class counts as
-    -- every retail spec (the first assigned one in class order wins).
-    local targetProfile = specProfiles[EllesmereUI.SpecFor(resolvedSpecID, EllesmereUI.SpecHasEntry, specProfiles)]
+    local targetProfile = specProfiles[resolvedSpecID]
     if not targetProfile then return nil end
 
     local profiles = EllesmereUIDB.profiles
@@ -4189,8 +4186,7 @@ function EllesmereUI.ImportProfile(importStr, profileName)
     -- activating it correct rather than locked.
     local curSpecID
     do
-        local si = C_SpecializationInfo.GetSpecialization() or 0
-        curSpecID = si and si > 0 and C_SpecializationInfo.GetSpecializationInfo(si) or nil
+        curSpecID = CurrentSpecKey()
     end
 
     if payload.type == "full" then
@@ -4492,7 +4488,8 @@ function EllesmereUI.ImportProfile(importStr, profileName)
         -- means "apply": point each listed spec at the newly imported profile.
         if type(payload.data.assignedSpecs) == "table" then
             for _, specID in ipairs(payload.data.assignedSpecs) do
-                if type(specID) == "number" then
+                -- talent groups only; retail strings carry spec IDs
+                if specID == 1 or specID == 2 then
                     db.specProfiles[specID] = profileName
                 end
             end
@@ -4503,7 +4500,7 @@ function EllesmereUI.ImportProfile(importStr, profileName)
         -- applied to other specs), the spec auto-switch would immediately pull us
         -- off this profile, so save it but don't activate. If the current spec is
         -- unassigned -- or was just auto-assigned to THIS profile -- activate.
-        local assignedNow = curSpecID and db.specProfiles[EllesmereUI.SpecFor(curSpecID, EllesmereUI.SpecHasEntry, db.specProfiles)]
+        local assignedNow = curSpecID and db.specProfiles[curSpecID]
         if assignedNow and assignedNow ~= profileName then
             -- Stored but not activated: migrate legacy Resource Bars Advanced
             -- data now (the runner's flag was inherited from the base profile,
@@ -4922,7 +4919,7 @@ end
 
 function EllesmereUI.GetSpecProfile(specID)
     local db = GetProfilesDB()
-    return db.specProfiles[EllesmereUI.SpecFor(specID, EllesmereUI.SpecHasEntry, db.specProfiles)]
+    return db.specProfiles[specID]
 end
 
 -------------------------------------------------------------------------------
@@ -4948,9 +4945,8 @@ do
     local lastKnownCharKey = nil
     local pendingSpecSwitch = false   -- true when a switch was deferred by combat
     local pendingOverrideOldSpec = nil -- outgoing spec for a combat-deferred Spec Overrides transition
-    local specRetryTimer = nil        -- retry handle for new characters
 
-    specFrame:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
+    specFrame:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
     specFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
     specFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
     specFrame:SetScript("OnEvent", function(_, event, unit)
@@ -5002,83 +4998,9 @@ do
         end
 
         ---------------------------------------------------------------
-        --  Filter: only handle "player" for PLAYER_SPECIALIZATION_CHANGED
+        --  Resolve the current spec (active talent group)
         ---------------------------------------------------------------
-        if event == "PLAYER_SPECIALIZATION_CHANGED" and unit ~= "player" then
-            return
-        end
-
-        ---------------------------------------------------------------
-        --  Resolve the current spec via live API
-        ---------------------------------------------------------------
-        local specIdx = C_SpecializationInfo.GetSpecialization() or 0
-        local specID = specIdx and specIdx > 0
-            and C_SpecializationInfo.GetSpecializationInfo(specIdx) or nil
-
-        if not specID then
-            -- Spec info not available yet (common on brand new characters).
-            -- Start a short polling retry so we can assign the correct
-            -- profile once the server sends spec data.
-            if not specRetryTimer and (lastKnownSpecID == nil) then
-                local attempts = 0
-                specRetryTimer = C_Timer.NewTicker(1, function(ticker)
-                    attempts = attempts + 1
-                    local idx = C_SpecializationInfo.GetSpecialization() or 0
-                    local sid = idx and idx > 0
-                        and C_SpecializationInfo.GetSpecializationInfo(idx) or nil
-                    if sid then
-                        ticker:Cancel()
-                        specRetryTimer = nil
-                        -- Record the spec so future events use the fast path
-                        lastKnownSpecID = sid
-                        lastKnownCharKey = EllesmereUI.CharGUID()
-                        if not EllesmereUIDB then EllesmereUIDB = {} end
-                        local mine = EllesmereUI.CharEntry(true)
-                        if mine then mine.lastSpec = sid end
-                        EllesmereUI._profileSaveLocked = false
-                        -- Resolve via the unified function
-                        local target = ResolveSpecProfile()
-                        if target then
-                            local cur = (EllesmereUIDB and EllesmereUIDB.activeProfile) or "Default"
-                            if cur ~= target then
-                                local fontChange = EllesmereUI.ProfileChangesFont(
-                                    EllesmereUIDB.profiles[target])
-                                local skinsChange = EllesmereUI.ProfileChangesWindowSkins(
-                                    EllesmereUIDB.profiles[target])
-                                local styleChange = EllesmereUI.ProfileChangesStyle(
-                                    EllesmereUIDB.profiles[target])
-                                -- _specProfileSwitching disabled (see doSwitch comment)
-                                EllesmereUI.SwitchProfile(target)
-                                EllesmereUI.RefreshAllAddons()
-                                if fontChange or skinsChange or styleChange then
-                                    EllesmereUI:ShowConfirmPopup({
-                                        title       = "Reload Required",
-                                        message     = fontChange
-                                            and "Font changed. A UI reload is needed to apply the new font."
-                                            or skinsChange
-                                            and "Window skins changed for this profile. A UI reload is needed to apply them."
-                                            or "Style changed for this profile. A UI reload is needed to apply it.",
-                                        confirmText = "Reload Now",
-                                        cancelText  = "Later",
-                                        reload      = true,
-                                    })
-                                end
-                            end
-                        end
-                    elseif attempts >= 10 then
-                        ticker:Cancel()
-                        specRetryTimer = nil
-                    end
-                end)
-            end
-            return
-        end
-
-        -- Spec resolved -- cancel any pending retry
-        if specRetryTimer then
-            specRetryTimer:Cancel()
-            specRetryTimer = nil
-        end
+        local specID = CurrentSpecKey()
 
         local charKey = EllesmereUI.CharGUID()
         local isFirstLogin = (lastKnownSpecID == nil)

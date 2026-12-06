@@ -1245,7 +1245,7 @@ local function Bump() gen = gen + 1 end
 local function InstallHooks()
     if hooked then return end
     hooked = true
-    local names = { "SetDarkModeAll", "RefreshAllAddons", "ApplyProfileData", "SpecOverrides_ApplyValues" }
+    local names = { "SetDarkModeAll", "RefreshAllAddons", "ApplyProfileData" }
     for i = 1, #names do hooksecurefunc(EllesmereUI, names[i], Bump) end
 end
 

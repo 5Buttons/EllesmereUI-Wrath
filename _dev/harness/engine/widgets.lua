@@ -285,8 +285,13 @@ function M.CreateTitleRegion(self) return createRegion(self, "Texture") end
 function M.CreateAnimationGroup(self, name, inherits)
     local g = H.newWidget("AnimationGroup", name, self)
     S[g].anims = {}
+    local st = S[self]
+    st.animGroups = st.animGroups or {}
+    st.animGroups[#st.animGroups + 1] = g
+    if inherits then H.applyTemplate(g, inherits) end
     return g
 end
+function M.GetAnimationGroups(self) return unpack(S[self].animGroups or {}) end
 function M.CreateAnimation(self, kind, name)
     kind = kind or "Animation"
     if not ANIM_TYPES[kind] then error("CreateAnimation: unknown animation type " .. tostring(kind), 2) end
@@ -552,7 +557,8 @@ function H.applyTemplate(w, inherits)
     for tname in tostring(inherits):gmatch("[^,%s]+") do
         local def = H.templates[tname]
         if not def then
-            H.report("xml", "Unknown template \"" .. tname .. "\"", H.stack(3))
+            -- the client only logs this (FrameXML.log); the frame is made without it
+            H.warn("unknown template \"" .. tname .. "\" (client ignores it)", H.stack(3))
         else
             H.buildFromXML(def, w, true)
         end

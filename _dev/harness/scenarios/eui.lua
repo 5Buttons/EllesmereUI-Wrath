@@ -35,6 +35,40 @@ return {
             end
         end
         H.out(("visited %d modules, %d pages"):format(#keys, pages))
+
+        -- Dual Spec (PLAN 4d): Primary/Secondary buttons, profile follows the talent group
+        H.phase = "dual spec buttons"
+        H.call(EUI.SelectModule, EUI, "_EUIProfiles")
+        H.call(EUI.SelectPage, EUI, "Profiles")
+        H.run(0.2)
+        local function under(root, text)
+            local n = 0
+            for _, w in ipairs(H.findText("^" .. text .. "$", "FontString")) do
+                local p = H.state[w].parent
+                while p and p ~= root do p = H.state[p].parent end
+                if p then n = n + 1 end
+            end
+            return n
+        end
+        local root = EUI._profilesRoot
+        H.expect(root and under(root, "Primary") == 1 and under(root, "Secondary") == 1,
+            "Primary/Secondary buttons missing on the Profiles page")
+        H.phase = "dual spec switch"
+        local db = G.EllesmereUIDB
+        local first = EUI.GetActiveProfileName()
+        H.call(EUI.SaveCurrentAsProfile, "HarnessSecond")
+        H.call(EUI.SwitchProfile, first)
+        db.specProfiles = { [1] = first, [2] = "HarnessSecond" }
+        local group = 1
+        G.GetActiveTalentGroup = function() return group end
+        group = 2
+        H.fireEvent("ACTIVE_TALENT_GROUP_CHANGED", 2, 1)
+        H.run(1)
+        H.expect(EUI.GetActiveProfileName() == "HarnessSecond", "talent group 2 did not switch to its profile (" .. tostring(EUI.GetActiveProfileName()) .. ")")
+        group = 1
+        H.fireEvent("ACTIVE_TALENT_GROUP_CHANGED", 1, 2)
+        H.run(1)
+        H.expect(EUI.GetActiveProfileName() == first, "talent group 1 did not switch back (" .. tostring(EUI.GetActiveProfileName()) .. ")")
         H.phase = "close"
         H.slash("/eui")
         H.run(1)

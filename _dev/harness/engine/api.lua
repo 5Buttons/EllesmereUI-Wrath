@@ -177,10 +177,10 @@ function G.debugstack(start, top, bottom)
     return table.concat(out, "\n") .. "\n"
 end
 function G.debuglocals() return "" end
-function G.geterrorhandler() return H.errorHandler end
+function G.geterrorhandler() return H.errorHandler end   -- the recording dispatcher (sim.lua)
 function G.seterrorhandler(fn)
     if type(fn) ~= "function" then error("Usage: seterrorhandler(errfunc)", 2) end
-    H.errorHandler = fn
+    H.userErrorHandler = fn
 end
 function G.debugprofilestop() return os_.clock() * 1000 end
 function G.debugprofilestart() end

@@ -679,8 +679,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
 
     -- Safety net: if the active profile does not match the current spec assignment (e.g. spec info was unavailable at login), correct it now.
     do
-        local si = C_SpecializationInfo.GetSpecialization() or 0
-        local sid = si and si > 0 and C_SpecializationInfo.GetSpecializationInfo(si) or nil
+        local sid = EllesmereUI.CurrentSpecKey()
         if sid then
             local assigned = EllesmereUI.GetSpecProfile(sid)
             if assigned then
@@ -1099,24 +1098,6 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         -- Import Addons section (mirrors per-addon export layout)
         local selectedImports = {}
         local includeLayoutImport = true     -- "Include layout" toggle (default on)
-        -- "Include Overrides" is all-or-nothing: the exporter's COMPLETE
-        -- override system (values + groups + custom unlock modes + BM forks) either replaces yours wholesale or none of it comes. Offered
-        -- only when the string carries override data; ON for full strings (or subsets exported with Overrides included), OFF otherwise.
-        local stringHasOverrides = false
-        do
-            local d = payload and payload.data
-            if d then
-                stringHasOverrides = d.specOverrides ~= nil or d.condOverrides ~= nil
-                    or d.specOverrideGroups ~= nil or d.condOverrideGroups ~= nil
-                    or d.specUnlockOverrides ~= nil or d.condUnlockOverrides ~= nil
-                    or d.specBmOverrides ~= nil or d.condBmOverrides ~= nil
-                    or d.specDmOverrides ~= nil or d.condDmOverrides ~= nil
-            end
-        end
-        local includeOverridesImport = stringHasOverrides
-            and (payload.data.overridesIncluded == true
-                or (payload.data.partialImport ~= true and payload.data.overridesExcluded ~= true))
-            or false
         -- "Include Window Skins": the exporter's Blizz UI Enhanced account-global bundle (Window Skins + Tooltips, Menus & Popups).
         -- Default OFF and confirmation-gated -- it overwrites the recipient's settings across ALL profiles. Grayed out when string has none.
         local stringHasBlizzSkin = (payload and payload.data
@@ -1391,7 +1372,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         importCountFs:SetJustifyH("LEFT")
         RefreshImportCount()
 
-        -- Overrides / Unlock Mode Layout / Global Settings / Window Skins live in the "Include:" dropdown beside the Import button; only
+        -- Unlock Mode Layout / Global Settings / Window Skins live in the "Include:" dropdown beside the Import button; only
         -- Auto Assign stays inline, stacked below the count row.
 
         -- "Auto Assign to Specs": shown only when the string carries spec->profile assignments. Off (default) leaves the recipient's
@@ -1439,7 +1420,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         impLbl:SetPoint("CENTER")
         impLbl:SetText(EllesmereUI.L("Import Selected Addons"))
 
-        -- "Include:" checkbox dropdown -- same four rows as the export footer (Overrides / Unlock Mode Layout / Global Settings / Window
+        -- "Include:" checkbox dropdown -- same rows as the export footer (Unlock Mode Layout / Global Settings / Window
         -- & Tooltip Skins), left of the Import button. Rows the string has no data for are inert and excluded from the summary; Window
         -- Skins keeps its confirmation gate on enable.
         do
@@ -1451,12 +1432,6 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
             incLbl:SetText(EllesmereUI.L("Include:"))
 
             local rowDefs = {
-                { label = "Overrides", sum = "Overrides",
-                  enabled = stringHasOverrides,
-                  offTip = "This profile string does not carry any override data.",
-                  tip   = "Replaces ALL of your own overrides with the sharer's.",
-                  get   = function() return includeOverridesImport end,
-                  set   = function() includeOverridesImport = not includeOverridesImport end },
                 { label = "Unlock Mode Layout", sum = "Layout",
                   enabled = true,
                   tip   = "Off keeps your own anchor and size-match links.",
@@ -1661,40 +1636,26 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
                 filteredPayload.data.applyUIScale = nil
             end
             if isPartialImport and filteredPayload and filteredPayload.data then
-                -- Overrides (values AND forks) are governed solely by the Include Overrides checkbox; module deselection never strips them
-                -- here. partialImport gates the override legacy keep-mine default at the store merge.
+                -- partialImport gates the legacy keep-mine default at the store merge.
                 filteredPayload.data.partialImport = true
             end
             -- Unlock-layer FORKS are whole cross-module position layers, so "Include layout" must gate them exactly like unlockLayout above
             -- or the exporter's forks replace the recipient's group layouts (ApplyLayer rewrites live anchors and CDM/AB bar positions from
             -- them on the next apply). layoutExcluded tells the store merge to KEEP the recipient's forks (nil incoming must not read as wipe).
             if filteredPayload and filteredPayload.data and not includeLayoutImport then
-                -- Baseline layout excluded; fork stores belong to the Include Overrides decision below, so they are not stripped here.
                 filteredPayload.data.layoutExcluded = true
             end
-            -- Include Overrides (all-or-nothing): checked -> stamp the marker so ImportProfile takes the exporter's whole override system
-            -- even on subset strings; unchecked -> strip every override store and stamp the exclusion so nils read as "keep mine", not "wipe".
+            -- Override data (retail Spec/Conditional Overrides) has no engine in this port: strip it, and stamp the exclusion so nils
+            -- read as "keep mine", not "wipe".
             if filteredPayload and filteredPayload.data then
-                if includeOverridesImport then
-                    filteredPayload.data.overridesIncluded = true
-                    filteredPayload.data.overridesExcluded = nil
-                else
-                    filteredPayload.data.specOverrides       = nil
-                    filteredPayload.data.specOverrideGroups  = nil
-                    filteredPayload.data.specOverrideNextId  = nil
-                    filteredPayload.data.condOverrides       = nil
-                    filteredPayload.data.condOverrideGroups  = nil
-                    filteredPayload.data.condOverrideNextId  = nil
-                    filteredPayload.data.specUnlockOverrides = nil
-                    filteredPayload.data.condUnlockOverrides = nil
-                    filteredPayload.data.specBmOverrides     = nil
-                    filteredPayload.data.condBmOverrides     = nil
-                    filteredPayload.data.specDmOverrides     = nil
-                    filteredPayload.data.condDmOverrides     = nil
-                    filteredPayload.data.unlockOverrideAnchors = nil
-                    filteredPayload.data.overridesExcluded   = true
-                    filteredPayload.data.overridesIncluded   = nil
+                local d = filteredPayload.data
+                for _, k in ipairs({ "specOverrides", "specOverrideGroups", "specOverrideNextId", "condOverrides",
+                    "condOverrideGroups", "condOverrideNextId", "specUnlockOverrides", "condUnlockOverrides",
+                    "specBmOverrides", "condBmOverrides", "specDmOverrides", "condDmOverrides",
+                    "unlockOverrideAnchors", "overridesIncluded" }) do
+                    d[k] = nil
                 end
+                d.overridesExcluded = true
             end
             -- Include Window Skins: checked -> stamp the opt-in so ImportProfile applies the Blizz UI Enhanced account-global bundle before
             -- the reload; unchecked -> strip the bundle so nothing can apply and the recipient keeps their settings.
@@ -2864,8 +2825,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
             local activeName = EllesmereUI.GetActiveProfileName()
             local specAssigned
             do
-                local si = C_SpecializationInfo.GetSpecialization() or 0
-                local sid = si and si > 0 and C_SpecializationInfo.GetSpecializationInfo(si) or nil
+                local sid = EllesmereUI.CurrentSpecKey()
                 if sid then specAssigned = EllesmereUI.GetSpecProfile(sid) end
             end
             for _, name in ipairs(order) do
@@ -3151,52 +3111,43 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
             else ActiveApplyNormal() end
         end)
 
-        -- "Assign to Spec" label ("Assign to Class" on WoW Forever, which has no
-        -- specs: the popup lists one row per class there)
+        -- "Dual Spec" label
         local specLabel = EllesmereUI.MakeFont(rowFrame, 12, nil, 1, 1, 1, 0.45)
         PP.Point(specLabel, "LEFT", profLabel, "LEFT", DD_W + GAP, 0)
-        specLabel:SetText(EllesmereUI.L("Assign to Class") or EllesmereUI.L("Assign to Spec"))
+        specLabel:SetText(EllesmereUI.L("Dual Spec"))
         specLabel:SetJustifyH("LEFT")
 
-        -- Assign to Spec (Class) button
-        local assignBtn = CreateFrame("Button", nil, rowFrame)
-        PP.Size(assignBtn, BTN_W, CTRL_H)
-        PP.Point(assignBtn, "TOPLEFT", specLabel, "BOTTOMLEFT", 0, -6)
-        assignBtn:SetFrameLevel(rowFrame:GetFrameLevel() + 2)
-        EllesmereUI.MakeStyledButton(assignBtn, "Assign to Class", 11, PROF_BTN_COLOURS, function()
-            local db = EllesmereUIDB or {}
-            if not db.specProfiles then db.specProfiles = {} end
-            local tempDB = { _profileSpecs = {} }
-            local order, profiles = EllesmereUI.GetProfileList()
-            for _, pName in ipairs(order) do tempDB._profileSpecs[pName] = {} end
-            for specID, pName in pairs(db.specProfiles) do
-                if tempDB._profileSpecs[pName] then
-                    tempDB._profileSpecs[pName][specID] = true
-                end
+        -- One button per talent group: a click assigns the active profile to
+        -- that group, a second click clears it.
+        local half = math.floor((BTN_W - 6) / 2)
+        for group = 1, 2 do
+            local b = CreateFrame("Button", nil, rowFrame)
+            PP.Size(b, half, CTRL_H)
+            PP.Point(b, "TOPLEFT", specLabel, "BOTTOMLEFT", (group - 1) * (half + 6), -6)
+            b:SetFrameLevel(rowFrame:GetFrameLevel() + 2)
+            local groupName = group == 1 and "Primary" or "Secondary"
+            local lbl
+            local function Refresh()
+                local sp = EllesmereUIDB and EllesmereUIDB.specProfiles
+                local assigned = sp and sp[group]
+                lbl:SetText(EllesmereUI.L(groupName) .. (assigned and " *" or ""))
             end
-            local curActiveName = EllesmereUI.GetActiveProfileName()
-            EllesmereUI:ShowSpecAssignPopup({
-                db = tempDB,
-                dbKey = "_profileSpecs",
-                presetKey = curActiveName,
-                allPresetKeys = function()
-                    local list = {}
-                    for _, n in ipairs(order) do
-                        if profiles[n] then list[#list + 1] = { key = n, name = n } end
-                    end
-                    return list
-                end,
-                onDone = function()
-                    db.specProfiles = {}
-                    for pName, specSet in pairs(tempDB._profileSpecs) do
-                        for specID in pairs(specSet) do
-                            db.specProfiles[specID] = pName
-                        end
-                    end
-                    EllesmereUI:RefreshPage()
-                end,
-            })
-        end)
+            _, _, lbl = EllesmereUI.MakeStyledButton(b, groupName, 11, PROF_BTN_COLOURS, function()
+                local db = EllesmereUI.GetProfilesDB()
+                local cur = EllesmereUI.GetActiveProfileName()
+                db.specProfiles[group] = db.specProfiles[group] ~= cur and cur or nil
+                EllesmereUI:RefreshPage()
+            end)
+            b:HookScript("OnEnter", function()
+                local sp = EllesmereUIDB and EllesmereUIDB.specProfiles
+                local assigned = sp and sp[group]
+                EllesmereUI.ShowWidgetTooltip(b, assigned
+                    and EllesmereUI.Lf("%1$s talents use \"%2$s\". Click to assign the active profile instead, or click again to clear.", EllesmereUI.L(groupName), assigned)
+                    or EllesmereUI.Lf("Click to use the active profile whenever your %1$s talents are active.", EllesmereUI.L(groupName)))
+            end)
+            b:HookScript("OnLeave", function() EllesmereUI.HideWidgetTooltip() end)
+            Refresh()
+        end
 
         -- "New Profile" label
         local newLabel = EllesmereUI.MakeFont(rowFrame, 12, nil, 1, 1, 1, 0.45)
@@ -3291,10 +3242,6 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         local selectedAddons = {}
         local includeLayoutExport = true     -- "Unlock Mode Layout" include (default on)
         local includeGlobalsExport = true    -- "Global Settings" include (default on)
-        -- "Overrides" include: nil = AUTO -- ON when every loaded module is checked, OFF for subsets, until the user toggles it in the
-        -- Include dropdown. Resolved via EffectiveIncludeOverrides (footer block).
-        local includeOverridesExport = nil
-        local EffectiveIncludeOverrides
         -- "Window & Tooltip Skins": the Blizz UI Enhanced account-global bundle (Window Skins + Tooltips, Menus & Popups). Default OFF --
         -- an importer who opts in gets them across ALL of their profiles.
         local includeWindowSkinsExport = false
@@ -3521,21 +3468,8 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
         eaLbl:SetPoint("CENTER")
         eaLbl:SetText(EllesmereUI.L("Export Profile"))
 
-        -- "Include:" checkbox dropdown -- Overrides / Unlock Mode Layout / Global Settings, immediately left of the Export Profile button.
-        -- Overrides defaults to AUTO: on when every loaded module is checked, off for subsets, until explicitly toggled. Marks recompute
-        -- on every open so the auto state is current whenever the menu is visible.
+        -- "Include:" checkbox dropdown -- Unlock Mode Layout / Global Settings, immediately left of the Export Profile button.
         do
-            local function AllLoadedSelected()
-                for _, item in ipairs(addonItems) do
-                    if item.loaded and not selectedAddons[item.folder] then return false end
-                end
-                return true
-            end
-            EffectiveIncludeOverrides = function()
-                if includeOverridesExport ~= nil then return includeOverridesExport end
-                return AllLoadedSelected()
-            end
-
             local ddBtn, ddLabelFS = MakeDropdown(footerFrame, 190, EXPORT_BTN_H, function() return "" end)
             PP.Point(ddBtn, "RIGHT", exportSelBtn, "LEFT", -12, 0)
 
@@ -3548,8 +3482,7 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
 
             local function Summary()
                 local parts = {}
-                local total = hasBlizzSkinRow and 4 or 3
-                if EffectiveIncludeOverrides() then parts[#parts + 1] = EllesmereUI.L("Overrides") end
+                local total = hasBlizzSkinRow and 3 or 2
                 if includeLayoutExport then parts[#parts + 1] = EllesmereUI.L("Layout") end
                 if includeGlobalsExport then parts[#parts + 1] = EllesmereUI.L("Globals") end
                 if hasBlizzSkinRow and includeWindowSkinsExport then parts[#parts + 1] = EllesmereUI.L("Window Skins") end
@@ -3560,10 +3493,6 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
             local function RefreshSummary() ddLabelFS:SetText(Summary()) end
 
             local rowDefs = {
-                { label = "Overrides",
-                  tip   = "On import this replaces the recipient's overrides entirely.",
-                  get   = function() return EffectiveIncludeOverrides() end,
-                  set   = function() includeOverridesExport = not EffectiveIncludeOverrides() end },
                 { label = "Unlock Mode Layout",
                   tip   = "Off exports positions only, with no links between modules.",
                   get   = function() return includeLayoutExport end,
@@ -3654,9 +3583,8 @@ function _G._EUI_BuildProfilesPage(pageName, parent, yOffset)
                 if item.loaded and not selectedAddons[item.folder] then allSelected = false; break end
             end
             local exportFolders = (not allSelected) and folders or nil
-            local includeOverrides = EffectiveIncludeOverrides and EffectiveIncludeOverrides() or false
             local function finishExport(includeCDM, cdmSpecs)
-                local str = EllesmereUI.ExportProfile(activeName, exportFolders, includeLayoutExport, includeCDM, cdmSpecs, includeGlobalsExport, includeOverrides, includeWindowSkinsExport)
+                local str = EllesmereUI.ExportProfile(activeName, exportFolders, includeLayoutExport, includeCDM, cdmSpecs, includeGlobalsExport, nil, includeWindowSkinsExport)
                 if str then EllesmereUI:ShowExportPopup(str) end
             end
             -- If the CDM module is selected, run the shared flow (ask -> spec picker); otherwise export straight away with no CDM spell layout.
