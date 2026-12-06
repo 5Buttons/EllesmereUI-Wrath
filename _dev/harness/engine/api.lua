@@ -277,6 +277,7 @@ function G.CreateFrame(t, name, parent, template)
     local canon
     for k in pairs(H.FRAME_TYPES) do if k:lower() == t:lower() then canon = k end end
     if not canon then error("CreateFrame: Unknown frame type '" .. t .. "'", 2) end
+    H.checkTemplates("CreateFrame", template)
     local f = H.newWidget(canon, name, parent)
     if template then H.applyTemplate(f, template) end
     H.fire(f, "OnLoad")

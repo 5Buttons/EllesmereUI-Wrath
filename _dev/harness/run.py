@@ -1,6 +1,9 @@
 """Headless 3.3.5a (12340) addon harness.
 
-usage: python _dev/harness/run.py <scenario.lua> [-v] [--chat]
+usage: python _dev/harness/run.py <scenario.lua> [-v] [--chat] [--disable=ADDON[,ADDON]]
+
+--disable leaves addons of the scenario's `enable` list unloaded, e.g. an
+optional compat library, to test the addon on clients without it.
 
 The scenario is a Lua file returning a table (see README.md). Exit code is
 the number of errors raised by the tested addons (0 = clean).
@@ -63,6 +66,12 @@ def main():
 
     loader = lua.eval("function(src, name) return assert(loadstring(src, name)) end")
     cfg = loader(read_file(scenario), "@" + os.path.basename(scenario))()
+    off = {n.lower() for a in sys.argv[1:] if a.startswith("--disable=")
+           for n in a.split("=", 1)[1].split(",") if n}
+    if off and cfg["enable"]:
+        keep = [n for n in cfg["enable"].values() if n.lower() not in off]
+        cfg["enable"] = lua.table_from(keep)
+        print("disabled:", ", ".join(sorted(off)))
     sdir = os.path.dirname(scenario)
     # resolve paths relative to the scenario file
     if cfg["framexml"]:

@@ -340,6 +340,7 @@ function M.CreateTexture(self, name, layer, inherits) return createRegion(self, 
 function M.CreateFontString(self, name, layer, inherits) return createRegion(self, "FontString", name, layer, inherits) end
 function M.CreateTitleRegion(self) return createRegion(self, "Texture") end
 function M.CreateAnimationGroup(self, name, inherits)
+    H.checkTemplates((self:GetName() or "<unnamed>") .. ":CreateAnimationGroup", inherits)
     local g = H.newWidget("AnimationGroup", name, self)
     S[g].anims = {}
     local st = S[self]
@@ -641,6 +642,19 @@ end
 H.updaters = setmetatable({}, { __mode = "k" })
 function H.trackUpdate(w, on) H.updaters[w] = on or nil end
 H.playing = setmetatable({}, { __mode = "k" })
+
+-- CreateFrame / CreateAnimationGroup / CreateAnimation raise a Lua error for an
+-- unknown template before anything is made (decomp: SimpleFrameScript_Scripts
+-- Script_CreateFrame, CScriptRegion_Scripts CreateAnimationGroup):
+-- 'CreateFrame(): Couldn't find inherited node "X"'. XML inherits only log.
+function H.checkTemplates(fn, inherits, level)
+    if type(inherits) ~= "string" then return end
+    for tname in inherits:gmatch("[^,%s]+") do
+        if not H.templates[tname] then
+            error(fn .. "(): Couldn't find inherited node \"" .. tname .. "\"", (level or 2) + 1)
+        end
+    end
+end
 
 -- Templates applied to frames made in Lua (CreateFrame / CreateFontString with inherits).
 function H.applyTemplate(w, inherits)

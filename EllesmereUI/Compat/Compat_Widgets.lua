@@ -590,6 +590,11 @@ C.Def("GameTooltip_AddHighlightLine", function(tip, text, wrap) tip:AddLine(text
 C.Def("GameTooltip_AddInstructionLine", function(tip, text, wrap) tip:AddLine(text, 0.1, 1, 0.1, wrap) end)
 C.Def("GameTooltip_AddErrorLine", function(tip, text, wrap) tip:AddLine(text, 1, 0.1, 0.1, wrap) end)
 C.Def("GameTooltip_AddBlankLineToTooltip", function(tip) tip:AddLine(" ") end)
+-- Retail CooldownFrame_Set(cd, start, duration, enable, ...) is 3.3.5's
+-- CooldownFrame_SetTimer(cd, start, duration, enable) (Cooldown.lua).
+C.Def("CooldownFrame_Set", function(frame, start, duration, enable)
+    CooldownFrame_SetTimer(frame, start, duration, enable)
+end)
 C.DefMissing("GameTooltip_SetTitle", function(tip, text) tip:SetText(text, 1, 1, 1) end)
 
 --------------------------------------------------------------------------------

@@ -85,7 +85,7 @@ local function PlaySyncFlash(targetFrame)
     if not targetFrame then return end
     local glow = _syncGlowPool[targetFrame]
     if not glow then
-        glow = _G.CreateFrame("Frame", nil, targetFrame)
+        glow = EUI_ENV.CreateFrame("Frame", nil, targetFrame)
         PoolAttach(targetFrame, glow, nil, StopGlow)
         local ar, ag, ab = EllesmereUI.GetAccentColor()
         local function MkEdge()
@@ -550,7 +550,7 @@ end
 local function HoldUntilClosed(release, list)
     held[release] = list
     if not heldFrame then
-        heldFrame = _G.CreateFrame("Frame")
+        heldFrame = EUI_ENV.CreateFrame("Frame")
         heldFrame:Hide()
         heldFrame:SetScript("OnUpdate", HeldTick)
     end

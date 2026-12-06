@@ -37,14 +37,15 @@ return {
         local mb, bb = G.EABMicroBar, G.EABBagBar
         H.expect(mb and G.CharacterMicroButton:GetParent() == mb, "micro buttons not in EABMicroBar")
         H.expect(bb and G.MainMenuBarBackpackButton:GetParent() == bb, "bag slots not in EABBagBar")
-        if mb and bb then
+        local savedPos = abNs.EAB.db.profile.barPositions or {}
+        if mb and bb and not savedPos.MicroBar and not savedPos.BagBar then  -- first spot = Blizzard's
             local W = G.UIParent:GetWidth()
             H.expect(math.abs(mb:GetLeft() - (W / 2 + 40)) < 1.5 and math.abs(mb:GetBottom() - 2) < 1.5,
                 ("micro bar not at Blizzard's spot: %.1f, %.1f"):format(mb:GetLeft() - W / 2, mb:GetBottom()))
             H.expect(math.abs(bb:GetRight() - (W / 2 + 506)) < 1.5,
                 ("bag bar not at Blizzard's spot: right %.1f"):format(bb:GetRight() - W / 2))
-            H.expect(G.EllesmereEAB_MicroBar and G.EllesmereEAB_BagBar, "no unlock holders for micro/bags")
         end
+        H.expect(G.EllesmereEAB_MicroBar and G.EllesmereEAB_BagBar, "no unlock holders for micro/bags")
         H.call(G.VehicleMenuBar_MoveMicroButtons)
         H.expect(G.CharacterMicroButton:GetParent() == mb, "micro buttons not re-docked after vehicle exit")
         -- Totem bar: in our container; neither the position manager nor the
@@ -120,6 +121,16 @@ return {
         -- carry the retail keys the styling and cooldown code read.
         H.expect(b1 and b1.cooldown == G.EABButton1Cooldown and b1.icon == G.EABButton1Icon
             and b1.Count == G.EABButton1Count, "EABButton1 lacks cooldown/icon/Count keys")
+        -- EUI style borders on the mirrored keys (NormalTexture is a texture:
+        -- no scripts on 3.3.5), whatever style the loaded profile uses.
+        do
+            local prof = abNs.EAB.db.profile
+            local cs, bs = prof.useClassicStyle, prof.useBlizzardStyle
+            prof.useClassicStyle, prof.useBlizzardStyle = nil, nil
+            H.call(abNs.EAB.ApplyBordersForBar, abNs.EAB, "MainBar")
+            prof.useClassicStyle, prof.useBlizzardStyle = cs, bs
+            H.call(abNs.EAB.ApplyBordersForBar, abNs.EAB, "MainBar")
+        end
         -- Countdown numbers (3.3.5 draws none): our text, per profile, ended by
         -- time or by the cooldown hiding (CooldownFrame_SetTimer clears with Hide).
         local EFD = abNs.EFD

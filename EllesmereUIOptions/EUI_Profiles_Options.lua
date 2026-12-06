@@ -95,7 +95,7 @@ end
 -- A looping group on a holder of its own: each step { seconds, onPlay,
 -- onUpdate(p) }. It plays only while its stage shows.
 local function NPLoop(stage, steps, onLoop)
-    local holder = _G.CreateFrame("Frame", nil, stage)
+    local holder = EUI_ENV.CreateFrame("Frame", nil, stage)
     holder:SetSize(1, 1)
     holder:SetPoint("TOPLEFT")
     local ag = holder:CreateAnimationGroup()
@@ -128,7 +128,7 @@ end
 -- minimap, chat), the same on both copies.
 local MINI_W, MINI_H = 104, 64
 local function NPMiniScreen(stage, MakeBorder, INK, x, y, isNew)
-    local f = _G.CreateFrame("Frame", nil, stage)
+    local f = EUI_ENV.CreateFrame("Frame", nil, stage)
     f:SetFrameLevel(stage:GetFrameLevel() + 1)
     PP.Size(f, MINI_W, MINI_H)
     PP.Point(f, "TOPLEFT", stage, "TOPLEFT", x, y)
@@ -224,7 +224,7 @@ local function DrawWizardStage(stage, MakeBorder, font, INK)
     local cx0 = math.floor((NP_STAGE_W - (3 * CW + 2 * CGAP)) / 2)
     local cards = {}
     for i = 1, 3 do
-        local c = _G.CreateFrame("Frame", nil, stage)
+        local c = EUI_ENV.CreateFrame("Frame", nil, stage)
         c:SetFrameLevel(stage:GetFrameLevel() + 1)
         PP.Size(c, CW, CH)
         PP.Point(c, "TOPLEFT", stage, "TOPLEFT", cx0 + (i - 1) * (CW + CGAP), -38)

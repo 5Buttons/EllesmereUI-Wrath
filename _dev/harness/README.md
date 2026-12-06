@@ -39,7 +39,7 @@ change.
 |---|---|
 | `gen_api.py` | Reads the decomp and writes `api335.json` |
 | `api335.json` | Widget classes, methods and script names; 2049 global C functions; 606 events; the client's `compat.lua` |
-| `run.py` | Driver: `python run.py <scenario.lua> [-v] [--chat]` |
+| `run.py` | Driver: `python run.py <scenario.lua> [-v] [--chat] [--disable=ADDON[,ADDON]]` |
 | `engine/sim.lua` | Error collection, file/TOC/addon loading, SavedVariables, events, ticks, slash commands, scenario helpers |
 | `engine/widgets.lua` | One metatable per widget type, holding exactly the client's methods |
 | `engine/api.lua` | The Lua environment the client builds (see below), C-function stubs, hand-written API |
@@ -160,6 +160,11 @@ Set `H.phase = "..."` to label which step an error came from.
 The exit code is the number of errors in the tested addons plus errors in the
 scenario script itself (a scenario that errors stops checking), so 0 means clean.
 `-v` lists everything with stacks. `--chat` echoes chat-frame output.
+`--disable=ADDON[,ADDON]` leaves addons of `enable` unloaded: run a scenario
+once more without an optional compat library (for example `!!!ClassicAPI`),
+whose templates and functions otherwise hide what the addon lacks on clients
+without it. `CreateFrame` and `CreateAnimationGroup` raise the client's
+`Couldn't find inherited node` error for a template no loaded XML defines.
 
 ## Workflow in a backport
 
