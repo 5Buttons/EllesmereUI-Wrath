@@ -101,6 +101,11 @@ return {
             end
             H.call(Glows.StopFlipBookGlow, host)
         end
+        -- Pandemic border: the retail atlas maps to the bundled export.
+        H.call(Glows.ShowPandemicBorder, host, 36, 36)
+        local pan = host._euiPanTex and host._euiPanTex:GetTexture()
+        H.expect(pan and pan:find("PandemicBorder", 1, true), "pandemic border not drawn: " .. tostring(pan))
+        H.expect(io.open("EllesmereUI/Media/glow/PandemicBorder.tga", "rb") ~= nil, "PandemicBorder.tga missing")
 
         -- Options: every Action Bars page
         H.phase = "options"

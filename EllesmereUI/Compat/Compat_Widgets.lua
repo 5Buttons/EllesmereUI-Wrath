@@ -323,6 +323,10 @@ local ATLAS = {
     ["RaidFrame-Icon-DebuffPoison"]  = Icon("Spell_Nature_NullifyPoison"),
     ["RaidFrame-Icon-DebuffBleed"]   = Icon("Ability_Gouge"),
     ["RaidFrame-Icon-Rez"]           = Icon("Spell_Holy_Resurrection"),
+    -- Retail art exported with wow.export (interface/hud/uicooldownmanagerfx),
+    -- shipped as a 64 px TGA: the whole file is the atlas.
+    ["UI-CooldownManager-PandemicBorder"] =
+        { "Interface\\AddOns\\EllesmereUI\\media\\glow\\PandemicBorder", 0, 1, 0, 1 },
 }
 for _, role in ipairs({ "TANK", "HEALER", "DPS" }) do
     local cap = role == "DPS" and "DPS" or (role:sub(1, 1) .. role:sub(2):lower())
