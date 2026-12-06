@@ -2,8 +2,8 @@
 -- Run from the repo root:  python _dev/harness/run.py _dev/harness/scenarios/uf.lua
 return {
     framexml = "C:/Games/Chromiefresh/DetailsPortTools/framexml",
-    addonDirs = { "../../.." },
-    enable = { "EllesmereUI", "EllesmereUIOptions", "EllesmereUILocales", "EllesmereUIUnitFrames" },
+    addonDirs = { "../../..", "C:/Games/Chromiefresh/Interface/AddOns" },  -- repo first; the game folder for the user's other addons
+    enable = { "!!!ClassicAPI", "EllesmereUI", "EllesmereUIOptions", "EllesmereUILocales", "EllesmereUIUnitFrames" },
     tested = { "EllesmereUI", "EllesmereUIOptions", "EllesmereUIUnitFrames" },
     savedVariables = { wtf = "C:/Games/Chromiefresh/WTF" },
     player = { class = "Paladin", classFile = "PALADIN", classId = 2,

@@ -301,6 +301,16 @@ function M.CreateAnimation(self, kind, name)
     return a
 end
 function M.GetAnimations(self) return unpack(S[self].anims or {}) end
+-- Path:CreateControlPoint(name, inherits) (CSimplePathAnim_Scripts.cpp)
+function M.CreateControlPoint(self, name, inherits)
+    local cp = H.newWidget("ControlPoint", type(name) == "string" and name or nil, self)
+    local st = S[self]
+    st.points = st.points or {}
+    st.points[#st.points + 1] = cp
+    if type(inherits) == "string" then H.applyTemplate(cp, inherits) end
+    return cp
+end
+function M.GetControlPoints(self) return unpack(S[self].points or {}) end
 function M.Play(self)
     local st = S[self]
     st.playing = true

@@ -348,13 +348,28 @@ end
 
 -- Mask textures: CreateMaskTexture hands back a hidden plain texture so the
 -- chained SetTexture/SetAllPoints calls still work; nothing gets masked.
-AddMissing(frameMTs, "CreateMaskTexture", function(self, name, layer)
+-- Another addon may already have put a placeholder here that returns nothing
+-- (!!!ClassicAPI: CreateMaskTexture = Void); a constructor that hands back nil
+-- on a probe frame is replaced, a working one is kept.
+local function AddConstructor(name, fn)
+    for i = 1, #frameMTs do
+        local idx = frameMTs[i]
+        local cur = idx[name]
+        if cur == nil then
+            idx[name] = fn
+        else
+            local ok, obj = pcall(cur, probeParent)
+            if not (ok and obj) then idx[name] = fn end
+        end
+    end
+end
+AddConstructor("CreateMaskTexture", function(self, name, layer)
     local t = self:CreateTexture(name, layer or "ARTWORK")
     t:Hide()
     t.Show = noop
     return t
 end)
-AddMissing(frameMTs, "CreateLine", function(self, name, layer)
+AddConstructor("CreateLine", function(self, name, layer)
     local t = self:CreateTexture(name, layer or "ARTWORK")
     t.SetStartPoint = noop
     t.SetEndPoint = noop

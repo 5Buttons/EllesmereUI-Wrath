@@ -2,8 +2,9 @@
 -- Run from the repo root:  python _dev/harness/run.py _dev/harness/scenarios/eui.lua
 return {
     framexml = "C:/Games/Chromiefresh/DetailsPortTools/framexml",
-    addonDirs = { "../../.." },               -- the repo root holds the addon folders
-    enable = { "EllesmereUI", "EllesmereUIOptions", "EllesmereUILocales" },
+    addonDirs = { "../../..", "C:/Games/Chromiefresh/Interface/AddOns" },  -- repo first; the game folder for the user's other addons
+    enable = { "!!!ClassicAPI", "EllesmereUI", "EllesmereUIOptions", "EllesmereUILocales" },
+    tested = { "EllesmereUI", "EllesmereUIOptions", "EllesmereUILocales" },
     -- the newest account's saved variables (read only); without them EUI waits for its first-install popup
     savedVariables = { wtf = "C:/Games/Chromiefresh/WTF" },
     player = { class = "Paladin", classFile = "PALADIN", classId = 2,

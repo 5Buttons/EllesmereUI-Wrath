@@ -33,9 +33,20 @@ function compat.Def(name, value)
     rawset(env, name, value)
 end
 
--- Define only when neither the client nor an earlier shim provides it.
+-- A client builtin (C function): string.dump cannot dump it.
+local dump = string.dump
+function compat.IsNative(fn)
+    return type(fn) == "function" and not pcall(dump, fn)
+end
+
+-- Define only when neither the client nor an earlier shim provides it. A Lua
+-- function another addon put in _G (e.g. !!!ClassicAPI's placeholders) does
+-- not count as provided: ours wins inside the env.
 function compat.DefMissing(name, value)
-    if env[name] == nil then rawset(env, name, value) end
+    local cur = env[name]
+    if cur == nil or (type(cur) == "function" and rawget(env, name) == nil and not compat.IsNative(cur)) then
+        rawset(env, name, value)
+    end
 end
 
 -- Get (creating) an env-private namespace table, e.g. compat.NS("C_Spell").
