@@ -1,0 +1,5 @@
+# Addon folders deploy.ps1 copies (one per line). Others are removed from the
+# game's AddOns folder until their port step. Delete this file to deploy all.
+EllesmereUI
+EllesmereUIOptions
+EllesmereUILocales
