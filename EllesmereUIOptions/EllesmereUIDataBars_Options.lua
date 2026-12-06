@@ -68,26 +68,19 @@ initFrame:SetScript("OnEvent", function(self)
     local TYPE_LABEL = {}
     for _, t in ipairs(ns.BLOCK_TYPES) do TYPE_LABEL[t.key] = t.label end
 
-    -- A saved block whose type registers no factory on WoW Forever (crests,
-    -- spec, great vault) shows only its empty slot there. The live bar
-    -- measures it at zero, so it collapses out of the solve, except in a role:
-    -- as the bar's Fill Remaining block it still takes the leftover span, and
-    -- as its Force Centered block it still splits the bar at the center (the
-    -- toggles on any shown block move either role). The page mirrors the live
-    -- bar: no preview segment and no settings section. The entry stays in the
-    -- bar's saved list untouched, so the profile still carries it back to
-    -- retail.
+    -- A saved block whose type has no factory (a retail-only block from an
+    -- imported profile) shows only its empty slot: no preview segment and no
+    -- settings section. The entry stays in the bar's saved list untouched.
     local function BlockHidden(b)
-        return EllesmereUI.IS_FOREVER and not ns.BlockFactories[b.type]
+        return not ns.BlockFactories[b.type]
     end
 
     -- Typical content extents (real-bar px) for auto-fit blocks that have no
     -- live instance yet; the preview scales these into strip space.
     local EST_LEN = {
-        clock = 150, fps = 70, ms = 70, gold = 150, xprep = 140, spec = 130,
-        profession = 120, travel = 40, micromenu = 340, currency = 90, spacer = 40,
-        durability = 70, combat = 105, profession2 = 120, greatvault = 100,
-        location = 140, coords = 70, crests = 160, ilvl = 70,
+        clock = 150, fps = 70, ms = 70, gold = 150, xprep = 140,
+        travel = 40, micromenu = 340, currency = 90, spacer = 40,
+        durability = 70, combat = 105, location = 140, coords = 70,
         bags = 50,
     }
 
@@ -2323,61 +2316,12 @@ initFrame:SetScript("OnEvent", function(self)
                     end,
                     refreshAlpha = function() return b.useCoinColor and 1 or 0.3 end }
             end
-            -- Crests block: 4th "Crest Colors" swatch on Text Color -- each
-            -- amount tinted with its own tier color. Unlike Gold's coin mode
-            -- this is the nothing-stored DEFAULT, resolved by ns.CrestColorMode
-            -- rather than a forced write, so Custom has to SEED b.color on its
-            -- first click to take the selection (same shape as the Icon Color
-            -- row's Custom/Default pair below).
-            if b.type == "crests" then
-                local sw = colorCfg.swatches
-                local origCustomClick = sw[1].onClick
-                sw[1].onClick = function(self)
-                    if ns.CrestColorMode(b) or b.useClassColor or b.useAccentColor then
-                        b.useCrestColor = nil
-                        b.useClassColor = nil
-                        b.useAccentColor = nil
-                        if b.color == nil then b.color = { r = 1, g = 1, b = 1 } end
-                        ApplyBlockColor(); EllesmereUI:RefreshPage()
-                        return
-                    end
-                    origCustomClick(self)
-                end
-                sw[1].refreshAlpha = function()
-                    if ns.CrestColorMode(b) or b.useClassColor or b.useAccentColor then
-                        return 0.3
-                    end
-                    return 1
-                end
-                for i = 2, 3 do
-                    local origClick = sw[i].onClick
-                    sw[i].onClick = function(...)
-                        b.useCrestColor = nil
-                        return origClick(...)
-                    end
-                end
-                sw[4] = { tooltip = "Crest Colors", hasAlpha = false,
-                    -- Myth gold: the top crest, and the most recognizable of
-                    -- the five as a single preview swatch.
-                    getValue = function() return 1, 0.82, 0 end,
-                    setValue = function() end,
-                    onClick = function()
-                        b.useCrestColor = true
-                        b.useClassColor = nil
-                        b.useAccentColor = nil
-                        ApplyBlockColor(); EllesmereUI:RefreshPage()
-                    end,
-                    refreshAlpha = function() return ns.CrestColorMode(b) and 1 or 0.3 end }
-            end
             -- Optional 4th state-driven swatch on Text Color. Durability gets
             -- the same red->green gradient its icon's Dynamic mode uses; the
             -- location blocks get the zone's PvP ruleset color. NOT the
             -- default in any case: nothing-stored stays custom/white.
             local DYNAMIC_TEXT_BLOCKS = {
                 durability = "Dynamic", location = "Reactive", coords = "Reactive",
-                -- Item level: the crest color of the upgrade track the gear
-                -- sits in (Adventurer green through Myth gold).
-                ilvl = "Band",
             }
             if DYNAMIC_TEXT_BLOCKS[b.type] then
                 local sw = colorCfg.swatches
@@ -2486,18 +2430,13 @@ initFrame:SetScript("OnEvent", function(self)
             -- Icon Color (icon-bearing blocks only): the same three swatches
             -- as Text Color plus a "Default" swatch. Nothing stored resolves
             -- to the block's themed default (ns.BlockIconDefault).
-            -- Deliberately absent: crests. Its icons are inline |T|t escapes
-            -- inside one FontString, which cannot be vertex-tinted (see the
-            -- note by ICON_DEFAULTS in Blocks\Shared.lua).
             -- WoW Forever has no Mythic+ teleports, so the travel block builds
             -- no Show M+ Portals toggle there: its Icon Color row is handed to
             -- the type rows instead, where it pairs with Left Click.
             local travelIconCfg
             local ICON_COLOR_BLOCKS = {
-                durability = true, gold = true, travel = true, spec = true,
-                profession = true, profession2 = true, currency = true,
-                greatvault = true, audio = true, location = true, coords = true,
-                ilvl = true, bags = true,
+                durability = true, gold = true, travel = true, currency = true,
+                audio = true, location = true, coords = true, bags = true,
                 ldb = true,
             }
             if ICON_COLOR_BLOCKS[b.type] then
@@ -2587,27 +2526,6 @@ initFrame:SetScript("OnEvent", function(self)
                     -- lowest durability); same mode semantics, clearer name.
                     iconColorCfg.swatches[4].tooltip = "Dynamic"
                 end
-                if b.type == "spec" then
-                    -- Spec defaults to CLASS color: no Default swatch; the Class swatch
-                    -- reads as selected in the nothing-stored state, and a legacy
-                    -- stored Default-mode flag (from when the swatch existed) lights it
-                    -- too -- both render class color.
-                    iconColorCfg.swatches[4] = nil
-                    iconColorCfg.swatches[2].refreshAlpha = function()
-                        if b.useIconClassColor or b.useIconDefaultColor then return 1 end
-                        return (IconFlagsOff() and b.iconColor == nil) and 1 or 0.3
-                    end
-                end
-                if b.type == "profession" or b.type == "profession2" then
-                    -- Professions default to ACCENT (matches the skill-bar
-                    -- fill), so they carry no Default swatch -- and Accent
-                    -- reads as selected in the nothing-stored state too.
-                    iconColorCfg.swatches[4] = nil
-                    iconColorCfg.swatches[3].refreshAlpha = function()
-                        if b.useIconAccentColor then return 1 end
-                        return (IconFlagsOff() and b.iconColor == nil) and 1 or 0.3
-                    end
-                end
                 -- Gold / travel: a type row rides the Icon Color row's
                 -- otherwise-empty right slot instead of trailing alone below.
                 local iconRowRight = { type = "label", text = "" }
@@ -2633,28 +2551,6 @@ initFrame:SetScript("OnEvent", function(self)
                           Apply()
                       end }
                 end
-                if b.type == "profession" or b.type == "profession2" then
-                    -- Default ON (nil = shown), so this can't use MkToggle's
-                    -- `== true` read.
-                    iconRowRight = { type = "toggle", text = "Show Icon",
-                      tooltip = "Shows the profession icons next to the text.",
-                      getValue = function() return s.showIcon ~= false end,
-                      setValue = function(v)
-                          s.showIcon = v and true or false
-                          Apply()
-                      end }
-                end
-                if b.type == "spec" then
-                    -- Default ON (nil = shown), so this can't use MkToggle's
-                    -- `== true` read.
-                    iconRowRight = { type = "toggle", text = "Show Icon",
-                      tooltip = "Shows the spec icon next to the text.",
-                      getValue = function() return s.showIcon ~= false end,
-                      setValue = function(v)
-                          s.showIcon = v and true or false
-                          Apply()
-                      end }
-                end
                 if b.type == "location" then
                     iconRowRight = MkToggleOn("Show Icon", "showIcon",
                         "Shows the map pin next to the zone name.")
@@ -2673,21 +2569,6 @@ initFrame:SetScript("OnEvent", function(self)
                           s.showIcon = v and true or false
                           Apply()
                       end }
-                end
-                if b.type == "ilvl" then
-                    -- The icon is one of four prefix modes, so the choice
-                    -- rides the Icon Color row rather than a toggle.
-                    iconRowRight = { type = "dropdown", text = "Prefix",
-                      tooltip = "What sits in front of the number. Icon shows the character icon; the color swatches on the left tint it.",
-                      values = { none = "None", short = "ILVL",
-                                 long = "Item Level", icon = "Icon" },
-                      order = { "none", "short", "long", "icon" },
-                      getValue = function()
-                          local p = s.prefix
-                          if p == nil then p = "short" end
-                          return p
-                      end,
-                      setValue = function(v) s.prefix = v; Apply() end }
                 end
                 if b.type == "gold" then
                     iconRowRight = { type = "toggle", text = "Show Silver and Copper",
@@ -2911,11 +2792,6 @@ initFrame:SetScript("OnEvent", function(self)
                       end,
                       setValue = function(v) s.mode = v; Apply() end },
                 }
-            elseif b.type == "spec" then
-                typeRows = {
-                    MkToggle("Show Loadout Name", "showLoadout", "Shows the active talent loadout name."),
-                    MkToggle("Uppercase Text", "useUppercase", "Renders the spec text in uppercase."),
-                }
             elseif b.type == "travel" then
                 -- Hearthstone dropdown: "random" or a specific owned entry
                 -- from the shared pool (ns.TravelHearthstoneIDs). hsChoice
@@ -3039,46 +2915,6 @@ initFrame:SetScript("OnEvent", function(self)
                     MkToggle("Show Icon", "showIcon", "Shows the currency icon next to the amount."),
                     MkToggleOn("Show Description", "showDescription", "Shows the currency's description text in the tooltip. Turn off for a compact tooltip with just the name and the amount."),
                 }
-            elseif b.type == "crests" then
-                typeRows = {
-                    -- Placeholder: the checklist dropdown swaps into this slot
-                    -- after the row loop (crestListRow capture), same idiom as
-                    -- the gold tooltip checklist.
-                    { type = "dropdown", text = "Crests Shown",
-                      tooltip = "Which of the season's crests this block shows.",
-                      values = { __placeholder = "..." }, order = { "__placeholder" },
-                      getValue = function() return "__placeholder" end,
-                      setValue = function() end },
-                    { type = "dropdown", text = "Separator",
-                      tooltip = "What sits between the crest amounts.",
-                      values = { slash = "Slash", line = "Line",
-                                 dash = "Dash", space = "Space" },
-                      order = { "slash", "line", "dash", "space" },
-                      getValue = function()
-                          local v = s.separator
-                          if v == nil then v = "slash" end
-                          return v
-                      end,
-                      setValue = function(v) s.separator = v; Apply() end },
-                    MkToggleOn("Show Icons", "showIcons", "Shows each crest's icon in front of its amount."),
-                    -- Not an addition but a SWAP: the leading number stops
-                    -- being the spendable amount and becomes the season total.
-                    -- The tooltip always shows both, so it stays the reference.
-                    MkToggle("Show Season Progress", "showSeasonProgress", "Replaces the spendable amount with the crests you have earned this season, out of the season cap. The tooltip lists both numbers side by side."),
-                    MkToggle("Hide Empty Crests", "hideEmpty", "Drops crests you own none of, keeping the block short early in a season. They stay listed in the tooltip."),
-                    { type = "dropdown", text = "Order",
-                      tooltip = "Which end of the crest ladder comes first.",
-                      values = { asc = "Lowest First", desc = "Highest First" },
-                      order = { "asc", "desc" },
-                      getValue = function()
-                          if s.reverse == true then return "desc" end
-                          return "asc"
-                      end,
-                      setValue = function(v)
-                          s.reverse = (v == "desc")
-                          Apply()
-                      end },
-                }
             elseif b.type == "bags" then
                 -- Show Icon rides the Icon Color row's right slot above.
                 typeRows = {
@@ -3101,30 +2937,6 @@ initFrame:SetScript("OnEvent", function(self)
                           -- Swatch enable state flips only when crossing zero.
                           if wasOn ~= (v > 0) then EllesmereUI:RefreshPage() end
                       end },
-                }
-            elseif b.type == "ilvl" then
-                -- Prefix rides the Icon Color row's right slot above.
-                typeRows = {
-                    { type = "dropdown", text = "Item Level",
-                      tooltip = "Equipped counts your worn gear. Total also counts upgrades sitting in your bags.",
-                      values = { equipped = "Equipped", total = "Total", both = "Both" },
-                      order = { "equipped", "total", "both" },
-                      getValue = function()
-                          local v = s.value
-                          if v == nil then v = "equipped" end
-                          return v
-                      end,
-                      setValue = function(v) s.value = v; Apply() end },
-                    { type = "dropdown", text = "Decimals",
-                      tooltip = "How many decimal places the number carries.",
-                      values = { [0] = "None", [1] = "One", [2] = "Two" },
-                      order = { 0, 1, 2 },
-                      getValue = function()
-                          local p = s.precision
-                          if p == nil then p = 0 end
-                          return p
-                      end,
-                      setValue = function(v) s.precision = v; Apply() end },
                 }
             elseif b.type == "ldb" then
                 -- Rebuilt on every page draw, never cached: plugins register on
@@ -3173,7 +2985,6 @@ initFrame:SetScript("OnEvent", function(self)
 
             local msIconRow
             local goldTipRow
-            local crestListRow
             local bagsLowRow
             for k = 1, #typeRows, 2 do
                 local rightCfg = typeRows[k + 1]
@@ -3184,9 +2995,6 @@ initFrame:SetScript("OnEvent", function(self)
                 if b.type == "ms" and k == 1 then msIconRow = row end
                 -- Gold: Show Tooltip Data rides the Coin Icons row's right slot.
                 if b.type == "gold" and k == 3 then goldTipRow = row end
-                -- Crests: the Crests Shown checklist heads the type rows, so
-                -- its placeholder is this row's LEFT slot.
-                if b.type == "crests" and k == 1 then crestListRow = row end
                 -- Bags: Low Space Warning heads the second row (left slot).
                 if b.type == "bags" and k == 3 then bagsLowRow = row end
                 -- Deep-link target for an unconfigured currency block: clicking
@@ -3395,47 +3203,6 @@ initFrame:SetScript("OnEvent", function(self)
                 end
             end
 
-            if b.type == "crests" and crestListRow then
-                -- Crests Shown: ONE checklist dropdown for the season's crest
-                -- tiers (same placeholder-swap idiom as Menu Elements below).
-                -- Labels come from the live currency names so they follow the
-                -- client's locale; the tier keys (t1..t5) are what gets stored,
-                -- so a season's id swap keeps the selection. All default ON.
-                -- Function form: the list re-evaluates on every menu open, so a
-                -- crest whose name had not landed yet at page-build time is not
-                -- stuck showing its id.
-                local function CrestElements()
-                    local out = {}
-                    for i = 1, #ns.CRESTS do
-                        local c = ns.CRESTS[i]
-                        local name
-                        if C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo then
-                            local info = C_CurrencyInfo.GetCurrencyInfo(c.id)
-                            if info then name = info.name end
-                        end
-                        out[i] = { key = c.key, label = name or ("#" .. c.id) }
-                    end
-                    return out
-                end
-                if not EllesmereUI._prebuilding then
-                    local leftRgn = crestListRow._leftRegion
-                    if leftRgn._control then leftRgn._control:Hide() end
-                    local cbDD, cbDDRefresh = EllesmereUI.BuildVisOptsCBDropdown(
-                        leftRgn, 210, leftRgn:GetFrameLevel() + 2,
-                        CrestElements,
-                        function(k)
-                            return s[k] ~= false
-                        end,
-                        function(k, v)
-                            if v then s[k] = true else s[k] = false end
-                            Apply()
-                        end)
-                    PP.Point(cbDD, "RIGHT", leftRgn, "RIGHT", -20, 0)
-                    leftRgn._control = cbDD
-                    leftRgn._lastInline = nil
-                    if cbDDRefresh then EllesmereUI.RegisterWidgetRefresh(cbDDRefresh) end
-                end
-            end
 
             if b.type == "micromenu" then
                 -- Menu Elements: ONE checklist dropdown for the individual

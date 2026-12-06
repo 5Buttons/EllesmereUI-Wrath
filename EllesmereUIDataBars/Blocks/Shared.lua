@@ -177,77 +177,25 @@ local function ZoneReactionColor()
     return 0.9, 0.85, 0.05
 end
 
--- SEASON UPDATE: replace the ids when the crest set rotates; the tints are the
--- item-quality colors the crest art itself uses and only move if Blizzard
--- restyles them. Keep in sync with EllesmereUIQoL/EUI_UpgradeCalc.lua's
--- Data.tracks, which tracks the same currencies for the upgrade planner (that
--- addon can be disabled, so DataBars carries its own copy rather than reaching
--- across for it). Names and icons come live from C_CurrencyInfo, so only the
--- ids and tints are hardcoded. The keys are TIER slots, not ids: a season swap
--- edits the ids here and every player's crest checklist still applies.
-local CRESTS = {
-    { key = "t1", id = 3442, hex = "1EFF00", r = 0.118, g = 1,     b = 0     },
-    { key = "t2", id = 3443, hex = "0070DD", r = 0,     g = 0.439, b = 0.867 },
-    { key = "t3", id = 3444, hex = "A335EE", r = 0.639, g = 0.208, b = 0.933 },
-    { key = "t4", id = 3445, hex = "FF8000", r = 1,     g = 0.502, b = 0     },
-    { key = "t5", id = 3446, hex = "FFD100", r = 1,     g = 0.820, b = 0     },
-}
-ns.CRESTS = CRESTS
--- Currency id set: the crest block's CURRENCY_DISPLAY_UPDATE handler drops
--- events that name some other currency (payload currencyType; nil = bulk).
-do
-    local ids = {}
-    for i = 1, #CRESTS do ids[CRESTS[i].id] = true end
-    ns.CREST_IDS = ids
-end
 
--- SEASON UPDATE: rank-1 item level of each upgrade track, highest first;
--- mirrors Data.tracks[*].ranks[1] in EllesmereUIQoL/EUI_UpgradeCalc.lua. Feeds
--- the item level block's "Band" text swatch, which tints the number with the
--- crest color of the track its gear sits in.
-local ILVL_BANDS = {
-    { 272, 5 }, { 259, 4 }, { 246, 3 }, { 233, 2 }, { 220, 1 },
-}
--- Equipped item level, written by the ilvl block's Refresh; read by the band
--- tint below (and its swatch preview) exactly like K.lastDurabilityPct.
-K.lastAvgIlvl = nil
-
--- Themed per-block icon defaults (Icon Color row's "Default" swatch): spec ->
--- live class color; professions -> live accent (matches their skill-bar fill,
--- so no separate Default swatch there); durability -> DYNAMIC red->green tint
--- from its sampler (swatch "Dynamic").
+-- Themed per-block icon defaults (Icon Color row's "Default" swatch);
+-- durability -> DYNAMIC red->green tint from its sampler (swatch "Dynamic").
 local ICON_DEFAULTS = {
     gold        = { 0.886, 0.675, 0.478 },  -- E2AC7A
     bags        = { 0.886, 0.675, 0.478 },  -- E2AC7A, same bag art as gold
     travel      = { 0.596, 0.804, 0.961 },  -- 98CDF5
     currency    = { 0.886, 0.675, 0.478 },  -- E2AC7A
-    greatvault  = { 0.569, 0.502, 1 },  -- 9180FF
     audio       = { 1, 1, 1 },
     -- Map-marker red, not the soft module red (salmon at 65% sat; blooms as pure FF0000 at icon size).
     -- Plain stored default: unlike the text beside it, the pin never follows the zone.
     location    = { 0.918, 0.263, 0.208 },  -- EA4335
     -- Map-marker yellow, distinct from gold's peachy E2AC7A at a glance.
     coords      = { 0.961, 0.784, 0.259 },  -- F5C842
-    ilvl        = { 1, 1, 1 },
 }
--- NOTE: no `crests` entry, and the block is deliberately absent from the
--- options page's ICON_COLOR_BLOCKS. Its icons are inline |T|t escapes inside
--- one FontString (variable segment count, per-crest tinting), and inline
--- textures cannot be vertex-tinted -- the crest art is meant to read by its own
--- tier color anyway.
 
 -- Lowest equipped-durability percent, written by the durability block's sampler; read by the dynamic tint below (and its swatch preview).
 K.lastDurabilityPct = nil
 function ns.BlockIconDefault(bType)
-    if bType == "spec" then
-        local _, classFile = UnitClass("player")
-        local cc = classFile and RAID_CLASS_COLORS and RAID_CLASS_COLORS[classFile]
-        if cc then return cc.r, cc.g, cc.b end
-        return 1, 1, 1
-    end
-    if bType == "profession" or bType == "profession2" then
-        return ns.GetAccent()
-    end
     if bType == "durability" then
         -- White(100%) fades to soft red(1,.35,.35) over 20..100; <=20% is fully red.
         local pct = K.lastDurabilityPct or 100
@@ -268,20 +216,6 @@ end
 local TEXT_DYNAMIC = {
     location = ZoneReactionColor,
     coords   = ZoneReactionColor,
-    -- Item level "Band": the crest color of the upgrade track the equipped
-    -- gear sits in. Below the lowest track it stays white.
-    ilvl     = function()
-        local lvl = K.lastAvgIlvl
-        if not lvl then return 1, 1, 1 end
-        for i = 1, #ILVL_BANDS do
-            local band = ILVL_BANDS[i]
-            if lvl >= band[1] then
-                local c = CRESTS[band[2]]
-                return c.r, c.g, c.b
-            end
-        end
-        return 1, 1, 1
-    end,
 }
 function ns.BlockTextDynamic(bType)
     local fn = TEXT_DYNAMIC[bType]
@@ -324,7 +258,6 @@ end
 
 K.ICON_GAP             = ICON_GAP
 K.CONTENT_BASE         = CONTENT_BASE
-K.CRESTS               = CRESTS
 K.InstKey              = InstKey
 K.MakeEventFrame       = MakeEventFrame
 K.RegisterInstEvents   = RegisterInstEvents
