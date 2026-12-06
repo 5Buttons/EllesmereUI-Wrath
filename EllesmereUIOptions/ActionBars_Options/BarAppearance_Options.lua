@@ -878,7 +878,6 @@ local function BuildBarAppearance(parent, y, ctx)
               EAB:ApplyFontsForBar(k)
               EAB:ApplyIconBackgroundForBar(k)
               EllesmereUI:RefreshPage()
-              EAB:RefreshProcGlows()
               SUpdatePreview()
               -- Full rebuild: the Border Size slot is a dropdown for a custom shape
               -- and the pixel slider otherwise, and only a rebuild swaps it.
@@ -918,7 +917,6 @@ local function BuildBarAppearance(parent, y, ctx)
                     ns.ABO_PickCropPercent(SB(), v)
                     EAB:ApplyShapesForBar(SelectedKey())
                     EllesmereUI:RefreshPage()
-                    EAB:RefreshProcGlows()
                     SUpdatePreviewAndResize()
                 end),
             },
@@ -941,7 +939,6 @@ local function BuildBarAppearance(parent, y, ctx)
                     EAB:ApplyBordersForBar(key)
                     EAB:ApplyFontsForBar(key)
                 end
-                EAB:RefreshProcGlows()
                 SUpdatePreview()
                 EllesmereUI:RefreshPage()
             end,
@@ -971,7 +968,6 @@ local function BuildBarAppearance(parent, y, ctx)
                         EAB:ApplyBordersForBar(key)
                         EAB:ApplyFontsForBar(key)
                     end
-                    EAB:RefreshProcGlows()
                     SUpdatePreview()
                     EllesmereUI:RefreshPage()
                 end,

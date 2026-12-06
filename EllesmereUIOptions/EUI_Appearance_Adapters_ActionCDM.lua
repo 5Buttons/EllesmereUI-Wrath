@@ -172,7 +172,6 @@ local function ABRefresh()
         end
     end
     abDue = false
-    if glows then EAB:RefreshProcGlows() end
 end
 
 -- The tests a button control skips a bar by (a Note code, or nil).

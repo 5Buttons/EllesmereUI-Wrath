@@ -22,17 +22,27 @@ local sin   = math.sin
 --          texture, rows, columns, frames, duration, frameW, frameH, scale,
 --          previewScale
 -------------------------------------------------------------------------------
+local GLOW_DIR = [[Interface\AddOns\EllesmereUI\media\glow\]]
 local GLOW_STYLES = {
     { name = "Pixel Glow",         procedural = true },
     { name = "Action Button Glow", buttonGlow = true },
     { name = "Auto-Cast Shine",    autocast   = true },
     { name = "Shape Glow",         shapeGlow  = true },
+    -- 3.3.5a: no atlases and no FlipBook animation type. The sheets ship in
+    -- media\glow (LibCustomGlow's, as WeakAuras-WotLK bundles them); a
+    -- SetTexCoord stepper plays them. overlay = the additive ants duplicate
+    -- the retail atlas styles drew; sub = the sheet region holding the grid;
+    -- sheet = sheet edge in px when cells are frameW x frameH px.
     { name = "GCD",
-      atlas = "RotationHelper_Ants_Flipbook", texPadding = 1.6 },
+      texture = GLOW_DIR .. "IconAlertAnts", desat = GLOW_DIR .. "IconAlertAnts_desaturated",
+      rows = 5, columns = 5, frames = 22, duration = 0.45, sheet = 256,
+      frameW = 48, frameH = 48, texPadding = 1.25, overlay = true },
     { name = "Modern WoW Glow",
-      atlas = "UI-HUD-ActionBar-Proc-Loop-Flipbook", texPadding = 1.4 },
+      texture = GLOW_DIR .. "UIActionBarFX", desat = GLOW_DIR .. "UIActionBarFX_desaturated",
+      sub = { 0.412598, 0.000976562, 0.575195, 0.391602 },
+      rows = 6, columns = 5, frames = 30, duration = 1.0, texPadding = 1.4, overlay = true },
     { name = "Classic WoW Glow",
-      texture = "Interface\\SpellActivationOverlay\\IconAlertAnts",
+      texture = GLOW_DIR .. "IconAlertAnts", desat = GLOW_DIR .. "IconAlertAnts_desaturated", sheet = 256,
       -- 5x5 grid = 25 cells, but only the first 22 are real ant frames; the last
       -- 3 are blank. Playing all 25 flashed an empty gap each loop that read as a
       -- backwards stutter. 22 matches what the Action Button Glow uses.
@@ -58,11 +68,11 @@ local BOUND = setmetatable({}, { __mode = "k" })
 -------------------------------------------------------------------------------
 --  Texture constants
 -------------------------------------------------------------------------------
-local ANTS_TEX      = [[Interface\SpellActivationOverlay\IconAlertAnts]]
-local ICON_ALERT_TEX = [[Interface\SpellActivationOverlay\IconAlert]]
+local ANTS_TEX      = GLOW_DIR .. "IconAlertAnts"
+local ICON_ALERT_TEX = GLOW_DIR .. "IconAlert"
 local BG_GLOW_L, BG_GLOW_R = 0.00781250, 0.50781250
 local BG_GLOW_T, BG_GLOW_B = 0.27734375, 0.52734375
-local SHINE_TEX    = [[Interface\Artifacts\Artifacts]]
+local SHINE_TEX    = GLOW_DIR .. "artifacts"
 local SHINE_COORDS = { 0.8115234375, 0.9169921875, 0.8798828125, 0.9853515625 }
 local SPARKLE_LAYER_SIZES = { 7, 6, 5, 4 }
 
@@ -703,6 +713,45 @@ end
 -- request the atlas ants overlay (ants) and ABG's soft halo (halo), all
 -- hidden. Shared with PrewarmEngineHost, which creates without configuring.
 -- Each part's field appears only once its regions exist.
+-- 3.3.5a FlipBook stand-in: a plain Animation in the looping group whose
+-- OnUpdate maps its progress to a sheet cell (SetTexCoord). The group stays a
+-- real AnimationGroup, so Play/Stop and the bound-host bookkeeping are as before.
+local function _FlipStep(anim)
+    local fb = anim._fb
+    if not fb then return end
+    local f = floor((anim:GetProgress() or 0) * fb.frames)
+    if f >= fb.frames then f = fb.frames - 1 end
+    if f == fb.cur then return end
+    fb.cur = f
+    local l = fb.l + (f % fb.cols) * fb.w
+    local t = fb.t + floor(f / fb.cols) * fb.h
+    anim._tex:SetTexCoord(l, l + fb.w, t, t + fb.h)
+end
+
+local function _NewFlip(ag, tex)
+    local anim = ag:CreateAnimation("Animation")
+    anim._tex = tex
+    anim:SetScript("OnUpdate", _FlipStep)
+    return anim
+end
+
+local function _ConfigFlip(anim, entry)
+    local fb = anim._fb or {}
+    anim._fb = fb
+    local cols, rows = entry.columns or 5, entry.rows or 6
+    local sub = entry.sub
+    fb.l, fb.t = sub and sub[1] or 0, sub and sub[2] or 0
+    if entry.sheet and entry.frameW then
+        fb.w, fb.h = entry.frameW / entry.sheet, (entry.frameH or entry.frameW) / entry.sheet
+    else
+        fb.w = ((sub and sub[3] or 1) - fb.l) / cols
+        fb.h = ((sub and sub[4] or 1) - fb.t) / rows
+    end
+    fb.cols, fb.frames, fb.cur = cols, entry.frames or cols * rows, nil
+    anim:SetDuration(entry.duration or 1.0)
+    anim._tex:SetTexCoord(fb.l, fb.l + fb.w, fb.t, fb.t + fb.h)
+end
+
 local function _EnsureFlip(wrapper, ants, halo)
     local d = wrapper._euiFlipData
     if not d then
@@ -711,7 +760,7 @@ local function _EnsureFlip(wrapper, ants, halo)
         tex:Hide()
         local ag = tex:CreateAnimationGroup()
         ag:SetLooping("REPEAT")
-        local anim = ag:CreateAnimation("FlipBook")
+        local anim = _NewFlip(ag, tex)
         d = { tex = tex, ag = ag, anim = anim }
         wrapper._euiFlipData = d
     end
@@ -722,7 +771,7 @@ local function _EnsureFlip(wrapper, ants, halo)
         aTex:Hide()
         local aAg = aTex:CreateAnimationGroup()
         aAg:SetLooping("REPEAT")
-        d.antsAnim = aAg:CreateAnimation("FlipBook")
+        d.antsAnim = _NewFlip(aAg, aTex)
         d.antsAg = aAg
         d.ants = aTex
     end
@@ -747,46 +796,31 @@ local function StartFlipBookGlow(wrapper, szOrW, entry, cr, cg, cb, szH, opts)
     local texW = w * (entry.texPadding or 1)
     local texH = h * (entry.texPadding or 1)
 
-    local d = _EnsureFlip(wrapper, entry.atlas ~= nil, opts and opts.abgHalo)
+    local d = _EnsureFlip(wrapper, entry.overlay, opts and opts.abgHalo)
     d.tex:SetSize(texW, texH)
-    if entry.atlas then
-        d.tex:SetAtlas(entry.atlas)
-    elseif entry.texture then
-        d.tex:SetTexture(entry.texture)
-    end
     if cr then
-        d.tex:SetDesaturated(true)
+        -- tinted: the pre-desaturated sheet, as LibCustomGlow does
+        d.tex:SetTexture(entry.desat or entry.texture)
         d.tex:SetVertexColor(cr, cg, cb)
     else
-        -- no color requested - just show atlas untinted
-        d.tex:SetDesaturated(false)
+        -- no color requested - just show the sheet untinted
+        d.tex:SetTexture(entry.texture)
         d.tex:SetVertexColor(1, 1, 1)
     end
     d.tex:Show()
-    d.anim:SetFlipBookRows(entry.rows or 6)
-    d.anim:SetFlipBookColumns(entry.columns or 5)
-    d.anim:SetFlipBookFrames(entry.frames or 30)
-    d.anim:SetDuration(entry.duration or 1.0)
-    d.anim:SetFlipBookFrameWidth(entry.frameW or 0)
-    d.anim:SetFlipBookFrameHeight(entry.frameH or 0)
+    _ConfigFlip(d.anim, entry)
     -- Restart. Never asked through IsPlaying: once a bound host's group is
     -- registered with its aura button, querying its progress throws.
     d.ag:Stop()
     d.ag:Play()
 
-    -- Ants overlay: a non-desaturated duplicate at low alpha for atlas styles
-    if entry.atlas then
+    -- Ants overlay: a non-desaturated duplicate at low alpha (overlay styles)
+    if entry.overlay then
         d.ants:SetSize(texW, texH)
-        d.ants:SetAtlas(entry.atlas)
-        d.ants:SetDesaturated(false)
+        d.ants:SetTexture(entry.texture)
         d.ants:SetVertexColor(1, 1, 1)
         d.ants:SetAlpha(0.35)
-        d.antsAnim:SetFlipBookRows(entry.rows or 6)
-        d.antsAnim:SetFlipBookColumns(entry.columns or 5)
-        d.antsAnim:SetFlipBookFrames(entry.frames or 30)
-        d.antsAnim:SetDuration(entry.duration or 1.0)
-        d.antsAnim:SetFlipBookFrameWidth(entry.frameW or 0)
-        d.antsAnim:SetFlipBookFrameHeight(entry.frameH or 0)
+        _ConfigFlip(d.antsAnim, entry)
         d.ants:Show()
         d.antsAg:Stop()
         d.antsAg:Play()
@@ -1038,7 +1072,7 @@ local function EngineGroupsInto(wrapper, idx, out)
             if f then
                 n = 1
                 out[1] = f.ag
-                if entry.atlas and f.antsAg then
+                if entry.overlay and f.antsAg then
                     n = 2
                     out[2] = f.antsAg
                 end

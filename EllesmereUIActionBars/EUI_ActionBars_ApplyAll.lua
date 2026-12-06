@@ -99,7 +99,6 @@ local function ApplyAll()
     if not inCombat then EAB:ApplyCombatVisibility() end
     if not inCombat then EAB:RefreshRuntimeVisibility() end
     EAB:RefreshMouseover()
-    EAB:RefreshProcGlows()
     EAB:ApplyRangeColoring()
     -- WoW Forever: the Swing Timer swipe (EUI_ActionBars_ForeverSwingSweep.lua).
     if ns.AB_SwingSweepApply then ns.AB_SwingSweepApply() end

@@ -815,7 +815,7 @@ local function LayoutBar(key)
     EAB:ApplyCooldownFontsForBar(key)
     -- A shown fitted-or-fittable assist ring on this bar: refit or restore it
     -- on the next assist pass (coalesced; never queued with the option off).
-    if assistRefit then ns.QueueAssistRescan() end
+    if assistRefit and ns.QueueAssistRescan then ns.QueueAssistRescan() end
     -- Publish the stamp only on a completed pass (cleared on entry above).
     ns._eabLayoutStamp[key] = _lbStamp
 end
