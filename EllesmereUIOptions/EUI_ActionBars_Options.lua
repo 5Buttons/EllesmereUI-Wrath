@@ -5516,7 +5516,7 @@ initFrame:SetScript("OnEvent", function(self)
         EllesmereUI:SetContentHeader(_barsHeaderBuilder)
 
         -------------------------------------------------------------------
-        --  Top action buttons: Quick Keybind + Blizzard/EUI Style toggle
+        --  Top action button: Blizzard/EUI Style toggle
         -------------------------------------------------------------------
         do
             local BTN_W = 312
@@ -5528,22 +5528,6 @@ initFrame:SetScript("OnEvent", function(self)
             PP.Size(rowFrame, totalW, ROW_H)
             PP.Point(rowFrame, "TOPLEFT", parent, "TOPLEFT", EllesmereUI.CONTENT_PAD, y)
 
-            local qkbBtn = CreateFrame("Button", nil, rowFrame)
-            PP.Size(qkbBtn, BTN_W, BTN_H)
-            PP.Point(qkbBtn, "RIGHT", rowFrame, "CENTER", -(GAP / 2), 0)
-            qkbBtn:SetFrameLevel(rowFrame:GetFrameLevel() + 1)
-            EllesmereUI.MakeStyledButton(qkbBtn, "Quick Keybind Mode (/kb)", 14,
-                EllesmereUI.WB_COLOURS, function()
-                    if InCombatLockdown() then return end
-                    if not IsAddOnLoaded("Blizzard_QuickKeybind") then
-                        LoadAddOn("Blizzard_QuickKeybind")
-                    end
-                    if QuickKeybindFrame then
-                        EllesmereUI:Toggle()
-                        QuickKeybindFrame:Show()
-                    end
-                end)
-
             -- A stock style on (Blizzard, Classic or WoW Forever) offers the
             -- way back to the EUI look; off, the way to Blizzard Style. Classic
             -- WoW UI and WoW Forever are the Style page's; the write is the
@@ -5552,7 +5536,7 @@ initFrame:SetScript("OnEvent", function(self)
             local isStock = EllesmereUI.BlizzStyle.Get("actionbars")
             local styleBtn = CreateFrame("Button", nil, rowFrame)
             PP.Size(styleBtn, BTN_W, BTN_H)
-            PP.Point(styleBtn, "LEFT", rowFrame, "CENTER", GAP / 2, 0)
+            PP.Point(styleBtn, "CENTER", rowFrame, "CENTER", 0, 0)
             styleBtn:SetFrameLevel(rowFrame:GetFrameLevel() + 1)
             local _, _, styleLbl = EllesmereUI.MakeStyledButton(styleBtn,
                 isStock and "EUI Style Action Bars" or "Blizzard Style Action Bars", 14,
