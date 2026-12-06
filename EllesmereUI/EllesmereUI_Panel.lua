@@ -4598,9 +4598,10 @@ do
 
     function EllesmereUI:RegisterModule(folderName, config)
         if type(folderName) ~= "string" or type(config) ~= "table" then return end
-        -- The caller's addon folder, from its file path (nil without one).
+        -- The caller's addon folder, from its file path (nil without one;
+        -- 3.3.5a paths use backslashes).
         local caller = debugstack(2, 1, 0) or ""
-        local callerFolder = caller:match("AddOns/([^/]+)/")
+        local callerFolder = caller:match("AddOns[/\\]([^/\\]+)[/\\]")
         -- A suite page from one of our folders: accepted from the options addon
         -- inside the registration window, never from anywhere else. Standalone
         -- builds bundle the options files flat into the one addon.
@@ -6698,7 +6699,7 @@ do
     EllesmereUI._modules = setmetatable({}, {
         __index = function(_, key) if owner[key] ~= nil then return modules[key] end end,
         __newindex = function(_, key, page)
-            EUI_NS.RegisterExternal((debugstack(2, 1, 0) or ""):match("AddOns/([^/]+)/"), key, page)
+            EUI_NS.RegisterExternal((debugstack(2, 1, 0) or ""):match("AddOns[/\\]([^/\\]+)[/\\]"), key, page)
         end,
         __metatable = false,
     })
