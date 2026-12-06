@@ -529,9 +529,9 @@ local function SetupExtraBarHolder(barKey, frameName, barInfo)
         end
     end
 
-    -- 3.3.5a: the micro menu and bag containers are ours (EUI_ActionBars_
-    -- MicroBags.lua): they ride the holder, which unlock mode positions.
-    if barKey == "MicroBar" or barKey == "BagBar" then
+    -- 3.3.5a: the micro menu, bag and totem containers are ours (EUI_ActionBars_
+    -- MicroBags.lua, _TotemBar.lua): they ride the holder, which unlock mode positions.
+    if barKey == "MicroBar" or barKey == "BagBar" or barKey == "TotemBar" then
         blizzFrame:ClearAllPoints()
         blizzFrame:SetPoint("CENTER", holder, "CENTER", 0, 0)
         return holder
