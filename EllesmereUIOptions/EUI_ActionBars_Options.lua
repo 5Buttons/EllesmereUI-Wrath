@@ -4318,27 +4318,7 @@ initFrame:SetScript("OnEvent", function(self)
                       EAB.db.profile.slotBgOpacity = v
                       EAB:ApplySlotBackgroundColor()
                   end }),
-                { type="toggle", text="One Button Assist Icon",
-                  tooltip="Shows the rotation-helper ring on the button holding the One Button Assist action.",
-                  getValue=function() return EAB.db.profile.obaIconEnabled ~= false end,
-                  setValue=function(v)
-                      EAB.db.profile.obaIconEnabled = v
-                      if ns.RefreshAssistSpinners then ns.RefreshAssistSpinners() end
-                  end });  y = y - h
-            do
-                local rgn = slotBgRow._rightRegion
-                EllesmereUI.BuildInlineCog(rgn, { anchorTo = rgn._control,
-                    title = "One Button Assist Icon",
-                    rows = {
-                        { type="slider", label="Icon Outset", min=0, max=30, step=1,
-                          get=function() return EAB.db.profile.obaIconOutset or 9 end,
-                          set=function(v)
-                              EAB.db.profile.obaIconOutset = v
-                              if ns.RefreshAssistSpinners then ns.RefreshAssistSpinners() end
-                          end },
-                    },
-                })
-            end
+                { type="spacer" });  y = y - h
             -- Inline swatch: icon background color (left). Dimmed while a stock style is on (no slot background exists) or at 0 opacity.
             do
                 local rgn = slotBgRow._leftRegion
@@ -6087,9 +6067,6 @@ initFrame:SetScript("OnEvent", function(self)
         _, h = W:SectionHeader(parent, SECTION_PROC_GLOW, y);  y = y - h
 
         local procSpec = GO.DropdownSpec(procGlowDesc, "Custom Proc Glow")
-        local function AssistOff()
-            return not (GetCVarBool and GetCVarBool("assistedCombatHighlight"))
-        end
         -- Row 1: Custom Proc Glow | its color swatches.
         row, h = W:DualRow(parent, y, procSpec, { type="label", text="Glow Color" })
         if not EllesmereUI._prebuilding then
@@ -6115,83 +6092,6 @@ initFrame:SetScript("OnEvent", function(self)
             EllesmereUI.RegisterWidgetRefresh(function() UpdateProcGlowPreview(_procGlowPreview) end)
         end
         y = y - h
-
-        -- Assisted Highlight. Blizzard's ring sits on the same button edge as
-        -- the proc glow and has no size control of its own, so we offer two
-        -- ways to tell them apart: push the ring clear with an outset, or drop
-        -- the ring for a flat tint that leaves the edge to the proc glow.
-        -- Values mirror p.assistGlowStyle: 1 = ring, 2 = overlay, 3 = both.
-        local function RingOff() return AssistOff() or (p.assistGlowStyle or 1) == 2 end
-        local function OverlayOff() return AssistOff() or (p.assistGlowStyle or 1) == 1 end
-        -- Row 2: Assisted Highlight | Assisted Highlight Outset
-        _, h = W:DualRow(parent, y,
-            { type="dropdown", text="Assisted Highlight",
-              values={ [1]="Glow Ring", [2]="Button Overlay", [3]="Ring + Overlay" },
-              order={ 1, 2, 3 },
-              tooltip="How Blizzard's next-spell suggestion is drawn on the button. Button Overlay replaces the blue ring with a flat tint, leaving the button edge free for the proc glow.",
-              disabled=AssistOff,
-              disabledTooltip="This option requires Blizzard's Assisted Highlight to be enabled",
-              rawTooltip=true,
-              getValue=function() return p.assistGlowStyle or 1 end,
-              setValue=function(v)
-                  p.assistGlowStyle = v
-                  if ns.UpdateAssistHighlights then ns.UpdateAssistHighlights() end
-                  -- Deferred like the proc-glow dropdown above: a synchronous
-                  -- rebuild tears the dropdown down inside its own click handler.
-                  C_Timer.After(0, function() EllesmereUI:RefreshPage() end)
-              end },
-            { type="slider", text="Assisted Highlight Outset", min=-10, max=30, step=1,
-              tooltip="Moves the blue Assisted Highlight ring outward (or inward at negative values) so it no longer overlaps the proc glow on the same button. With Ring + Overlay the tint resizes along with it, so the two stay flush.",
-              disabled=RingOff,
-              disabledTooltip="This option requires a style that draws the glow ring",
-              rawTooltip=true,
-              getValue=function() return p.assistGlowOutset or 0 end,
-              setValue=function(v)
-                  p.assistGlowOutset = v
-                  if ns.UpdateAssistHighlights then ns.UpdateAssistHighlights() end
-              end });  y = y - h
-
-        -- Row 3: Overlay Opacity (+ overlay color) | Fit Ring to Cropped Buttons
-        local overlayRow
-        overlayRow, h = W:DualRow(parent, y,
-            { type="slider", text="Overlay Opacity", min=0, max=100, step=1,
-              tooltip="Opacity of the Button Overlay tint.",
-              disabled=OverlayOff,
-              disabledTooltip="This option requires the Button Overlay style",
-              rawTooltip=true,
-              getValue=function() return p.assistGlowOverlayAlpha or 30 end,
-              setValue=function(v)
-                  p.assistGlowOverlayAlpha = v
-                  if ns.UpdateAssistHighlights then ns.UpdateAssistHighlights() end
-              end },
-            { type="toggle", text="Fit Ring to Cropped Buttons",
-              tooltip="On Cropped bars, shapes the Assisted Highlight ring to the button instead of a square.",
-              disabled=RingOff,
-              disabledTooltip="This option requires a style that draws the glow ring",
-              rawTooltip=true,
-              getValue=function() return p.assistGlowFitCropped or false end,
-              setValue=function(v)
-                  p.assistGlowFitCropped = v
-                  ns.UpdateAssistHighlights()
-              end });  y = y - h
-
-        -- Inline swatch: overlay tint color, next to the opacity slider it belongs to.
-        if not EllesmereUI._prebuilding then
-            EllesmereUI.BuildInlineSwatches(overlayRow._leftRegion, {
-                { tooltip = "Button Overlay Color", hasAlpha = false,
-                  getValue = function()
-                      local c = p.assistGlowOverlayColor or { r = 0.15, g = 0.5, b = 1 }
-                      return c.r, c.g, c.b
-                  end,
-                  setValue = function(r, g, b)
-                      p.assistGlowOverlayColor = { r = r, g = g, b = b }
-                      if ns.UpdateAssistHighlights then ns.UpdateAssistHighlights() end
-                  end },
-            }, {
-                disabled = OverlayOff,
-                disabledTooltip = "This option requires the Button Overlay style",
-            })
-        end
 
         return math.abs(y)
     end
