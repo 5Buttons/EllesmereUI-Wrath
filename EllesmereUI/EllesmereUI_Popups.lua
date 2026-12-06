@@ -1243,14 +1243,10 @@ function EllesmereUI:ShowInputPopup(opts)
             if popup._preview then popup._updatePreview(text) end
             if popup._complete then popup._updateSuggest(text) end
         end)
-        -- Suggestion list keys (opts.complete): Up/Down move the selection, Tab
-        -- inserts it. Same arrow handling as the panel's global search box.
+        -- Suggestion list keys (opts.complete): Tab inserts the selection
+        -- (3.3.5a edit boxes have no OnArrowPressed).
         editBox:SetScript("OnTabPressed", function()
             if popup._suggest then popup._acceptSuggest() end
-        end)
-        editBox:SetScript("OnArrowPressed", function(_, key)
-            if not popup._suggest then return end
-            if key == "UP" then popup._stepSuggest(-1) elseif key == "DOWN" then popup._stepSuggest(1) end
         end)
         popup._editBox = editBox
 
