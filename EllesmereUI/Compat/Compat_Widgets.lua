@@ -523,6 +523,18 @@ C.Def("CreateFrame", function(frameType, name, parent, template, id)
     frameType = TYPE_MAP[frameType] or frameType
     if type(template) == "string" then template = FilterTemplates(template) end
     local f = nativeCreateFrame(frameType, name, parent, template)
+    -- 3.3.5 SetFrameLevel moves a frame by at most 128 levels per call, and a new
+    -- frame starts at 0: a child of a level-129+ parent stays at 128, BELOW its
+    -- parent (a ScrollFrame then draws its content under the parent's background).
+    if type(parent) == "table" and parent.GetFrameLevel then
+        local want, cur = parent:GetFrameLevel() + 1, f:GetFrameLevel()
+        while cur < want do
+            f:SetFrameLevel(want)
+            local now = f:GetFrameLevel()
+            if now == cur then break end
+            cur = now
+        end
+    end
     if id and f.SetID then f:SetID(id) end
     if C.InstallEventShim then C.InstallEventShim(f) end
     return f
