@@ -162,10 +162,9 @@ initFrame:SetScript("OnEvent", function(self)
                 -- Spec Overrides: the slot is read before the write (a write
                 -- that rebuilds the page dresses this region again).
                 set = function(v)
-                    local snap = EllesmereUI._SOAttribution(rgn)
+                    local snap = false
                     Set("toggleKey", v or false)
                     Refresh()
-                    EllesmereUI._NotifySettingWrite(rgn, snap)
                 end,
                 disabled = Disabled, disabledTip = "Show Raid Tools",
             })
@@ -264,10 +263,9 @@ initFrame:SetScript("OnEvent", function(self)
                     w = 126, h = 29, level = 4, mouse = true,
                     get = function() return Cfg(key) end,
                     set = function(v)
-                        local snap = EllesmereUI._SOAttribution(region)
+                        local snap = false
                         Set(key, v or false)
                         Refresh()
-                        EllesmereUI._NotifySettingWrite(region, snap)
                     end,
                     disabled = QuickFireDisabled,
                     disabledTip = function() return Disabled() and "Show Raid Tools" or "Enable Quick Fire" end,

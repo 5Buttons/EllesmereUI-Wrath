@@ -306,8 +306,7 @@ function Looks.BuildCaptured()
     local set, anc = {}, {}
     local prof = EllesmereUI.GetActiveProfileData()
     local a = ScanStore(prof and prof.specOverrides, set, anc)
-    local b = ScanStore(EllesmereUI._CondOv.GetStore(), set, anc)
-    if a or b then return { set = set, anc = anc } end
+    if a then return { set = set, anc = anc } end
     return nil
 end
 

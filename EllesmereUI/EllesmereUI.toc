@@ -127,17 +127,5 @@ EllesmereUI_FirstInstall.lua
 EllesmereUI_StyleCards.lua
 EllesmereUI_StyleChoicePopup.lua
 
-# Spec Overrides (per-spec setting overrides within a profile)
-EllesmereUI_SpecOverrides.lua
-EUI_SpecOverrides_Harvest.lua
-EUI_SpecOverrides_Layers.lua
-EUI_SpecOverrides_Conditional.lua
-EUI_SpecOverrides_Borders.lua
-EUI_SpecOverrides_Session.lua
-EUI_SpecOverrides_Popups.lua
-EUI_SpecOverrides_ListPage.lua
-EUI_SpecOverrides_Hooks.lua
-
-# Conditional Overrides engine (Dungeon/Raid/Arena/BG/Solo/Keybind conditions;
-# override integration lives in EUI_SpecOverrides_Conditional.lua)
-EllesmereUI_Conditions.lua
+# Spec-bucket rosters (Buff/Debuff Manager, Player Aura Bars) and module refresh
+EllesmereUI_SpecBuckets.lua

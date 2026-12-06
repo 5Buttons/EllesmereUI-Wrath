@@ -976,17 +976,9 @@ initFrame:SetScript("OnEvent", function(self)
         local text
         if (db.profile.previewMode or "overlay") == "real" then
             -- Editing-as session: preview shows THAT session's values (effective overlay off there by design), so name it.
-            local sessName = EllesmereUI.SpecOverrides_EditSessionName()
+            local sessName = false
             if sessName then
                 text = EllesmereUI.Lf("Previewing Override: %1$s", sessName)
-            elseif EllesmereUI.SpecOverrides_PeekEffectiveValues then
-                local _, specSrc, condSrc =
-                    EllesmereUI.SpecOverrides_PeekEffectiveValues("EllesmereUIRaidFrames")
-                if specSrc and condSrc then
-                    text = EllesmereUI.Lf("Previewing Overrides: %1$s, %2$s", specSrc, condSrc)
-                elseif specSrc or condSrc then
-                    text = EllesmereUI.Lf("Previewing Override: %1$s", specSrc or condSrc)
-                end
             end
         end
         for _, e in pairs(pvModeCtrls) do

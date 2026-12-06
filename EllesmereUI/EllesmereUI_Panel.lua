@@ -866,9 +866,6 @@ local function BuildFrame()
             EllesmereUI.CloseSyncPopup()
             -- Name/icon popups sit on UIParent with no click-off (the panel's own
             -- OnHide closes them for the same reason).
-            if EllesmereUI._specOvNamePopup then EllesmereUI._specOvNamePopup:Hide() end
-            local cond = EllesmereUI._CondOv
-            if cond and cond._namePopup then cond._namePopup:Hide() end
             body:Hide()
             mini = mini or tbox.BuildMini()
             tbox.SkinMini(tbox.Theme())
@@ -2057,11 +2054,9 @@ local function BuildSidebar()
     -- Lock/unlock excluded modules during an override editing session: their settings cannot be
     -- captured, so the row grays out and blocks clicks. Called from the session enter/exit paths in EUI_SpecOverrides_Session.lua.
     EllesmereUI.RefreshSidebarOverrideLocks = function()
-        local active = EllesmereUI.SpecOverrides_EditSessionActive
-            and EllesmereUI.SpecOverrides_EditSessionActive() or false
+        local active = false
         for folder, btn in pairs(sidebarButtons) do
-            local lock = (active and EllesmereUI.SpecOverrides_ModuleExcluded
-                and EllesmereUI.SpecOverrides_ModuleExcluded(folder)) or false
+            local lock = false
             if lock then
                 -- Re-assert UNCONDITIONALLY: RefreshSidebarStates recolors every row by
                 -- loaded state on module switches and would otherwise wash the lock out.
@@ -3527,14 +3522,6 @@ BuildTabs = function(pageNames, disabledPages, disabledTooltips)
 
         -- Spec Override capture toggle (left of the search box). All look
         -- and behavior live in EUI_SpecOverrides_Popups.lua (SpecOverrides_SetupButton).
-        if EllesmereUI.SpecOverrides_SetupButton then
-            local soBtn = CreateFrame("Button", nil, tabBar)
-            soBtn:SetSize(26, 26)
-            soBtn:SetPoint("RIGHT", searchFrame, "LEFT", -10, 0)
-            soBtn:SetFrameLevel(tabBar:GetFrameLevel() + 2)
-            EllesmereUI.SpecOverrides_SetupButton(soBtn)
-            tabBar._specOvBtn = soBtn
-        end
         -- Conditional Overrides has no toolbar button: its cards render as a second section in the spec popup.
     end
     tabBar._searchFrame:Show()
@@ -5239,12 +5226,6 @@ local tabResnapRoots = setmetatable({}, { __mode = "k" })
 function EllesmereUI:SelectPage(pageName)
     -- Excluded pages (CDM Bar Glows / Tracking Bars) lock during an override editing
     -- session: their systems keep their own per-spec storage, outside the capture.
-    if EllesmereUI.SpecOverrides_EditSessionActive
-       and EllesmereUI.SpecOverrides_EditSessionActive()
-       and EllesmereUI.SpecOverrides_PageExcluded
-       and EllesmereUI.SpecOverrides_PageExcluded(activeModule, pageName) then
-        return
-    end
     if not activeModule or not modules[activeModule] then return end
     if pageName == activePage then return end
 
@@ -5671,12 +5652,6 @@ function EllesmereUI:SelectModule(folderName)
     -- Excluded modules are locked while an override editing session is
     -- active; blocking at the choke point covers every navigation path
     -- (sidebar, list rows, links), not just the grayed buttons.
-    if EllesmereUI.SpecOverrides_EditSessionActive
-       and EllesmereUI.SpecOverrides_EditSessionActive()
-       and EllesmereUI.SpecOverrides_ModuleExcluded
-       and EllesmereUI.SpecOverrides_ModuleExcluded(folderName) then
-        return
-    end
 
     -- Appearance opened (any path): its sidebar NEW badge is gone for good.
     if folderName == EllesmereUI.APPEARANCE_KEY and EllesmereUIDB and not EllesmereUIDB.appearanceNewSeen then

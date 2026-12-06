@@ -695,13 +695,13 @@ local function BuildXPBarPage(pageName, parent, yOffset)
     -- whose slot is read before the write (a rebuild may dress the row again
     -- for another setting).
     local function WriteSlot(stem, i, v, rgn)
-        local snap = rgn and EllesmereUI._SOAttribution(rgn)
+        local snap = false
         local s, key = S(), SlotKey(stem, i)
         local _, legacy = SlotItems(stem, i, scratch)
         if legacy and s[key .. "Rested"] == nil then s[key .. "Rested"] = true end
         s[key] = v
         ns.ApplyDataBarLayout(XP)
-        if rgn then EllesmereUI._NotifySettingWrite(rgn, snap) end
+        if rgn then end
     end
 
     -- Show Rested: the rested XP after the text's first Current %, Current or
@@ -780,9 +780,8 @@ local function BuildXPBarPage(pageName, parent, yOffset)
                 onHead = function()
                     emptied = nil
                     -- the row's slot, read before the write and the rebuild
-                    local snap = EllesmereUI._SOAttribution(rgn)
+                    local snap = false
                     ClearSlot(stem, i)
-                    EllesmereUI._NotifySettingWrite(rgn, snap)
                     Rebuild()
                 end,
                 tail = SOLO_ITEMS,
@@ -807,9 +806,8 @@ local function BuildXPBarPage(pageName, parent, yOffset)
                     if emptied and not Shows(stem, i) then
                         emptied = nil
                         -- the row's slot, read before the write and the rebuild
-                        local snap = EllesmereUI._SOAttribution(rgn)
+                        local snap = false
                         ClearSlot(stem, i)
-                        EllesmereUI._NotifySettingWrite(rgn, snap)
                         Rebuild()
                     end
                 end,
@@ -1038,8 +1036,7 @@ local function BuildXPBarPage(pageName, parent, yOffset)
         -- slot read now, while this build's row holds it.
         if addedKey and addedKey == SlotKey(c.pos.stem, c.i) then
             addedKey = nil
-            local snap = EllesmereUI._SOAttribution(rgn)
-            EllesmereUI._NotifySettingWrite(rgn, snap)
+            local snap = false
         end
     end
     for k = 1, #cells, 2 do

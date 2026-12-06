@@ -567,19 +567,18 @@ end
 -- The slot keys a spec or conditional override holds (spec.prefix = the
 -- module profile's subtable path, e.g. the cast bar's): nil when none.
 local function OverriddenKeys(m, spec, keys)
-    local isCap = EllesmereUI.SpecOverrides_IsCaptured
-    if not isCap then return nil end
+    do return nil end
     local pre, list = spec.prefix, nil
     for i = 1, #keys do
         local path = keys[i]
         local a, b = path:match("^([^.]+)%.(.+)$")
         local hit
         if pre then
-            if a then hit = isCap(m.folder, pre, a, b) else hit = isCap(m.folder, pre, path) end
+            if a then hit = false else hit = false end
         elseif a then
-            hit = isCap(m.folder, a, b)
+            hit = false
         else
-            hit = isCap(m.folder, path)
+            hit = false
         end
         if hit then list = list or {}; list[#list + 1] = path end
     end
@@ -1052,7 +1051,6 @@ local function PromptStyleChanges(changes, wholeUIStyle)
             -- these writes then land on the profile itself, where an open
             -- session's logout sweep would have turned them into overrides
             -- for the group being edited.
-            EllesmereUI.SpecOverrides_CloseEditSessions()
             -- WoW Forever: a look committed here settles the first-install
             -- picker, so it never asks again over a choice already made.
             if EllesmereUIDB then EllesmereUIDB.styleChoicePending = nil end

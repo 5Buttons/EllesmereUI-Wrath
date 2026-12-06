@@ -1051,9 +1051,8 @@ local function BuildColorSwatch(parentFrame, baseLevel, getValue, setValue, hasA
         local _s = setValue
         setValue = function(...)
             local u = EllesmereUI._UndoBegin(parentFrame, getValue, _s, "color")
-            local snap = EllesmereUI._SOAttribution(parentFrame)
+            local snap = false
             _s(...)
-            EllesmereUI._NotifySettingWrite(parentFrame, snap)
             if u then EllesmereUI._UndoEnd(u) end
         end
     end
@@ -1106,7 +1105,7 @@ local function BuildColorSwatch(parentFrame, baseLevel, getValue, setValue, hasA
         -- The slot the picker writes for, taken as it opens (Spec Overrides):
         -- every write names it, whatever a rebuild has made of the swatch
         -- since (dressed again for another slot, or left on a parked row).
-        local openSlot = EllesmereUI._SOAttribution(parentFrame, {})
+        local openSlot = false
         local undoGroup = {}   -- one undo step per opening (Cancel writes it back to the start)
         -- A bound picker owns the record and its rollback for this opening.
         local writeColor, restoreColor = userSet
@@ -1126,7 +1125,6 @@ local function BuildColorSwatch(parentFrame, baseLevel, getValue, setValue, hasA
                 if u then EllesmereUI._UndoEnd(u) end
                 return false
             end
-            EllesmereUI._NotifySettingWrite(same and parentFrame or nil, openSlot)
             EllesmereUI._settingsChanged = true
             if u then EllesmereUI._UndoEnd(u) end
             return true, same and SameDress()

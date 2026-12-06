@@ -2123,7 +2123,7 @@ function ns.DMP_BuildPage(pageName, parent, yOffset)
     -- Override-session gate: heals a stale Debuff Manager layer FIRST (so
     -- the page content below renders the edited group's fork) and reports
     -- the full-page overlay to build at the end. nil = normal page.
-    local dmOverlayState = EllesmereUI.SpecOverrides_DmPagePrelude() or nil
+    local dmOverlayState = false
 
     local dm = DmTable()
 
@@ -2936,7 +2936,6 @@ function ns.DMP_BuildPage(pageName, parent, yOffset)
         })
         if btn then
             btn:SetScript("OnClick", function()
-                EllesmereUI.SpecOverrides_ActivateDm(st.kind, st.gid)
             end)
         end
     end

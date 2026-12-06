@@ -728,9 +728,6 @@ end
 local function SnapshotUnlockLayout()
     if not EllesmereUIDB then return nil end
     local ba, bwm, bhm, bwx, bhx
-    if EllesmereUI.SpecOverrides_UnlockBaselineLinks then
-        ba, bwm, bhm, bwx, bhx = EllesmereUI.SpecOverrides_UnlockBaselineLinks()
-    end
     local snap = {
         anchors       = DeepCopy(ba  or EllesmereUIDB.unlockAnchors     or {}),
         widthMatch    = DeepCopy(bwm or EllesmereUIDB.unlockWidthMatch  or {}),
@@ -884,18 +881,9 @@ local function RepointAllDBs(profileName)
         -- live), so live now holds the baseline: reset the incoming profile's
         -- active-layer pointer to match. SpecOverrides_ApplyUnlock re-applies
         -- the right group layer for the incoming spec right after.
-        if EllesmereUI.SpecOverrides_UnlockResetActive then
-            EllesmereUI.SpecOverrides_UnlockResetActive(profileData)
-        end
         -- Buff Manager forks have NO baseline snapshot restore (the RF addon
         -- profile is the live data and travels with the blob), so their
         -- pointer stays consistent -- only orphan pointers are healed.
-        if EllesmereUI.SpecOverrides_BmResetActive then
-            EllesmereUI.SpecOverrides_BmResetActive(profileData)
-        end
-        if EllesmereUI.SpecOverrides_DmResetActive then
-            EllesmereUI.SpecOverrides_DmResetActive(profileData)
-        end
         -- Tracking Bar link entries in the snapshot are stale copies of whichever spec
         -- last saved unlock mode -- TBB links are per-spec (CDM-owned buckets).
         -- Re-assert the active spec's own entries over the freshly restored stores.
@@ -1070,9 +1058,6 @@ function EllesmereUI.SnapshotAllAddons()
     data.numberFormat = DeepCopy(EllesmereUI.GetNumberFormatDB())
     -- Spec Overrides ride with the profile (freshen the current spec's stored
     -- values from live first so exports never lag recent edits).
-    if EllesmereUI.SpecOverrides_HarvestCurrent then
-        EllesmereUI.SpecOverrides_HarvestCurrent()
-    end
     do
         local prof = EllesmereUIDB and EllesmereUIDB.profiles
             and EllesmereUIDB.profiles[EllesmereUIDB.activeProfile or "Default"]
@@ -1145,9 +1130,6 @@ function EllesmereUI.ApplyProfileData(profileData)
     -- outgoing store, and the post-apply establish (Conditions_MarkStale + Recheck)
     -- refuses to run under a live session, which would strand the incoming profile
     -- un-overlaid ("bricked") until the next zone change.
-    if EllesmereUI.SpecOverrides_CloseEditSessions then
-        EllesmereUI.SpecOverrides_CloseEditSessions()
-    end
 
     -- Build a folder -> db lookup from the Lite registry
     local dbByFolder = {}
@@ -1534,10 +1516,6 @@ local function RefreshAllAddonsTail()
     -- Conditional overrides: a profile apply swaps every store wholesale, so
     -- the engine's applied pointer refers to the OLD profile's groups. Reset
     -- it and re-establish the overlay against the incoming profile.
-    if EllesmereUI.Conditions_MarkStale then
-        EllesmereUI.Conditions_MarkStale()
-        EllesmereUI.Conditions_Recheck()
-    end
     -- If CDM is loaded, it calls OnSpecSwitchComplete from ProcessSpecChange
     -- after its SPELLS_CHANGED rebuild finishes. If CDM is NOT loaded,
     -- complete immediately since there's nothing to wait for.
@@ -1572,9 +1550,6 @@ function EllesmereUI.RefreshAllAddons(budgeted)
     -- overlays may already be live and re-banking would poison defaults.)
     -- The whole preamble stays in the caller's execution in both drivers:
     -- these are cheap flag/value writes that later steps depend on.
-    if EllesmereUI.SpecOverrides_ApplyValues then
-        EllesmereUI.SpecOverrides_ApplyValues()
-    end
     -- Suppress stale anchor moves on AB bars during the rebuild phase. LayoutBar
     -- positions them from the new profile's barPositions; resize hooks would reposition
     -- them with old-profile offsets (1-frame blink). Separate flag from
@@ -1614,9 +1589,6 @@ function EllesmereUI.OnSpecSwitchComplete()
     -- Unlock spec-overrides: perform any deferred generic-element position
     -- writes and the override settle BEFORE the matches/positions/resync
     -- below, so this pass lays out against the final swapped stores.
-    if EllesmereUI.SpecOverrides_FlushUnlock then
-        EllesmereUI.SpecOverrides_FlushUnlock()
-    end
     if EllesmereUI.ApplyAllWidthHeightMatches then
         EllesmereUI.ApplyAllWidthHeightMatches()
     end
@@ -1629,9 +1601,6 @@ function EllesmereUI.OnSpecSwitchComplete()
     -- A conditional establish/flip that found the spec pipeline mid-flight
     -- deferred itself (the transition handler returns false while busy).
     -- The pipeline is settled now -- resolve it. No-op when nothing changed.
-    if EllesmereUI.Conditions_Recheck then
-        EllesmereUI.Conditions_Recheck()
-    end
 end
 
 -------------------------------------------------------------------------------
@@ -2793,9 +2762,6 @@ local function BuildFullAccountPayload(opts)
     local raw = opts and opts.raw
     -- Same freshness boundary the profile export uses: bank live override
     -- edits into their stores before snapshotting.
-    if not raw and EllesmereUI.SpecOverrides_HarvestCurrent then
-        EllesmereUI.SpecOverrides_HarvestCurrent()
-    end
     local db = GetProfilesDB()
     local activeName = db.activeProfile or "Default"
     local out = {}
@@ -2882,8 +2848,6 @@ function EllesmereUI.ImportFullAccountData(payload)
     EllesmereUI.RequestReload(EllesmereUI.L("Profile Imported"), EllesmereUI.ImportReloadMessage(payload))
     -- Close any edit session or Default view and bank live edits while the stores
     -- are still the recipient's: a later exit would bank live into the import.
-    if EllesmereUI.SpecOverrides_CloseEditSessions then EllesmereUI.SpecOverrides_CloseEditSessions() end
-    if EllesmereUI.SpecOverrides_HarvestCurrent then EllesmereUI.SpecOverrides_HarvestCurrent() end
     local activeName = data.activeProfile or payload.profileName or "Default"
     -- Automatic backup: the account settings with the active profile, and
     -- the same-named profile this replaces when it is another one.
@@ -3217,8 +3181,6 @@ do
     local function BankLiveOverrides()
         -- Bank live override edits first, so the string holds the base values
         -- with the overrides in their stores (as ImportProfile does).
-        if EllesmereUI.SpecOverrides_CloseEditSessions then EllesmereUI.SpecOverrides_CloseEditSessions() end
-        if EllesmereUI.SpecOverrides_HarvestCurrent then EllesmereUI.SpecOverrides_HarvestCurrent() end
     end
 
     -- ExportProfile for a backup: the active profile's live look rides the
@@ -4236,12 +4198,6 @@ function EllesmereUI.ImportProfile(importStr, profileName)
         -- current-spec values with live edits before current/merged are built
         -- (as SwitchProfile does), so an import over the active profile's own
         -- name never banks live state into the imported stores.
-        if EllesmereUI.SpecOverrides_CloseEditSessions then
-            EllesmereUI.SpecOverrides_CloseEditSessions()
-        end
-        if EllesmereUI.SpecOverrides_HarvestCurrent then
-            EllesmereUI.SpecOverrides_HarvestCurrent()
-        end
         -- Automatic backup of the account first when the string changes
         -- account parts below (UI scale, Window Skins, Auto Assign specs).
         do
@@ -4641,9 +4597,6 @@ function EllesmereUI.ImportProfile(importStr, profileName)
         -- values into every unassigned spec on the recipient. Spec Overrides: apply the
         -- imported profile's stored values for the current spec on top of the
         -- just-applied addon data.
-        if EllesmereUI.SpecOverrides_Apply then
-            EllesmereUI.SpecOverrides_Apply(curSpecID)
-        end
         -- First-install captures: an imported profile is a chosen layout. Stamp the
         -- one-shot capture flags (central-store root keys; the capture handlers
         -- re-check them at fire time) so a capture that has not fired yet -- deferred
@@ -4727,9 +4680,6 @@ function EllesmereUI.SaveCurrentAsProfile(name)
     -- export path): the whole-profile DeepCopy below carries every override
     -- store with it, and without this bank the current spec's most recent
     -- override edits could lag one harvest boundary behind.
-    if EllesmereUI.SpecOverrides_HarvestCurrent then
-        EllesmereUI.SpecOverrides_HarvestCurrent()
-    end
     local src = db.profiles[current]
 
     -- Count existing profiles BEFORE adding the new one
@@ -4898,16 +4848,10 @@ function EllesmereUI.SwitchProfile(name)
     -- Close any editing-as session against the OUTGOING profile first (the
     -- exits bank their edits), so the harvest below runs unguarded and the
     -- post-switch establish never finds a live session.
-    if EllesmereUI.SpecOverrides_CloseEditSessions then
-        EllesmereUI.SpecOverrides_CloseEditSessions()
-    end
 
     -- Spec Overrides: sync the current spec's stored values with any live
     -- edits before leaving the outgoing profile (suppressed while a spec
     -- transition is mid-flight -- the spec handler already harvested).
-    if EllesmereUI.SpecOverrides_HarvestCurrent then
-        EllesmereUI.SpecOverrides_HarvestCurrent()
-    end
 
     -- Save current fonts into the outgoing profile before switching. Custom
     -- colors are GLOBAL (not per-profile) and are deliberately NOT saved here --
@@ -5020,9 +4964,6 @@ do
                 -- transition (harvest old spec, apply below).
                 local overrideTransition = pendingOverrideOldSpec ~= nil
                     and pendingOverrideOldSpec ~= lastKnownSpecID
-                if overrideTransition and EllesmereUI.SpecOverrides_OnSpecChanged then
-                    EllesmereUI.SpecOverrides_OnSpecChanged(pendingOverrideOldSpec, lastKnownSpecID)
-                end
                 pendingOverrideOldSpec = nil
                 -- Re-resolve after combat ends (spec may have changed again)
                 local targetProfile = ResolveSpecProfile()
@@ -5056,9 +4997,6 @@ do
                 -- Spec Overrides: apply the (possibly re-resolved) current
                 -- spec's stored values. No-op when a profile switch above
                 -- already applied them.
-                if overrideTransition and EllesmereUI.SpecOverrides_Apply then
-                    EllesmereUI.SpecOverrides_Apply(lastKnownSpecID)
-                end
             end
             return
         end
@@ -5198,10 +5136,6 @@ do
         -- profile BEFORE any spec-profile switch below, and mark the transition so
         -- mid-swap harvests can't mis-key values. Cross-char re-entries pass no old
         -- spec (live values may belong to another character's spec).
-        if specTransition and EllesmereUI.SpecOverrides_OnSpecChanged then
-            EllesmereUI.SpecOverrides_OnSpecChanged(
-                (not charChanged and prevSpecID ~= specID) and prevSpecID or nil, specID)
-        end
 
         ---------------------------------------------------------------
         --  Resolve target profile via the unified function
@@ -5308,9 +5242,6 @@ do
         -- switch above already applied values inside its RefreshAllAddons pass, so this
         -- duplicate is a value-equal no-op there; it is the ONLY apply for same-profile
         -- spec changes and plain first logins.
-        if specTransition and EllesmereUI.SpecOverrides_Apply then
-            EllesmereUI.SpecOverrides_Apply(specID, isFirstLogin)
-        end
     end)
 end
 

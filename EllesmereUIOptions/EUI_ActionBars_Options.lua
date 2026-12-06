@@ -360,10 +360,6 @@ initFrame:SetScript("OnEvent", function(self)
     }
 
     -- Spec Overrides capture: label captured entries with the selected bar's element (e.g. "Action Bars > Bar 1 > ...").
-    EllesmereUI.RegisterCaptureContext("EllesmereUIActionBars", function()
-        local key = SelectedKey()
-        return SHORT_LABELS[key] or key
-    end)
 
     -- Legacy boolean flags and the visibility-mode dropdown must stay in sync: the runtime reads both shapes.
     local function GetVisibilityKey(s)

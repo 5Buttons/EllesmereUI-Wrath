@@ -154,9 +154,8 @@ local function BuildToggleControl(parent, frameLevel, getValue, setValue, opts)
         local _s = setValue
         setValue = function(...)
             local u = EllesmereUI._UndoBegin(parent, getValue, _s, "toggle")
-            local snap = EllesmereUI._SOAttribution(parent)
+            local snap = false
             _s(...)
-            EllesmereUI._NotifySettingWrite(parent, snap)
             if u then EllesmereUI._UndoEnd(u) end
         end
     end
@@ -506,13 +505,12 @@ local function BuildDropdownMenu(ddBtn, menuW, order, values, getValue, setValue
         setValue = function(...)
             local u = EllesmereUI._UndoBegin(ddBtn, getValue, _r, "dropdown", values)
             -- Spec Overrides auto-capture (see BuildToggleControl): dropdown button sits inside the host slot's region.
-            local snap = EllesmereUI._SOAttribution(ddBtn)
+            local snap = false
             -- The slot's Apply to link stays a few seconds after the pick (read before
             -- the setter, which may rebuild the page).
             EllesmereUI._SyncPickNotice(ddBtn)
             _r(...)
             EllesmereUI._settingsChanged = true
-            EllesmereUI._NotifySettingWrite(ddBtn, snap)
             if u then EllesmereUI._UndoEnd(u) end
         end
     end
@@ -1812,9 +1810,8 @@ local function BuildSliderCore(parent, trackW, trackH, thumbSz, inputW, inputH, 
         local _s = setValue
         setValue = function(...)
             local u = EllesmereUI._UndoBegin(parent, getValue, _s, "slider", step)
-            local snap = EllesmereUI._SOAttribution(parent)
+            local snap = false
             _s(...)
-            EllesmereUI._NotifySettingWrite(parent, snap)
             if u then EllesmereUI._UndoEnd(u) end
         end
     end

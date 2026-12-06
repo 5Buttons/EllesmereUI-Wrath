@@ -303,7 +303,6 @@ local function BuildVisualBars(parent, y, W, onSection, EYE)
           setValue=function(v)
               SSet("healthColorMode", v)
               -- "dark" feeds the Dark Mode conditional-override condition.
-              EllesmereUI.Conditions_Recheck()
               EllesmereUI:RefreshPage()
           end },
         { type="slider", text="Background", min=0, max=100, step=1,
@@ -312,11 +311,6 @@ local function BuildVisualBars(parent, y, W, onSection, EYE)
           getValue=function() return SVal("bgDarkness", 50) end,
           setValue=function(v) SSet("bgDarkness", v) end });  y = y - h
     -- Fill Color's "dark" choice IS the Dark Mode condition's input, so lock the dropdown while a Dark Mode conditional is being edited -- else the override could capture a mode change that flips its own condition.
-    if EllesmereUI.SpecOverrides_AttachEditLock and not EllesmereUI._prebuilding then
-        EllesmereUI.SpecOverrides_AttachEditLock(row._leftRegion,
-            "Fill Color's Dark Mode choice drives a Dark Mode override condition, so it can't be changed while editing an override",
-            EllesmereUI.SpecOverrides_DarkCondEditActive)
-    end
     -- Custom fill swatch plus the three Custom Dynamic stop swatches (100/50/0%) share one inline slot; the Fill Color mode decides which set is interactive.
     do
         local rgn = row._leftRegion

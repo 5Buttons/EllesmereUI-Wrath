@@ -268,10 +268,9 @@ function ns.NPO_BorderColorSwatches(rgn, custom)
     local key = custom and "customBorderColor" or "borderColor"
     local function IsClass() return DBVal("borderClassColored") == true end
     local function SetMode(on)
-        local snap = EllesmereUI._SOAttribution(rgn)
+        local snap = false
         ns.NPO_SetBorderClassMode(DB(), on)
         EllesmereUI._settingsChanged = true
-        EllesmereUI._NotifySettingWrite(rgn, snap)
         ns.RefreshBorderColor()
         UpdatePreview()
         EllesmereUI:RefreshPage()
@@ -2830,8 +2829,7 @@ local function BuildDisplayLayout(parent, y, ctx)
         if optState._npNotifySlot == c.key then
             optState._npNotifySlot = nil
             -- The slot read now, while this build's cell is its dress.
-            local snap = EllesmereUI._SOAttribution(rgn)
-            EllesmereUI._NotifySettingWrite(rgn, snap)
+            local snap = false
         end
     end
     for k = 1, #cells, 2 do

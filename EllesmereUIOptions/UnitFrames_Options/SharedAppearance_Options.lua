@@ -301,16 +301,10 @@ function ns.UFO_BuildDisplaySection(parent, y, ctx)
                   SSet("darkTheme", v)
                   UpdatePreview()
                   -- Dark Mode feeds the conditional-override condition.
-                  EllesmereUI.Conditions_Recheck()
                   EllesmereUI:RefreshPage()
               end });  y = y - h
     -- This toggle IS the Dark Mode condition's input: lock it while a Dark Mode
     -- conditional is edited, or the override could capture a value flipping its own condition.
-    if EllesmereUI.SpecOverrides_AttachEditLock and not EllesmereUI._prebuilding then
-        EllesmereUI.SpecOverrides_AttachEditLock(barTexRow._rightRegion,
-            "Dark Mode drives a Dark Mode override condition and can't be changed while editing an override",
-            EllesmereUI.SpecOverrides_DarkCondEditActive)
-    end
     -- Sync icon: Bar Texture (left region) -- pushes this unit's texture to frames
     do
         local rgn = barTexRow._leftRegion
@@ -800,10 +794,9 @@ function ns.UFO_BuildDisplaySection(parent, y, ctx)
                 },
                 get = function(key) return GetSettings()[key] == true end,
                 set = function(key, v)
-                    local snap = EllesmereUI._SOAttribution(rgn)
+                    local snap = false
                     SetOverride(key, v)
                     EllesmereUI._settingsChanged = true
-                    EllesmereUI._NotifySettingWrite(rgn, snap)
                 end }
             rows[#rows + 1] = { type = "multiswatch", label = "Elite/Rare Colors",
                 swatches = {
@@ -830,10 +823,9 @@ function ns.UFO_BuildDisplaySection(parent, y, ctx)
             return SVal("borderClassColored", false)
         end
         local function SetColorMode(enabled)
-            local snap = EllesmereUI._SOAttribution(rgn)
+            local snap = false
             SSet("borderClassColored", enabled)
             EllesmereUI._settingsChanged = true
-            EllesmereUI._NotifySettingWrite(rgn, snap)
             EllesmereUI:RefreshPage()
         end
         local function WriteCustomColor(settings, r, g, b, a)

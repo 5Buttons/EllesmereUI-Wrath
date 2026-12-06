@@ -2638,11 +2638,6 @@ initFrame:SetScript("OnEvent", function(self)
     local function BuildOverridesPage(parent, yOffset)
         local y = yOffset - BuildOverridesModeToggle(parent, yOffset)
         if (EllesmereUI._overridesTabMode or "spec") == "cond" then
-            if EllesmereUI.Conditions_BuildListPage then
-                return EllesmereUI.Conditions_BuildListPage(parent, y)
-            end
-        elseif EllesmereUI.SpecOverrides_BuildListPage then
-            return EllesmereUI.SpecOverrides_BuildListPage(parent, y)
         end
         return 200
     end
@@ -2659,9 +2654,6 @@ initFrame:SetScript("OnEvent", function(self)
             if EllesmereUI._prebuilding then
                 if pageName == PAGE_OVERRIDES then
                     -- Index the spec list only: the conditional builder is not part of the hidden pre-build pass, and the toggle is chrome.
-                    if EllesmereUI.SpecOverrides_BuildListPage then
-                        return EllesmereUI.SpecOverrides_BuildListPage(parent, yOffset)
-                    end
                     return 200
                 end
                 return

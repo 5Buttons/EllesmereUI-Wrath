@@ -250,9 +250,9 @@ function ns.RFO_BuildTextDisplay(W, parent, y, opts)
                             -- Only a real click notifies: an undo replay passes no frame.
                             -- Attribution read before the write: the rebuild dresses the swatch again.
                             local real = self.GetParent
-                            local snap = real and EllesmereUI._SOAttribution(self)
+                            local snap = false
                             env.SSet(modeKey, mode)
-                            if real then EllesmereUI._NotifySettingWrite(self, snap) end
+                            if real then end
                             EllesmereUI:RefreshPage()
                             return
                         end
@@ -425,8 +425,7 @@ function ns.RFO_BuildTextDisplay(W, parent, y, opts)
         if pending and pending.page == opts.page and pending.key == t.id then
             ns._rfTextNotify = nil
             -- The text read now, while this build's cell is its dress.
-            local snap = EllesmereUI._SOAttribution(rgn)
-            EllesmereUI._NotifySettingWrite(rgn, snap)
+            local snap = false
         end
     end
     for i = 1, #cells, 2 do

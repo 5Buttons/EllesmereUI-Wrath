@@ -129,8 +129,7 @@ local function RegisterUFUnlockElements()
                 setWidth = function(k, w)
                     if k == "classPower" then return end
                     if ns.UF_Blizz() then return end
-                    if not EllesmereUI._unlockActive and not EllesmereUI._propagatingMatch
-                       and not EllesmereUI._unlockLayerApplying then Rebuild(); return end
+                    if not EllesmereUI._unlockActive and not EllesmereUI._propagatingMatch then Rebuild(); return end
                     local unit = (k == "boss") and "boss1" or k
                     local s = GetSettingsForUnit(unit)
                     if not s then return end
@@ -171,8 +170,7 @@ local function RegisterUFUnlockElements()
                 setHeight = function(k, h)
                     if k == "classPower" then return end
                     if ns.UF_Blizz() then return end
-                    if not EllesmereUI._unlockActive and not EllesmereUI._propagatingMatch
-                       and not EllesmereUI._unlockLayerApplying then Rebuild(); return end
+                    if not EllesmereUI._unlockActive and not EllesmereUI._propagatingMatch then Rebuild(); return end
                     local unit = (k == "boss") and "boss1" or k
                     local s = GetSettingsForUnit(unit)
                     if not s then return end
@@ -409,7 +407,7 @@ local function RegisterUFUnlockElements()
                     if f then PP.Size(f, newW, s[GetHeightKey()] or 14) end
                 end,
                 setHeight = function(_, h)
-                    if not EllesmereUI._unlockActive and not EllesmereUI._unlockLayerApplying then return end
+                    if not EllesmereUI._unlockActive then return end
                     local s = GetCBSettings()
                     if not s then return end
                     local newH = math.max(PP.Snap(h), 5)

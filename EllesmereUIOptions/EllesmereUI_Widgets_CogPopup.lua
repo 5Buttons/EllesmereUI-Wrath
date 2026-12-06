@@ -191,9 +191,8 @@ local function BuildCogPopup(opts)
         local function Notified(fn)
             return function(...)
                 local f = popupOwner or opts.captureRegion
-                local snap = EllesmereUI._SOAttribution(f)
+                local snap = false
                 fn(...)
-                EllesmereUI._NotifySettingWrite(f, snap)
             end
         end
         for _, row in ipairs(allRows) do
@@ -958,9 +957,8 @@ local function BuildCogPopup(opts)
                         sc.getValue,
                         function(r, g, b, a)
                             local f = popupOwner or opts.captureRegion
-                            local snap = EllesmereUI._SOAttribution(f)
+                            local snap = false
                             if sc.setValue then sc.setValue(r, g, b, a) end
-                            EllesmereUI._NotifySettingWrite(f, snap)
                             if pf._refresh then pf._refresh() end
                         end,
                         sc.hasAlpha, 20, sc.bindPicker)
@@ -972,9 +970,8 @@ local function BuildCogPopup(opts)
                         local click = EllesmereUI._UndoSwatchClick(pf, mswSwatches, i)
                         swatch:SetScript('OnClick', function(self, ...)
                             local f = popupOwner or opts.captureRegion
-                            local snap = EllesmereUI._SOAttribution(f)
+                            local snap = false
                             click(self, ...)
-                            EllesmereUI._NotifySettingWrite(f, snap)
                             if pf._refresh then pf._refresh() end
                         end)
                     end
@@ -1521,9 +1518,8 @@ local function BuildCogPopup(opts)
                 -- A footer action writes settings (a color reset): captured by
                 -- Spec Overrides as the rows' and swatches' writes are.
                 local f = popupOwner or opts.captureRegion
-                local snap = EllesmereUI._SOAttribution(f)
+                local snap = false
                 opts.footer.buttonAction()
-                EllesmereUI._NotifySettingWrite(f, snap)
                 if pf._refresh then pf._refresh() end
             end)
         end

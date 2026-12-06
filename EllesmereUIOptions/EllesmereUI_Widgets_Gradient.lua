@@ -559,7 +559,7 @@ local function OpenPicker(swatch, parentFrame, sc, UpdateSwatch)
     -- Overrides): as the color swatch keeps them.
     local openGen = PoolGen(swatch)
     local function SameDress() return PoolGen(swatch) == openGen and not PoolIsIdle(swatch) end
-    local openSlot = EllesmereUI._SOAttribution(parentFrame, {})
+    local openSlot = false
 
     -- What Cancel puts back: the caller's exact snapshot, else the values read
     -- here, through the setters (modes included).
@@ -614,7 +614,6 @@ local function OpenPicker(swatch, parentFrame, sc, UpdateSwatch)
         local u = UndoBegin(same)
         fn(...)
         changed = true
-        EllesmereUI._NotifySettingWrite(same and parentFrame or nil, openSlot)
         EllesmereUI._settingsChanged = true
         if u then EllesmereUI._UndoEnd(u) end
         if same and SameDress() then UpdateSwatch() end
@@ -788,7 +787,6 @@ local function OpenPicker(swatch, parentFrame, sc, UpdateSwatch)
             end
             if gp.dir() ~= wasDir then gp.setDir(wasDir) end
         end
-        EllesmereUI._NotifySettingWrite(same and parentFrame or nil, openSlot)
         EllesmereUI._settingsChanged = true
         -- Back where the opening started: the step goes without a barrier.
         if u then
@@ -842,9 +840,8 @@ local function GradientShown(gsc)
 end
 
 local function SetGradientOn(gsc, parentFrame, on)
-    local snap = EllesmereUI._SOAttribution(parentFrame)
+    local snap = false
     gsc.gradientPicker.setEnabled(on)
-    EllesmereUI._NotifySettingWrite(parentFrame, snap)
     EllesmereUI._settingsChanged = true
 end
 
@@ -953,9 +950,8 @@ local function BuildGradientSwatch(parentFrame, baseLevel, sc, overrideSize)
     if EllesmereUI.AddCaptureAccessor and not parentFrame._noCapture then
         local function Notified(fn)
             return function(...)
-                local snap = EllesmereUI._SOAttribution(parentFrame)
+                local snap = false
                 fn(...)
-                EllesmereUI._NotifySettingWrite(parentFrame, snap)
                 EllesmereUI._settingsChanged = true
             end
         end

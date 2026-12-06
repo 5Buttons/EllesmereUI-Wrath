@@ -43,9 +43,6 @@ if not EllesmereUI.RegisterUnlockElements then
         self._unlockRegistrationDirty = true
         -- Fresh registration flushes spec-override unlock layers' deferred writes
         -- for late/conditional registrants (party/raid containers, CDM bars).
-        if EllesmereUI.SpecOverrides_UnlockPokeFlush then
-            EllesmereUI.SpecOverrides_UnlockPokeFlush()
-        end
     end
 end
 

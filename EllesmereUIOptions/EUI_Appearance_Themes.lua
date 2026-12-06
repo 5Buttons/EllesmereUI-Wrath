@@ -1341,9 +1341,6 @@ end
 -- Whether a theme can be clicked now, and the red line when not.
 function Themes.CanSwitch()
     if InCombatLockdown() then return false, EllesmereUI.L("Themes cannot be changed in combat.") end
-    if EllesmereUI.SpecOverrides_EditSessionActive() then
-        return false, EllesmereUI.L("Close the override you are editing before you change the theme.")
-    end
     return true
 end
 
@@ -1373,7 +1370,6 @@ local function Finish(op)
     end
     if op.darkChanged then
         EllesmereUI.RefreshDarkMode()
-        EllesmereUI.Conditions_Recheck()
     end
     EllesmereUI._settingsChanged = true
     Bump()

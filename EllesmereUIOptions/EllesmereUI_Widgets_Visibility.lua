@@ -143,7 +143,7 @@ function EllesmereUI.AttachVisibilityChecklist(region, opts)
     -- profile with nothing owning it. On those pages the row simply behaves as it does
     -- outside a session.
     local function OvSessionActive()
-        return (EllesmereUI.SpecOverrides_SlotOverridable()) and true or false
+        return false
     end
     local OV_LOCK_TIP = "Not overridable. These conditions are shared and can only be changed while no override is being edited. An override replaces the Visibility setting outright -- Never, Always or Mouseover -- and ignores everything set here while it applies."
     local OV_PICK_TIP = "Makes this the override. It replaces the whole Visibility setting, so the conditions below no longer apply while it does. Click it again to remove the override."
@@ -393,16 +393,10 @@ function EllesmereUI.AttachVisibilityChecklist(region, opts)
     -- take the overrides. Never inside a session -- the marker being edited is exactly the
     -- one no map holds yet -- and never for a marker a real override still owns, which
     -- simply gets written back on its next apply. WriteSel's clear stays as the belt.
-    if not EllesmereUI._prebuilding
-        and not (EllesmereUI.SpecOverrides_EditSessionActive()) then
+    if not EllesmereUI._prebuilding then
         local stores, healed = OvStores(), false
         for i = 1, #stores do
             local st = stores[i]
-            if st.visibilityOverride ~= nil and EllesmereUI.SpecOverrides_KeyIsOwned
-                and not EllesmereUI.SpecOverrides_KeyIsOwned(st, "visibilityOverride") then
-                st.visibilityOverride = nil
-                healed = true
-            end
         end
         -- The element is sitting on the state the marker pinned it to, so it needs the
         -- module's visibility pass to catch up. onOptionChanged, not onChanged: the light
@@ -543,7 +537,6 @@ function EllesmereUI.AttachVisibilityChecklist(region, opts)
                 -- at the end already sees the finished state and nothing diffs back into
                 -- a capture of its own.
                 for i = 1, #stores do stores[i].visibilityOverride = nil end
-                EllesmereUI.SpecOverrides_ClearStoreKey(stores, "visibilityOverride")
             else
                 for i = 1, #stores do stores[i].visibilityOverride = k end
             end
