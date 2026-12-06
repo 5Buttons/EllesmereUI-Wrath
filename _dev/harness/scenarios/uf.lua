@@ -6,6 +6,7 @@ return {
     enable = { "!!!ClassicAPI", "EllesmereUI", "EllesmereUIOptions", "EllesmereUILocales", "EllesmereUIUnitFrames" },
     tested = { "EllesmereUI", "EllesmereUIOptions", "EllesmereUIUnitFrames" },
     savedVariables = { wtf = "C:/Games/Chromiefresh/WTF" },
+    stubs = { IsResting = function() return 1 end },  -- in an inn: the rest indicator builds
     player = { class = "Paladin", classFile = "PALADIN", classId = 2,
                race = "Blood Elf", raceFile = "BloodElf", level = 80 },
     auras = {
@@ -23,6 +24,10 @@ return {
         local function F(n) return G["EllesmereUIUnitFrames_" .. n] end
         H.expect(F("Player") and H.visible(F("Player")), "player frame not shown")
         H.out("player frame texts: " .. H.countVisibleText(F("Player")))
+        -- The whole build ran (a login error there left the target unstyled and
+        -- the frames off the unlock list).
+        local reg = G.EllesmereUI._unlockRegisteredElements or {}
+        H.expect(reg.player and reg.target, "player/target not registered with unlock mode")
 
         -- Target: a hostile caster
         H.phase = "target"

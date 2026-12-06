@@ -1608,27 +1608,26 @@ do
 end
 
 -------------------------------------------------------------------------------
---  Blizzard's animated rest icon (PlayerFrame.xml PlayerRestLoop) on `tex`:
---  the flipbook atlas, a 6 x 7 grid of 42 frames, looping while `frame` is
---  shown. MUST use SetAtlas: a raw SetTexture slices the sheet's padding into
---  the FlipBook. `duration` is one loop in seconds (Blizzard: 1.5). Build once
---  per frame of ours: it sets the frame's OnShow and OnHide scripts.
+--  Rest icon on `tex`, pulsing while `frame` is shown. 3.3.5 has no FlipBook
+--  animation and no rest flipbook atlas: the PlayerFrame's own rest icon
+--  (UI-StateIcon, rest half) fades in and out instead. `duration` is one
+--  pulse in seconds. Build once per frame of ours: it sets the frame's OnShow
+--  and OnHide scripts.
 -------------------------------------------------------------------------------
 function EllesmereUI.AddRestFlipbook(frame, tex, duration)
-    tex:SetAtlas("UI-HUD-UnitFrame-Player-Rest-Flipbook")
+    tex:SetTexture("Interface\\CharacterFrame\\UI-StateIcon")
+    tex:SetTexCoord(0, 0.5, 0, 0.421875)
     local anim = frame:CreateAnimationGroup()
     anim:SetLooping("REPEAT")
-    if anim.SetToFinalAlpha then anim:SetToFinalAlpha(true) end
-    local flip = anim:CreateAnimation("FlipBook")
-    flip:SetTarget(tex)
-    flip:SetDuration(duration or 1.5)
-    flip:SetOrder(1)
-    if flip.SetSmoothing then flip:SetSmoothing("NONE") end
-    flip:SetFlipBookRows(7)
-    flip:SetFlipBookColumns(6)
-    flip:SetFlipBookFrames(42)
-    flip:SetFlipBookFrameWidth(0)
-    flip:SetFlipBookFrameHeight(0)
+    local half = (duration or 1.5) / 2
+    local out = anim:CreateAnimation("Alpha")
+    out:SetChange(-0.6)
+    out:SetDuration(half)
+    out:SetOrder(1)
+    local back = anim:CreateAnimation("Alpha")
+    back:SetChange(0.6)
+    back:SetDuration(half)
+    back:SetOrder(2)
     frame:SetScript("OnShow", function() anim:Play() end)
     frame:SetScript("OnHide", function() anim:Stop() end)
     return anim
