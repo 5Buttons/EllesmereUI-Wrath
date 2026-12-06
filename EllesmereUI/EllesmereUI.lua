@@ -855,9 +855,21 @@ EllesmereUI.HELD_BACK_ADDONS = {
     EllesmereUISimpleLootCouncil = true,
     EllesmereUILoadoutManager = true, -- NOT a module (an AuraBuff Reminders tab): keeps an old tester folder inert
 }
+-- 3.3.5a port: modules this port does not ship (their profile data stays in
+-- the profile map, so Forever/retail profiles still import whole).
+EllesmereUI.PORT_UNSHIPPED_ADDONS = {
+    EllesmereUICooldownManager = true, EllesmereUIResourceBars = true,
+    EllesmereUIAuraBuffReminders = true, EllesmereUIForeverEssentials = true,
+    EllesmereUIBlizzardSkin = true, EllesmereUIFriends = true,
+    EllesmereUIMythicTimer = true, EllesmereUIQuestTracker = true,
+    EllesmereUIDamageMeters = true, EllesmereUIQuickdraw = true,
+    EllesmereUIGroupFinder = true, EllesmereUIPartyMode = true,
+    EllesmereUISimpleLootCouncil = true,
+}
 -- The set the running client leaves out.
 do
     local hidden = {}
+    for folder in pairs(EllesmereUI.PORT_UNSHIPPED_ADDONS) do hidden[folder] = true end
     for folder in pairs((EUI_CLIENT_FOREVER == true) and EllesmereUI.FOREVER_HIDDEN_ADDONS
             or EllesmereUI.FOREVER_ONLY_ADDONS) do
         hidden[folder] = true

@@ -2398,17 +2398,10 @@ local function BuildVisualIndicators(parent, y, W, onSection, EYE, CustomBorderO
     local offlineGradient, offlineColor = StatusColorEntry("statusColorOffline", "Offline", 0x66/255, 0x66/255, 0x66/255)
     local deadGradient, deadColor = StatusColorEntry("statusColorDead", "Dead", 0x24/255, 0x17/255, 0x17/255)
 
-    -- Hide Blizzard Party Panel shares the exact global setting and apply function as Quality of Life's Hide Blizzard Elements > Party Panel (EllesmereUIDB.hideBlizzardPartyFrame -> EllesmereUI._applyHideBlizzardPartyFrame): one setting, changeable on either page. Off when unset.
+    -- 3.3.5a: no CompactRaidFrameManager, so no Hide Blizzard Party Panel toggle.
     local statusRow
     statusRow, h = W:DualRow(parent, y,
-        { type="toggle", text="Hide Blizzard Party Panel",
-          tooltip="Hides the collapsed Blizzard party/raid sidebar panel on the side of the screen.",
-          getValue=function() return EllesmereUIDB and EllesmereUIDB.hideBlizzardPartyFrame or false end,
-          setValue=function(v)
-              if not EllesmereUIDB then EllesmereUIDB = {} end
-              EllesmereUIDB.hideBlizzardPartyFrame = v
-              EllesmereUI._applyHideBlizzardPartyFrame()
-          end },
+        EllesmereUI.BlankRowCfg(),
         -- Dead and its Gradient here; Offline and its Gradient inline to their left
         -- (one gradient per swatch list), so the row reads Offline then Dead.
         { type="multiSwatch", text="Status Colors",
