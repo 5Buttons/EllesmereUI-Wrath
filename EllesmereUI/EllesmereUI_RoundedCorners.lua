@@ -2287,7 +2287,7 @@ do
     function EllesmereUI.RoundedSetCorners() return false end
 
     function EllesmereUI.SetPillArt(tex)
-        tex:SetTexture("Interface\Buttons\WHITE8x8")
+        tex:SetTexture("Interface\\Buttons\\WHITE8x8")
     end
 
     function EllesmereUI.MakeRoundedCard(parent, brdA, bgA, accentH, r, g, b)
