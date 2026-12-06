@@ -427,31 +427,6 @@ initFrame:SetScript("OnEvent", function(self)
             })
         end
 
-        -- AH Current Expansion Only | Hide Talking Head. Not offered on WoW
-        -- Forever: the row is not built there and neither runtime block exists.
-        if not EllesmereUI.IS_FOREVER then
-        _, h = W:DualRow(parent, y,
-            { type="toggle", text="AH Current Expansion Only",
-              tooltip="Automatically enables the 'Current Expansion Only' filter whenever you open the Auction House.",
-              getValue=function()
-                  return EllesmereUIDB and EllesmereUIDB.ahCurrentExpansion or false
-              end,
-              setValue=function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  EllesmereUIDB.ahCurrentExpansion = v
-              end },
-            { type="toggle", text="Hide Talking Head",
-              tooltip="Hides the large NPC dialogue popup that appears during quests and dungeons.",
-              getValue=function()
-                  return EllesmereUIDB and EllesmereUIDB.hideTalkingHead or false
-              end,
-              setValue=function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  EllesmereUIDB.hideTalkingHead = v
-              end }
-        );  y = y - h
-        end -- not IS_FOREVER
-
         -- Row 5: Show Coordinates on Map (left, with cog) | Suppress Lua Errors
         -- (Suppress Lua Errors is a front-end duplicate of the toggle in
         -- Global Settings > Developer; same EllesmereUIDB.suppressErrors key and
@@ -529,21 +504,10 @@ initFrame:SetScript("OnEvent", function(self)
               end }
         );  y = y - h
 
-        -- Row: Hide Loot Rolls Window (left, with settings cog) | Combat
-        -- Alert (right, with its own settings cog below)
+        -- Row: (blank) | Combat Alert (right, with its own settings cog below)
         local lootHistRow
         lootHistRow, h = W:DualRow(parent, y,
-            { type="toggle", text="Hide Loot Rolls Window",
-              tooltip="Hides Blizzard's \"Loot Rolls\" window -- the running list of dropped items showing who rolled what and who won. Use the cog to let it appear briefly and close itself instead. The Need/Greed roll popups themselves are not affected.",
-              getValue=function()
-                  return EllesmereUIDB and EllesmereUIDB.hideLootHistory or false
-              end,
-              setValue=function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  EllesmereUIDB.hideLootHistory = v
-                  if EllesmereUI._applyHideLootHistory then EllesmereUI._applyHideLootHistory() end
-                  EllesmereUI:RefreshPage()  -- update the cog disabled state
-              end },
+            EllesmereUI.BlankRowCfg(),
             { type="toggle", text="Combat Alert",
               tooltip="Shows a large on-screen text when you enter and/or leave combat (e.g. \"+Combat\" / \"-Combat\"). Use the cog to set the display text, size, colors and which transitions are shown; use Unlock Mode to reposition the alert.",
               getValue=function()
@@ -556,52 +520,6 @@ initFrame:SetScript("OnEvent", function(self)
                   EllesmereUI:RefreshPage()
               end }
         );  y = y - h
-
-        -- Inline cog (mode + auto-close delay) on the Hide Loot Rolls toggle
-        if not EllesmereUI._prebuilding then
-            local leftRgn = lootHistRow._leftRegion
-            local function lootHistOff()
-                return not (EllesmereUIDB and EllesmereUIDB.hideLootHistory)
-            end
-            -- The delay only means anything in auto-close mode.
-            local function delayOff()
-                return lootHistOff()
-                    or (EllesmereUIDB and EllesmereUIDB.lootHistoryMode) ~= "autoclose"
-            end
-
-            local lhModeValues = {
-                hide      = "Hide Completely",
-                autoclose = "Close After Delay",
-            }
-            local lhModeOrder = { "hide", "autoclose" }
-
-            EllesmereUI.BuildInlineCog(leftRgn, {
-                title = "Loot Rolls Window Settings",
-                minWidth = 300,
-                rows = {
-                    { type="dropdown", label="Mode",
-                      values=lhModeValues, order=lhModeOrder,
-                      get=function() return (EllesmereUIDB and EllesmereUIDB.lootHistoryMode) or "hide" end,
-                      set=function(v)
-                        if not EllesmereUIDB then EllesmereUIDB = {} end
-                        EllesmereUIDB.lootHistoryMode = v
-                        if EllesmereUI._applyHideLootHistory then EllesmereUI._applyHideLootHistory() end
-                      end },
-                    { type="slider", label="Close After (sec)",
-                      min=1, max=30, step=1,
-                      disabled=delayOff,
-                      get=function()
-                        return (EllesmereUIDB and EllesmereUIDB.lootHistoryDelay) or 5
-                      end,
-                      set=function(v)
-                        if not EllesmereUIDB then EllesmereUIDB = {} end
-                        EllesmereUIDB.lootHistoryDelay = v
-                        if EllesmereUI._applyHideLootHistory then EllesmereUI._applyHideLootHistory() end
-                      end },
-                },
-                gap = 9, disabled = lootHistOff, disabledTooltip = "Hide Loot Rolls Window",
-            })
-        end
 
         -- Row 7: Announce Group Deaths (left, with Text Size cog) | Hide Item
         -- Transforms (right, with picker cog)
@@ -1268,16 +1186,7 @@ initFrame:SetScript("OnEvent", function(self)
                 end
                 EllesmereUI:RefreshPage()
               end },
-            { type="toggle", text="Guild Chat Privacy Cover",
-              tooltip="Displays a spoiler tag over guild chat in the communities window that you can click to hide",
-              getValue=function()
-                return EllesmereUIDB and EllesmereUIDB.guildChatPrivacy or false
-              end,
-              setValue=function(v)
-                if not EllesmereUIDB then EllesmereUIDB = {} end
-                EllesmereUIDB.guildChatPrivacy = v
-                if EllesmereUI._applyGuildChatPrivacy then EllesmereUI._applyGuildChatPrivacy() end
-              end }
+            EllesmereUI.BlankRowCfg()
         );  y = y - h
 
         -- Inline color swatch + cog on Secondary Stat Display (left region)
@@ -2050,23 +1959,10 @@ initFrame:SetScript("OnEvent", function(self)
         _, h = W:Spacer(parent, y, 20);  y = y - h
 
         ---------------------------------------------------------------------------
-        --  GROUP FINDER
+        --  GROUP
         ---------------------------------------------------------------------------
-        _, h = W:SectionHeader(parent, "GROUP FINDER", y);  y = y - h
+        _, h = W:SectionHeader(parent, "GROUP", y);  y = y - h
 
-        -- Auto Insert Keystone | Announce Instance Reset, then Quick Signup |
-        -- Persistent Signup Note. WoW Forever has no keystones and no premade
-        -- group list, so only Announce Instance Reset is built there.
-        local autoKeyCfg = { type="toggle", text="Auto Insert Keystone",
-              tooltip="Automatically inserts your key into the Font of Power.",
-              getValue=function()
-                  if not EllesmereUIDB then return true end
-                  return EllesmereUIDB.autoInsertKeystone ~= false
-              end,
-              setValue=function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  EllesmereUIDB.autoInsertKeystone = v
-              end }
         local announceCfg = { type="toggle", text="Announce Instance Reset",
               tooltip="After a successful instance reset, automatically announces it in party or raid chat so your group knows they can re-enter.",
               getValue=function()
@@ -2079,70 +1975,7 @@ initFrame:SetScript("OnEvent", function(self)
                       EllesmereUI._applyInstanceResetAnnounce()
                   end
               end }
-        local quickCfg = { type="toggle", text="Quick Signup",
-              tooltip="Double-click a group listing to instantly sign up without pressing the Sign Up button. Hold Shift to keep the dialog open, e.g. to type a signup note.",
-              getValue=function()
-                  return EllesmereUIDB and EllesmereUIDB.quickSignup or false
-              end,
-              setValue=function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  EllesmereUIDB.quickSignup = v
-                  if EllesmereUI._applyQuickSignup then
-                      EllesmereUI._applyQuickSignup()
-                  end
-              end }
-        local persistCfg = { type="toggle", text="Persistent Signup Note",
-              tooltip="Keeps a saved signup note you can copy into the Sign Up dialog with the Copy button.",
-              getValue=function()
-                  return EllesmereUIDB and EllesmereUIDB.persistSignupNote or false
-              end,
-              setValue=function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  EllesmereUIDB.persistSignupNote = v
-                  if EllesmereUI._applyPersistSignupNote then
-                      EllesmereUI._applyPersistSignupNote()
-                  end
-                  EllesmereUI:RefreshPage()
-              end }
-        local noteRow
-        if EllesmereUI.IS_FOREVER then
-            _, h = W:DualRow(parent, y, announceCfg, EllesmereUI.BlankRowCfg());  y = y - h
-        else
-            _, h = W:DualRow(parent, y, autoKeyCfg, announceCfg);  y = y - h
-            noteRow, h = W:DualRow(parent, y, quickCfg, persistCfg);  y = y - h
-        end
-
-        if noteRow and not EllesmereUI._prebuilding then
-            local rightRgn = noteRow._rightRegion
-            local function persistOff()
-                return not (EllesmereUIDB and EllesmereUIDB.persistSignupNote)
-            end
-
-            EllesmereUI.BuildInlineCog(rightRgn, {
-                gap = 9, tip = "Edit the saved signup note.",
-                disabled = persistOff, disabledTooltip = "Persistent Signup Note",
-                show = function()
-                    EllesmereUI:ShowInputPopup({
-                        title="Signup Note",
-                        message="Saved between reloads and relogs. In Group Finder, choose Copy, press Ctrl+C, then Ctrl+V.",
-                        placeholder="Enter signup note...",
-                        initialText=EllesmereUI.GetPersistentSignupNote
-                            and EllesmereUI.GetPersistentSignupNote() or "",
-                        maxLetters=63,
-                        inputHeight=70,
-                        multiline=true,
-                        showCount=true,
-                        allowEmpty=true,
-                        confirmText="Save",
-                        onConfirm=function(note)
-                            if EllesmereUI.SetPersistentSignupNote then
-                                EllesmereUI.SetPersistentSignupNote(note or "")
-                            end
-                        end,
-                    })
-                end,
-            })
-        end
+        _, h = W:DualRow(parent, y, announceCfg, EllesmereUI.BlankRowCfg());  y = y - h
 
         _, h = W:Spacer(parent, y, 20);  y = y - h
 
@@ -2179,21 +2012,10 @@ initFrame:SetScript("OnEvent", function(self)
               end }
         );  y = y - h
 
-        -- Auto Unwrap Collections | Auto Open Containers
+        -- (blank) | Auto Open Containers
         local autoOpenContainerRow
         autoOpenContainerRow, h = W:DualRow(parent, y,
-            { type="toggle", text="Auto Unwrap Collections",
-              tooltip="Automatically dismisses the 'new mount/pet/toy' fanfare notification when you receive one, so you don't have to click through the collections journal.",
-              getValue=function()
-                  return EllesmereUIDB and EllesmereUIDB.autoUnwrapCollections or false
-              end,
-              setValue=function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  EllesmereUIDB.autoUnwrapCollections = v
-                  if EllesmereUI._applyAutoUnwrap then
-                      EllesmereUI._applyAutoUnwrap()
-                  end
-              end },
+            EllesmereUI.BlankRowCfg(),
             { type="toggle", text="Auto Open Containers",
               tooltip="Automatically opens bags, boxes and parcels in your inventory when they are added to your bags.\n\nContainers received from the mailbox are held until you close the mailbox, so opening them cannot collide with mail still delivering items.",
               getValue=function()
@@ -2304,16 +2126,10 @@ initFrame:SetScript("OnEvent", function(self)
                 EllesmereUIDB.skipCinematics = false
                 EllesmereUIDB.skipCinematicsAuto = false
                 EllesmereUIDB.autoFillDelete = false
-                EllesmereUIDB.autoInsertKeystone = false
                 EllesmereUIDB.instanceResetAnnounce = false
                 EllesmereUIDB.instanceResetAnnounceMsg = ""
-                EllesmereUIDB.quickSignup = false
-                EllesmereUIDB.persistSignupNote = false
-                EllesmereUIDB.signupNote = nil
-                EllesmereUIDB.ahCurrentExpansion = false
                 EllesmereUIDB.hideScreenshotStatus = false
                 EllesmereUIDB.trainAllButton = false
-                EllesmereUIDB.autoUnwrapCollections = false
                 EllesmereUIDB.autoOpenContainers = false
                 EllesmereUIDB.autoOpenContainersExcludeWarbound = true
                 EllesmereUIDB.autoOpenContainersHoldCappedArtisanPayouts = false
@@ -2321,10 +2137,6 @@ initFrame:SetScript("OnEvent", function(self)
                 EllesmereUIDB.shifterEnabled = false
                 EllesmereUIDB.shifterPositions = nil
                 EllesmereUIDB.hideErrorMessages = false
-                EllesmereUIDB.hideLootHistory = false
-                EllesmereUIDB.lootHistoryMode = nil
-                EllesmereUIDB.lootHistoryDelay = nil
-                if EllesmereUI._applyHideLootHistory then EllesmereUI._applyHideLootHistory() end
                 EllesmereUIDB.announceGroupDeaths = false
                 EllesmereUIDB.groupDeathTextSize = nil
                 EllesmereUIDB.groupDeathAlertPos = nil
@@ -2361,8 +2173,6 @@ initFrame:SetScript("OnEvent", function(self)
             if EllesmereUI._applyCombatAlert then EllesmereUI._applyCombatAlert() end
             if EllesmereUI._applyTargetDistance then EllesmereUI._applyTargetDistance() end
             if EllesmereUI._applyHideTransforms then EllesmereUI._applyHideTransforms() end
-            if EllesmereUI._applyQuickSignup then EllesmereUI._applyQuickSignup() end
-            if EllesmereUI._applyPersistSignupNote then EllesmereUI._applyPersistSignupNote() end
             if EllesmereUI._applyQuickLoot then EllesmereUI._applyQuickLoot() end
             if EllesmereUI._applyInstanceResetAnnounce then EllesmereUI._applyInstanceResetAnnounce() end
             if EllesmereUI._applyAutoOpenContainers then EllesmereUI._applyAutoOpenContainers() end
