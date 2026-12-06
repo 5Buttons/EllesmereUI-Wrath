@@ -62,8 +62,6 @@ local COORD_TEMPLATE = {
     [2] = "88.88, 88.88",
 }
 
-local CONTINENT_MAP_TYPE = (Enum and Enum.UIMapType and Enum.UIMapType.Continent) or 2
-
 local function LocDisplayText(showSubZone)
     -- Two reads on purpose: the real zone name builds "Zone: Subzone", while
     -- the minimap zone already falls back to the zone name where there is no
@@ -95,16 +93,11 @@ local function LocCoordText(precision)
     return format(COORD_FMT[precision] or COORD_FMT[0], x, y)
 end
 
+-- 3.3.5 has no map hierarchy: the continent index of the current zone.
 local function LocContinentName()
-    if not (C_Map and C_Map.GetBestMapForUnit) then return nil end
-    local mapID = C_Map.GetBestMapForUnit("player")
-    while mapID and mapID ~= 0 do
-        local info = C_Map.GetMapInfo(mapID)
-        if not info then return nil end
-        if info.mapType == CONTINENT_MAP_TYPE then return info.name end
-        mapID = info.parentMapID
-    end
-    return nil
+    local c = GetCurrentMapContinent and GetCurrentMapContinent()
+    if not c or c < 1 then return nil end
+    return (select(c, GetMapContinents()))
 end
 
 -- Status label. COLOR comes from ZoneReactionColor so the tooltip status line and the block's Dynamic text mode agree; labels are localized Blizz globals.

@@ -26,9 +26,8 @@ local AttachTextOffset     = K.AttachTextOffset
 local BlockColorOf         = K.BlockColorOf
 local IconColorOf          = K.IconColorOf
 
--- Backpack + four bag slots; the reagent bag is opt-in per block.
+-- Backpack + four bag slots.
 local LAST_BAG    = NUM_BAG_SLOTS or 4
-local REAGENT_BAG = Enum.BagIndex.ReagentBag
 
 -- Low space text color default (soft red, matches durability's low tint).
 local LOW_R, LOW_G, LOW_B = 1, 0.35, 0.35
@@ -59,10 +58,6 @@ ns.BlockFactories.bags = function(blockCfg, slot, content, barCtx)
     local bagText = button:CreateFontString(nil, "OVERLAY")
     AttachTextOffset(inst, bagText)
 
-    local function IncludeBag(bag)
-        return bag ~= REAGENT_BAG or D().reagent == true
-    end
-
     -- Returns free, total across the counted bags. Only general-purpose bags
     -- (family 0, as Blizzard's own free-space checks count): a quiver, soul
     -- bag or profession bag cannot take ordinary loot.
@@ -74,10 +69,6 @@ ns.BlockFactories.bags = function(blockCfg, slot, content, barCtx)
                 total = total + (C_Container.GetContainerNumSlots(bag) or 0)
                 free = free + (nFree or 0)
             end
-        end
-        if IncludeBag(REAGENT_BAG) then
-            total = total + (C_Container.GetContainerNumSlots(REAGENT_BAG) or 0)
-            free = free + (C_Container.GetContainerNumFreeSlots(REAGENT_BAG) or 0)
         end
         return free, total
     end
@@ -191,7 +182,6 @@ ns.BlockFactories.bags = function(blockCfg, slot, content, barCtx)
         ns.Tip_AddLine(L["BAGS"], 1, 1, 1)
         ns.Tip_AddLine(" ")
         for bag = 0, LAST_BAG do AddBagRow(bag) end
-        if IncludeBag(REAGENT_BAG) then AddBagRow(REAGENT_BAG) end
         ns.Tip_AddLine(" ")
         ns.Tip_AddDouble(L["FREE"], free .. "/" .. total, 1, 1, 1, 1, 1, 1)
         ns.Tip_AddLine(" ")
