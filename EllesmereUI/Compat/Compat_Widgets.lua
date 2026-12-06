@@ -565,5 +565,9 @@ C.Def("MirrorButtonKeys", function(btn)
     if btn.PushedTexture == nil and btn.GetPushedTexture then btn.PushedTexture = btn:GetPushedTexture() end
     if btn.HighlightTexture == nil and btn.GetHighlightTexture then btn.HighlightTexture = btn:GetHighlightTexture() end
     if btn.CheckedTexture == nil and btn.GetCheckedTexture then btn.CheckedTexture = btn:GetCheckedTexture() end
+    -- No texture sublevels on 3.3.5: a slot backdrop created at BACKGROUND
+    -- "-1" lands on the icon's own layer and covers it. BORDER is free in
+    -- the 3.3.5 button templates (Flash is ARTWORK, Border OVERLAY).
+    if btn.icon and btn.icon.SetDrawLayer then btn.icon:SetDrawLayer("BORDER") end
     return btn
 end)
