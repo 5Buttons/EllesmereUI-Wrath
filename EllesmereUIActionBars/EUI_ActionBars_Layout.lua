@@ -501,7 +501,7 @@ local function LayoutBar(key)
                         cfd.classicW, cfd.classicH = nativeW, nativeH
                         ns.AB_PaintClassicButton(btn, nativeW, nativeH)
                     end
-                elseif EllesmereUI.IS_FOREVER and not (info.isStance or info.isPetBar) then
+                elseif not (info.isStance or info.isPetBar) then
                     ns.AB_StockNormal(btn)
                 end
             else

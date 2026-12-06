@@ -116,15 +116,7 @@ end
 
 local function BuildBuffPreviewPool()
     local combined
-    if EllesmereUI.IS_FOREVER then
-        combined = ForeverBuffPreviewIDs() -- ShuffleCopy never changes its source
-    else
-        combined = {}
-        for _, spells in pairs(CLASS_PREVIEW_BUFFS) do
-            for i = 1, #spells do combined[#combined + 1] = spells[i] end
-        end
-        for i = 1, #EXTRA_WORLD_PREVIEW_BUFFS do combined[#combined + 1] = EXTRA_WORLD_PREVIEW_BUFFS[i] end
-    end
+    combined = ForeverBuffPreviewIDs() -- ShuffleCopy never changes its source
     if #combined == 0 then combined = PREVIEW_BUFF_SPELLS end
     return ShuffleCopy(combined)
 end

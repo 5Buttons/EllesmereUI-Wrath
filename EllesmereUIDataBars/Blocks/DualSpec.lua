@@ -1,5 +1,4 @@
 if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
-if not EllesmereUI.IS_FOREVER then return end
 -- Dual Spec block (WoW Forever): the active spec group by its leading talent
 -- tree, or the player's own name for it, and both groups in the tooltip. Left
 -- Click opens the talents, Right Click the spellbook (a secure click, out of

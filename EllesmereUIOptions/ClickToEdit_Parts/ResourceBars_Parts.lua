@@ -189,7 +189,7 @@ local ELEMENTS = {
 -- The movers' links. A page alone for the three boxes that can draw nothing
 -- (never offered; what they draw has parts of its own).
 local function TotemSection()
-    return (EllesmereUI.IS_FOREVER == true) and "ACTIVE TOTEM BAR" or "LAYOUT"
+    return "ACTIVE TOTEM BAR"
 end
 local LINKS = {
     { key = "ERB_Health", nav = Nav(PAGE_BARS, "HEALTH BAR", "Show Health Bar") },

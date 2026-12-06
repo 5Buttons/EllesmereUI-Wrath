@@ -5,7 +5,7 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 -- shared profile never moves anyone's gold. Off: nothing registered.
 local EUI = EllesmereUI
 local ns = select(2, ...)
-if EUI.IS_FOREVER then return end  -- no warband bank there
+do return end  -- no warband bank there
 
 local COPPER_PER_GOLD = 10000
 local _emptyP = {}

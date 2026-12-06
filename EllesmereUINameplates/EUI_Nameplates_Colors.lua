@@ -128,8 +128,7 @@ end
 -- have brought or taken it). A read an aura restriction refuses keeps the last answer and
 -- is retried as combat ends and as the restriction lifts. A changed verdict repaints the
 -- plates.
-local FV_TANK_CLASS = EllesmereUI.IS_FOREVER
-    and ({ WARRIOR = "form", DRUID = "form", PALADIN = "fury" })[select(2, UnitClass("player"))] or nil
+local FV_TANK_CLASS = ({ WARRIOR = "form", DRUID = "form", PALADIN = "fury" })[select(2, UnitClass("player"))]
 -- Every spell ID the Forever client names Righteous Fury: the list to read, and each ID as
 -- a key for the aura event's probe.
 local FV_FURY_IDS = { 25780, 407627, 407628, [25780] = true, [407627] = true, [407628] = true }

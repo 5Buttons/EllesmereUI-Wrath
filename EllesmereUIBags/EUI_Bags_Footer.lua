@@ -526,7 +526,7 @@ local function SyncBagFrameToFooter(live)
     if not EUI_Bags:IsVisible() then return end
     local delta = footerH - prev
     local autoSize = EUI_Bags.AutoSizeOn()
-    if autoSize or (EUI.IS_FOREVER and not BP().bagHeight) then
+    if autoSize or (not BP().bagHeight) then
         local newH = EUI_Bags.AutoSizeNext(EUI_Bags:GetHeight() + delta, EUI_Bags._asMaxH or EUI_Bags:GetHeight())
         -- Auto-Size's Max Height holds here too (the content area absorbs the rest)
         local capH, userCap = EUI_Bags.AutoSizeMaxH(not autoSize)

@@ -2613,9 +2613,7 @@ local function BuildDisplayLayout(parent, y, ctx)
                 cogOpts.dropdown2Label = "Name Format"
                 -- WoW Forever: First / Last Name skip non-players there
                 -- (EllesmereUI.UnitNameFormat), the other modes do not.
-                if EllesmereUI.IS_FOREVER == true then
-                    cogOpts.dropdown2Tooltip = "First and Last Name change only players' names."
-                end
+                cogOpts.dropdown2Tooltip = "First and Last Name change only players' names."
                 cogOpts.dropdown2Get = function() return DBVal(nfKey) or "full" end
                 cogOpts.dropdown2Set = function(v)
                     DB()[nfKey] = (v ~= "full") and v or nil

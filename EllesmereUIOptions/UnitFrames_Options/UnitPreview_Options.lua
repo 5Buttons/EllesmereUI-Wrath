@@ -1706,7 +1706,7 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
     -- WoW Forever: the pet's happiness icon (the happy face as the sample),
     -- placed each Update beside the frame as the live icon is. It sits on
     -- its own frame so the page's click overlay shows and hides with it.
-    if unitKey == "pet" and EllesmereUI.IS_FOREVER == true then
+    if unitKey == "pet" then
         local happyInd = CreateFrame("Frame", nil, pf)
         happyInd:SetFrameLevel(pf:GetFrameLevel() + 20)
         local happyTex = happyInd:CreateTexture(nil, "OVERLAY")

@@ -250,7 +250,7 @@ end
 -- WoW Forever offers no Smart Text (it chooses by spec, and Forever has no specs):
 -- a "smart" saved there reads as the value (EllesmereUI.PowerTextFormat).
 local function EUI_IsSmartPowerPercent(displayedPowerType)
-    if EllesmereUI.IS_FOREVER then return false end
+    do return false end
     local _, cls = UnitClass("player")
     if not cls then return false end
     -- Druid/Monk shift displayed power with form/spec: percent only while the bar shows
@@ -312,7 +312,7 @@ local function DecimalAbbrevConfig(d, shortHealth)
 end
 -- WoW Forever: nothing under 10,000 abbreviates, so the k band starts there and
 -- the thousand band goes (the shared engine's trim, EllesmereUI_NumberFormat.lua).
-if EllesmereUI.IS_FOREVER then
+do
     local bands = DecimalAbbrevConfig
     DecimalAbbrevConfig = function(d, shortHealth)
         local cfg = bands(d, shortHealth)
@@ -501,7 +501,7 @@ function EllesmereUI.GetPlayerPowerOverride()
     local _, classFile = UnitClass("player")
     -- WoW Forever has no retail specs, so the spec tables below never apply
     -- there: only the druid "Power Type: Mana" choice, under its own string key.
-    if EllesmereUI.IS_FOREVER then
+    do
         if classFile ~= "DRUID" then return nil end
         local ov = db.profile.player and db.profile.player.powerTypeOverride
         return (ov and ov.foreverDruid) and 0 or nil

@@ -73,7 +73,7 @@ end
 -- is never offered to Disenchant.
 local function SpellFor(bag, slot, info)
     local itemID = info.itemID
-    if EUI.IS_FOREVER and SCROLLS[itemID] then
+    if SCROLLS[itemID] then
         return Known(COMPREHEND) and COMPREHEND or nil
     end
     local _, _, _, _, _, classID, subID = C_Item.GetItemInfoInstant(itemID)
@@ -307,7 +307,7 @@ local function BuildIcon()
     -- The spells by the client's own names (only WoW Forever's Mages
     -- comprehend scrolls).
     local names = {}
-    for _, id in ipairs(EUI.IS_FOREVER and { DISENCHANT, PICK_LOCK, COMPREHEND } or { DISENCHANT, PICK_LOCK }) do
+    for _, id in ipairs({ DISENCHANT, PICK_LOCK, COMPREHEND }) do
         names[#names + 1] = C_Spell.GetSpellName(id)
     end
     local tip = EllesmereUI.Lf("Highlights the items your spells can work on (%s). Click a matching item while this mode is on, or Alt-click it. Out of combat only.", table.concat(names, ", "))

@@ -160,7 +160,7 @@ function EllesmereUI.RunCDMSpellExportFlow(activeName, exportFn)
             and EllesmereUIDB.spellAssignments.profiles
             and EllesmereUIDB.spellAssignments.profiles[activeName]
             and EllesmereUIDB.spellAssignments.profiles[activeName].specProfiles
-        local n = EllesmereUI.IS_FOREVER and 0 or ((GetNumSpecializations and GetNumSpecializations()) or 0)
+        local n = 0
         for i = 1, n do
             local specID = GetSpecializationInfo and GetSpecializationInfo(i)
             if specID then
@@ -173,7 +173,7 @@ function EllesmereUI.RunCDMSpellExportFlow(activeName, exportFn)
             end
         end
         -- WoW Forever: one row, the store key the player's class uses.
-        if EllesmereUI.IS_FOREVER then
+        do
             local id = EllesmereUI.ForeverClassSpec(nil, EllesmereUI.SpecHasStringEntry, sp or {}, true)
             if id then
                 local key = tostring(id)
@@ -355,7 +355,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 retail = true,
                 title  = "Fire Mage Fire Blast Bar",
                 desc   = "Fire mages can show Fire Blast charges as class resource pips, with an optional recharge timer",
-                nav    = (not EllesmereUI.IS_FOREVER) and { module = "EllesmereUIResourceBars", page = "Class, Power and Health Bars", section = "CLASS RESOURCE BAR", highlight = "Fire Mage Fire Blast Bar" } or nil,
+                nav    = false,
             },
         },
         fixes = {
@@ -377,7 +377,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Separate 5th Bag Slot Counter",
                 desc    = "Count the fifth bag apart from your other bags in the header, with its own free slots and bag type",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIBags", page = "Bags", section = "EXTRAS", highlight = "Separate 5th Bag Slot Counter" } or nil,
+                nav     = { module = "EllesmereUIBags", page = "Bags", section = "EXTRAS", highlight = "Separate 5th Bag Slot Counter" },
             },
             {
                 -- The Border row of APPEARANCE on the Chat Bubbles page; Corner Radius is the cog beside it (both clients).
@@ -505,7 +505,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Frigid Power Glow",
                 desc    = "Mages: the Ice Barrier icon can glow while Frigid Power is down, always, in dungeons and raids or in combat, with a sound as it runs out. Set it in the icon's menu, off by default",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUICooldownManager", page = "CDM Bars" } or nil,
+                nav     = { module = "EllesmereUICooldownManager", page = "CDM Bars" },
             },
             {
                 -- No setting: the roll buttons' tooltips on the Loot Roll Frame (both clients).
@@ -589,7 +589,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Retail Bag Skin",
                 desc    = "The bag bar can take retail's look: a round backpack, smaller round bag slots and the arrow that collapses them",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIActionBars", page = "Menu, Bags & Rep Bars", section = "MICRO MENU & BAGS", highlight = "Retail Bag Skin" } or nil,
+                nav     = { module = "EllesmereUIActionBars", page = "Menu, Bags & Rep Bars", section = "MICRO MENU & BAGS", highlight = "Retail Bag Skin" },
             },
             {
                 -- The CONSUMABLES section of the Auras, Buffs & Consumables page (WoW Forever only).
@@ -597,7 +597,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Elixirs Reminder",
                 desc    = "Consumables can remind you of a missing Spell Power, Mana Regen, Health Regen, Healing Done, Attack Power or school damage elixir",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIAuraBuffReminders", page = "Auras, Buffs & Consumables", section = "CONSUMABLES" } or nil,
+                nav     = { module = "EllesmereUIAuraBuffReminders", page = "Auras, Buffs & Consumables", section = "CONSUMABLES" },
             },
             {
                 -- The SELF BUFFS section of the Auras, Buffs & Consumables page (WoW Forever only).
@@ -605,7 +605,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Hunter's Mark Reminder",
                 desc    = "Out of combat, an unmarked enemy target shows a Hunter's Mark reminder you can click to cast",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIAuraBuffReminders", page = "Auras, Buffs & Consumables", section = "SELF BUFFS" } or nil,
+                nav     = { module = "EllesmereUIAuraBuffReminders", page = "Auras, Buffs & Consumables", section = "SELF BUFFS" },
             },
             {
                 -- The RAID BUFFS section of the Auras, Buffs & Consumables page (WoW Forever only).
@@ -613,7 +613,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Shadow Protection Reminder",
                 desc    = "Raid Buffs can remind you to cast Shadow Protection on your group",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIAuraBuffReminders", page = "Auras, Buffs & Consumables", section = "RAID BUFFS" } or nil,
+                nav     = { module = "EllesmereUIAuraBuffReminders", page = "Auras, Buffs & Consumables", section = "RAID BUFFS" },
             },
             {
                 -- The Expand Merchant UI row of the Merchant card's MERCHANT OPTIONS (both clients).
@@ -649,7 +649,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Quest Log Redesign",
                 desc    = "The world map's quest log takes the quest tracker's look and quest cards, and its quest details get reward cards",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIBlizzardSkin", page = "Blizzard Window Skins" } or nil,
+                nav     = { module = "EllesmereUIBlizzardSkin", page = "Blizzard Window Skins" },
             },
             {
                 -- The Window Skins page, where the Pause Menu card is (both clients).
@@ -664,7 +664,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "New Character Sheet Look",
                 desc    = "The character sheet has a new look with tabs along the bottom, and the inspect window matches it",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIBlizzardSkin", page = "Blizzard Window Skins", section = "CORE OPTIONS" } or nil,
+                nav     = { module = "EllesmereUIBlizzardSkin", page = "Blizzard Window Skins", section = "CORE OPTIONS" },
             },
             {
                 -- The World Refresh Timer card on the Window Skins page; its box is in Unlock Mode (WoW Forever only).
@@ -672,7 +672,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "World Refresh Timer",
                 desc    = "The world refresh countdown takes the window skin, moves in Unlock Mode, and always stays on screen, even with your chat at the top",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIBlizzardSkin", page = "Blizzard Window Skins" } or nil,
+                nav     = { module = "EllesmereUIBlizzardSkin", page = "Blizzard Window Skins" },
             },
             {
                 -- Textured Background sits in the Bar Texture cog, BAR LAYOUT on the Tracking Bars page (both clients).
@@ -694,7 +694,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Best Value Reward",
                 desc    = "Most Valuable Quest Reward can mark the best reward with a Best Value label or the money bag",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIForeverEssentials", page = "General", section = "GENERAL", highlight = "Most Valuable Quest Reward" } or nil,
+                nav     = { module = "EllesmereUIForeverEssentials", page = "General", section = "GENERAL", highlight = "Most Valuable Quest Reward" },
             },
             {
                 -- The Unit Frames HEALTH BAR section, one of the many rows with a gradient swatch (both clients).
@@ -743,7 +743,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Looking For Group Window",
                 desc    = "Group Finder works in the Looking For Group window, with its own group list, dungeon squares and directions to every dungeon entrance",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIGroupFinder", page = "Premade Search" } or nil,
+                nav     = { module = "EllesmereUIGroupFinder", page = "Premade Search" },
             },
             {
                 -- The Smooth Health Bars row of HEALTH AND CAST BAR on the Nameplates Display page (both clients).
@@ -843,7 +843,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 module = "Quest Tracker",
                 title  = "Header Line Opacity",
                 desc   = "The Header Line has an Opacity setting in its cog",
-                nav    = EllesmereUI.IS_FOREVER and { module = "EllesmereUIQuestTracker", page = "EUI Quest Tracker", section = "DISPLAY", highlight = "Header Line" } or { module = "EllesmereUIQuestTracker", page = "Quest Tracker", section = "DISPLAY", highlight = "Header Line" },
+                nav    = { module = "EllesmereUIQuestTracker", page = "EUI Quest Tracker", section = "DISPLAY", highlight = "Header Line" },
             },
             {
                 -- The EUI Quest Tracker page; the cards have no setting (WoW Forever only).
@@ -851,7 +851,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Quest Hover Cards",
                 desc    = "Hovering a quest shows a card with its objectives, your group's progress and its rewards",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIQuestTracker", page = "EUI Quest Tracker" } or nil,
+                nav     = { module = "EllesmereUIQuestTracker", page = "EUI Quest Tracker" },
             },
             {
                 -- The Quest Icons row of QUEST LIST on the EUI Quest Tracker page (WoW Forever only).
@@ -859,7 +859,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Quest Icons",
                 desc    = "Quest icons can use Blizzard's style, a progress ring that fills as you go, or none",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIQuestTracker", page = "EUI Quest Tracker", section = "QUEST LIST", highlight = "Quest Icons" } or nil,
+                nav     = { module = "EllesmereUIQuestTracker", page = "EUI Quest Tracker", section = "QUEST LIST", highlight = "Quest Icons" },
             },
             {
                 -- The EUI Quest Tracker page (WoW Forever only).
@@ -867,7 +867,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "EUI Quest Tracker Upgrades",
                 desc    = "Collapse arrows on every quest, zone names that fold, a Pinned group, a Header Line below the header and rounded Quest Details",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIQuestTracker", page = "EUI Quest Tracker" } or nil,
+                nav     = { module = "EllesmereUIQuestTracker", page = "EUI Quest Tracker" },
             },
             {
                 -- The Quickdraw page (both clients).
@@ -882,7 +882,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Show Blizzard's Totem Bar",
                 desc    = "Shamans can hide Blizzard's totem bar",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIResourceBars", page = "Totem Bar", section = "BLIZZARD'S TOTEM BAR", highlight = "Show Blizzard's Totem Bar" } or nil,
+                nav     = { module = "EllesmereUIResourceBars", page = "Totem Bar", section = "BLIZZARD'S TOTEM BAR", highlight = "Show Blizzard's Totem Bar" },
             },
             {
                 -- Show Totem Duration sits in the Timer Settings cog on Show Timer, CALL TOTEM BAR on the Totem Bar page (WoW Forever only).
@@ -890,7 +890,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Call Totem Bar Totem Duration",
                 desc    = "Each element slot of the Call Totem Bar can show how long its totem has left, then the spell's cooldown once the totem is gone",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIResourceBars", page = "Totem Bar", section = "CALL TOTEM BAR", highlight = "Show Timer" } or nil,
+                nav     = { module = "EllesmereUIResourceBars", page = "Totem Bar", section = "CALL TOTEM BAR", highlight = "Show Timer" },
             },
             {
                 -- Font Outline sits in each totem bar's Timer Settings cog on Show Timer, on the Totem Bar page (both clients).
@@ -1011,7 +1011,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Click Well Fed to Eat",
                 desc    = "Clicking the Well Fed reminder eats a buff food from your bags: your Action Picker pick, else the food you last ate, else the best one you can eat",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIAuraBuffReminders", page = "Auras, Buffs & Consumables", section = "CONSUMABLES", highlight = "Well Fed" } or nil,
+                nav     = { module = "EllesmereUIAuraBuffReminders", page = "Auras, Buffs & Consumables", section = "CONSUMABLES", highlight = "Well Fed" },
             },
             {
                 -- The Show Average Item Level row of CORE OPTIONS in the Character Sheet card on the Window Skins
@@ -1020,7 +1020,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Show Average Item Level",
                 desc    = "The character sheet shows your average item level under Blizz Default too, and the character and inspect sheets each gain a Show Average Item Level toggle",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIBlizzardSkin", page = "Blizzard Window Skins", section = "CORE OPTIONS", highlight = "Show Average Item Level" } or nil,
+                nav     = { module = "EllesmereUIBlizzardSkin", page = "Blizzard Window Skins", section = "CORE OPTIONS", highlight = "Show Average Item Level" },
             },
             {
                 -- The Tracking Bars page: Custom Cooldown ID is an entry of a bar's spell picker, under Custom
@@ -1053,7 +1053,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Flight Times That Learn",
                 desc    = "After you fly a route once, the flight timer and the flight map tooltip show its real time",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIForeverEssentials", page = "Travel", section = "FLIGHT TIMER", highlight = "Enable Flight Timer" } or nil,
+                nav     = { module = "EllesmereUIForeverEssentials", page = "Travel", section = "FLIGHT TIMER", highlight = "Enable Flight Timer" },
             },
             {
                 -- The Player Aura Bars page of Unit Frames: both sliders sit in the Duration Text cog of a bar's
@@ -1092,7 +1092,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Demonic Sacrifice",
                 desc    = "Self Buffs reminds a warlock with Demonic Sacrifice when its buff is missing; the icon summons the demon, then sacrifices it. Off by default",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIAuraBuffReminders", page = "Auras, Buffs & Consumables", section = "SELF BUFFS", highlight = "Demonic Sacrifice" } or nil,
+                nav     = { module = "EllesmereUIAuraBuffReminders", page = "Auras, Buffs & Consumables", section = "SELF BUFFS", highlight = "Demonic Sacrifice" },
             },
             {
                 -- The Where to Show row of SELF BUFFS on the Auras, Buffs & Consumables page (WoW Forever only).
@@ -1100,7 +1100,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Self Buffs and Consumables",
                 desc    = "The reminders are split into Self Buffs and Consumables, each with its own Where to Show and sound, and weapon imbues or poisons are now separate from weapon stones and oils",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIAuraBuffReminders", page = "Auras, Buffs & Consumables", section = "SELF BUFFS", highlight = "Where to Show" } or nil,
+                nav     = { module = "EllesmereUIAuraBuffReminders", page = "Auras, Buffs & Consumables", section = "SELF BUFFS", highlight = "Where to Show" },
             },
             {
                 -- The Show Item Level for Items row, last in BLIZZARD TOOLTIP on the Tooltips, Menus & Popups page;
@@ -1109,7 +1109,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Item Level on Item Tooltips",
                 desc    = "Weapon and armor tooltips can show their item level, with an optional difference from what you have equipped. Off by default",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIBlizzardSkin", page = "Tooltips, Menus & Popups", section = "BLIZZARD TOOLTIP", highlight = "Show Item Level for Items" } or nil,
+                nav     = { module = "EllesmereUIBlizzardSkin", page = "Tooltips, Menus & Popups", section = "BLIZZARD TOOLTIP", highlight = "Show Item Level for Items" },
             },
             {
                 -- The Clickable Cast Bar row of NAMEPLATE SPACING on the Nameplates General page (both clients).
@@ -1180,7 +1180,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Show Waypoints in the World",
                 desc    = "A marker over your tracked quest or map pin in the world, with its distance and the time to get there, and an arrow at the screen edge while it is out of sight. Off by default.",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIForeverEssentials", page = "General", section = "WORLD MAP", highlight = "Show Waypoints in the World" } or nil,
+                nav     = { module = "EllesmereUIForeverEssentials", page = "General", section = "WORLD MAP", highlight = "Show Waypoints in the World" },
             },
         },
         features = {
@@ -1212,7 +1212,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Mouse Wheel Fishing Key",
                 desc    = "The Fishing Key can now be a mouse wheel direction, with or without Shift, Ctrl or Alt",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIForeverEssentials", page = "General", section = "FISHING", highlight = "Fishing Key" } or nil,
+                nav     = { module = "EllesmereUIForeverEssentials", page = "General", section = "FISHING", highlight = "Fishing Key" },
             },
             {
                 -- The condition picker of a conditional group, from the Overrides tab of Profiles & Presets in its
@@ -1230,7 +1230,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Distance Sort",
                 desc    = "Sort Quests can order the custom tracker's quests by distance, nearest first, re-sorting when you stop moving",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIQuestTracker", page = "Quest Tracker", section = "TRACKING", highlight = "Sort Quests" } or nil,
+                nav     = { module = "EllesmereUIQuestTracker", page = "Quest Tracker", section = "TRACKING", highlight = "Sort Quests" },
             },
             {
                 -- Right and then Down is a value of the Group Growth dropdown, LAYOUT on the Frames page; Groups Before
@@ -1310,7 +1310,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Scrolls and Elixirs",
                 desc    = "A reminder for each stat you tick, per class, when its scroll or elixir buff is missing and you carry one; click it to use the best one for your level",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIAuraBuffReminders", page = "Auras, Buffs & Consumables", section = "CONSUMABLES", highlight = "Scrolls and Elixirs" } or nil,
+                nav     = { module = "EllesmereUIAuraBuffReminders", page = "Auras, Buffs & Consumables", section = "CONSUMABLES", highlight = "Scrolls and Elixirs" },
             },
             {
                 -- A submenu of Blizzard's Looking For Group window cog menu: no options row (WoW Forever only).
@@ -1325,7 +1325,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Show Solo Player Zones",
                 desc    = "The Looking For Group window shows the zone of each player listed on their own; off by default",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIForeverEssentials", page = "General", section = "GENERAL", highlight = "Show Player Zones in LFG" } or nil,
+                nav     = { module = "EllesmereUIForeverEssentials", page = "General", section = "GENERAL", highlight = "Show Player Zones in LFG" },
             },
             {
                 -- Role Icon is a row of the Announce Group Deaths cog, ALERTS on the QoL page (both clients).
@@ -1340,7 +1340,7 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Unspent Legacy Points Alert",
                 desc    = "On-screen text while you have Legacy points to spend; off by default, in the Alerts section",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIQoL", page = "QoL", section = "ALERTS", highlight = "Unspent Legacy Points Alert" } or nil,
+                nav     = { module = "EllesmereUIQoL", page = "QoL", section = "ALERTS", highlight = "Unspent Legacy Points Alert" },
             },
             {
                 -- Emotes is a kind of the action picker on the Quickdraw page (both clients).
@@ -1363,8 +1363,8 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 forever = true,
                 title   = "Hide Empty Power Bar",
                 desc    = "On the target and focus frames, a unit with no power shows no power bar and its health bar fills the space",
-                nav     = EllesmereUI.IS_FOREVER and { module = "EllesmereUIUnitFrames", page = "Main Frames", section = "POWER BAR", highlight = "Hide Empty Power Bar",
-                           preSelect = function() if EllesmereUI._setUnitFrameUnit then EllesmereUI._setUnitFrameUnit("target") end; EllesmereUI._pendingUnitSelect = "target" end } or nil,
+                nav     = { module = "EllesmereUIUnitFrames", page = "Main Frames", section = "POWER BAR", highlight = "Hide Empty Power Bar",
+                           preSelect = function() if EllesmereUI._setUnitFrameUnit then EllesmereUI._setUnitFrameUnit("target") end; EllesmereUI._pendingUnitSelect = "target" end },
             },
             {
                 -- The Self Ping Only row of EXTRAS on the Main Frames page with the Player frame selected (both clients).

@@ -263,7 +263,6 @@ end
 -- with the Blizzard flag, adds the Forever-only pieces. A LIVE read like
 -- AB_Style; false on every other client.
 function ns.AB_Forever()
-    if EllesmereUI.IS_FOREVER ~= true then return false end
     local p = EAB.db and EAB.db.profile
     if not (p and p.useForeverStyle == true) then return false end
     return ns.AB_Style() == "blizzard"
@@ -385,10 +384,8 @@ local EXTRA_BARS = {
 -- WoW Forever has no extra action bar (no binding, no Edit Mode system for
 -- it): no holder, mover or visibility row there, and its container is left
 -- to Blizzard.
-if EllesmereUI.IS_FOREVER then
-    for i = #EXTRA_BARS, 1, -1 do
-        if EXTRA_BARS[i].key == "ExtraActionButton" then table.remove(EXTRA_BARS, i) end
-    end
+for i = #EXTRA_BARS, 1, -1 do
+    if EXTRA_BARS[i].key == "ExtraActionButton" then table.remove(EXTRA_BARS, i) end
 end
 
 local ALL_BARS = {}
@@ -837,9 +834,9 @@ end
 
 -- Blizzard data bar override (let Blizzard control XP + Rep via Edit Mode). WoW
 -- Forever keeps Blizzard's own bars by default (the per-client default rule).
-defaults.profile.useBlizzardDataBars = (EllesmereUI.IS_FOREVER == true)
+defaults.profile.useBlizzardDataBars = true
 -- Equipped Item Color (Effects > Item Information): on by default on WoW Forever only.
-defaults.profile.showEquippedBorder = (EllesmereUI.IS_FOREVER == true)
+defaults.profile.showEquippedBorder = true
 -- Stock vehicle / override bar suppression. Opt-in, and inert until switched
 -- on: no frame, no events and no hook exist while it is false.
 defaults.profile.hideBlizzardVehicleBar = false

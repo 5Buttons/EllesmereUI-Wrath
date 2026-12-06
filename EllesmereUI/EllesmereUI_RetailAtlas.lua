@@ -152,14 +152,14 @@ local EPS, min = 0.01, math.min   -- an edge needs more than EPS of room
 local liveInfo
 local function LiveInfo()
     if liveInfo == nil then
-        liveInfo = EllesmereUI.IS_FOREVER == true and C_Texture.GetAtlasInfo(RING_ATLAS) or false
+        liveInfo = C_Texture.GetAtlasInfo(RING_ATLAS)
     end
     return liveInfo
 end
 
 -- The shipped art makes the ring drawable on every Forever client.
 function EllesmereUI.ForeverBorderOK()
-    return EllesmereUI.IS_FOREVER == true
+    return true
 end
 
 -- The corners cw x ch units: each the art's own corner, all of it (RC) or,
@@ -209,7 +209,6 @@ end
 -- unless additive, and the edges. Every piece stays hidden until the box
 -- first takes a size. Nil off the Forever client.
 function EllesmereUI.ForeverBorder(frame, layer, sub, add, src)
-    if EllesmereUI.IS_FOREVER ~= true then return nil end
     local file, L, T, R, B = RING_FILE, RING_LO, RING_LO, RING_HI, RING_HI
     local cuts = RING_CUT
     local info = src == "textured" and LiveInfo()
@@ -282,7 +281,6 @@ end
 -- piece's bottom. The caller anchors both ends and the bottom. Nil off the
 -- Forever client.
 function EllesmereUI.ForeverBorderDivider(frame, layer, sub)
-    if EllesmereUI.IS_FOREVER ~= true then return nil end
     local t = frame:CreateTexture(nil, layer or "ARTWORK", nil, sub or 0)
     t:SetTexture(RING_FILE)
     local cut, W = RING_CUT[5], RING_HI - RING_LO
@@ -362,7 +360,7 @@ local heavyInfo
 local function HeavyInfo()
     if heavyInfo == nil then
         heavyInfo = false
-        if EllesmereUI.IS_FOREVER == true then
+        do
             local info = {}
             for key, name in pairs(HEAVY_ART) do
                 info[key] = C_Texture.GetAtlasInfo(name)
@@ -528,18 +526,11 @@ end
 --  Forever client.
 -------------------------------------------------------------------------------
 function EllesmereUI.ForeverBorderKind(v)
-    if EllesmereUI.IS_FOREVER ~= true then return nil end
     if v == "heavy" and HeavyInfo() then return "heavy" end
     if (v == nil or v == "textured") and LiveInfo() then return "textured" end
     return "slim"
 end
 
-if not EllesmereUI.IS_FOREVER then
-    function EllesmereUI.StockAtlas(tex, name, ...) return tex:SetAtlas(name, ...) end
-    EllesmereUI.StockAtlasInfo = C_Texture.GetAtlasInfo
-    function EllesmereUI.StockMask(mask, name, useSize) return mask:SetAtlas(name, useSize) end
-    return
-end
 
 -- Retail sheets as the Forever client ships them: file id, path (presence
 -- probe), pixel width, height.

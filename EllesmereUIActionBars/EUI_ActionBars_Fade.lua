@@ -71,7 +71,7 @@ end
 -------------------------------------------------------------------------------
 -- WoW Forever has no skyriding: its options leave the condition out, so a
 -- profile from retail that carries it is not on for it there.
-local FLYING_COUNTS = not EllesmereUI.IS_FOREVER
+local FLYING_COUNTS = false
 function EAB_VTABLE.Hover.AdvancedFadeEnabled(s)
     local c = s and s.advancedFadeConditions
     return type(c) == "table" and (c.combat or c.party or c.raid or c.instance

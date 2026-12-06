@@ -2253,9 +2253,6 @@ local function BuildBarAppearance(parent, y, ctx)
             local pagingItems = {}
             if isMain then
                 pagingItems[#pagingItems + 1] = { key = "form", label = "Form Paging" }
-                if not EllesmereUI.IS_FOREVER then
-                    pagingItems[#pagingItems + 1] = { key = "skyriding", label = "Skyriding Paging" }
-                end
             end
             pagingItems[#pagingItems + 1] = { key = "modifier", label = "Modifier Paging",
                 tooltip = "Pages the bar while Shift, Ctrl or Alt is held." }
@@ -2361,10 +2358,6 @@ local function BuildBarAppearance(parent, y, ctx)
             -- only it has Paging Arrows.
             do
                 local words = { "Form Paging", "Disable Form Paging" }
-                if not EllesmereUI.IS_FOREVER then
-                    words[#words + 1] = "Skyriding Paging"
-                    words[#words + 1] = "Disable Skyriding Paging"
-                end
                 words[#words + 1] = "Modifier Paging"
                 words[#words + 1] = "Target Paging"
                 words[#words + 1] = "Modifier/Target Paging"

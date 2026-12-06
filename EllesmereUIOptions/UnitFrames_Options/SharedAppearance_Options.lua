@@ -1278,7 +1278,7 @@ function ns.UFO_BuildDisplaySection(parent, y, ctx)
     -- Threat % text (WoW Forever only): one profile-wide setting for both
     -- frames, drawn on the EllesmereUI frames only. Built before the
     -- half-empty Blizz header row so its blank stays the last slot.
-    if EllesmereUI.IS_FOREVER and (optState.selectedUnit == "target" or optState.selectedUnit == "focus") then
+    if (optState.selectedUnit == "target" or optState.selectedUnit == "focus") then
         local NO_FRAMES = "This option requires an EllesmereUI Target or Focus frame."
         local function noFrames() return not (frames.target or frames.focus) end
         local function pctOff() return noFrames() or not db.profile.threatPctEnabled end

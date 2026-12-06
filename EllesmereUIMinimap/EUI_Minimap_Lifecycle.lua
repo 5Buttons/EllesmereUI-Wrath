@@ -300,7 +300,7 @@ do
         -- Every micro button row stays a secure click there too, Group Finder
         -- included: opening one of Blizzard's windows from our own Lua runs its
         -- code tainted.
-        local fv = EllesmereUI.IS_FOREVER == true
+        local fv = true
         for _, item in ipairs(menuItems) do
             if fv and item.forever then item = item.forever end
             if fv and item.noForever then

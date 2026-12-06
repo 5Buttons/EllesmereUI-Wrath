@@ -115,7 +115,7 @@ local MM_BLIZZARD_ATLAS = {
 -- WoW Forever's group finder emblem is a round eye, held small by the art's
 -- narrow width: it gets a square crop (this fraction of the art's width)
 -- instead of the shared trim, so it fills the slot's full height.
-local MM_SQUARE_CROP = EllesmereUI.IS_FOREVER and { lfg = 0.66 } or {}
+local MM_SQUARE_CROP = { lfg = 0.66 }
 
 local function FitBlizzardMicroIcon(icon, key)
     -- Native micro art has padding around its emblem. Trim that padding to
@@ -270,7 +270,7 @@ end
 -- Forever Essentials' routes come first: they open its Classic Spellbook and
 -- Classic Talents while those are on and click these buttons otherwise. The
 -- glyphs still come from the buttons themselves.
-if EllesmereUI.IS_FOREVER then
+do
     MM_MICRO_BUTTON_NAMES.spell  = { "EUI_SpellbookRoute", "SpellbookMicroButton" }
     MM_MICRO_BUTTON_NAMES.talent = { "EUI_TalentsRoute", "TalentMicroButton" }
     MM_ART_BUTTON.spell  = "SpellbookMicroButton"
@@ -545,19 +545,16 @@ local function MMAddCharStats()
     -- WoW Forever has no primary stat (one class-wide spec), so list all five
     -- attributes in UNITSTAT order under the client's own names, as its own
     -- character sheet does.
-    if EllesmereUI.IS_FOREVER then
-        for i = 1, 5 do
-            local label = _G["SPELL_STAT" .. i .. "_NAME"]
-            local _, eff = UnitStat("player", i)
-            eff = clean(eff)
-            if label and eff then
-                ns.Tip_AddDouble(label, format("%.0f", eff), ar, ag, ab, 1, 1, 1)
-            end
+    for i = 1, 5 do
+        local label = _G["SPELL_STAT" .. i .. "_NAME"]
+        local _, eff = UnitStat("player", i)
+        eff = clean(eff)
+        if label and eff then
+            ns.Tip_AddDouble(label, format("%.0f", eff), ar, ag, ab, 1, 1, 1)
         end
     end
 
     local pLabel, pIdx
-    if not EllesmereUI.IS_FOREVER then pLabel, pIdx = MMPrimaryStat() end
     if pLabel and pIdx then
         local _, eff = UnitStat("player", pIdx)
         eff = clean(eff)
@@ -567,7 +564,7 @@ local function MMAddCharStats()
     end
 
     -- WoW Forever has no Mastery or Versatility.
-    if EllesmereUI.IS_FOREVER then
+    do
         local crit, critCR = EllesmereUI.ForeverCritChance()
         local haste, hasteCR = EllesmereUI.ForeverHaste()
         pctRating(STAT_CRITICAL_STRIKE or "Critical Strike", crit,  GetCombatRating(critCR))
@@ -1017,38 +1014,6 @@ ns.BlockFactories.micromenu = function(blockCfg, slot, content, barCtx)
         end
 
         -- Delve Journey and Companion Level rows: WoW Forever has no Delves.
-        if name == 'journal' and not EllesmereUI.IS_FOREVER then
-            local hexAccent = format('%02x%02x%02x', floor(r * 255), floor(g * 255), floor(b * 255))
-            ns.Tip_AddLine(" ")
-            local delveRank, delveMax = 0, '?'
-            if C_DelvesUI and C_DelvesUI.GetDelvesFactionForSeason
-               and C_MajorFactions and C_MajorFactions.GetCurrentRenownLevel then
-                local fid = C_DelvesUI.GetDelvesFactionForSeason()
-                if fid then
-                    delveRank = C_MajorFactions.GetCurrentRenownLevel(fid) or 0
-                    if C_MajorFactions.GetRenownLevels then
-                        local levels = C_MajorFactions.GetRenownLevels(fid)
-                        if type(levels) == 'table' and #levels > 0 then
-                            delveMax = tostring(#levels)
-                        end
-                    end
-                end
-            end
-            ns.Tip_AddDouble('|cFFFFFFFF' .. L["DELVE_JOURNEY"] .. '|r',
-                '|cFF' .. hexAccent .. delveRank .. '|r |cFFAAAAAA/ ' .. delveMax .. '|r', 1, 1, 1, r, g, b)
-            local companionLvl = 0
-            if C_DelvesUI and C_DelvesUI.GetFactionForCompanion and C_GossipInfo and C_GossipInfo.GetFriendshipReputation then
-                local cfid = C_DelvesUI.GetFactionForCompanion()
-                if cfid then
-                    local fi = C_GossipInfo.GetFriendshipReputation(cfid)
-                    if fi and fi.reaction then
-                        companionLvl = tonumber(fi.reaction:match("%d+")) or 0
-                    end
-                end
-            end
-            ns.Tip_AddDouble('|cFFFFFFFF' .. L["COMPANION_LEVEL"] .. '|r',
-                '|cFF' .. hexAccent .. companionLvl .. '|r', 1, 1, 1, r, g, b)
-        end
 
         if name == 'char' then
             -- Secret handling lives inside (every stat value is issecretvalue-checked);

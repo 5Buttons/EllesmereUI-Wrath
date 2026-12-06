@@ -1803,7 +1803,7 @@ function ns.UFO_BuildPetOptions(W, parent, y)
     -- hunter pets track happiness (PET HAPPINESS, below the power bar).
     -- Retail builds neither.
     local petOpts, petPower, happyHeader, happyRow
-    if EllesmereUI.IS_FOREVER == true then
+    do
         petPower = ns.UF_PetHasPower and not EllesmereUI.BlizzStyle.Get("unitframes")
         local P = db.profile.pet
         local function happyOff() return P.happinessEnabled == false end

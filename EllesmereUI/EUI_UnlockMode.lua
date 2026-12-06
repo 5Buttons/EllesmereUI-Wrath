@@ -654,7 +654,7 @@ EllesmereUI._ELEMENT_SETTINGS_MAP = {
     -- Each bar's own page, at the section its Move in Unlock Mode sits on.
     ["ERB_GCDBar"]        = { module = "EllesmereUIResourceBars",       page = "GCD Bar",                      sectionName = "LAYOUT" },
     ["ERB_SwingTimer"]    = { module = "EllesmereUIResourceBars",       page = "Swing Timer",                  sectionName = "LAYOUT" },
-    ["ERB_TotemBar"]      = { module = "EllesmereUIResourceBars",       page = "Totem Bar",                    sectionName = (EllesmereUI.IS_FOREVER == true) and "ACTIVE TOTEM BAR" or "LAYOUT", highlightText = "Icon Size" },
+    ["ERB_TotemBar"]      = { module = "EllesmereUIResourceBars",       page = "Totem Bar",                    sectionName = "ACTIVE TOTEM BAR", highlightText = "Icon Size" },
     ["ERB_CallTotemBar"]  = { module = "EllesmereUIResourceBars",       page = "Totem Bar",                    sectionName = "CALL TOTEM BAR",       highlightText = "Icon Size" },
     ["EUI_ArcaneSoul"]    = { module = "EllesmereUIResourceBars",       page = "Class, Power and Health Bars", sectionName = "ARCANE SOUL (SUNFURY)" },
 

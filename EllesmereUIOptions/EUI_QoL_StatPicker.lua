@@ -1,5 +1,4 @@
 if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
-if not EllesmereUI.IS_FOREVER then return end
 -------------------------------------------------------------------------------
 --  EUI_QoL_StatPicker.lua
 --  WoW Forever: the Choose Stats window of the Secondary Stats cog. One

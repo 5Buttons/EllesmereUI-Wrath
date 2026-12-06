@@ -2137,7 +2137,7 @@ function ns.DMP_BuildPage(pageName, parent, yOffset)
     -- that class renders now: a group view resets to All Specs and a spec
     -- view follows its class's current bucket (it moves with the profile and
     -- when that bucket loses its last tile, per-spec disable or Base Icons off).
-    if EllesmereUI.IS_FOREVER and dmSpecSel ~= "allspecs" then
+    if dmSpecSel ~= "allspecs" then
         local m = type(dmSpecSel) == "string" and dmSpecSel:match("^spec(%d+)$")
         local cls = m and EllesmereUI.SpecClassOf(tonumber(m))
         dmSpecSel = (cls and ns.DM_ForeverKey and ns.DM_ForeverKey(cls)) or "allspecs"

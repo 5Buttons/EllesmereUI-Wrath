@@ -95,7 +95,7 @@ function _G._EUI_BuildGamepadPage(pageName, parent, yOffset)
     local y = yOffset
     local _, h
     -- WoW Forever: the page follows its Gamepad interface style, not a connected controller.
-    local FV = EllesmereUI.IS_FOREVER == true
+    local FV = true
 
     parent._showRowDivider = true
 

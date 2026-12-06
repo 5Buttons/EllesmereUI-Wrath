@@ -53,7 +53,7 @@ function EllesmereUI._BuildWhatsNewPage(pageName, parent, yOffset)
     -- never has to say where it applies. Sorting stays by module, so a
     -- module's lines sit together whatever their tag.
     local FOREVER_TAG = "|cffdca77f" .. EllesmereUI.L("WoW Forever") .. "|r - "
-    local RETAIL_TAG = EllesmereUI.IS_FOREVER and ("|cff74b9ff" .. EllesmereUI.L("Retail") .. "|r - ") or nil
+    local RETAIL_TAG = ("|cff74b9ff" .. EllesmereUI.L("Retail") .. "|r - ")
     local function PrefixOf(e)
         local tag = (e.forever and FOREVER_TAG) or (e.retail and RETAIL_TAG)
             or (e.patch and ("|cffa88bff" .. e.patch .. "|r - ")) or ""

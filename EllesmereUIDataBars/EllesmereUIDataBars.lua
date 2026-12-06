@@ -318,7 +318,7 @@ ns.BlockFactories = {}
 -- registering a factory, so a bar saved with one shows an empty slot there
 -- instead of erroring. Dual Spec (its two talent groups) takes the Spec block's
 -- place, after XP / Reputation.
-if EllesmereUI.IS_FOREVER then
+do
     local FOREVER_OFF = { greatvault = true, crests = true, spec = true, mplussummary = true }
     table.insert(ns.BLOCK_TYPES, #ns.BLOCK_TYPES, { key = "supplies", label = "Class Resources" })
     ns.BLOCK_DEFAULTS.supplies = { showIcon = true }

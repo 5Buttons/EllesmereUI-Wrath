@@ -52,7 +52,7 @@ if IS_STANDALONE then return end
 local W = {}
 EllesmereUI._SetupWizard = W
 
-local IS_FOREVER = EllesmereUI.IS_FOREVER == true
+local IS_FOREVER = true
 local OPTIONS_ADDON = "EllesmereUIOptions"
 
 local function L(s) return EllesmereUI.L(s) end
@@ -498,7 +498,7 @@ W.Register({
 -------------------------------------------------------------------------------
 --  The Style step: the real look cards (EllesmereUI_StyleCards.lua)
 -------------------------------------------------------------------------------
-local function DefaultLook() return IS_FOREVER and "forever" or "eui" end
+local function DefaultLook() return "forever" end
 
 -- Every loaded module to one look through the Style page's registry (options
 -- addon). False when the options addon cannot load. The caller reloads.
@@ -594,7 +594,7 @@ W.Register({
         -- fresh WoW Forever install, whose modules still carry the stored
         -- flags of no look until one is written (as the old picker did), and
         -- for a new profile (this session renders the profile it was made from).
-        if key == renderedAtOpen and (not IS_FOREVER or st.resume) and not st.newProfile then return end
+        if key == renderedAtOpen and st.resume and not st.newProfile then return end
         W.ApplyLook(key)
     end,
 })
@@ -1381,7 +1381,7 @@ local SEEDS = {
         -- WoW Forever only): the bag bar in retail's look from the Finish
         -- reload, in place of the Blizzard Skins+ Bag Bar skin.
         run = function(S, st)
-            if not (EllesmereUI.IS_FOREVER and W.PickedEui(st)) then return end
+            if not W.PickedEui(st) then return end
             S.Module("EllesmereUIActionBars").retailBagSkin = true
         end,
     },

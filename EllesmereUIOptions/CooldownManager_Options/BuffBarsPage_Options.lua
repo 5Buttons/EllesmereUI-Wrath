@@ -2832,7 +2832,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
             local _canBroadcast = ns.IsTrackedBuffBarBroadcastable
                 and ns.IsTrackedBuffBarBroadcastable(_selForBroadcast) or false
             -- WoW Forever: the class runs on one spec, so there is nowhere to copy to.
-            if EllesmereUI.IS_FOREVER then _canBroadcast = false end
+            _canBroadcast = false
             local _isBroadcast = _canBroadcast
                 and ns.IsTrackedBuffBarBroadcast
                 and ns.IsTrackedBuffBarBroadcast(_selForBroadcast) or false
@@ -2965,11 +2965,7 @@ local function InitBuffBarsPage(PP, DB, Refresh, FONT_PATH, GetCDMOptOutline, Ga
                         })
                     end
                 end,
-                (not _canBroadcast) and ((EllesmereUI.IS_FOREVER
-                    and "WoW Forever has no other specs to copy this bar to")
-                    or (_tbbSelectedGroup
-                    and "Select a bar to broadcast it to other specs"
-                    or "Only preset or custom buff bars can be added to all specs")) or nil)
+                (not _canBroadcast) and ("WoW Forever has no other specs to copy this bar to"))
             y = y - CARD_H - 12
 
             -- Preset Style panel (styled like Profiles & Presets "Active Profile"): pick a

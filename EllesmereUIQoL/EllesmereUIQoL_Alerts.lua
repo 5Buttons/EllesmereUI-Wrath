@@ -37,9 +37,7 @@ local DEFS = {
     { id = "potion", sizeKey = "potionAlertTextSize", enabledKey = "potionAlertEnabled", hold = 3 },
 }
 -- WoW Forever alone: an imported key on another client must not count as an alert.
-if EUI.IS_FOREVER then
-    table.insert(DEFS, 2, { id = "legacy", sizeKey = "legacyAlertTextSize", enabledKey = "legacyAlertEnabled", persistent = true })
-end
+table.insert(DEFS, 2, { id = "legacy", sizeKey = "legacyAlertTextSize", enabledKey = "legacyAlertEnabled", persistent = true })
 local lines = {}
 ns.QoL_AlertLines = lines -- read only: Click to Edit Anything finds the alert texts here
 local anchor
@@ -566,7 +564,7 @@ end
 --  The line stays up while points are available, until the Legacy window
 --  opens; it comes back when more points come in, and waits for combat to end.
 -------------------------------------------------------------------------------
-if EUI.IS_FOREVER then
+do
     local EVENTS = { "PLAYER_ENTERING_WORLD", "TRAIT_TREE_CURRENCY_INFO_UPDATED",
         "TRAIT_CONFIG_UPDATED", "MAJOR_FACTION_RENOWN_LEVEL_CHANGED", "ACHIEVEMENT_EARNED" }
 

@@ -2292,7 +2292,7 @@ initFrame:SetScript("OnEvent", function(self)
         --  One section per block
         -------------------------------------------------------------------
         local blocks = cfg.blocks
-        if EllesmereUI.IS_FOREVER then
+        do
             -- Hidden blocks get no section (see BlockHidden); the rest keep
             -- bar order.
             local shown = {}
@@ -2941,17 +2941,6 @@ initFrame:SetScript("OnEvent", function(self)
                 -- Gold / travel: a type row rides the Icon Color row's
                 -- otherwise-empty right slot instead of trailing alone below.
                 local iconRowRight = { type = "label", text = "" }
-                if b.type == "travel" and not EllesmereUI.IS_FOREVER then
-                    -- Default ON (nil = shown), so this can't use MkToggle's
-                    -- `== true` read.
-                    iconRowRight = { type = "toggle", text = "Show M+ Portals",
-                      tooltip = "Lets you click ready portals in the tooltip to teleport.",
-                      getValue = function() return s.clickableTeleports ~= false end,
-                      setValue = function(v)
-                          s.clickableTeleports = v and true or false
-                          Apply()
-                      end }
-                end
                 if b.type == "audio" then
                     -- Default ON (nil = shown), so this can't use MkToggle's
                     -- `== true` read.
@@ -3022,7 +3011,7 @@ initFrame:SetScript("OnEvent", function(self)
                           Apply()
                       end }
                 end
-                if b.type == "travel" and EllesmereUI.IS_FOREVER then
+                if b.type == "travel" then
                     travelIconCfg = iconColorCfg
                 else
                     _, h = W:DualRow(parent, y,
@@ -3885,14 +3874,12 @@ initFrame:SetScript("OnEvent", function(self)
                 }
                 -- WoW Forever has separate Talents, Professions and Legacy
                 -- buttons, right after the Spellbook.
-                if EllesmereUI.IS_FOREVER then
-                    for i, el in ipairs(MM_ELEMENTS) do
-                        if el.key == "spell" then
-                            table.insert(MM_ELEMENTS, i + 1, { key = "talent", label = "Talents" })
-                            table.insert(MM_ELEMENTS, i + 2, { key = "profession", label = "Professions" })
-                            table.insert(MM_ELEMENTS, i + 3, { key = "legacy", label = "Legacy" })
-                            break
-                        end
+                for i, el in ipairs(MM_ELEMENTS) do
+                    if el.key == "spell" then
+                        table.insert(MM_ELEMENTS, i + 1, { key = "talent", label = "Talents" })
+                        table.insert(MM_ELEMENTS, i + 2, { key = "profession", label = "Professions" })
+                        table.insert(MM_ELEMENTS, i + 3, { key = "legacy", label = "Legacy" })
+                        break
                     end
                 end
                 local mmRow

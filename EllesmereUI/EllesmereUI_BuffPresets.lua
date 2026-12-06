@@ -544,11 +544,7 @@ spells = {
 }
 
 local RUNNING, OTHER
-if EllesmereUI.IS_FOREVER == true then
-    RUNNING, OTHER = ForeverCatalogue(), RETAIL_PRESETS
-else
-    RUNNING, OTHER = RETAIL_PRESETS, ForeverCatalogue()
-end
+RUNNING, OTHER = ForeverCatalogue(), RETAIL_PRESETS
 EllesmereUI.BUFF_PRESETS = RUNNING
 
 -- Profiles travel between retail and WoW Forever (exported on one client,
@@ -589,7 +585,7 @@ EllesmereUI.BUFF_PRESET_OTHER_FILTERS = OTHER.filters
 -- (other buffs of that stat which the game does not let a weaker rank
 -- replace: spell -> what it gives) and beneficiaries (the classes the buff
 -- serves; a family without it serves everyone). Built on WoW Forever only.
-if EllesmereUI.IS_FOREVER == true then
+do
     -- Every class with a mana bar there, hunters included: the classes Arcane
     -- Intellect and Divine Spirit serve. One table, read by both families.
     local MANA_USERS = { DRUID = true, HUNTER = true, MAGE = true, PALADIN = true, PRIEST = true,
@@ -719,13 +715,11 @@ end
 -- shares the name the readers compare). While one is queued the Resource
 -- Bars swing timer paints its melee rows and the Cooldown Manager lights the
 -- attack's icons. Built on WoW Forever only: retail has no such attacks.
-if EllesmereUI.IS_FOREVER == true then
-    EllesmereUI.FOREVER_NEXT_SWING = {
-        WARRIOR = { 78, 845 },  -- Heroic Strike, Cleave
-        DRUID   = { 6807 },     -- Maul
-        HUNTER  = { 2973 },     -- Raptor Strike
-    }
-end
+EllesmereUI.FOREVER_NEXT_SWING = {
+    WARRIOR = { 78, 845 },  -- Heroic Strike, Cleave
+    DRUID   = { 6807 },     -- Maul
+    HUNTER  = { 2973 },     -- Raptor Strike
+}
 
 -- The one lookup of those attacks for the readers that need one (the Swing
 -- Timer swipes on Cooldown Manager icons and on action buttons, the Bar Glows
@@ -873,12 +867,10 @@ EllesmereUI.RAID_PREP_IDS = {
 -- WoW Forever's healthstones after the Minor stone (5512, still the family's
 -- identity): the Major, Greater, Healthstone and Lesser tiers, each a base
 -- stone and two improved-talent stones, then the improved Minor stones.
-if EllesmereUI.IS_FOREVER == true then
-    EllesmereUI.FOREVER_HEALTHSTONES = {
-        9421, 19012, 19013,
-        5510, 19010, 19011,
-        5509, 19008, 19009,
-        5511, 19006, 19007,
-        19004, 19005,
-    }
-end
+EllesmereUI.FOREVER_HEALTHSTONES = {
+    9421, 19012, 19013,
+    5510, 19010, 19011,
+    5509, 19008, 19009,
+    5511, 19006, 19007,
+    19004, 19005,
+}

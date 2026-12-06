@@ -39,12 +39,12 @@ local defaults = {
             -- The WoW Forever look's Border Style (latched in EBS._MinimapStyle):
             -- "square" = Forever Square, the default there, "circle" = Forever
             -- Circle. Nil on every other client, where nothing reads it.
-            foreverBorder = (EllesmereUI.IS_FOREVER == true) and "square" or nil,
+            foreverBorder = "square",
             -- Blizzard Style's own Border Style on the Forever client (latched
             -- the same way): "square" = the square map in the slim bronze
             -- line, the default there, "circle" = the round map in Blizzard's
             -- ring. Nil on every other client, where nothing reads it.
-            blizzBorder   = (EllesmereUI.IS_FOREVER == true) and "square" or nil,
+            blizzBorder   = "square",
             shape         = "square",
             rotateMinimap = false,
             borderSize    = 1,

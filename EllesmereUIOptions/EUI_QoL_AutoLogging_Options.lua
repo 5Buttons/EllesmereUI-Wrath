@@ -36,12 +36,10 @@ local TRIGGER_ITEMS = {
 -- that client offers, off until the player turns it on). The retail
 -- difficulty, Mythic+, arena, scenario and rated battleground rows have
 -- nothing to match there.
-if EllesmereUI.IS_FOREVER then
-    TRIGGER_ITEMS = {
-        { key = "logNormal",  label = "Raids" },
-        { key = "logDungeon", label = "Dungeons" },
-    }
-end
+TRIGGER_ITEMS = {
+    { key = "logNormal",  label = "Raids" },
+    { key = "logDungeon", label = "Dungeons" },
+}
 
 local function Cfg()
     if not EllesmereUIDB then return {} end
@@ -168,110 +166,13 @@ local function BuildAutoLoggingPage(pageName, parent, yOffset)
     --  KEYSTONE CHECK POPUP (no keystones on WoW Forever: the section and the
     --  /keys file behind it do not exist there)
     ---------------------------------------------------------------------------
-    if not EllesmereUI.IS_FOREVER then
-    _, h = W:SectionHeader(parent, "KEYSTONE CHECK POPUP", y); y = y - h
-
-    _, h = W:DualRow(parent, y,
-        { type    = "toggle",
-          text    = "Enable /keys Popup (or /ekeys)", undoReload = true,
-          -- DependentSetValue: the Window Scale row below is hidden while the
-          -- popup is off; the flip forces the full rebuild.
-          setValue = EllesmereUI.DependentSetValue(
-              function() return KeysCfg().enabled ~= false end,
-              function(v)
-                  KeysCfg().enabled = v
-                  EllesmereUI:RefreshPage()
-                  EllesmereUI:ShowConfirmPopup({
-                      title = "Reload Required",
-                      message = "Changing the /keys popup requires a reload to update slash command registration.",
-                      confirmText = "Reload",
-                      cancelText = "Later",
-                      reload    = true,
-                  })
-              end),
-          getValue = function() return KeysCfg().enabled ~= false end },
-        { type    = "slider",
-          text    = "Text Size",
-          min     = 8, max = 16, step = 1,
-          disabled = function() return KeysCfg().enabled == false end,
-          disabledTooltip = "/keys Popup",
-          getValue = function() return KeysCfg().textSize or 11 end,
-          setValue = function(v)
-              KeysCfg().textSize = v
-              if _G._EUI_RefreshKeystonePopup then _G._EUI_RefreshKeystonePopup() end
-          end }
-    ); y = y - h
-
-    -- Window Scale row: HIDDEN entirely while the /keys popup is off.
-    if KeysCfg().enabled ~= false then
-    _, h = W:DualRow(parent, y,
-        { type    = "slider",
-          text    = "Window Scale",
-          min     = 50, max = 150, step = 5,
-          getValue = function() return math.floor((KeysCfg().scale or 1.05) * 100 + 0.5) end,
-          setValue = function(v)
-              KeysCfg().scale = v / 100
-              local popup = _G.EUIKeysPopup
-              if popup then popup:SetScale(v / 100) end
-          end },
-        { type = "label", text = "" }
-    ); y = y - h
-    end   -- close /keys popup hidden-while-disabled gate
-
-    _, h = W:Spacer(parent, y, 20); y = y - h
-    end -- not IS_FOREVER
+     -- not IS_FOREVER
 
     ---------------------------------------------------------------------------
     --  LFG REMINDER (no dungeon teleports on WoW Forever: the section and the
     --  reminder runtime behind it do not exist there)
     ---------------------------------------------------------------------------
-    if not EllesmereUI.IS_FOREVER then
-    _, h = W:SectionHeader(parent, "LFG REMINDER", y); y = y - h
-
-    _, h = W:DualRow(parent, y,
-        { type    = "toggle",
-          text    = "Enable LFG Reminder",
-          tooltip = "Shows a teleport popup for your group's dungeon.",
-          getValue = function() return TeleCfg().enabled ~= false end,
-          -- DependentSetValue: the Show 'Disable Feature' Text row below is
-          -- hidden while the reminder is off; the flip forces the rebuild.
-          setValue = EllesmereUI.DependentSetValue(
-              function() return TeleCfg().enabled ~= false end,
-              function(v)
-                  TeleCfg().enabled = v
-                  EllesmereUI:RefreshPage()
-                  -- Applies live in both directions: enable builds the popup and
-                  -- registers events, disable hides and unregisters.
-                  if _G._EUI_ApplyTeleportPrompt then _G._EUI_ApplyTeleportPrompt() end
-              end) },
-        { type    = "slider",
-          text    = "Window Scale",
-          min     = 50, max = 150, step = 5,
-          disabled = function() return TeleCfg().enabled == false end,
-          disabledTooltip = "LFG Reminder",
-          getValue = function() return math.floor((TeleCfg().scale or 1.05) * 100 + 0.5) end,
-          setValue = function(v)
-              TeleCfg().scale = v / 100
-              if _G._EUI_RefreshTeleportPrompt then _G._EUI_RefreshTeleportPrompt() end
-          end }
-    ); y = y - h
-
-    -- Show 'Disable Feature' Text row: HIDDEN while the reminder is off.
-    if TeleCfg().enabled ~= false then
-    _, h = W:DualRow(parent, y,
-        { type    = "toggle",
-          text    = "Show 'Disable Feature' Text",
-          getValue = function() return TeleCfg().showDisable ~= false end,
-          setValue = function(v)
-              TeleCfg().showDisable = v
-              if _G._EUI_RefreshTeleportPrompt then _G._EUI_RefreshTeleportPrompt() end
-          end },
-        { type = "label", text = "" }
-    ); y = y - h
-    end   -- close LFG Reminder hidden-while-disabled gate
-
-    _, h = W:Spacer(parent, y, 20); y = y - h
-    end -- not IS_FOREVER
+     -- not IS_FOREVER
 
     ---------------------------------------------------------------------------
     --  WAYPOINTS: the Waypoint Arrow (EllesmereUIQoL_WaypointArrow.lua), /way
@@ -490,19 +391,11 @@ local function BuildAutoLoggingPage(pageName, parent, yOffset)
     --  BATTLE RES (no shared battle res charges on WoW Forever: the indicator
     --  runtime builds nothing there and the section is not built)
     ---------------------------------------------------------------------------
-    if _G._EUI_BuildBattleResSection and not EllesmereUI.IS_FOREVER then
-        local brezH = _G._EUI_BuildBattleResSection(parent, y, W, EllesmereUI.PanelPP)
-        y = y - brezH
-    end
 
     ---------------------------------------------------------------------------
     --  BLOODLUST TRACKER (no raid-wide lust on WoW Forever: the tracker
     --  runtime returns at load there and the section is not built)
     ---------------------------------------------------------------------------
-    if _G._EUI_BuildBloodlustSection and not EllesmereUI.IS_FOREVER then
-        local lustH = _G._EUI_BuildBloodlustSection(parent, y, W, EllesmereUI.PanelPP)
-        y = y - lustH
-    end
 
     return math.abs(y - yOffset)
 end

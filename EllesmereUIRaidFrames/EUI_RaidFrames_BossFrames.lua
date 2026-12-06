@@ -156,7 +156,7 @@ FB.ShouldBeActive = function()
     if fb.display == "always" then return true end
     if fb.display == "healers" then
         -- WoW Forever: a class that can heal counts as its healing spec.
-        if EllesmereUI.IS_FOREVER then
+        do
             local _, pClass = UnitClass("player")
             return EllesmereUI.FOREVER_HEAL_SPELLS[pClass] ~= nil
         end
@@ -990,7 +990,7 @@ function ns.FB_Apply()
     local _, pClass = UnitClass("player")
     FB.rangeSpell = (role == "HEALER") and FB.RANGE_HEAL[pClass] or nil
     -- WoW Forever: a healing class range-checks with its best known heal.
-    if EllesmereUI.IS_FOREVER then FB.rangeSpell = FB.ForeverKnownHeal(pClass) end
+    FB.rangeSpell = FB.ForeverKnownHeal(pClass)
     if not FB.rangeSpell then
         for _, b in ipairs(FB.buttons) do b:SetAlpha(1) end
     else

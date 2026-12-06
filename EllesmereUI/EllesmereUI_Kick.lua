@@ -84,7 +84,7 @@ local activeKickSpell
 -- changes; only the pet-over-player precedence is new.
 local function RefreshKickAbility()
     local playerClass = UnitClassBase("player")
-    local isForever = EllesmereUI.IS_FOREVER == true
+    local isForever = true
     local kicks = isForever and foreverKicksByClass or kickSpellsByClass
     local classKicks = kicks[playerClass]
     activeKickSpell = nil
@@ -336,7 +336,7 @@ else
 end
 -- WoW Forever's stance and form gated kicks (warrior Shield Bash / Pummel, druid
 -- Feral Charge) re-resolve on a stance or form change; no other class needs it.
-if EllesmereUI.IS_FOREVER == true then
+do
     local playerClass = UnitClassBase("player")
     if playerClass == "WARRIOR" or playerClass == "DRUID" then
         kickFrame:RegisterEvent("UPDATE_SHAPESHIFT_FORM")

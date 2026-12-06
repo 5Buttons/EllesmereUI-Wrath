@@ -41,7 +41,6 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 -------------------------------------------------------------------------------
 local _, ns = ...
 local EllesmereUI = _G.EllesmereUI
-if not EllesmereUI.IS_FOREVER then return end
 
 local hooksecurefunc, pcall, pairs = hooksecurefunc, pcall, pairs
 local PI = math.pi

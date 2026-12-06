@@ -56,7 +56,7 @@ local BAR_CONFIG, barFrames = I.BAR_CONFIG, I.barFrames
 
 local P = {}
 
-local IS_FOREVER = EllesmereUI.IS_FOREVER == true
+local IS_FOREVER = true
 local PLAYER = Enum.SpellBookSpellBank.Player
 local SPELL = Enum.SpellBookItemType.Spell
 -- WoW Forever only: a spellbook line of a spell the character has a higher rank of.
@@ -69,7 +69,7 @@ local MAX_RECORDS = 12     -- the game's pushed copies followed at once
 local _, PLAYER_CLASS = UnitClass("player")
 -- A retail druid's Action Bar 1 shows Action Bar 10's page in Moonkin Form:
 -- the two bars share those 12 buttons, so their ticks go together.
-local MOONKIN_TIE = not IS_FOREVER and PLAYER_CLASS == "DRUID"
+local MOONKIN_TIE = false
 
 -- The pages each bar owns (fixed: the player's paging decides what a bar
 -- shows, never which slots its tick covers).
@@ -143,14 +143,7 @@ end
 -- the class's retail spec the store holds data under (ForeverClassSpec).
 local function SpecKeyFor(abs)
     local id
-    if IS_FOREVER then
-        id = EllesmereUI.ForeverClassSpec(nil, HasSpecTable, abs, true)
-    else
-        local index = Plain(C_SpecializationInfo.GetSpecialization())
-        if index and index > 0 then
-            id = Plain((C_SpecializationInfo.GetSpecializationInfo(index)))
-        end
-    end
+    id = EllesmereUI.ForeverClassSpec(nil, HasSpecTable, abs, true)
     if id and id > 0 and HasSpecTable(id, abs) then return tostring(id) end
 end
 
@@ -389,17 +382,10 @@ local function Book()
                    and Plain(C_SpellBook.IsSpellBookItemPassive(slot, PLAYER), "boolean") == false
                    and (not LowRank or Plain(LowRank(slot, PLAYER), "boolean") == false) then
                     local base, over = Plain(actionID), Plain(spellID)
-                    if IS_FOREVER then
+                    do
                         local id = over or base
                         local name = id and Plain(C_Spell.GetSpellName(id), "string")
                         if name then bookTop[name] = id end
-                    elseif base then
-                        local name = Plain(C_Spell.GetSpellName(base), "string")
-                        if name then bookByName[name] = base end
-                        if over and over ~= base then
-                            local oname = Plain(C_Spell.GetSpellName(over), "string")
-                            if oname and bookByName[oname] == nil then bookByName[oname] = base end
-                        end
                     end
                 end
             end
@@ -412,14 +398,14 @@ local function Known(id)
 end
 
 local function KnownByID(id)
-    if IS_FOREVER then return Known(id) end
+    do return Known(id) end
     return Plain(C_SpellBook.IsSpellKnownOrInSpellBook(id, PLAYER, true), "boolean") == true
 end
 
 local function Resolve(v)
     local id = SpellIDOf(v)
     if not id then return nil end
-    if IS_FOREVER then
+    do
         local hi = ALIAS[id]
         if hi and Known(hi) then return hi end
         local name = Plain(C_Spell.GetSpellName(id), "string")
@@ -712,7 +698,7 @@ local function FindNew(d, st)
                 pendingNew[s], pendingUp[s] = r, nil
             elseif pendingNew[s] ~= nil then
                 pendingNew[s] = r     -- not placed yet: keeps how it is placed
-            elseif IS_FOREVER then
+            else
                 pendingNew[s], pendingUp[s] = r, true
             end
         end
@@ -764,7 +750,7 @@ local function PlaceLoop(d, pages, on)
                     fill = not pendingUp[want]
                 elseif theirs then
                     fill = not Holds(cur, target)
-                elseif IS_FOREVER and kind == "spell" then
+                elseif kind == "spell" then
                     fill = not Holds(cur, target) and SameFamily(cur, target) and not TopRank(cur)
                 end
                 if fill and Place(slot, target) then
@@ -1027,7 +1013,7 @@ function P.Sync()
     if armed and (changed or not learnArmed) then waitBook = true end
     if not armed then DropWork() end
     learnArmed = armed
-    specWatch = not IS_FOREVER and abs ~= nil and AnyAuto(abs)
+    specWatch = false and AnyAuto(abs)
     SetEvent("SPELLS_CHANGED", armed)
     SetEvent("LEARNED_SPELL_IN_SKILL_LINE", armed)
     SetEvent("SPELL_PUSHED_TO_ACTIONBAR", armed)

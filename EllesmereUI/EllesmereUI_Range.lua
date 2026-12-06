@@ -53,7 +53,7 @@ local RANGE_ITEMS = {
 
 -- WoW Forever lacks every post-vanilla item: the client re-requests their
 -- data from the server on each range query, so keep only the ones it has.
-if EllesmereUI.IS_FOREVER == true then
+do
     local FOREVER_ITEMS = {
         [8149] = true, [17626] = true, [10699] = true, [10645] = true,
         [21519] = true, [13289] = true, [17202] = true, [835] = true,
@@ -127,7 +127,7 @@ local function SpecAttackCutoff(holyPaladinMelee)
     -- rather than the ladder; the cutoff is the longest of them (Auto Shot from
     -- level 1, and a talent's extra range once the spellbook reports it).
     -- Paladin, Warrior and Rogue stay at 5.
-    if EllesmereUI.IS_FOREVER == true then
+    do
         if classFile == "DRUID" or classFile == "PRIEST" or classFile == "MAGE" or classFile == "WARLOCK"
             or classFile == "SHAMAN" then
             EnsureLadder()
@@ -189,11 +189,9 @@ function EllesmereUI.Range_GetAttackCutoff(customCutoff, holyPaladinMelee)
     if classFile == "DRUID" then
         -- WoW Forever orders the stance bar the vanilla way (Aquatic Form can sit
         -- between Bear and Cat), so it checks the form ID: Cat 1, Bear 5, Dire Bear 8.
-        if EllesmereUI.IS_FOREVER == true then
+        do
             local fid = GetShapeshiftFormID()
             if fid == 1 or fid == 5 or fid == 8 then return 5 end
-        elseif DRUID_MELEE_FORMS[GetShapeshiftForm()] then
-            return 5
         end
     end
 
@@ -225,7 +223,7 @@ local function BuildLadder()
     end
     local bank = Enum.SpellBookSpellBank and Enum.SpellBookSpellBank.Player
     local byRange = {}
-    local forever = EllesmereUI.IS_FOREVER == true
+    local forever = true
     for li = 1, C_SpellBook.GetNumSpellBookSkillLines() do
         local line = C_SpellBook.GetSpellBookSkillLineInfo(li)
         -- offSpecID is 0 (not nil) on active-spec lines.
@@ -496,7 +494,7 @@ function EllesmereUI.Range_BeyondCutoff(unit, cutoff)
         end
     end
     -- WoW Forever: a spell with a minimum range may still tell.
-    if EllesmereUI.IS_FOREVER == true then return MinRangeBeyond(unit, cutoff) end
+    do return MinRangeBeyond(unit, cutoff) end
     return nil
 end
 

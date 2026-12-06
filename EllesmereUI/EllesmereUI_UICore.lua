@@ -1553,13 +1553,12 @@ end
 --  Joined names are cached per name pair, so repaints build no strings.
 -------------------------------------------------------------------------------
 do
-    local IS_FOREVER = EllesmereUI.IS_FOREVER == true
+    local IS_FOREVER = true
     local SEP = Constants and Constants.CharacterNameSeparatorConsts
         and Constants.CharacterNameSeparatorConsts.CHARACTERNAME_SURNAME_SEPARATOR or " "
     local joined = {}   -- [name][surname] = the display string
 
     function EllesmereUI.WithSurname(name, surname, ignorePreference)
-        if not IS_FOREVER then return name end
         if type(name) ~= "string" or type(surname) ~= "string" or surname == "" then return name end
         local PI = C_PlayerInfo
         if not ignorePreference and PI and PI.ShouldDisplaySurname and not PI.ShouldDisplaySurname() then
@@ -1582,7 +1581,7 @@ do
     -- is off, when your name is your first name alone: the [name:last] and [target:last]
     -- tags show nothing for it, so "[name:first] [name:last]" reads as the first name.
     function EllesmereUI.OwnSurnameHidden(unit)
-        if not IS_FOREVER or not unit then return false end
+        if not unit then return false end
         local PI = C_PlayerInfo
         if not (PI and PI.ShouldDisplaySurname) or PI.ShouldDisplaySurname() then return false end
         local isMe = UnitIsUnit(unit, "player")
@@ -1673,7 +1672,7 @@ do
         -- Retail returns every mode as given: its player names are one word,
         -- so there these two modes only ever shorten other names.
         function EllesmereUI.UnitNameFormat(mode, unit)
-            if IS_FOREVER and unit and (mode == "first" or mode == "last") then
+            if unit and (mode == "first" or mode == "last") then
                 local isPlayer = UnitIsPlayer(unit)
                 if not isPlayer then return nil end
             end
@@ -1712,7 +1711,7 @@ do
         end
         function EllesmereUI.NameFormatMenu(get, set, opts)
             local onSaved = opts and opts.onSaved
-            local warn = opts and opts.enemies and not EllesmereUI.IS_FOREVER
+            local warn = false
             -- btn: the dropdown button the menu hangs off (undo slot)
             local function Edit(btn)
                 local cur = get()
@@ -1776,7 +1775,7 @@ end
 --  The Threat Gap text: the formatted gap in aheadC or behindC by who leads,
 --  or white while colorOn is off (the same white memory).
 -------------------------------------------------------------------------------
-if EllesmereUI.IS_FOREVER then
+do
     local aggR, aggG, aggB, lowR, lowG, lowB, fold
     local white  -- [fs] = true while its last paint was plain white (weak keys)
 
@@ -1845,7 +1844,7 @@ end -- IS_FOREVER
 --    TrackOverlay(f)        keep the overlay layer shown while f is
 -------------------------------------------------------------------------------
 do
-    local IS_FOREVER = EllesmereUI.IS_FOREVER == true
+    local IS_FOREVER = true
 
     local function PadCP()
         local cp = _G.ConsolePort
@@ -1882,7 +1881,6 @@ do
     -- Blizzard menu whose owner drives a gamepad binding group is never opened
     -- from addon code there (the Minimap's tracking button).
     local function PadGamepadUI()
-        if not IS_FOREVER then return false end
         local style, types = C_InputInterfaceStyle, Enum.InputDeviceInterfaceType
         return style ~= nil and types ~= nil and style.GetCurrentStyle() == types.Gamepad
     end
@@ -1892,7 +1890,7 @@ do
     -- bar show only under it, so a controller left connected during keyboard and
     -- mouse play hides nothing. Elsewhere a connected controller.
     local function PadModeOn()
-        if IS_FOREVER then return PadGamepadUI() end
+        do return PadGamepadUI() end
         return PadConnected()
     end
 
@@ -1917,9 +1915,9 @@ do
     do
         -- The style transition, where the client knows it (an unknown event
         -- name errors at registration).
-        local STYLE_EVENT = IS_FOREVER and not (C_EventUtils and C_EventUtils.IsEventValid
+        local STYLE_EVENT = not (C_EventUtils and C_EventUtils.IsEventValid
             and not C_EventUtils.IsEventValid("INPUT_DEVICE_INTERFACE_TRANSITION"))
-            and "INPUT_DEVICE_INTERFACE_TRANSITION" or nil
+            and "INPUT_DEVICE_INTERFACE_TRANSITION"
         local watchers, watchFrame, flushArmed, flushOwners
 
         local function FlushPad()
@@ -1960,13 +1958,7 @@ do
                 watchFrame:SetScript("OnEvent", OnPadEdge)
             end
             if next(watchers) == nil then
-                if IS_FOREVER then
-                    if STYLE_EVENT then watchFrame:RegisterEvent(STYLE_EVENT) end
-                else
-                    watchFrame:RegisterEvent("GAME_PAD_CONNECTED")
-                    watchFrame:RegisterEvent("GAME_PAD_DISCONNECTED")
-                    watchFrame:RegisterEvent("CVAR_UPDATE")
-                end
+                if STYLE_EVENT then watchFrame:RegisterEvent(STYLE_EVENT) end
             end
             watchers[owner] = fn
         end

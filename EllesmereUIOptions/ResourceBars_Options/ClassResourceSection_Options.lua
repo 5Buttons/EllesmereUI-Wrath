@@ -103,135 +103,6 @@ function ns.ERB_BuildClassResourceSection(parent, y, ctx)
     -- Guardian Ironfur + Prot Ignore Pain special bars stay global at runtime (stored on
     -- DB().secondary, not per-spec); the row shows for the active spec.
     -- Retail only: WoW Forever has none of these specs.
-    if not EllesmereUI.IS_FOREVER then
-        local function _IsGuardianDruid()
-            local _, cf = UnitClass("player")
-            if cf ~= "DRUID" then return false end
-            local s = C_SpecializationInfo.GetSpecialization()
-            local sid = s and C_SpecializationInfo.GetSpecializationInfo(s)
-            return sid == 104
-        end
-        if _IsGuardianDruid() then
-            local _ifOff = function() local p = DB(); return p and not p.secondary.guardianIronfurBar end
-            local _, hh = W:DualRow(parent, y,
-                { type = "toggle", text = "Guardian Druid Ironfur Bar",
-                  tooltip = "Replaces the class resource bar with an Ironfur tracker.",
-                  getValue = function() local p = DB(); return p and p.secondary.guardianIronfurBar end,
-                  setValue = function(v)
-                      local p = DB(); if not p then return end
-                      p.secondary.guardianIronfurBar = v; RebuildClass()
-                      EllesmereUI:RefreshPage()
-                  end },
-                { type = "toggle", text = "Show Hash Lines",
-                  disabled = _ifOff,
-                  disabledTooltip = "Guardian Druid Ironfur Bar",
-                  getValue = function() local p = DB(); return p and p.secondary.guardianShowHashLines ~= false end,
-                  setValue = function(v)
-                      local p = DB(); if not p then return end
-                      p.secondary.guardianShowHashLines = v; SmoothRefresh()
-                      EllesmereUI:RefreshPage()
-                  end }
-            );  y = y - hh
-        end
-        local function _IsProtWarrior()
-            local _, cf = UnitClass("player")
-            if cf ~= "WARRIOR" then return false end
-            local s = C_SpecializationInfo.GetSpecialization()
-            local sid = s and C_SpecializationInfo.GetSpecializationInfo(s)
-            return sid == 73
-        end
-        if _IsProtWarrior() then
-            local ipBarTip = "Needs Ignore Pain tracked in the Blizzard CDM for stack text. Untracked, the fill shows your total absorb."
-            local ipHashTip = "A line that slides left as the buff runs out."
-            local ipRow
-            ipRow, h = W:DualRow(parent, y,
-                { type = "toggle", text = "Prot Warrior Ignore Pain Bar",
-                  tooltip = ipBarTip,
-                  getValue = function() local p = DB(); return p and p.secondary.protIgnorePainBar end,
-                  setValue = function(v)
-                      local p = DB(); if not p then return end
-                      p.secondary.protIgnorePainBar = v; RebuildClass()
-                      EllesmereUI:RefreshPage()
-                  end },
-                { type = "toggle", text = "Show Hash Line",
-                  tooltip = ipHashTip,
-                  disabled = function() local p = DB(); return not (p and p.secondary.protIgnorePainBar) end,
-                  disabledTooltip = "Prot Warrior Ignore Pain Bar",
-                  getValue = function() local p = DB(); return p and p.secondary.protIgnorePainHashLine ~= false end,
-                  setValue = function(v)
-                      local p = DB(); if not p then return end
-                      p.secondary.protIgnorePainHashLine = v
-                      EllesmereUI:RefreshPage()
-                  end }
-            );  y = y - h
-            local function IPControlTip(rgn, tip)
-                local c = rgn and rgn._control
-                if not c or not c.HookScript then return end
-                c:HookScript("OnEnter", function(self) EllesmereUI.ShowWidgetTooltip(self, tip) end)
-                c:HookScript("OnLeave", function() EllesmereUI.HideWidgetTooltip() end)
-            end
-            IPControlTip(ipRow._leftRegion, ipBarTip)
-            IPControlTip(ipRow._rightRegion, ipHashTip)
-        end
-        local function _IsArmsWarrior()
-            local _, cf = UnitClass("player")
-            if cf ~= "WARRIOR" then return false end
-            local s = C_SpecializationInfo.GetSpecialization()
-            local sid = s and C_SpecializationInfo.GetSpecializationInfo(s)
-            return sid == 71
-        end
-        if _IsArmsWarrior() then
-            local ssBarTip = "Unit Frames and the personal Nameplate show charges regardless."
-            local ssRow
-            ssRow, h = W:DualRow(parent, y,
-                { type = "toggle", text = "Arms Warrior Sweeping Strikes Bar",
-                  tooltip = ssBarTip,
-                  getValue = function() local p = DB(); return p and p.secondary.armsSweepingStrikesBar end,
-                  setValue = function(v)
-                      local p = DB(); if not p then return end
-                      p.secondary.armsSweepingStrikesBar = v; RebuildClass()
-                      EllesmereUI:RefreshPage()
-                  end },
-                { type = "label", text = "" }
-            );  y = y - h
-        end
-        local function _IsFireMage()
-            local _, cf = UnitClass("player")
-            if cf ~= "MAGE" then return false end
-            local s = C_SpecializationInfo.GetSpecialization()
-            local sid = s and C_SpecializationInfo.GetSpecializationInfo(s)
-            return sid == 63
-        end
-        if _IsFireMage() then
-            local fbRow
-            fbRow, h = W:DualRow(parent, y,
-                { type = "toggle", text = "Fire Mage Fire Blast Bar",
-                  tooltip = "Fire Blast charges as pips; the recharging charge fills its pip.",
-                  getValue = function() local p = DB(); return p and p.secondary.fireMageFireBlastBar end,
-                  setValue = function(v)
-                      local p = DB(); if not p then return end
-                      p.secondary.fireMageFireBlastBar = v; RebuildClass()
-                      EllesmereUI:RefreshPage()
-                  end },
-                EllesmereUI.BlankRowCfg()
-            );  y = y - h
-            EllesmereUI.BuildInlineCog(fbRow._leftRegion, {
-                disabled = function() local p = DB(); return not (p and p.secondary.fireMageFireBlastBar) end,
-                disabledTooltip = "Fire Mage Fire Blast Bar",
-                title = "Fire Mage Fire Blast Bar",
-                rows = {
-                    { type = "toggle", label = "Show Recharge Timer",
-                      disabled = function() local p = DB(); return not (p and p.secondary.showText) end,
-                      disabledTooltip = "Resource Text",
-                      get = function() local p = DB(); return p and p.secondary.fireMageFireBlastTimers or false end,
-                      set = function(v)
-                          local p = DB(); if not p then return end
-                          p.secondary.fireMageFireBlastTimers = v and true or false; RebuildClass()
-                      end },
-                },
-            })
-        end
-    end
 
     -- Row 1: Show Class Resource | Orientation
     local classEnableRow
@@ -1333,16 +1204,14 @@ function ns.ERB_BuildClassResourceSection(parent, y, ctx)
                     local curIdx = C_SpecializationInfo.GetSpecialization()
                     local curSpecID = curIdx and C_SpecializationInfo.GetSpecializationInfo(curIdx)
                     -- WoW Forever: the entry covers the player when it names a spec of the class.
-                    if curSpecID or EllesmereUI.IS_FOREVER then
-                        for _, sid in ipairs(ids) do
-                            if sid == curSpecID or (EllesmereUI.IS_FOREVER and EllesmereUI.IsPlayerSpec(sid)) then
-                                local gsr = _G._ERB_GetSecondaryResource
-                                local info = gsr and gsr()
-                                if info and info.power == "FOCUS_BAR" then
-                                    newEntry.thresholdReverse = true
-                                end
-                                break
+                    for _, sid in ipairs(ids) do
+                        if sid == curSpecID or EllesmereUI.IsPlayerSpec(sid) then
+                            local gsr = _G._ERB_GetSecondaryResource
+                            local info = gsr and gsr()
+                            if info and info.power == "FOCUS_BAR" then
+                                newEntry.thresholdReverse = true
                             end
+                            break
                         end
                     end
                 end
@@ -1427,7 +1296,6 @@ function ns.ERB_BuildClassResourceSection(parent, y, ctx)
                         -- draw the card's hash lines, so the Ironfur bar exception is retail only.
                         -- Retail keeps the row while the card holds hash lines, so lines saved
                         -- on WoW Forever can be cleared.
-                        if s == 104 and not EllesmereUI.IS_FOREVER and (ent.hashValues == nil or ent.hashValues == "") then isGuardian = true end
                         if s == 73 then isIgnorePain = true end
                         if s == 581 then isVengeance = true end
                         if s == 268 then isStagger = true end
@@ -1522,70 +1390,7 @@ function ns.ERB_BuildClassResourceSection(parent, y, ctx)
             end
         end
         -- Retail only: WoW Forever hunters use mana and have no BM/MM specs.
-        if playerClass == "HUNTER" and not ctx.advanced and not EllesmereUI.IS_FOREVER then
-            _, h = W:DualRow(parent, y,
-                { type = "toggle", text = "Show Focus as Power Bar (BM/MM)",
-                  tooltip = "BM and MM show Focus as the power bar instead of a class resource.",
-                  getValue = function()
-                      local p = DB(); if not p then return false end
-                      return p.secondary.hunterFocusAsPower or false
-                  end,
-                  setValue = function(v)
-                      local p = DB(); if not p then return end
-                      p.secondary.hunterFocusAsPower = v
-                      RebuildPower(); RebuildClass()
-                      EllesmereUI:RefreshPage()
-                  end },
-                { type = "label", text = "" }); y = y - h
-        end
         -- Retail only: WoW Forever has no Enhancement spec.
-        if playerClass == "SHAMAN" and not EllesmereUI.IS_FOREVER then
-            -- Enhance 5-bar applies to Enhancement (specID 263) only, gated on the active spec
-            local function _enhSpecOK()
-                return C_SpecializationInfo.GetSpecialization() == 2
-            end
-            local enhRow
-            enhRow, h = W:DualRow(parent, y,
-                { type = "toggle", text = "Enhance 5 Bar Style",
-                  disabled = function()
-                      local c = cfg()
-                      return not (c and c.enabled) or not _enhSpecOK()
-                  end,
-                  disabledTooltip = "Requires Enhancement Shaman with Class Resource enabled.", rawTooltip = true,
-                  getValue = function() local c = cfg(); return c and c.enhanceFiveBar end,
-                  setValue = function(v)
-                      local c = cfg(); if not c then return end
-                      c.enhanceFiveBar = v; RebuildClass()
-                      EllesmereUI:RefreshPage()
-                  end },
-                { type = "label", text = "" }); y = y - h
-            -- Overflow color inline swatch
-            if not EllesmereUI._prebuilding then
-                local rgn = enhRow._leftRegion
-                local swatch = EllesmereUI.BuildColorSwatch(
-                    rgn, enhRow:GetFrameLevel() + 3,
-                    function()
-                        local c = cfg(); if not c then return 1, 0.6, 0.2, 1 end
-                        return c.enhanceOverflowR or 1, c.enhanceOverflowG or 0.6, c.enhanceOverflowB or 0.2, 1
-                    end,
-                    function(r, g, b)
-                        local c = cfg(); if not c then return end
-                        c.enhanceOverflowR = r
-                        c.enhanceOverflowG = g
-                        c.enhanceOverflowB = b
-                        SmoothRefresh()
-                    end, false, EllesmereUI.INLINE_SWATCH_SIZE)
-                swatch:SetPoint("RIGHT", rgn._lastInline or rgn._control, "LEFT", -8, 0)
-                rgn._lastInline = swatch
-                local function UpdateEnhSwatchVis()
-                    local c = cfg()
-                    local off = not (c and c.enabled) or not c.enhanceFiveBar or not _enhSpecOK()
-                    swatch:SetAlpha(off and 0.3 or 1)
-                end
-                EllesmereUI.RegisterWidgetRefresh(UpdateEnhSwatchVis)
-                UpdateEnhSwatchVis()
-            end
-        end
     end
     end   -- close Class Resource hidden-while-disabled gate
 

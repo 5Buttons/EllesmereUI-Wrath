@@ -162,7 +162,7 @@ local houseOptionsWaiting
 local houseEv = CreateFrame("Frame")
 
 local function TravelHousingAvailable()
-    return not EllesmereUI.IS_FOREVER and C_Housing and C_Housing.GetPlayerOwnedHouses ~= nil
+    return false
 end
 
 -- As the house favor bar: no request in a keystone or raid; world entry retries.
@@ -765,7 +765,7 @@ ns.BlockFactories.travel = function(blockCfg, slot, content, barCtx)
         -- Show M+ Portals: nil reads as shown (no migration needed). OFF skips the section and its spell-resolution work entirely.
         -- WoW Forever has no Mythic+ teleports: the section never builds there.
         _mythicLineCount = 0
-        if not EllesmereUI.IS_FOREVER and D().clickableTeleports ~= false then
+        if false and D().clickableTeleports ~= false then
             for _, entry in ipairs(SEASON_TELEPORTS) do
                 local spellId = TravelResolveMythicId(entry.spellIds)
                 if spellId then

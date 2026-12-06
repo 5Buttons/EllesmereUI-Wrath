@@ -595,7 +595,7 @@ ns.FormatTime = FormatTime
 -- (no DB, frame, events, unlock mover or _G._EUI_BattleRes_* hooks), even when
 -- a saved or imported profile has it enabled. Every reader of those hooks
 -- nil-guards, and the options section and Fonts rows are not built there.
-if EllesmereUI.IS_FOREVER then return end
+do return end
 
 -- The textured Border Styles of both icons (_applySquareBorder): the action
 -- button tuning, keyed by the None..Strong size word they store.

@@ -16,7 +16,7 @@ local CreateFrame = EllesmereUI._Pool.CreateFrame
 -- WoW Forever shamans get the Call Totem Bar section (and its preview group);
 -- the runtime file loads for no other class.
 function ns.ERB_HasCallTotemSection()
-    return (EllesmereUI.IS_FOREVER and select(2, UnitClass("player")) == "SHAMAN") and true or false
+    return (select(2, UnitClass("player")) == "SHAMAN")
 end
 
 local TIMER_OUTLINE_VALUES = {
@@ -365,7 +365,7 @@ function ns.ERB_BuildTotemBarPage(pageName, parent, yOffset)
     local W = EllesmereUI.Widgets
     local y = yOffset
     local _, h
-    local forever = EllesmereUI.IS_FOREVER
+    local forever = true
 
     parent._showRowDivider = true
 
@@ -380,7 +380,7 @@ function ns.ERB_BuildTotemBarPage(pageName, parent, yOffset)
     -- Blizzard's active totems (every class list). On WoW Forever it is the first
     -- of two totem bar sections.
     y = BuildTotemSection(parent, y, {
-        title = forever and "ACTIVE TOTEM BAR" or "LAYOUT",
+        title = "ACTIVE TOTEM BAR",
         key = "totemBar", unlockKey = "ERB_TotemBar", cornerRadius = true,
         mapIcon = "totemIcon", mapTimer = "totemTimer",
         off = function()
@@ -394,7 +394,7 @@ function ns.ERB_BuildTotemBarPage(pageName, parent, yOffset)
             local classItems = {}
             classItems[#classItems + 1] = { key = "NONE", label = EllesmereUI.L("None (Disabled)") }
             -- WoW Forever lists only the classes that client has.
-            local foreverOnly = forever and EllesmereUI.FOREVER_CLASS_SPEC
+            local foreverOnly = EllesmereUI.FOREVER_CLASS_SPEC
             for _, cf in ipairs(ALL_CLASSES) do
                 if not foreverOnly or foreverOnly[cf] then
                     local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[cf]

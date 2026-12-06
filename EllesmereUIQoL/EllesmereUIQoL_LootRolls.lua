@@ -132,10 +132,8 @@ local BUTTONS = {
       can = "canNeed",  reason = "reasonNeed" },
 }
 -- WoW Forever has vanilla content: no transmog roll, so no Transmog button.
-if EllesmereUI.IS_FOREVER then
-    for i = #BUTTONS, 1, -1 do
-        if BUTTONS[i].key == "transmog" then table.remove(BUTTONS, i) end
-    end
+for i = #BUTTONS, 1, -1 do
+    if BUTTONS[i].key == "transmog" then table.remove(BUTTONS, i) end
 end
 -- key -> button; useFile when the client lacks the roll toast art.
 local BUTTON_OF = {}

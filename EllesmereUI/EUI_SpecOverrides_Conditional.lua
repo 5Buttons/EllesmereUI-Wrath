@@ -354,7 +354,7 @@ function EllesmereUI.SpecOverrides_ActivateBm(kind, gid, source)
             -- WoW Forever: the new fork serves the current spec's bucket;
             -- published before the paint below, or re-driven with no paint
             -- (RefreshPage below rebuilds the page).
-            if EllesmereUI.IS_FOREVER then
+            do
                 local fvPrev = EllesmereUI._SO_SetForkSpec(false, gid, cur)
                 if not needPaint and fvPrev ~= EllesmereUI.SpecOverrides_BmForkSpecID then
                     EllesmereUI._SO_ForkReDrive(false, true)
@@ -509,7 +509,7 @@ function EllesmereUI.SpecOverrides_ActivateDm(kind, gid)
             s.active = gid
             -- WoW Forever: the new fork serves the current spec's bucket
             -- (see SpecOverrides_ActivateBm).
-            if EllesmereUI.IS_FOREVER then
+            do
                 local fvPrev = EllesmereUI._SO_SetForkSpec(true, gid, cur)
                 if not fromCond and fvPrev ~= EllesmereUI.SpecOverrides_DmForkSpecID then
                     EllesmereUI._SO_ForkReDrive(true, true)

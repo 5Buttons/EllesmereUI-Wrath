@@ -18,7 +18,7 @@ local PAGE_UNLOCK    = "Unlock Mode"
 -- locations and its own buffs) and swaps every other retail section for the two
 -- Forever sections, SELF BUFFS and CONSUMABLES; the Talent Reminders page does
 -- not exist there.
-local FOREVER = EllesmereUI.IS_FOREVER == true
+local FOREVER = true
 -- The Mage Armors and Class Buffs slots are the SELF BUFFS rows that are
 -- class-only. Class never changes mid-session, so unlike the Beacon M+ row no
 -- watcher is needed.

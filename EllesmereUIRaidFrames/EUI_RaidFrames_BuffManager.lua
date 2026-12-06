@@ -25,7 +25,7 @@ local tonumber = tonumber
 local type     = type
 local CreateFrame   = CreateFrame
 -- WoW Forever: the preview's numbers follow the live frames (EllesmereUI_NumberFormat.lua).
-local AbbreviateNumbers = (EllesmereUI.IS_FOREVER and EllesmereUI.ForeverAbbreviateNumbers) or AbbreviateNumbers
+local AbbreviateNumbers = EllesmereUI.ForeverAbbreviateNumbers or AbbreviateNumbers
 local C_UnitAuras   = C_UnitAuras
 local C_Spell       = C_Spell
 local UnitExists    = UnitExists
@@ -317,7 +317,7 @@ local BORROW_SPECS = {
 local function CurrentSpecKey()
     -- WoW Forever: the retail spec the class acts as in the Buff Manager,
     -- resolved the same way (nil until the v2 file has loaded).
-    if EllesmereUI.IS_FOREVER then
+    do
         local sid = ns.BM2_ForeverSpecID and ns.BM2_ForeverSpecID()
         if not sid then return nil end
         local borrow = BORROW_SPECS[sid]
@@ -351,7 +351,7 @@ end
 -- pages' editing-spec rosters. nil specID = no bucket (no spec yet).
 function ns.BM_RoleBucketForSpecID(specID)
     -- WoW Forever specs carry no role: no role bucket there.
-    if EllesmereUI.IS_FOREVER then return nil end
+    do return nil end
     if not specID then return nil end
     if SPEC_BY_ID[specID] then return "healers" end
     local role = GetSpecializationInfoByID and select(5, GetSpecializationInfoByID(specID))
@@ -421,7 +421,7 @@ function ns.BM_InheritedGroupsFor(bucketKey, dmView)
     -- WoW Forever: a class renders All Specs and its own bucket only (no role
     -- groups there, All Non Healers/Aug included), so it inherits All Specs
     -- alone in the Buff and Debuff Manager views alike.
-    if EllesmereUI.IS_FOREVER then return out end
+    do return out end
     if not SPEC_BY_ID[sid] then out[#out + 1] = "nonhealer" end
     local roleKey = ns.BM_RoleBucketForSpecID(sid)
     if roleKey then out[#out + 1] = roleKey end
@@ -1116,7 +1116,7 @@ function ns.BM_ApplyPreviewIndicators(f, index, s)
                 edClass = cf
             end
             -- WoW Forever: no by-ID spec lookup; the class from the spec table.
-            if not edClass and sid and EllesmereUI.IS_FOREVER then
+            if not edClass and sid then
                 edClass = EllesmereUI.SpecClassOf(tonumber(sid))
             end
         end
@@ -1507,9 +1507,7 @@ function ns.BM_ApplyPreviewIndicators(f, index, s)
                                     end
                                     if fr._bdr and PP then
                                         local border = not pvHideIcon and ns.RFC_AuraBorder(ind, "indBorder") or nil
-                                        local pandemicPreview = indType == "icon" and isSelected
-                                            and ind.pandemicBorderEnabled and not pvHideIcon
-                                            and not EllesmereUI.IS_FOREVER
+                                        local pandemicPreview = false
                                         if pandemicPreview then
                                             local c = ind.pandemicBorderColor or { r=1, g=0.2, b=0.2 }
                                             if ind.pandemicBorderTextured == true and border and border.texture
@@ -1553,7 +1551,6 @@ local selectedSpecKey = nil
 -- WoW Forever: the page opens on All Specs each time it is entered (a tab
 -- switch, or the panel opening on it); rebuilds while on it keep the pick.
 function ns.BM_EnterAllSpecs()
-    if not EllesmereUI.IS_FOREVER then return end
     ns._bm2SpecInited = true
     if selectedSpecKey == "allspecs" then return end
     selectedSpecKey = "allspecs"
@@ -1574,7 +1571,7 @@ local function SelectedBucketClass()
         return cf
     end
     -- WoW Forever: no by-ID spec lookup; the class from the spec table.
-    if sid and EllesmereUI.IS_FOREVER then return EllesmereUI.SpecClassOf(tonumber(sid)) end
+    if sid then return EllesmereUI.SpecClassOf(tonumber(sid)) end
     return nil
 end
 -- selectedIndicator: forward-declared near preview hover/click handlers
@@ -2261,7 +2258,7 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
     if ns.BM2_SpecKey and not ns._bm2SpecInited then
         ns._bm2SpecInited = true
         -- WoW Forever lands on All Specs (see ns.BM_EnterAllSpecs).
-        local landKey = EllesmereUI.IS_FOREVER and "allspecs" or ns.BM2_SpecKey()
+        local landKey = "allspecs"
         -- Non-healers land on their CONCRETE "spec<ID>" view, not the shared
         -- All Non Healers/Aug group: the concrete view is where inherited
         -- group tiles (All Specs / Non Healers / role) are visible, so the
@@ -2277,7 +2274,7 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
     -- WoW Forever lists All Specs and one row per class, keyed to the bucket
     -- that class renders now: a class view follows it (the player's class
     -- moves with a live spec override's Buff Manager fork).
-    if EllesmereUI.IS_FOREVER and ns.BM2_ForeverKey and selectedSpecKey ~= "allspecs" then
+    if ns.BM2_ForeverKey and selectedSpecKey ~= "allspecs" then
         local cls = SelectedBucketClass()
         local key = cls and ns.BM2_ForeverKey(cls)
         if key and key ~= selectedSpecKey then
@@ -3454,7 +3451,7 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
         end)
         -- WoW Forever: All Non Healers/Aug is not in the Editing Spec list
         -- there, so its tiles stay read-only (the tile toggle still works).
-        if EllesmereUI.IS_FOREVER and gkey == "nonhealer" then link:Hide() end
+        if gkey == "nonhealer" then link:Hide() end
         sy = sy - 30
     elseif selectedIndicator then
         local ind = selectedIndicator
@@ -3901,9 +3898,7 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
                      getValue=function() return ind.hideIcon == true end,
                      setValue=function(v) ind.hideIcon = v; ReloadAndUpdate(); EllesmereUI:RefreshPage() end }
             local extraRow
-            if indType ~= "icon" or EllesmereUI.IS_FOREVER then
-                extraRow = SettingsRow(extraCfg, EllesmereUI.BlankRowCfg())
-            end
+            extraRow = SettingsRow(extraCfg, EllesmereUI.BlankRowCfg())
 
             -- Per-ability color swatches (square only), right-to-left like every inline
             -- swatch row (ability 1 at the right edge); no per-spell color falls back to ind.color, then the default.
@@ -3980,52 +3975,6 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
 
             -- Pandemic Border (icon only, not on WoW Forever): the game shows it while
             -- the buff is in its refresh window; color and size in the row's swatch and cog.
-            if indType == "icon" and not EllesmereUI.IS_FOREVER then
-                local pandemicOff = function() return IconHidden() or not ind.pandemicBorderEnabled end
-                local pandemicTip = function() return IconHidden() and "Hide Icons" or "Pandemic Border" end
-                local pandemicState = function() return IconHidden() and "disabled" or "enabled" end
-                local function PandemicTextureOff()
-                    local tex = ind.indBorderTexture
-                    return not tex or tex == "solid" or tex == "" or (ind.indBorderSize or 1) <= 0
-                        or not EllesmereUI.ResolveBorderTexture(tex)
-                end
-                local pandemicRow = SettingsRow(
-                    { type="toggle", text="Pandemic Border",
-                      tooltip="Shows a colored border on these icons while the buff can be refreshed without losing time.",
-                      disabled=IconHidden, disabledTooltip="Hide Icons", requireState="disabled",
-                      getValue=function() return ind.pandemicBorderEnabled == true end,
-                      setValue=function(v) ind.pandemicBorderEnabled = v; ReloadAndUpdate(); EllesmereUI:RefreshPage() end },
-                    extraCfg)
-                local rgn = pandemicRow._leftRegion
-                EllesmereUI.BuildInlineCog(rgn, {
-                    disabled = pandemicOff, disabledTooltip = pandemicTip, requireState = pandemicState,
-                    title = "Pandemic Border",
-                    rows = {
-                        { type="toggle", label="Textured Pandemic Ring",
-                          tooltip="Uses the selected aura Border Style, size, shifts and offsets for the pandemic highlight.",
-                          disabled=PandemicTextureOff,
-                          disabledTooltip="This option requires a textured aura Border Style and a Border Size above 0.",
-                          get=function() return ind.pandemicBorderTextured == true end,
-                          set=function(v) ind.pandemicBorderTextured = v; ReloadAndUpdate(); EllesmereUI:RefreshPage() end },
-                        { type="slider", label="Border Size", min=1, max=5, step=1,
-                          disabled=function() return ind.pandemicBorderTextured == true and not PandemicTextureOff() end,
-                          disabledTooltip="Textured Pandemic Ring uses the aura's Border Size.",
-                          get=function() return ind.pandemicBorderWidth or 2 end,
-                          set=function(v) ind.pandemicBorderWidth = v; ReloadAndUpdate() end },
-                    },
-                })
-                EllesmereUI.BuildInlineSwatches(rgn, {
-                    { tooltip = "Pandemic Border Color",
-                      getValue = function()
-                          local c = ind.pandemicBorderColor or { r=1, g=0.2, b=0.2 }
-                          return c.r, c.g, c.b, 1
-                      end,
-                      setValue = function(r, g, b)
-                          ind.pandemicBorderColor = { r=r, g=g, b=b }
-                          ReloadAndUpdate()
-                      end },
-                }, { disabled = pandemicOff, disabledTooltip = pandemicTip, requireState = pandemicState })
-            end
 
             -- THRESHOLD section
             BuildThresholdRow()

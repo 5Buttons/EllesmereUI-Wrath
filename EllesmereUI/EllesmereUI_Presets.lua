@@ -246,7 +246,6 @@ do
     --- can hold data under it: the CDM spell store). token nil = the player.
     --- nil on retail and for a class Forever does not have.
     function EllesmereUI.ForeverClassSpec(token, pred, arg, withLegacy)
-        if not EllesmereUI.IS_FOREVER then return nil end
         token = token or PlayerClass()
         local ids = token and FV().specs[token]
         if not ids then return nil end
@@ -260,7 +259,7 @@ do
     --- (data held under it), else the player's class retail specs in class
     --- order, else the class's first retail spec.
     function EllesmereUI.SpecFor(rawID, pred, arg)
-        if not EllesmereUI.IS_FOREVER or not rawID or rawID == 0 then return rawID end
+        if not rawID or rawID == 0 then return rawID end
         local t = FV()
         local owner = t.class[rawID]
         if owner and EllesmereUI.FOREVER_CLASS_SPEC[owner] ~= rawID then return rawID end
@@ -273,7 +272,7 @@ do
     --- Forever = any retail spec of the player's class, or its Forever spec ID.
     function EllesmereUI.IsPlayerSpec(specID)
         if not specID then return false end
-        if EllesmereUI.IS_FOREVER then return FV().class[specID] == PlayerClass() end
+        do return FV().class[specID] == PlayerClass() end
         local live = EllesmereUI._specID
         if not live or live == 0 then
             EllesmereUI._RefreshSpecID()
@@ -285,7 +284,7 @@ do
     --- Forever druid who has not learned Cat Form (768): no combo points yet,
     --- so the class resource options stay locked. False everywhere else.
     function EllesmereUI.ForeverDruidLacksCat()
-        if not EllesmereUI.IS_FOREVER or PlayerClass() ~= "DRUID" then return false end
+        if PlayerClass() ~= "DRUID" then return false end
         return not C_SpellBook.IsSpellKnown(768)
     end
 
@@ -312,7 +311,7 @@ do
     --- every retail spec of its class (a new table; the input is untouched).
     --- Retail: the input.
     function EllesmereUI.ForeverExpandSpecSet(set)
-        if not EllesmereUI.IS_FOREVER or not set then return set end
+        if not set then return set end
         local t, out = FV(), {}
         for id, v in pairs(set) do
             local owner = t.class[id]
@@ -418,7 +417,7 @@ do
             title:SetTextColor(1, 1, 1, 1)
             PP.Point(title, "TOP", popup, "TOP", 0, -32)
             -- WoW Forever has no specs: its rows are classes, and so is the wording.
-            title:SetText(EllesmereUI.IS_FOREVER and EllesmereUI.L("Assign Preset to Classes") or EllesmereUI.L("Assign Preset to Specs"))
+            title:SetText(EllesmereUI.L("Assign Preset to Classes") or EllesmereUI.L("Assign Preset to Specs"))
             popup._title = title
 
             -- Subtitle
@@ -469,7 +468,7 @@ do
             popup._uncheckAll    = MakeLink("Uncheck All")
             -- WoW Forever specs carry no role: the role links are hidden and
             -- Uncheck All sits right after Check All.
-            if EllesmereUI.IS_FOREVER then
+            do
                 popup._checkTanks:Hide(); popup._checkTanks._div:Hide()
                 popup._checkHealers:Hide(); popup._checkHealers._div:Hide()
                 popup._checkDPS:Hide(); popup._checkDPS._div:Hide()
@@ -509,7 +508,7 @@ do
             defDDLabel:SetFont(FONT, 14, "")
             defDDLabel:SetTextColor(1, 1, 1, 0.45)
             PP.Point(defDDLabel, "BOTTOM", defDDContainer, "CENTER", 0, 7)
-            defDDLabel:SetText(EllesmereUI.IS_FOREVER and EllesmereUI.L("Default Profile (for non-assigned classes)")
+            defDDLabel:SetText(EllesmereUI.L("Default Profile (for non-assigned classes)")
                 or EllesmereUI.L("Default Profile (for non-assigned specs)"))
             popup._defDDLabel = defDDLabel
 
@@ -731,7 +730,7 @@ do
         if opts.title then
             specPopup._title:SetText(EllesmereUI.L(opts.title))
         else
-            specPopup._title:SetText(EllesmereUI.IS_FOREVER and EllesmereUI.L("Assign Preset to Classes") or EllesmereUI.L("Assign Preset to Specs"))
+            specPopup._title:SetText(EllesmereUI.L("Assign Preset to Classes") or EllesmereUI.L("Assign Preset to Specs"))
         end
         if opts.subtitle then
             specPopup._subtitle:SetText(EllesmereUI.L(opts.subtitle))
@@ -741,8 +740,7 @@ do
             elseif presetKey == "ellesmereui" then presetName = "EllesmereUI"
             elseif presetKey and type(presetKey) == "string" and presetKey:sub(1, 5) == "user:" then presetName = presetKey:sub(6)
             else presetName = presetKey or "" end
-            specPopup._subtitle:SetText(EllesmereUI.IS_FOREVER
-                and EllesmereUI.Lf("Select which classes you want %1$s to be assigned to", presetName)
+            specPopup._subtitle:SetText(EllesmereUI.Lf("Select which classes you want %1$s to be assigned to", presetName)
                 or EllesmereUI.Lf("Select which specs you want %1$s to be assigned to", presetName))
         end
         -- Per-call subtitle color (default dim white). Lets a caller render a red
@@ -759,7 +757,7 @@ do
         -- spec picker). Normal callers keep the subtitle under the title. The
         -- warning also renders 2px larger for emphasis.
         specPopup._subtitle:ClearAllPoints()
-        PP.Size(specPopup, specPopup._POPUP_W, EllesmereUI.IS_FOREVER and FOREVER_POPUP_H or specPopup._POPUP_H)
+        PP.Size(specPopup, specPopup._POPUP_W, FOREVER_POPUP_H or specPopup._POPUP_H)
         specPopup._brd:Fit()
         local subFont = specPopup._subtitle:GetFont()
         if opts.subtitleAtBottom then
@@ -886,7 +884,7 @@ do
             local col = specPopup._columns[colIdx]
             for _, row in ipairs(col._rows) do row:Hide() end
 
-            local list = EllesmereUI.IS_FOREVER and NO_CLASSES or COL_LISTS[colIdx]
+            local list = NO_CLASSES or COL_LISTS[colIdx]
             local rowIdx = 0
             local yOff = 0
             local isFirstClass = true
@@ -1040,7 +1038,7 @@ do
         -- preset the owner. Ticking assigns every spec of the class no other
         -- preset holds; unticking clears them. Specs of classes Forever does
         -- not have stay in the assignments untouched.
-        if EllesmereUI.IS_FOREVER then
+        do
             local rows = specPopup._fvRows or {}
             specPopup._fvRows = rows
             local function LockedOn(id)

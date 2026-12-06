@@ -452,12 +452,7 @@ pmInit:RegisterEvent("PLAYER_LOGOUT")
 -- Sated or Exhaustion debuffs, so the listener never registers there, even when
 -- the saved trigger key is on.
 function EllesmereUI_UpdatePartyModeLustListener()
-    if not EllesmereUI.IS_FOREVER and EllesmereUIDB and EllesmereUIDB.partyModeTriggerBloodlust then
-        _pmSatedPresent = _pmPlayerHasSated()  -- baseline so only NEW edges fire
-        pmInit:RegisterUnitEvent("UNIT_AURA", "player")
-    else
-        pmInit:UnregisterEvent("UNIT_AURA")
-    end
+    pmInit:UnregisterEvent("UNIT_AURA")
 end
 
 -- Register PLAYER_LEVEL_UP only while the Level Up trigger is enabled, so users

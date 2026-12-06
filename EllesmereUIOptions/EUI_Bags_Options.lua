@@ -287,9 +287,7 @@ initFrame:SetScript("OnEvent", function(self)
                 _, h = W:SectionHeader(parent, "SYNDICATOR", y); y = y - h
                 _, h = W:DualRow(parent, y,
                     { type="toggle", text="Syndicator Compatibility",
-                      tooltip=EllesmereUI.IS_FOREVER
-                          and "Shows your other characters' bags, bank and currencies from Syndicator. Use the person button by the bags or bank title to see another character's bags or bank, and Bank in the bags sidebar for their bank, from anywhere. Applies to all characters."
-                          or "Shows your other characters' bags, bank and currencies, and the warband bank, from Syndicator. Use the person button by the bags or bank title to see another character's bags or bank, and Bank in the bags sidebar for their bank or the warband bank, from anywhere. Applies to all characters.",
+                      tooltip="Shows your other characters' bags, bank and currencies from Syndicator. Use the person button by the bags or bank title to see another character's bags or bank, and Bank in the bags sidebar for their bank, from anywhere. Applies to all characters.",
                       disabled=function() return not Offline.Available() end,
                       disabledTooltip="Requires the Syndicator addon.",
                       getValue=function() return Offline.Enabled() end,
@@ -377,9 +375,7 @@ initFrame:SetScript("OnEvent", function(self)
             if not bagList then
                 layoutSlots[#layoutSlots + 1] = { type="toggle", text="Auto-Size to Fit",
                   -- WoW Forever and the Compact display fit the content, with no normal-size floor
-                  tooltip=(EllesmereUI.IS_FOREVER or db.profile.bagDisplayMode == "compact")
-                      and "Grows the window to fit the active tab. Resets when you close the bags."
-                      or "Grows the window to fit the active tab, never below your normal size. Resets when you close the bags.",
+                  tooltip="Grows the window to fit the active tab. Resets when you close the bags.",
                   getValue=function() return db.profile.bagAutoSize == true end,
                   setValue=function(v)
                       db.profile.bagAutoSize = v
@@ -736,7 +732,7 @@ initFrame:SetScript("OnEvent", function(self)
                           if _G.EUI_Bags and _G.EUI_Bags.RefreshInventory then _G.EUI_Bags:RefreshInventory() end
                       end },
                     -- On by default (today's bank); off nests the sets under Item Set Gear
-                    { type="toggle", label=EllesmereUI.IS_FOREVER and "Separate Sets in Bank" or "Separate Sets in Bank & Warbank",
+                    { type="toggle", label="Separate Sets in Bank",
                       get=function() return db.profile.bankSetSectionsSeparate ~= false end,
                       set=function(v)
                           db.profile.bankSetSectionsSeparate = v and true or false
@@ -1235,9 +1231,7 @@ initFrame:SetScript("OnEvent", function(self)
                         { key = "bagShowQuickIcon", label = "Quick Actions" },
                         { key = "bagShowSortIcon", label = "Sort" },
                     }
-                    if EllesmereUI.IS_FOREVER then
-                        TOP_BAR_ICONS[#TOP_BAR_ICONS + 1] = { key = "bagShowKeyringIcon", label = "Keyring" }
-                    end
+                    TOP_BAR_ICONS[#TOP_BAR_ICONS + 1] = { key = "bagShowKeyringIcon", label = "Keyring" }
                     local iconsDD, iconsDDRefresh = EllesmereUI.BuildVisOptsCBDropdown(
                         leftRgn, 210, leftRgn:GetFrameLevel() + 2, TOP_BAR_ICONS,
                         function(key) return db.profile[key] ~= false end,
@@ -1520,16 +1514,11 @@ initFrame:SetScript("OnEvent", function(self)
                       db.profile.bagSlotCountFormat = v
                       if _G.EUI_Bags and _G.EUI_Bags.RefreshInventory then _G.EUI_Bags:RefreshInventory() end
                   end },
-                EllesmereUI.IS_FOREVER and { type="toggle", text="Separate 5th Bag Slot Counter",
+                { type="toggle", text="Separate 5th Bag Slot Counter",
                   tooltip="Counts the fifth bag apart from your other bags.",
                   getValue=function() return db.profile.bagSeparateFifthSlot == true end,
                   setValue=function(v)
                       db.profile.bagSeparateFifthSlot = v
-                      if _G.EUI_Bags and _G.EUI_Bags.RefreshInventory then _G.EUI_Bags:RefreshInventory() end
-                  end } or { type="toggle", text="Separate Reagent Slots",
-                  getValue=function() return db.profile.bagSeparateReagentSlots == true end,
-                  setValue=function(v)
-                      db.profile.bagSeparateReagentSlots = v
                       if _G.EUI_Bags and _G.EUI_Bags.RefreshInventory then _G.EUI_Bags:RefreshInventory() end
                   end }
             ); y = y - h

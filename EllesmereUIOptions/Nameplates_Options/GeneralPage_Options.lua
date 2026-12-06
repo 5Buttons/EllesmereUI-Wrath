@@ -336,23 +336,6 @@ local function BuildGeneralPage(pageName, parent, yOffset)
     GO.AttachInline(dispelGlowRow._rightRegion, dispelDesc)
 
     -- "Dispellable By Me" (retail only, off by default): Important and Only Dispellable count only your group's dispels.
-    if not EllesmereUI.IS_FOREVER then
-        EllesmereUI.BuildInlineCog(dispelGlowRow._leftRegion, {
-            disabled = function() return DBVal("npEnemyBuffFilter") == "showall" end,
-            disabledTooltip = "Requires Enemy Buff Filter set to Important or Only Dispellable", rawTooltip = true,
-            title = "Enemy Buff Filter",
-            rows = {
-                { type = "toggle", label = "Dispellable By Me",
-                  tooltip = "Counts only buffs you or your group can dispel.",
-                  get = function() return DBVal("npEnemyBuffDispelByMe") == true end,
-                  set = function(v)
-                      DB().npEnemyBuffDispelByMe = v or nil
-                      RefreshAllAuras()
-                      UpdatePreview()
-                  end },
-            },
-        })
-    end
 
     _, h = W:Spacer(parent, y, 20);  y = y - h
 
@@ -579,7 +562,7 @@ local function BuildGeneralPage(pageName, parent, yOffset)
                     DB().hideBloodPlagueCopies = v
                     if ns.NPC_ReloadAll then ns.NPC_ReloadAll() end
                   end }
-        elseif EllesmereUI.IS_FOREVER and classFile == "WARRIOR" then
+        elseif classFile == "WARRIOR" then
             classCfg = { type="toggle", text="Show Sunder Armor",
                   tooltip="Includes stacks applied by other warriors.",
                   getValue=function() return DBVal("showSunderArmor") == true end,

@@ -528,7 +528,7 @@ elements[#elements + 1] = { id = "ab.extra", label = "Extra Action Button",
         return EXTRA
     end,
     nav = function()
-        if EllesmereUI.IS_FOREVER or not EllesmereUI._ModuleNS[SKIN] then return nil end
+        do return nil end
         return SKIN, PAGE_SKIN, "BLIZZARD BARS, POPUPS & BUTTONS", "Reskin Extra Action Buttons"
     end }
 

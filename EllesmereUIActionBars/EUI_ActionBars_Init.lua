@@ -439,7 +439,7 @@ function EAB:OnFirstLogin()
     -- UpdateBottomActionBarPositions: the secondary container height - 1, the
     -- main one height + 4), and a status bar that shows later never covers
     -- them. Only while the containers and the bar sit where Edit Mode puts them.
-    if EllesmereUI.IS_FOREVER and self.db.profile.useBlizzardDataBars then
+    if self.db.profile.useBlizzardDataBars then
         local mainC, secC = _G.MainStatusTrackingBarContainer, _G.SecondaryStatusTrackingBarContainer
         local function AtDefault(f)
             if not f.IsInDefaultPosition then return true end

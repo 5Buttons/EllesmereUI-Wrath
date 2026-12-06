@@ -864,7 +864,7 @@ function EllesmereUI.GetLevelDifficultyColor(level, attackable)
         return 1, 0.82, 0
     end
     local mine = UnitEffectiveLevel("player")
-    if EllesmereUI.IS_FOREVER then
+    do
         -- WoW Forever's own nameplate rule (the vanilla one): grey past the
         -- trivial range, green 3+ below, yellow within 2, orange 3-4 above, red 5+.
         local diff = level - mine
@@ -1235,13 +1235,12 @@ end
 --  (forever_power_text_value_v1, EllesmereUI_Migration.lua).
 -------------------------------------------------------------------------------
 function EllesmereUI.PowerTextFormat(fmt)
-    if fmt == "smart" and EllesmereUI.IS_FOREVER then return "curpp" end
+    if fmt == "smart" then return "curpp" end
     return fmt
 end
 -- A format dropdown's order list for this client: the same table, or on WoW
 -- Forever a copy without "smart".
 function EllesmereUI.PowerTextFormatOrder(order)
-    if not EllesmereUI.IS_FOREVER then return order end
     local out = {}
     for i = 1, #order do
         if order[i] ~= "smart" then out[#out + 1] = order[i] end

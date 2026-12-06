@@ -47,7 +47,7 @@ if not LS then return end
 local floor, max, min = math.floor, math.max, math.min
 local pairs, ipairs, type, tonumber = pairs, ipairs, type, tonumber
 
-local IS_FOREVER = EllesmereUI.IS_FOREVER == true
+local IS_FOREVER = true
 local AB  = "EllesmereUIActionBars"
 local UF  = "EllesmereUIUnitFrames"
 local CDM = "EllesmereUICooldownManager"
@@ -130,7 +130,7 @@ local function LookOf(st)
     if st and type(st.style) == "string" then return st.style end
     local r = EllesmereUI.RenderedLook and EllesmereUI.RenderedLook()
     if type(r) == "string" then return r end
-    return IS_FOREVER and "forever" or "eui"
+    return "forever"
 end
 Layout.LookOf = LookOf
 
@@ -159,8 +159,8 @@ local function Present(st, key)
             return s.enabled == true
         end
         if key == "ERB_Health" then return On("health", false) end
-        if key == "ERB_Power" then return On("primary", not IS_FOREVER) end
-        if key == "ERB_ClassResource" then return On("secondary", not IS_FOREVER) end
+        if key == "ERB_Power" then return On("primary", false) end
+        if key == "ERB_ClassResource" then return On("secondary", false) end
         if key == "ERB_CastBar" then return On("castBar", true) end
         return false
     elseif folder == UF then
@@ -459,7 +459,7 @@ end
 -- End Caps checklist still turns them on. Nothing else reads the key, so
 -- retail profiles never get it.
 local function WriteCapsDefault(st, on)
-    if not IS_FOREVER or not Kept(st, AB) then return end
+    if not Kept(st, AB) then return end
     Prof(AB, true).foreverHideEndCaps = (not on) or nil
 end
 
@@ -864,7 +864,7 @@ function Layout.WriteChatToasts(res, obstacles, st, Wd, Hd)
             { point = "BOTTOMLEFT", relPoint = "BOTTOMLEFT", x = Round(left), y = Round(bottom) }
         wrote = true
     end
-    if IS_FOREVER and Kept(st, BS) then
+    if Kept(st, BS) then
         local bl = max(TIMER_BUTTON, min(left + TIMER_BUTTON, Wd - TIMER_W))
         local bb = max(0, min(bottom + TOAST_H + LS.CLEAR, Hd - TIMER_H))
         local db = EllesmereUIDB

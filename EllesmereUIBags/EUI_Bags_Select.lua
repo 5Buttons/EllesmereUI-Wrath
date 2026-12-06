@@ -673,7 +673,7 @@ function EUI_Bags:SyncHeaderIcons()
         edge = self._sellJunkBtn:IsShown() and self._sellJunkBtn or self._junkBtn
     end
     -- Keyring (WoW Forever only), on by default
-    local keyOn = EUI.IS_FOREVER == true and p.bagShowKeyringIcon ~= false
+    local keyOn = p.bagShowKeyringIcon ~= false
     if keyOn and not self._keyringBtn then BuildKeyringButton() end
     if self._keyringBtn then
         self._keyringBtn:ClearAllPoints()
@@ -967,7 +967,7 @@ EnterPinSelectMode = function()
     end
     -- Position catcher over the scroll frame area
     local sf = EUI_Bags._scrollFrame
-    if sf and EUI.IS_FOREVER then
+    if sf then
         -- WoW Forever: the window can grow while open (fit to content), so the catcher follows the scroll frame.
         EUI_Bags._pinCatcher:ClearAllPoints()
         EUI_Bags._pinCatcher:SetAllPoints(sf)

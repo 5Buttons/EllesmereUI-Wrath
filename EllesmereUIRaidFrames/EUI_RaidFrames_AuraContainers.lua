@@ -1316,7 +1316,7 @@ end
 -- Pandemic Border is retail only: WoW Forever's buffs may have no refresh window,
 -- so a saved choice reads as off there.
 local function BmPandemicOn(ind)
-    return ind.pandemicBorderEnabled == true and not EllesmereUI.IS_FOREVER
+    return false
 end
 
 -- Structural only: SLOT own-only state is NOT part of the signature -- it maps to

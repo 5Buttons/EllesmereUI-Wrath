@@ -103,7 +103,7 @@ function EAB_VTABLE.GetAutoPagingOptOuts(barKey)
     if barKey ~= "MainBar" then return false, false end
     local bs = EAB and EAB.db and EAB.db.profile and EAB.db.profile.bars.MainBar
     if not bs then return false, false end
-    local noSky = bs.disableSkyridingPaging and not EllesmereUI.IS_FOREVER
+    local noSky = false
     return bs.disableFormPaging and true or false, noSky and true or false
 end
 
@@ -120,7 +120,7 @@ end
 -- its own bonus bar gives it.
 local FOREVER_FORM_STATE = { [768] = "cat", [5487] = "bear", [9634] = "bear" }
 local FOREVER_FORM_PAGE = { cat = 7, bear = 9 }
-local FOREVER_DRUID = EllesmereUI.IS_FOREVER == true and select(2, UnitClass("player")) == "DRUID"
+local FOREVER_DRUID = select(2, UnitClass("player")) == "DRUID"
 
 -- The clauses ("[form:1] 9; [form:3,nostealth] 7") or nil with none. A form
 -- takes the page picked for its state in pagingConfig, else its own page
@@ -200,7 +200,7 @@ function EAB_VTABLE.BuildPagingConditions(barKey, pagingConfig, defaultPage)
     end
     -- WoW Forever: every class pages bar 1 by its stance/form offset (6 + offset), so
     -- the implicit fallback covers every offset after any explicit per-form pick.
-    if barKey == "MainBar" and not noForm and EllesmereUI.IS_FOREVER then
+    if barKey == "MainBar" and not noForm then
         parts[#parts + 1] = "[bonusbar:1] 7; [bonusbar:2] 8; [bonusbar:3] 9; [bonusbar:4] 10"
     end
     -- The druid form clauses (see ForeverFormClauses): a form's picked page,
@@ -261,7 +261,7 @@ local function GetClassPagingConditions()
 
     -- Class-specific form paging (page 1 only, per the ordering above)
     if not noForm then
-        if EllesmereUI.IS_FOREVER then
+        do
             -- WoW Forever pages bar 1 natively by the stance/form offset for EVERY
             -- class (vanilla warrior stances, druid forms, rogue stealth): page 6 + offset.
             -- Mirror it exactly so ACTIONBUTTONn and the icon agree in every stance.
@@ -269,10 +269,6 @@ local function GetClassPagingConditions()
             -- The druid form clauses (see ForeverFormClauses).
             local formClauses = ForeverFormClauses(nil, true)
             if formClauses then conditions = conditions .. formClauses .. "; " end
-        elseif class == "DRUID" then
-            conditions = conditions .. "[bonusbar:1,stealth] 7; [bonusbar:1] 7; [bonusbar:3] 9; [bonusbar:4] 10; "
-        elseif class == "ROGUE" then
-            conditions = conditions .. "[bonusbar:1] 7; "
         end
     end
 

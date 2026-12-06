@@ -50,7 +50,7 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 -------------------------------------------------------------------------------
 local _, ns = ...
 local EllesmereUI = _G.EllesmereUI
-if not (EllesmereUI and EllesmereUI.IS_FOREVER) then return end
+if not EllesmereUI then return end
 
 local I = ns._internals
 local GetSettingsForUnit, UnsnapTex = I.GetSettingsForUnit, I.UnsnapTex

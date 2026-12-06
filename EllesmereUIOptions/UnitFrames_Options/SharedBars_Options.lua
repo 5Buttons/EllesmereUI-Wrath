@@ -2337,7 +2337,7 @@ function ns.UFO_BuildPowerBarSection(parent, y, ctx)
     -- rebuilds on unit change): EUI_UnitFrames_ForeverEmptyPower.lua. It
     -- needs an attached power bar beside a horizontal health fill; a stock look
     -- greys it, naming the look (BlizzStyle.Gate).
-    if EllesmereUI.IS_FOREVER == true and (optState.selectedUnit == "target" or optState.selectedUnit == "focus") then
+    if (optState.selectedUnit == "target" or optState.selectedUnit == "focus") then
         _, h = W:DualRow(parent, y,
             EllesmereUI.BlizzStyle.Gate("unitframes", { type="toggle", text="Hide Empty Power Bar",
               disabled=function()
@@ -2403,7 +2403,7 @@ function ns.UFO_BuildPowerBarSection(parent, y, ctx)
             end)
         end
     end
-    if optState.selectedUnit == "player" and EllesmereUI.IS_FOREVER == true then
+    if optState.selectedUnit == "player" then
         -- Mana Regen Spark (EllesmereUI_ManaRegenSpark.lua), the section's
         -- last row; warriors and rogues get no spark engine, so no row. A
         -- druid's Power Type shares it: one choice for every form, stored
@@ -2621,83 +2621,6 @@ function ns.UFO_BuildPowerBarSection(parent, y, ctx)
         local classAlts = SPEC_POWER_ALTS[playerClass]
         -- Retail only: these alternatives are retail spec resources, and the
         -- WoW Forever classes have no specs to key them on.
-        if classAlts and not EllesmereUI.IS_FOREVER then
-            local GetSpec = C_SpecializationInfo.GetSpecialization
-            -- Labels follow the CURRENT spec: the page is built once and
-            -- cached, so they are refilled on every spec change (see
-            -- UpdatePowerTypeRow), never only at build time.
-            local ptValues = {}
-            local ptOrder  = { "default", "alt" }
-            local function FillPowerTypeValues(s)
-                local data = s and classAlts[s]
-                ptValues["default"] = data and data[1] or nil
-                ptValues["alt"]     = data and data[2] or nil
-                ptValues["astral"]  = data and data.astral or nil
-                if ptValues["astral"] then
-                    ptOrder[2], ptOrder[3] = "astral", "alt"
-                else
-                    ptOrder[2], ptOrder[3] = "alt", nil
-                end
-            end
-            local labelSpec = GetSpec()
-            FillPowerTypeValues(labelSpec)
-
-            local sharedPowerRow5
-            sharedPowerRow5, h = W:DualRow(parent, y,
-                { type="dropdown", text="Power Type", tooltip = classAlts.tip,
-                  values = ptValues, order = ptOrder,
-                  -- Stored by SPEC ID, not the GetSpecialization() index: one
-                  -- profile holds one set, so an index key collides across
-                  -- classes (slot 3 is Guardian, Shadow AND Augmentation).
-                  -- classAlts stays index-keyed, it is already per class.
-                  getValue = function()
-                      local s = GetSpec()
-                      if not s or not classAlts[s] then return "default" end
-                      local sid = C_SpecializationInfo
-                          and C_SpecializationInfo.GetSpecializationInfo(s)
-                      if not sid then return "default" end
-                      local ov = UNIT_DB_MAP["player"]().powerTypeOverride
-                      if ov and ov[sid] == "astral" then return "astral" end
-                      if ov and ov[sid] then return "alt" end
-                      return "default"
-                  end,
-                  setValue = function(v)
-                      local s = GetSpec()
-                      if not s then return end
-                      local sid = C_SpecializationInfo
-                          and C_SpecializationInfo.GetSpecializationInfo(s)
-                      if not sid then return end
-                      local pdb = UNIT_DB_MAP["player"]()
-                      if v == "alt" then
-                          if not pdb.powerTypeOverride then pdb.powerTypeOverride = {} end
-                          pdb.powerTypeOverride[sid] = true
-                      elseif v == "astral" then
-                          if not pdb.powerTypeOverride then pdb.powerTypeOverride = {} end
-                          pdb.powerTypeOverride[sid] = "astral"
-                      else
-                          if pdb.powerTypeOverride then pdb.powerTypeOverride[sid] = nil end
-                      end
-                      ReloadAndUpdate()
-                  end },
-                { type="label", text="" }); y = y - h
-
-            local function UpdatePowerTypeRow()
-                local s = GetSpec()
-                if s ~= labelSpec then
-                    labelSpec = s
-                    FillPowerTypeValues(s)
-                    local dd = sharedPowerRow5._leftRegion and sharedPowerRow5._leftRegion._control
-                    if dd and dd._invalidateMenu then dd._invalidateMenu() end
-                end
-                if optState.selectedUnit == "player" and s and classAlts[s] then
-                    sharedPowerRow5:Show()
-                else
-                    sharedPowerRow5:Hide()
-                end
-            end
-            RegisterWidgetRefresh(UpdatePowerTypeRow)
-            UpdatePowerTypeRow()
-        end
     end
 
     _, h = W:Spacer(parent, y, 20); y = y - h
@@ -2823,7 +2746,7 @@ function ns.UFO_BuildClassResourceSection(parent, y, ctx)
           -- Under the WoW Forever style the entry is the combo point arc
           -- instead (placed by Combo Points, below), and stays live.
           disabledValues=function(k)
-              if k == "blizzard" and EllesmereUI.IS_FOREVER and not EllesmereUI.BlizzStyle.Forever("unitframes") then
+              if k == "blizzard" and not EllesmereUI.BlizzStyle.Forever("unitframes") then
                   return "This option requires the WoW Forever style."
               end
               -- One owner for Blizzard's class resource frame: while Resource
@@ -3265,7 +3188,7 @@ function ns.UFO_BuildClassResourceSection(parent, y, ctx)
     -- shows -- the target frame (the stock spot), the player frame, or
     -- nowhere. The section's last row, built under the WoW Forever style for
     -- the classes with combo points there.
-    if EllesmereUI.IS_FOREVER == true and EllesmereUI.BlizzStyle.Forever("unitframes")
+    if EllesmereUI.BlizzStyle.Forever("unitframes")
        and ns.UF_ComboClass() then
         _, h = W:DualRow(parent, y,
             { type="dropdown", text="Combo Points", undoReload=true,

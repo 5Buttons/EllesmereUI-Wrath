@@ -68,7 +68,7 @@ end
 -- class). No role buckets there and lead is not called.
 function EllesmereUI.BuildSpecBucketRoster(lead, foreverKeyFor)
     local values, order, icons, classes = {}, {}, {}, {}
-    if EllesmereUI.IS_FOREVER then
+    do
         local all = EllesmereUI.SPEC_GROUP_BUCKET_INFO.allspecs
         values.allspecs = EllesmereUI.L(all.name)
         order[1] = "allspecs"
@@ -285,7 +285,7 @@ local function CurrentSpecID()
         EllesmereUI._RefreshSpecID()
         id = EllesmereUI._specID
     end
-    if EllesmereUI.IS_FOREVER and id and id ~= 0 then
+    if id and id ~= 0 then
         return EllesmereUI.SpecFor(id, EllesmereUI._SO_InAnyGroup)
     end
     return (id and id ~= 0) and id or nil
@@ -294,7 +294,7 @@ end
 local function SpecName(specID)
     -- WoW Forever: a retail spec ID reads "Spec - Class" from the shared spec
     -- table; a WoW Forever spec ID reads as its class.
-    if EllesmereUI.IS_FOREVER then
+    do
         local token = EllesmereUI.SpecClassOf(specID)
         if token then
             local sn, cn = EllesmereUI.RetailSpecName(specID), EllesmereUI.ForeverClassName(token)

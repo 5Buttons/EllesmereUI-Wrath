@@ -76,7 +76,7 @@ EllesmereUI.CLASS_PAGING_STATES = {
         { id = "soar", macro = "[bonusbar:1]", label = "Soar" },
     },
 }
-if EllesmereUI.IS_FOREVER == true then
+do
     local states = EllesmereUI.CLASS_PAGING_STATES
     table.insert(states.WARRIOR, { id = "berserker", macro = "[bonusbar:3]", label = "Berserker Stance" })
     for i = #states.DRUID, 1, -1 do

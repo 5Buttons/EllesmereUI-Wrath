@@ -509,7 +509,7 @@ local function CreateCustomClassPower(playerFrame, style)
             -- PLAYER_TARGET_CHANGED fires (measured on 1.60.1: up=3 while
             -- gcp=0 on the swap), with no later power event to correct it.
             -- Blizzard's own ComboFrame reads GetComboPoints for the same reason.
-            if EllesmereUI.IS_FOREVER == true and powerType == Enum.PowerType.ComboPoints
+            if powerType == Enum.PowerType.ComboPoints
                and GetComboPoints then
                 cur = GetComboPoints("player", "target") or 0
             else
@@ -666,7 +666,7 @@ local function CreateCustomClassPower(playerFrame, style)
         -- changes the count with no power event behind it, and so does points
         -- moving to a new target (COMBO_TARGET_CHANGED, no payload). Blizzard's
         -- own combo displays refresh on these events for the same reason.
-        if EllesmereUI.IS_FOREVER == true and powerType == Enum.PowerType.ComboPoints then
+        if powerType == Enum.PowerType.ComboPoints then
             eventFrame:RegisterEvent("PLAYER_TARGET_CHANGED")
             eventFrame:RegisterEvent("COMBO_TARGET_CHANGED")
         end

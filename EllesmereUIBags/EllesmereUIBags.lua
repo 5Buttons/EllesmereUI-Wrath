@@ -16,7 +16,7 @@ EUI_Bags:HookScript("OnHide", function(self)
     -- A close ends the layout hold; a hidden UI (Alt-Z) is not a close
     if ns.Hold and not self:IsShown() then ns.Hold.Release("bags") end
     -- WoW Forever and the Compact display size every open to its content: a hidden UI (Alt-Z) is not a close, keep the size.
-    if (EllesmereUI.IS_FOREVER or EUI_Bags.IsCompactMode()) and self:IsShown() then return end
+    if self:IsShown() then return end
     self._asCols  = nil
     self._asMaxGridW = nil
     self._asMaxH  = nil
@@ -249,7 +249,6 @@ end
 do
     local special = {}
     function ns.SpecialBags()
-        if not EllesmereUI.IS_FOREVER then return nil end
         wipe(special)
         local any = false
         for bag = 1, 4 do
@@ -264,7 +263,6 @@ do
     -- rule (the count keeps families 1, 2, 4 out, the routing skips any
     -- non-zero family). nil on retail.
     function ns.FifthSlotFamily()
-        if not EllesmereUI.IS_FOREVER then return nil end
         local _, family = C_Container.GetContainerNumFreeSlots(5)
         return family
     end
@@ -310,11 +308,6 @@ do
         { key = "bank", label = "Bank", frame = "BankFrame" },
         { key = "auction", label = "Auction House", frame = "AuctionHouseFrame" },
     }
-    if not EUI.IS_FOREVER then
-        windows[#windows + 1] = { key = "scrapper", label = "Scrapper", frame = "ScrappingMachineFrame" }
-        windows[#windows + 1] = { key = "itemInteraction", label = "Item Interaction", frame = "ItemInteractionFrame" }
-        windows[#windows + 1] = { key = "azerite", label = "Azerite Essences", frame = "AzeriteEssenceUI" }
-    end
     ns.BAG_AUTO_WINDOWS = windows
 
     local keyByName = {}

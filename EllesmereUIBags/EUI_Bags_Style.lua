@@ -17,7 +17,6 @@ end
 -- Latched at the first read (0.5 s after login: every module has loaded), so a
 -- change takes effect after the reload the Style page asks for.
 function ns.BagsForever()
-    if not EUI.IS_FOREVER then return false end
     if forever == nil then
         if not EUI.Lite.IsDBReady() then return false end
         forever = ns.BagsForeverWanted(EUI._bagsDB.profile)

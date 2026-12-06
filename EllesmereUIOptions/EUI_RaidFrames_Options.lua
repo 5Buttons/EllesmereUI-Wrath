@@ -18,7 +18,7 @@ local CreateFrame = EllesmereUI._Pool.CreateFrame
 local PoolGen = EllesmereUI._Pool.Gen
 
 -- WoW Forever: the preview's numbers follow the live frames (EllesmereUI_NumberFormat.lua).
-local AbbreviateNumbers = (EllesmereUI.IS_FOREVER and EllesmereUI.ForeverAbbreviateNumbers) or AbbreviateNumbers
+local AbbreviateNumbers = EllesmereUI.ForeverAbbreviateNumbers or AbbreviateNumbers
 
 local PAGE_MAIN = "Frames"
 local PAGE_PARTY = "Party"
@@ -752,7 +752,7 @@ initFrame:SetScript("OnEvent", function(self)
     -- aware SVal/SWrite in the indicator's cog, the raid keys on Global
     -- Settings > Glows (built outside any tab, so never through the tab context).
     local MissingGlowDesc
-    if EllesmereUI.IS_FOREVER then
+    do
         local GK = EllesmereUI.Glows.PrefixKeys("missingBuffsGlow")
         function MissingGlowDesc(read, write)
             return {

@@ -1220,9 +1220,7 @@ initFrame:SetScript("OnEvent", function(self)
         -- registered on first enable. The section's last row, beside Text Size Scale.
         -- Not the Tooltip Extras "Item Level", which is a hovered player's average
         -- item level, drawn by the reskin.
-        if not EllesmereUI.IS_FOREVER then
-            _, h = W:DualRow(parent, y, ttTextScaleCfg, EllesmereUI.BlankRowCfg());  y = y - h
-        else
+        do
             local ilvlRow
             ilvlRow, h = W:DualRow(parent, y,
                 { type="toggle", text="Show Item Level for Items",
@@ -1309,16 +1307,7 @@ initFrame:SetScript("OnEvent", function(self)
                       reload      = true,
                   })
               end }
-        local extraCfg = not EllesmereUI.IS_FOREVER and
-            { type="toggle", text="Reskin Extra Action Buttons",
-              getValue=function()
-                  -- DEFAULT OFF: opt-in, so nil reads as unchecked.
-                  return EllesmereUIDB and EllesmereUIDB.reskinExtraActionButton == true
-              end,
-              setValue=function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  EllesmereUIDB.reskinExtraActionButton = v and true or false
-              end } or nil
+        local extraCfg = false
         local queueCfg =
             { type="toggle", text="Reskin Queue Popup", undoReload=true,
               getValue=function()
@@ -1772,7 +1761,6 @@ initFrame:SetScript("OnEvent", function(self)
         -- stand down.
         local function blizzColorsOn()
             return stock
-                and (EllesmereUI.IS_FOREVER or not (EllesmereUIDB and EllesmereUIDB.charSheetBlizzColors == false))
         end
 
         local function AttachDisabledOverlay(target)
@@ -1860,102 +1848,7 @@ initFrame:SetScript("OnEvent", function(self)
             end
         end
 
-        if not EllesmereUI.IS_FOREVER then
-            -- Mythic+ Rating | Item Details: a checkbox dropdown, a view over
-            -- the item level, upgrade track and gem keys (each on unless
-            -- false). The gem icons are the EllesmereUI sheet's own, so Blizz
-            -- Default leaves Gems out of the list. Tertiary Stats only adds to
-            -- Stat Letters, so it locks while that is off.
-            local function statLettersOff()
-                return not (EllesmereUIDB and EllesmereUIDB.charSheetItemStats == true)
-            end
-            local ITEM_DETAILS = {
-                { key="showItemLevel",    label="Item Level",    refresh="_refreshItemLevelVisibility" },
-                { key="showUpgradeTrack", label="Upgrade Track", refresh="_refreshUpgradeTrackVisibility" },
-                { key="charSheetItemStats", label="Stat Letters", refresh="_refreshCharSheetSlotLabels", optIn=true },
-                { key="charSheetItemStatsTertiary", label="Tertiary Stats", refresh="_refreshCharSheetSlotLabels", optIn=true,
-                  lockedFn=statLettersOff, excludeFromSummaryFn=statLettersOff,
-                  lockedTooltip=EllesmereUI.DisabledTooltip("Stat Letters") },
-            }
-            if not stock then
-                ITEM_DETAILS[#ITEM_DETAILS + 1] = { key="showGems", label="Gems", refresh="_refreshGemsVisibility" }
-            end
-            local coreRow1
-            coreRow1, h = W:DualRow(parent, y,
-                { type="toggle", text="Mythic+ Rating",
-                  getValue=function() return EllesmereUIDB and EllesmereUIDB.showMythicRating or false end,
-                  setValue=function(v)
-                      if not EllesmereUIDB then EllesmereUIDB = {} end
-                      EllesmereUIDB.showMythicRating = v
-                      if EllesmereUI._updateMythicRatingDisplay then EllesmereUI._updateMythicRatingDisplay() end
-                  end },
-                { type="label", text="Item Details" }
-            );  y = y - h
-            if not EllesmereUI._prebuilding then
-                local rgn = coreRow1._rightRegion
-                -- Keys are on unless false; an optIn key is off unless true.
-                local refreshOf, optIn = {}, {}
-                for _, item in ipairs(ITEM_DETAILS) do
-                    refreshOf[item.key] = item.refresh
-                    optIn[item.key] = item.optIn
-                end
-                local cbDD, cbDDRefresh = EllesmereUI.BuildVisOptsCBDropdown(
-                    rgn, 210, rgn:GetFrameLevel() + 2, ITEM_DETAILS,
-                    function(key)
-                        if optIn[key] then return EllesmereUIDB and EllesmereUIDB[key] == true or false end
-                        return not (EllesmereUIDB and EllesmereUIDB[key] == false)
-                    end,
-                    function(key, v)
-                        if not EllesmereUIDB then EllesmereUIDB = {} end
-                        EllesmereUIDB[key] = v
-                        local refresh = EllesmereUI[refreshOf[key]]
-                        if refresh then refresh() end
-                    end, nil, nil, nil, nil, nil, { undo = true })
-                PP.Point(cbDD, "RIGHT", rgn, "RIGHT", -20, 0)
-                rgn._control = cbDD
-                rgn._lastInline = nil
-                EllesmereUI.RegisterWidgetRefresh(cbDDRefresh)
-            end
-            AttachDisabledOverlay(coreRow1)
-
-            -- Socket Panel | Icon Zoom (greyed under Blizz Default). Both
-            -- looks show the socket strip: under Blizz Default it hangs below
-            -- Blizzard's sheet in its tab art
-            -- (EllesmereUIBlizzardSkin_SocketPanel.lua).
-            local socketRow
-            socketRow, h = W:DualRow(parent, y,
-                { type="toggle", text="Socket Panel",
-                  tooltip="Click a socket to gem it.",
-                  getValue=function() return EllesmereUIDB and EllesmereUIDB.charSheetSocketPanel ~= false end,
-                  setValue=function(v)
-                      if not EllesmereUIDB then EllesmereUIDB = {} end
-                      EllesmereUIDB.charSheetSocketPanel = v
-                      if EllesmereUI._refreshCharSheetSocketPanel then EllesmereUI._refreshCharSheetSocketPanel() end
-                      EllesmereUI:RefreshPage()
-                  end },
-                iconZoomCfg);  y = y - h
-            AttachDisabledOverlay(socketRow)
-
-            -- Inline cog on Socket Panel: stat letters on the gem icons (off
-            -- unless turned on).
-            do
-                EllesmereUI.BuildInlineCog(socketRow._leftRegion, {
-                    disabled = function() return EllesmereUIDB and EllesmereUIDB.charSheetSocketPanel == false end,
-                    disabledTooltip = "Socket Panel",
-                    title = "Socket Panel Settings",
-                    rows = {
-                        { type="toggle", label="Stat Letters",
-                          tooltip="Letters: C Crit, H Haste, M Mastery, V Versatility.",
-                          get=function() return EllesmereUIDB and EllesmereUIDB.charSheetSocketPanelStats == true or false end,
-                          set=function(v)
-                              if not EllesmereUIDB then EllesmereUIDB = {} end
-                              EllesmereUIDB.charSheetSocketPanelStats = v
-                              if EllesmereUI._refreshCharSheetSocketPanel then EllesmereUI._refreshCharSheetSocketPanel() end
-                          end },
-                    },
-                })
-            end
-        else
+        do
             -- WoW Forever has no Mythic+, upgrade tracks or sockets. Show
             -- Item Stats (a key of this client's own, off unless turned on)
             -- shows each item's main and secondary stat (or its armor when
@@ -1983,7 +1876,7 @@ initFrame:SetScript("OnEvent", function(self)
         -- the middle mode is the plain name there and Text the colored one.
         -- The Text Size cog shows only while the enchants show as text.
         local function EnchantValues()
-            if EllesmereUI.IS_FOREVER then
+            do
                 return { none="None", icons="Text", text="Colored Text" }
             end
             return { none="None", icons="Icons + Hover", text="Text" }
@@ -2000,7 +1893,7 @@ initFrame:SetScript("OnEvent", function(self)
         end
         local function EnchantTextShown(showKey, namesKey)
             local mode = EnchantMode(showKey, namesKey)
-            return mode == "text" or (EllesmereUI.IS_FOREVER and mode == "icons")
+            return mode == "text" or (mode == "icons")
         end
 
         local enchGemRow
@@ -2016,7 +1909,7 @@ initFrame:SetScript("OnEvent", function(self)
                   EllesmereUI:RefreshPage()
               end },
             -- WoW Forever has no PvP item level: Icon Zoom takes its place.
-            EllesmereUI.IS_FOREVER and iconZoomCfg or { type="toggle", text="Show PvP Item Level",
+            iconZoomCfg or { type="toggle", text="Show PvP Item Level",
               getValue=function() return EllesmereUIDB and EllesmereUIDB.showPvpItemLevel or false end,
               setValue=function(v)
                   if not EllesmereUIDB then EllesmereUIDB = {} end
@@ -2051,22 +1944,10 @@ initFrame:SetScript("OnEvent", function(self)
         -- Durability | Season Panel. The panel greys out with the sheet off;
         -- durability stays live either way. The panel is retail only.
         local seasonCfg
-        if not EllesmereUI.IS_FOREVER then
-            seasonCfg = { type="toggle", text="Season Panel",
-              tooltip="Adds an Omnium Folio shortcut beside the socket panel.",
-              disabled=themedOff, disabledTooltip="Character Sheet",
-              getValue=function() return not (EllesmereUIDB and EllesmereUIDB.charSheetSeasonPanel == false) end,
-              setValue=function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  EllesmereUIDB.charSheetSeasonPanel = v
-                  if EllesmereUI._refreshCharSheetSocketPanel then EllesmereUI._refreshCharSheetSocketPanel() end
-                  EllesmereUI:RefreshPage()
-              end }
-        end
         -- Gear flyout item levels: its own section on retail, beside
         -- Durability on WoW Forever (the section's only option there).
         local flyoutLevelsCfg = { type="toggle",
-              text=EllesmereUI.IS_FOREVER and "Flyout Item Levels" or "Show Item Levels",
+              text="Flyout Item Levels",
               getValue=function() return EllesmereUIDB and EllesmereUIDB.flyoutItemLevels or false end,
               setValue=function(v)
                   if not EllesmereUIDB then EllesmereUIDB = {} end
@@ -2091,7 +1972,7 @@ initFrame:SetScript("OnEvent", function(self)
                   if EllesmereUI._updateScrollHeaderOffset then EllesmereUI._updateScrollHeaderOffset() end
                   EllesmereUI:RefreshPage()
               end },
-            seasonCfg or (EllesmereUI.IS_FOREVER and flyoutLevelsCfg) or EllesmereUI.BlankRowCfg()
+            seasonCfg or flyoutLevelsCfg or EllesmereUI.BlankRowCfg()
         );  y = y - h
 
         do
@@ -2117,7 +1998,7 @@ initFrame:SetScript("OnEvent", function(self)
                       end },
             }
             -- WoW Forever: always above the model, so no Location.
-            if EllesmereUI.IS_FOREVER then table.remove(durRows, 1) end
+            table.remove(durRows, 1)
             EllesmereUI.BuildInlineCog(durSeasonRow._leftRegion, {
                 disabled = function() return not (EllesmereUIDB and EllesmereUIDB.showCharSheetDurability) end,
                 disabledTooltip = "Show Item Durability",
@@ -2144,7 +2025,7 @@ initFrame:SetScript("OnEvent", function(self)
             end
         end
 
-        if EllesmereUI.IS_FOREVER then
+        do
             local tabsRow
             tabsRow, h = W:DualRow(parent, y,
                 { type="toggle", text="Show Average Item Level",
@@ -2171,221 +2052,12 @@ initFrame:SetScript("OnEvent", function(self)
         -- The sheet's own slot letters live under Item Details (Stat Letters,
         -- Tertiary Stats). All off unless turned on.
         -- WoW Forever: its one option sits beside Durability instead.
-        if not EllesmereUI.IS_FOREVER then
-            _, h = WSCardSection(parent, "GEAR FLYOUT", y);  y = y - h
-
-            local flyoutStatsCfg = { type="toggle", text="Show Item Stats",
-                  tooltip="Letters: C Crit, H Haste, M Mastery, V Versatility.",
-                  getValue=function() return EllesmereUIDB and EllesmereUIDB.flyoutItemStats or false end,
-                  setValue=function(v)
-                      if not EllesmereUIDB then EllesmereUIDB = {} end
-                      EllesmereUIDB.flyoutItemStats = v
-                      EllesmereUI:RefreshPage()
-                  end }
-            _, h = W:DualRow(parent, y, flyoutLevelsCfg, flyoutStatsCfg);  y = y - h
-
-            _, h = W:DualRow(parent, y,
-                { type="toggle", text="Tertiary Stat Letters",
-                  tooltip="Letters: L Leech, A Avoidance, S Speed.",
-                  disabled=function() return not (EllesmereUIDB and EllesmereUIDB.flyoutItemStats) end,
-                  disabledTooltip="Show Item Stats",
-                  getValue=function() return EllesmereUIDB and EllesmereUIDB.flyoutItemStatsTertiary == true or false end,
-                  setValue=function(v)
-                      if not EllesmereUIDB then EllesmereUIDB = {} end
-                      EllesmereUIDB.flyoutItemStatsTertiary = v
-                  end },
-                { type="toggle", text="Hide Slot Flyout Arrows",
-                  disabled=themedOff, disabledTooltip="Character Sheet",
-                  getValue=function() return EllesmereUIDB and EllesmereUIDB.charSheetHideSlotFlyoutArrows == true end,
-                  setValue=function(v)
-                      if not EllesmereUIDB then EllesmereUIDB = {} end
-                      EllesmereUIDB.charSheetHideSlotFlyoutArrows = v
-                      if EllesmereUI._refreshCharSheetSlotFlyoutArrows then EllesmereUI._refreshCharSheetSlotFlyoutArrows() end
-                  end }
-            );  y = y - h
-
-            _, h = W:Spacer(parent, y, 10);  y = y - h
-        end
 
         ---------------------------------------------------------------------------
         --  STAT DISPLAY
         ---------------------------------------------------------------------------
         -- WoW Forever keeps Blizzard's own stat list: none of these apply.
-        if not EllesmereUI.IS_FOREVER then
-        _, h = WSCardSection(parent, "STAT DISPLAY", y);  y = y - h
-
-        -- Every control here is a view over the keys the sheet already reads
-        -- (showStatCategory_*, the Secondary/Tertiary Raw and Both pairs, the
-        -- highlight pair, showManaStat, showCrest_*, statCategoryColors):
-        -- nothing new is stored and nothing is written until a control changes.
-        -- key = the showStatCategory_ suffix, color = the statCategoryColors key.
-        local STAT_SECTIONS = {
-            { key = "Attributes",     label = "Attributes",      color = "Attributes",      def = { r = 0.047, g = 0.824, b = 0.616 } },
-            { key = "SecondaryStats", label = "Secondary Stats", color = "Secondary Stats", def = { r = 0.471, g = 0.255, b = 0.784 } },
-            { key = "Tertiary",       label = "Tertiary Stats",  color = "Tertiary Stats",  def = { r = 0.859, g = 0.325, b = 0.855 } },
-            { key = "Attack",         label = "Attack",          color = "Attack",          def = { r = 1,     g = 0.353, b = 0.122 } },
-            { key = "Defense",        label = "Defense",         color = "Defense",         def = { r = 0.247, g = 0.655, b = 1 } },
-            { key = "Crests",         label = "Crests",          color = "Crests",          def = { r = 1,     g = 0.784, b = 0.341 } },
-            { key = "PvP",            label = "PvP",             color = "PvP",             def = { r = 0.671, g = 0.431, b = 0.349 } },
-        }
-        -- Same test as the sheet's own UpdateStatCategoryVisibility
-        local function SectionShown(key)
-            return not (EllesmereUIDB and EllesmereUIDB["showStatCategory_" .. key] == false)
-        end
-        local function SecOrTerShown()
-            return SectionShown("SecondaryStats") or SectionShown("Tertiary")
-        end
-
-        -- Stat Sections (checkbox dropdown + cog) | Show Diminishing Returns
-        local sectionsRow
-        sectionsRow, h = W:DualRow(parent, y,
-            { type="label", text="Stat Sections" },
-            { type="toggle", text="Show Diminishing Returns",
-              getValue=function() return EllesmereUIDB and EllesmereUIDB.showAdjustedStats or false end,
-              setValue=function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  EllesmereUIDB.showAdjustedStats = v
-              end }
-        );  y = y - h
-        local leftRgn = sectionsRow._leftRegion
-        if not EllesmereUI._prebuilding then
-            -- Each section's color swatch sits on its row of the dropdown; dimmed while
-            -- Blizzard UI Color applies or the section is unchecked.
-            local items = {}
-            for i, sec in ipairs(STAT_SECTIONS) do
-                local key, label, colorKey, def = sec.key, sec.label, sec.color, sec.def
-                items[i] = { key = key, label = label, swatch = {
-                    get = function()
-                        local c = EllesmereUIDB and EllesmereUIDB.statCategoryColors and EllesmereUIDB.statCategoryColors[colorKey]
-                        if c then return c.r, c.g, c.b, 1 end
-                        return def.r, def.g, def.b, 1
-                    end,
-                    set = function(r, g, b)
-                        if not EllesmereUIDB then EllesmereUIDB = {} end
-                        if not EllesmereUIDB.statCategoryColors then EllesmereUIDB.statCategoryColors = {} end
-                        if not EllesmereUIDB.statCategoryUseColor then EllesmereUIDB.statCategoryUseColor = {} end
-                        EllesmereUIDB.statCategoryColors[colorKey] = { r = r, g = g, b = b }
-                        EllesmereUIDB.statCategoryUseColor[colorKey] = true
-                        if EllesmereUI._refreshCharacterSheetColors then EllesmereUI._refreshCharacterSheetColors() end
-                    end,
-                    disabled = function() return blizzColorsOn() or not SectionShown(key) end,
-                    -- Two requirements with opposite wording: pre-wrapped, so raw.
-                    disabledTooltip = function()
-                        if blizzColorsOn() then
-                            return not EllesmereUI.IS_FOREVER
-                                and EllesmereUI.DisabledTooltip("Blizzard UI Color", "disabled") or nil
-                        end
-                        return EllesmereUI.DisabledTooltip(label)
-                    end,
-                    rawTooltip = true,
-                } }
-            end
-            local cbDD, cbDDRefresh = EllesmereUI.BuildVisOptsCBDropdown(
-                leftRgn, 210, leftRgn:GetFrameLevel() + 2, items,
-                SectionShown,
-                function(key, v)
-                    if not EllesmereUIDB then EllesmereUIDB = {} end
-                    EllesmereUIDB["showStatCategory_" .. key] = v
-                    if EllesmereUI._updateStatCategoryVisibility then
-                        EllesmereUI._updateStatCategoryVisibility()
-                    end
-                    local sf = CharacterFrame and EllesmereUI._GetFFD(CharacterFrame).scrollFrame
-                    if sf then sf:SetVerticalScroll(0) end
-                    EllesmereUI:RefreshPage()
-                end, nil, nil, nil, nil, nil, { undo = true })
-            PP.Point(cbDD, "RIGHT", leftRgn, "RIGHT", -20, 0)
-            leftRgn._control = cbDD
-            leftRgn._lastInline = nil
-            EllesmereUI.RegisterWidgetRefresh(cbDDRefresh)
-        end
-        do
-            -- Cog: the per-section extras the old per-section rows held (outside the
-            -- prebuild guard so the index pass sees its rows)
-            local rows = {
-                { type="toggle", label="Show Mana",
-                  disabled=function() return not SectionShown("Attributes") end,
-                  disabledTooltip="Attributes",
-                  get=function() return EllesmereUIDB and EllesmereUIDB.showManaStat == true end,
-                  set=function(v)
-                      if not EllesmereUIDB then EllesmereUIDB = {} end
-                      EllesmereUIDB.showManaStat = v
-                      if EllesmereUI._refreshStatsVisibility then EllesmereUI._refreshStatsVisibility() end
-                  end },
-                { type="reordercheck", label="Crests", ddWidth=150, undo=true,
-                  disabled=function() return not SectionShown("Crests") end,
-                  disabledTooltip="Crests",
-                  items={
-                      { key="Myth",       label="Myth",       fixed=true },
-                      { key="Hero",       label="Hero",       fixed=true },
-                      { key="Champion",   label="Champion",   fixed=true },
-                      { key="Veteran",    label="Veteran",    fixed=true },
-                      { key="Adventurer", label="Adventurer", fixed=true },
-                  },
-                  get=function(key) return not (EllesmereUIDB and EllesmereUIDB["showCrest_" .. key] == false) end,
-                  set=function(key, v)
-                      if not EllesmereUIDB then EllesmereUIDB = {} end
-                      EllesmereUIDB["showCrest_" .. key] = v
-                      if EllesmereUI._refreshStatsVisibility then EllesmereUI._refreshStatsVisibility() end
-                  end },
-            }
-            -- Blizz Default only (not WoW Forever, whose sheet has no
-            -- EllesmereUI stats section): on unless turned off.
-            if stock and not EllesmereUI.IS_FOREVER then
-                rows[#rows + 1] = { type="toggle", label="Blizzard UI Color",
-                  tooltip="Yellow item level and stat titles.",
-                  get=function() return not (EllesmereUIDB and EllesmereUIDB.charSheetBlizzColors == false) end,
-                  set=function(v)
-                      if not EllesmereUIDB then EllesmereUIDB = {} end
-                      EllesmereUIDB.charSheetBlizzColors = v
-                      if EllesmereUI._refreshCharacterSheetColors then EllesmereUI._refreshCharacterSheetColors() end
-                      EllesmereUI:RefreshPage()
-                  end }
-            end
-            EllesmereUI.BuildInlineCog(leftRgn, {
-                title = "Stat Section Settings", rows = rows,
-                disabled = themedOff, disabledTooltip = "Character Sheet",
-            })
-        end
-        AttachDisabledOverlay(sectionsRow)
-
-        -- Secondary/Tertiary Text | Secondary/Tertiary Highlights (both write
-        -- the Secondary and the Tertiary keys; the Secondary pair is shown)
-        local stRow
-        stRow, h = W:DualRow(parent, y,
-            { type="dropdown", text="Secondary/Tertiary Text",
-              values={ pct="Percent", value="Value", both="Value (Percent)" },
-              order={ "pct", "value", "both" },
-              disabled=function() return not SecOrTerShown() end,
-              disabledTooltip="Secondary Stats or Tertiary Stats",
-              getValue=function()
-                  -- Both wins over Raw, as on the sheet
-                  if EllesmereUIDB and EllesmereUIDB.showSecondaryBoth then return "both" end
-                  if EllesmereUIDB and EllesmereUIDB.showSecondaryRaw then return "value" end
-                  return "pct"
-              end,
-              setValue=function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  local raw, both = v == "value", v == "both"
-                  EllesmereUIDB.showSecondaryRaw, EllesmereUIDB.showSecondaryBoth = raw, both
-                  EllesmereUIDB.showTertiaryRaw, EllesmereUIDB.showTertiaryBoth = raw, both
-                  if EllesmereUI._refreshStatFormats then EllesmereUI._refreshStatFormats() end
-              end },
-            { type="toggle", text="Secondary/Tertiary Highlights",
-              tooltip="Hover a stat to highlight the gear with it.",
-              disabled=function() return not SecOrTerShown() end,
-              disabledTooltip="Secondary Stats or Tertiary Stats",
-              getValue=function()
-                  return EllesmereUIDB and (EllesmereUIDB.highlightSecondaryItems == true
-                      or EllesmereUIDB.highlightTertiaryItems == true) or false
-              end,
-              setValue=function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  EllesmereUIDB.highlightSecondaryItems = v
-                  EllesmereUIDB.highlightTertiaryItems = v
-              end }
-        );  y = y - h
-        AttachDisabledOverlay(stRow)
-        end -- not IS_FOREVER
+         -- not IS_FOREVER
 
         ---------------------------------------------------------------------------
         --  INSPECT SHEET
@@ -2477,28 +2149,19 @@ initFrame:SetScript("OnEvent", function(self)
                   if onTick then EllesmereUI:RefreshPage() end
               end }
         end
-        if EllesmereUI.IS_FOREVER then
-            _, h = W:DualRow(parent, y,
-                ItemLevelDropdown("inspectShowItemLevel", "inspectItemLevelPos", "_refreshInspectSlotLabels",
-                    inspectOff, "Inspect Sheet"),
-                InspectLabelToggle("Show Item Stats", nil,
-                    "inspectShowItemStats", "_refreshInspectSlotLabels", true,
-                    function() LevelIntoIcon("inspectShowItemLevel", "inspectItemLevelPos") end)
-            );  y = y - h
-            -- The inspected player's average item level (retail always shows it).
-            _, h = W:DualRow(parent, y,
-                InspectLabelToggle("Show Average Item Level", nil,
-                    "inspectShowAvgIlvl", "_refreshInspectAverageItemLevelVisibility"),
-                EllesmereUI.BlankRowCfg()
-            );  y = y - h
-        else
-            _, h = W:DualRow(parent, y,
-                InspectLabelToggle("Item Level", nil,
-                    "inspectShowItemLevel", "_refreshInspectItemLevelVisibility"),
-                InspectLabelToggle("Upgrade Track", nil,
-                    "inspectShowUpgradeTrack", "_refreshInspectUpgradeTrackVisibility")
-            );  y = y - h
-        end
+        _, h = W:DualRow(parent, y,
+            ItemLevelDropdown("inspectShowItemLevel", "inspectItemLevelPos", "_refreshInspectSlotLabels",
+                inspectOff, "Inspect Sheet"),
+            InspectLabelToggle("Show Item Stats", nil,
+                "inspectShowItemStats", "_refreshInspectSlotLabels", true,
+                function() LevelIntoIcon("inspectShowItemLevel", "inspectItemLevelPos") end)
+        );  y = y - h
+        -- The inspected player's average item level (retail always shows it).
+        _, h = W:DualRow(parent, y,
+            InspectLabelToggle("Show Average Item Level", nil,
+                "inspectShowAvgIlvl", "_refreshInspectAverageItemLevelVisibility"),
+            EllesmereUI.BlankRowCfg()
+        );  y = y - h
 
         return y
     end
@@ -2820,7 +2483,7 @@ initFrame:SetScript("OnEvent", function(self)
             if EllesmereUI._Loot_RefreshBorder then EllesmereUI._Loot_RefreshBorder() end
         end
 
-        if EllesmereUI.IS_FOREVER then
+        do
             _, h = W:DualRow(parent, y,
                 { type = "toggle", text = "Quality Color",
                   tooltip = "Colors the window border by the best item.",
@@ -3089,8 +2752,7 @@ initFrame:SetScript("OnEvent", function(self)
 
         row, h = W:DualRow(parent, y,
             { type="toggle", text="Show Alt List",
-              tooltip=EllesmereUI.IS_FOREVER and "Its tabs also list your guild and your friends."
-                  or nil,
+              tooltip="Its tabs also list your guild and your friends.",
               getValue=On,
               setValue=function(v)
                   Set("mailAltList", v)
@@ -3229,7 +2891,7 @@ initFrame:SetScript("OnEvent", function(self)
     local WINDOWS = {
         {
             key   = "charsheet",
-            searchText = EllesmereUI.IS_FOREVER and { "Use Side Tabs" } or nil,
+            searchText = { "Use Side Tabs" },
             title = "Character Sheet",
             desc  = "Equipment panel with stat categories, item level, enchants, gems, and the inspect sheet.",
             reloadMsg = "Character Sheet theme setting requires a UI reload to fully apply.",
@@ -3249,10 +2911,8 @@ initFrame:SetScript("OnEvent", function(self)
             key   = "lfg",
             -- Forever's window is titled "Looking For Group"; the parens keep "lfg"
             -- searchable there (the card search indexes title + desc).
-            title = EllesmereUI.IS_FOREVER and "Looking For Group (LFG)" or "LFG Menu",
-            desc  = EllesmereUI.IS_FOREVER
-                and "Looking For Group window: group listing, group browser and who list, plus the group tooltip."
-                or "Group Finder and Premade Groups window, plus browsing quality-of-life extras.",
+            title = "Looking For Group (LFG)",
+            desc  = "Looking For Group window: group listing, group browser and who list, plus the group tooltip.",
             reloadMsg = "Changing the Group Finder reskin requires a UI reload to fully swap between Blizzard and Ellesmere styles.",
             setEnabled = function(v)
                 if not EllesmereUIDB then EllesmereUIDB = {} end
@@ -3260,7 +2920,7 @@ initFrame:SetScript("OnEvent", function(self)
             end,
             -- Its one extra (Remember Sign-Up Roles) hooks retail's premade sign-up
             -- dialog, which Forever does not have.
-            buildContent = not EllesmereUI.IS_FOREVER and BuildLFGMenuContent or nil,
+            buildContent = false,
         },
         {
             key   = "legacysystem",
@@ -3710,18 +3370,14 @@ initFrame:SetScript("OnEvent", function(self)
             -- Retail: the Friends List module repaints its window to this card
             -- live. WoW Forever: the card drives that client's friends packs
             -- and hosts the friend tiles and auto-accept the module gives retail.
-            desc  = EllesmereUI.IS_FOREVER
-                and "The Social window frame, border, title bar, Battle.net bar, search boxes, filter dropdowns and buttons, and the friend tiles with class icons, class-colored names and region icons. The side tab icons stay untouched."
-                or "The friends window backdrop, frame border, tabs, search boxes, bottom buttons and close button. Friend entries stay untouched; Blizz Default keeps the Friends List module's own flat look.",
-            reloadMsg = EllesmereUI.IS_FOREVER
-                and "Changing the Friends List reskin requires a UI reload to fully swap between Blizzard and Ellesmere styles."
-                or nil,
+            desc  = "The Social window frame, border, title bar, Battle.net bar, search boxes, filter dropdowns and buttons, and the friend tiles with class icons, class-colored names and region icons. The side tab icons stay untouched.",
+            reloadMsg = "Changing the Friends List reskin requires a UI reload to fully swap between Blizzard and Ellesmere styles.",
             setEnabled = function(v)
                 if not EllesmereUIDB then EllesmereUIDB = {} end
                 EllesmereUIDB.reskinSocialUI = v
             end,
-            buildContent = EllesmereUI.IS_FOREVER and BuildFriendsCardContent or nil,
-            searchText = EllesmereUI.IS_FOREVER and { "Custom Friends List Tiles", "Tile Height", "Tile Features" } or nil,
+            buildContent = BuildFriendsCardContent,
+            searchText = { "Custom Friends List Tiles", "Tile Height", "Tile Features" },
         },
         {
             key   = "queuestatus",
@@ -3779,7 +3435,7 @@ initFrame:SetScript("OnEvent", function(self)
     -- for: the Delve Tier Picker and Housing Dashboard never load on that
     -- client, and the Great Vault has no content there. Retail drops the Bag
     -- Bar card (a Forever-only skin). Saved enable keys stay untouched.
-    if EllesmereUI.IS_FOREVER then
+    do
         local foreverDropped = {
             greatvault = true,
             delvepicker = true, housing = true,
@@ -3791,16 +3447,6 @@ initFrame:SetScript("OnEvent", function(self)
         end
         for i = #WINDOWS, 1, -1 do
             if foreverDropped[WINDOWS[i].key] then table.remove(WINDOWS, i) end
-        end
-    else
-        -- The Bag Bar, Progress Legacy, Pet Stable, Keyring and World Refresh
-        -- Timer skins exist only on Forever; drop their cards on retail.
-        for i = #WINDOWS, 1, -1 do
-            local key = WINDOWS[i].key
-            if key == "bagbar" or key == "legacysystem" or key == "stable" or key == "keyring"
-                    or key == "shardtransfer" then
-                table.remove(WINDOWS, i)
-            end
         end
     end
 
@@ -3986,7 +3632,7 @@ initFrame:SetScript("OnEvent", function(self)
         end
 
         local layoutCog
-        if win.key == "charsheet" and EllesmereUI.IS_FOREVER then
+        if win.key == "charsheet" then
             hdr._sectionHeader = hdr
             layoutCog = EllesmereUI.BuildInlineCog(hdr, {
                 title = "Character Sheet Layout",
@@ -5475,8 +5121,7 @@ initFrame:SetScript("OnEvent", function(self)
     -- (its resident file returns at load, so the page would have no DB to read).
     -- Moving windows is a banner on Window Skins that opens Quality of Life's
     -- Shifter, not a tab of its own.
-    local pages = EllesmereUI.IS_FOREVER and { PAGE_WINDOWSKINS, PAGE_TOOLTIPS, PAGE_CHATBUBBLES }
-        or { PAGE_WINDOWSKINS, PAGE_TOOLTIPS, PAGE_CHATBUBBLES, PAGE_DRAGONRIDING }
+    local pages = { PAGE_WINDOWSKINS, PAGE_TOOLTIPS, PAGE_CHATBUBBLES }
     -- Panel shown, or unfolded from its mini window (no page callback runs then): a shown
     -- sample catches up on writes it skipped while hidden (Unlock Mode, other pages). Each
     -- repaint checks that its own sample is the one on screen.
@@ -5491,8 +5136,7 @@ initFrame:SetScript("OnEvent", function(self)
     end)
     EllesmereUI:RegisterModule("EllesmereUIBlizzardSkin", {
         title       = "Blizzard Skins+",
-        description = EllesmereUI.IS_FOREVER and "Themed Blizzard frames: window skins, tooltips, menus, popups, chat bubbles."
-            or "Themed Blizzard frames: window skins, tooltips, menus, popups, chat bubbles, Dragon Riding HUD.",
+        description = "Themed Blizzard frames: window skins, tooltips, menus, popups, chat bubbles.",
         searchTerms = "blizzard skin character sheet tooltip menu popup dragon riding skyriding window skins lfg group finder premade queue pause game menu great vault inspect collections mounts pets toys spellbook talents adventure guide encounter journal professions guild communities calendar achievements mail catalyst gem socket item upgrade upgrades crest loot window loot toast you received popup micro menu modern delves companion brann loot roll need greed pass disenchant loot rolls pending rolls group invite invited to a group role chat bubbles bubble speech balloon",
         pages       = pages,
         buildPage   = function(pageName, parent, yOffset)
@@ -5650,11 +5294,9 @@ initFrame:SetScript("OnEvent", function(self)
                 EllesmereUIDB.reskinLoot = nil
                 EllesmereUIDB.lootIconBorder = nil
                 EllesmereUIDB.lootWindowBorderQualityColor = nil
-                if EllesmereUI.IS_FOREVER then
-                    EllesmereUIDB.foreverLootGlobalBorder = nil
-                    EllesmereUIDB.foreverLootQualityBorder = nil
-                    EllesmereUIDB.foreverLootQualityLabel = nil
-                end
+                EllesmereUIDB.foreverLootGlobalBorder = nil
+                EllesmereUIDB.foreverLootQualityBorder = nil
+                EllesmereUIDB.foreverLootQualityLabel = nil
                 EllesmereUIDB.reskinLootToast = nil
                 EllesmereUIDB.reskinBNetToast = nil
                 EllesmereUIDB.lootToastQualityStrip = nil

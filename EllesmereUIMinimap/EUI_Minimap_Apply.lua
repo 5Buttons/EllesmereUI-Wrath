@@ -271,7 +271,7 @@ local function ApplyMinimap()
     -- WoW Forever's Rotate Minimap shows a fixed ring under the compass, and
     -- Blizzard re-shows it on every rotate change without touching its alpha;
     -- the looks that hide the compass keep it invisible the same way.
-    if EllesmereUI.IS_FOREVER and EBS._MinimapStyle() ~= "blizzard" then
+    if EBS._MinimapStyle() ~= "blizzard" then
         local underlay = _G.MinimapCompassTextureUnderlay
         if underlay then underlay:SetAlpha(0) end
     end
@@ -349,10 +349,10 @@ local function ApplyMinimap()
             EBS._ApplyClassicMinimapChrome(minimap, mapSize)
         else
             EBS._ApplyBlizzMinimapChrome(minimap, mapSize)
-            if EllesmereUI.IS_FOREVER and EBS._MinimapForever() then EBS._ApplyForeverDiel(minimap, mapSize) end
+            if EBS._MinimapForever() then EBS._ApplyForeverDiel(minimap, mapSize) end
             -- WoW Forever: a queue eye Action Bars parks on the ring follows a
             -- resize (its anchor on the map already follows a move).
-            if EllesmereUI.IS_FOREVER then
+            do
                 local ab = EllesmereUI._ModuleNS.EllesmereUIActionBars
                 if ab then ab.AB_ForeverEyeRelayout() end
             end
@@ -759,10 +759,6 @@ local function ApplyMinimap()
                 -- With the Great Vault hover tooltip assigned, clicking the clock opens the vault (same as the Great Vault button), not the clock config.
                 -- WoW Forever has no Great Vault: a saved "vault" reads as none there.
                 local mp = EBS.db and EBS.db.profile.minimap
-                if mp and mp.clockHoverTooltip == "vault" and not EllesmereUI.IS_FOREVER then
-                    EllesmereUI.ToggleGreatVault()
-                    return
-                end
                 if ToggleTimeManager then ToggleTimeManager() end
             end)
         end
@@ -826,7 +822,7 @@ local function ApplyMinimap()
                 EBS._HVRevealMapHover()
                 local mp = EBS.db and EBS.db.profile.minimap
                 local mode = (mp and mp.clockHoverTooltip) or "none"
-                if EllesmereUI.IS_FOREVER and mode == "vault" then mode = "none" end
+                if mode == "vault" then mode = "none" end
                 if mode == "lockouts" then
                     if EllesmereUI.InProtectedInstance() then return end
                     local entries = GetCalendarLockoutEntries()
@@ -1091,7 +1087,7 @@ local function ApplyMinimap()
                 EBS._HVRevealMapHover()
                 local mp = EBS.db and EBS.db.profile.minimap
                 local mode = (mp and mp.fpsHoverTooltip) or "none"
-                if EllesmereUI.IS_FOREVER and mode == "vault" then mode = "none" end
+                if mode == "vault" then mode = "none" end
                 if mode == "lockouts" then
                     if EllesmereUI.InProtectedInstance() then return end
                     local entries = GetCalendarLockoutEntries()
@@ -1111,9 +1107,6 @@ local function ApplyMinimap()
                 if button == "MiddleButton" then EBS._MapMiddleClick(); return end
                 if button ~= "LeftButton" then return end
                 local mp = EBS.db and EBS.db.profile.minimap
-                if mp and mp.fpsHoverTooltip == "vault" and not EllesmereUI.IS_FOREVER then
-                    EllesmereUI.ToggleGreatVault()
-                end
             end)
         end
         local fsz = p.fpsTextSize or 12
@@ -1133,7 +1126,7 @@ local function ApplyMinimap()
         -- Mouse only while a hover tooltip is assigned, so it never blocks map clicks
         -- (WoW Forever reads a saved "vault" as none).
         fpsBg:EnableMouse((p.fpsHoverTooltip or "none") ~= "none"
-            and not (EllesmereUI.IS_FOREVER and p.fpsHoverTooltip == "vault"))
+            and not (p.fpsHoverTooltip == "vault"))
         fpsBg:Show()
         fpsBg._updateNow()
     else

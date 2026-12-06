@@ -526,10 +526,8 @@ initFrame:SetScript("OnEvent", function(self)
                 -- WoW Forever's own art exists only on that client.
                 local values = { blizzard="Modern", classic="Classic" }
                 local order = { "blizzard", "classic" }
-                if EllesmereUI.IS_FOREVER then
-                    values.forever = "WoW Forever"
-                    order[#order + 1] = "forever"
-                end
+                values.forever = "WoW Forever"
+                order[#order + 1] = "forever"
                 rows[#rows + 1] = { type="dropdown", label="Art", values=values, order=order,
                   get=function() return ns.AB_CapsArt(o.key()) end,
                   set=function(v) o.write("endCapArt", v) end }

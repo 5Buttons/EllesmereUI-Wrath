@@ -115,7 +115,7 @@ local function RFProfile()
     return n and n.db and n.db.profile
 end
 
-local IS_FOREVER = EllesmereUI.IS_FOREVER == true
+local IS_FOREVER = true
 
 -- The WoW Forever variant is Blizzard Style everywhere a base style is
 -- asked for (module seeds, the whole-UI font slots, Active()); the window
@@ -193,7 +193,7 @@ local BY_KEY  = {}
 -- loads the style's saved slot instead (see the per-style slots below).
 local function Register(key, folder, display, profileFn, flag, classicFlag, activeFnName, onEnable)
     -- The Forever sibling flag, on the Forever client only.
-    local foreverFlag = IS_FOREVER and (flag:gsub("Blizzard", "Forever", 1)) or nil
+    local foreverFlag = (flag:gsub("Blizzard", "Forever", 1))
     local get, set = FlagAccessors(profileFn, flag, classicFlag, foreverFlag)
     local m = { key = key, folder = folder, display = display, get = get, set = set,
                 active = activeFnName and ActiveFn(folder, activeFnName) or function() return BaseKey(get()) end,
@@ -266,7 +266,6 @@ Register("minimap",      "EllesmereUIMinimap",         "Minimap",
     -- same way when a pick changes. Classic WoW UI also centres the zone text
     -- in the banner's text slot (its X/Y offsets back to 0).
     function(p, styleKey, isForever)
-        if not EllesmereUI.IS_FOREVER then p.omniumFolioCorner = "BOTTOMRIGHT" end
         local square
         if isForever then
             if p.foreverBorder == "slim" then
@@ -275,7 +274,7 @@ Register("minimap",      "EllesmereUIMinimap",         "Minimap",
                 square = p.foreverBorder ~= "circle" and EllesmereUI.ForeverHeavyOK()
             end
         else
-            square = styleKey == "blizzard" and EllesmereUI.IS_FOREVER and p.blizzBorder ~= "circle"
+            square = styleKey == "blizzard" and p.blizzBorder ~= "circle"
         end
         if square then
             p.clockMode, p.clockPosition, p.clockOffsetY = "inside", "bottom", 0
@@ -309,7 +308,7 @@ Register("damagemeters", "EllesmereUIDamageMeters",    "Damage Meters",
 -- it for the whole account. The row reads without creating the table
 -- (opening this page writes nothing); a style write creates it. nil while
 -- Forever Essentials is disabled.
-if EllesmereUI.IS_FOREVER then
+do
 local function TMStore(create)
     if not NS("EllesmereUIForeverEssentials") or not EllesmereUIDB then return nil end
     local t = EllesmereUIDB.threatMeter
@@ -341,12 +340,10 @@ Register("questtracker", "EllesmereUIQuestTracker",    "Quest Tracker",
 -- be on by default if a user activates the wow forever or ellesmereui theme"),
 -- through its toggle's own write, which the toggle can turn off again later.
 -- Blizzard Style and Classic WoW UI leave the pick as it is.
-if IS_FOREVER then
-    BY_KEY.questtracker.onSwitch = function(p, to)
-        local n = NS("EllesmereUIQuestTracker")
-        if (to == "eui" or to == "forever") and n and n.SetCustomTrackerWanted then
-            n.SetCustomTrackerWanted(p, true)
-        end
+BY_KEY.questtracker.onSwitch = function(p, to)
+    local n = NS("EllesmereUIQuestTracker")
+    if (to == "eui" or to == "forever") and n and n.SetCustomTrackerWanted then
+        n.SetCustomTrackerWanted(p, true)
     end
 end
 Register("chat",         "EllesmereUIChat",            "Chat",
@@ -356,7 +353,7 @@ Register("chat",         "EllesmereUIChat",            "Chat",
 -- BagsForeverWanted), so the first-install look reaches it with no write and
 -- ApplyAll leaves it out; a pick here is saved either way (false = the
 -- EllesmereUI style), so it holds against that majority.
-if IS_FOREVER then
+do
     local function BagsProfile()
         local db = EllesmereUI._bagsDB
         return db and db.profile
@@ -396,15 +393,6 @@ Register("raidframes",   "EllesmereUIRaidFrames",      "Raid & Party Frames",
         local rf = NS("EllesmereUIRaidFrames")
         if rf and rf.RF_SeedStock then rf.RF_SeedStock(p, styleKey) end
     end)
-if not EllesmereUI.IS_FOREVER then
--- WoW Forever has no skyriding (no HUD, no row there).
-Register("dragonriding", "EllesmereUIBlizzardSkin",    "Skyriding HUD",
-    DragonRidingProfile, "useBlizzardStyle", "useClassicStyle", "EDR_Style")
-BY_KEY.dragonriding.enableName = "Blizzard Skins+"
--- The Friends List module never loads on WoW Forever (no row there).
-Register("friends",      "EllesmereUIFriends",         "Friends List",
-    FriendsProfile, "useBlizzardStyle", "useClassicStyle", "FR_Style")
-end
 
 -------------------------------------------------------------------------------
 --  Per-style slots. Every setting a style's defaults write (the onEnable
@@ -497,7 +485,7 @@ local SLOT_KEYS = {
 }
 -- The threat meter's seeds write into its appearance groups, two levels down
 -- in its account table; the stamps sit at the top.
-if EllesmereUI.IS_FOREVER then
+do
     SLOT_KEYS.threatmeter = {
         stamps = { "blizzBgAlphaSeeded", "classicSeeded" },
         keys = { "appearance.colors.bgAlpha", "appearance.colors.bgR", "appearance.colors.bgG",
@@ -523,7 +511,7 @@ end
 -- the variant keeps none, so every visit seeds them again (seed). A switch
 -- between the other looks never touches them. The modules bank the same
 -- store at enable for a profile that arrives already switched.
-if IS_FOREVER then
+do
     local FOREVER_SLOT_KEYS = {
         nameplates = { keys = { "textSlotLeft", "classificationHideRare" },
                        stamps = { "foreverLevelSlotSeeded", "foreverRareSeeded" },
@@ -737,9 +725,7 @@ EllesmereUI.BlizzStyle = BlizzStyle
 local STYLE_VALUES = { eui = "EllesmereUI Style", blizzard = "Blizzard Style", classic = "Classic WoW UI" }
 -- The WoW Forever variant exists on the Forever client only. Named as a
 -- style, so a requirement tooltip never reads as the game client.
-if IS_FOREVER then
-    STYLE_VALUES.forever = "WoW Forever Style"
-end
+STYLE_VALUES.forever = "WoW Forever Style"
 
 local function SupportsStyle(m, styleKey)
     return not m.styles or m.styles[styleKey]
@@ -1069,7 +1055,7 @@ local function PromptStyleChanges(changes, wholeUIStyle)
             EllesmereUI.SpecOverrides_CloseEditSessions()
             -- WoW Forever: a look committed here settles the first-install
             -- picker, so it never asks again over a choice already made.
-            if EllesmereUI.IS_FOREVER and EllesmereUIDB then EllesmereUIDB.styleChoicePending = nil end
+            if EllesmereUIDB then EllesmereUIDB.styleChoicePending = nil end
             local legacy = wholeUIStyle and InferredStockStyle()
             for i = 1, #changes do
                 SwitchModuleStyle(changes[i].m, changes[i].key)

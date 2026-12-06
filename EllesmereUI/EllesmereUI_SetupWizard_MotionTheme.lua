@@ -57,7 +57,7 @@ end
 
 local function IsForever(ctx)
     if ctx and ctx.IS_FOREVER ~= nil then return ctx.IS_FOREVER == true end
-    return EllesmereUI.IS_FOREVER == true
+    return true
 end
 
 -- A box of ours for the step's content, centered in the step area. The core

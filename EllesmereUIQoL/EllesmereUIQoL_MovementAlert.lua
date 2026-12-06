@@ -874,7 +874,7 @@ local function GetPlayerMovementSpells()
     local classAbilities = MOVEMENT_ABILITIES[class]
     if not classAbilities then return {} end
     local specAbilities = classAbilities[specId]
-    if EllesmereUI.IS_FOREVER then specAbilities = ForeverMovementList() end
+    specAbilities = ForeverMovementList()
     if not specAbilities then return {} end
 
     local result, seen = {}, {}
@@ -1084,7 +1084,7 @@ local function CacheMovementSpells(fullReset)
     local overrides = MA().spellOverrides or {}
     local classAbilities = MOVEMENT_ABILITIES[class]
     local specAbilities = classAbilities and specId and classAbilities[specId]
-    if EllesmereUI.IS_FOREVER and specId then specAbilities = ForeverMovementList() end
+    if specId then specAbilities = ForeverMovementList() end
     if specAbilities then
         for _, spellId in ipairs(specAbilities) do
             local spellOverride = overrides[spellId]
@@ -2100,7 +2100,7 @@ local function IsValidTimeSpiralProc(spellId)
     local specId = ResolvePlayerSpecId()
     local classData = MOVEMENT_ABILITIES[class]
     local specSpells = classData and specId and classData[specId]
-    if EllesmereUI.IS_FOREVER and specId then specSpells = ForeverMovementList() end
+    if specId then specSpells = ForeverMovementList() end
     local matched = false
     if specSpells then
         for _, id in ipairs(specSpells) do

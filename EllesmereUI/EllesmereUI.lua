@@ -1342,7 +1342,7 @@ local function AdoptNamedEntries(chars)
     -- character's. A moved character keeps both; a reroll under a freed name
     -- starts again at level 1. Race can be changed, so it is not compared.
     -- Latest seen wins; nothing moves while the class or level cannot be read.
-    if EllesmereUI.IS_FOREVER and type(chars[guid]) ~= "table" then
+    if type(chars[guid]) ~= "table" then
         local Plain = EllesmereUI.PlainString
         local full, realm = RosterName(), Plain(EllesmereUI.RealmGroupName())
         local _, class = UnitClass("player")
@@ -1429,11 +1429,7 @@ local function RecordIdentity(level)
     local Plain = EllesmereUI.PlainString
     c.name = RosterName() or c.name
     c.realm = Plain(EllesmereUI.RealmGroupName()) or c.realm
-    if EllesmereUI.IS_FOREVER then
-        c.realmKey = c.realm
-    else
-        c.realmKey = Plain(GetNormalizedRealmName and GetNormalizedRealmName()) or c.realmKey
-    end
+    c.realmKey = c.realm
     local _, class = UnitClass("player")
     c.class = Plain(class) or c.class
     local _, race = UnitRace("player")
@@ -1499,7 +1495,7 @@ function EllesmereUI.BuildFullName(charName, realmName)
     local base, suffix = charName:match("^([^%-]+)%-(.+)$")
     base = base or charName
     -- Forever is realmless: the server only finds "Name Surname", never "-Realm".
-    if EllesmereUI.IS_FOREVER then return base end
+    do return base end
 
     if type(realmName) == "string" then
         local realm = (realmName:gsub("%s+", ""))
@@ -2295,7 +2291,7 @@ do
     -- Crit for the running client: the Forever pick there, the retail rule here.
     -- Returns percent, rating index.
     function EllesmereUI.PlayerCritChance()
-        if EllesmereUI.IS_FOREVER then return EllesmereUI.ForeverCritChance() end
+        do return EllesmereUI.ForeverCritChance() end
         local ranged, melee = GetRangedCritChance(), GetCritChance()
         local spell, school = GetSpellCritChance(2), 2
         local secret = false
@@ -4867,7 +4863,7 @@ initFrame:SetScript("OnEvent", function(self, event)
         end
         TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, ItemIdMaxStackHook)
 
-        if EllesmereUI.IS_FOREVER then
+        do
             -- Item Level on weapon and armor tooltips, WoW Forever only: its tooltips carry no
             -- item level line, where retail's carry one natively. Independent of the tooltip
             -- reskin, like the ID lines above (Tooltips & Menus > Show Item Level for Items, off

@@ -10,7 +10,6 @@ local ns = select(2, ...)
 local I = ns._bagsInternals
 if not (ns and ns.GetSelection and I) then return end
 local EUI = EllesmereUI
-if not EUI.IS_FOREVER then return end
 local KEYRING = Enum.BagIndex and Enum.BagIndex.Keyring
 if not KEYRING then return end
 

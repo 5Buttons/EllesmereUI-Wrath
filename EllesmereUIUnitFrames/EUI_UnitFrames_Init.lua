@@ -640,7 +640,7 @@ local function InitializeFrames()
             PP.Point(bar, "BOTTOMLEFT", anchorFrame, "TOPLEFT", 0, 0)
             PP.Point(bar, "BOTTOMRIGHT", anchorFrame, "TOPRIGHT", 0, 0)
             local _, cls = UnitClass("player")
-            SetHealthStrip(bar, EllesmereUI.IS_FOREVER == true and not stock
+            SetHealthStrip(bar, not stock
                 and DruidNeedsCatForm(cls, bar._powerType))
             local fw = db.profile.player.frameWidth or 181
             if bar._repositionForWidth then
@@ -978,10 +978,6 @@ local function InitializeFrames()
     local cpSpecInitDone = false
     -- WoW Forever keys the class resource by class alone (ClassPowerEntry), so
     -- a spec event there can never change the bar: no teardown on it.
-    if EllesmereUI.IS_FOREVER ~= true then
-        cpSpecWatcher:RegisterEvent("PLAYER_ENTERING_WORLD")
-        cpSpecWatcher:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
-    end
     cpSpecWatcher:SetScript("OnEvent", function(_, event, unit)
         if event == "PLAYER_ENTERING_WORLD" then
             cpSpecInitDone = true
@@ -1105,7 +1101,7 @@ local function InitializeFrames()
     -- there; ns._ufComboFrameKept lets a later Combo Points change take it
     -- down (ns.UF_ApplyForeverComboArc). The hidden parent is pinned for the
     -- session, like every frame HandleFrame takes.
-    if EllesmereUI.IS_FOREVER == true and _G.ComboFrame then
+    if _G.ComboFrame then
         if targetFrameSource ~= "blizzard"
            or (classPowerStyle ~= "none" and classPowerStyle ~= "blizzard") then
             ns.UF_HideBlizzardFrame(_G.ComboFrame)

@@ -1868,7 +1868,6 @@ function ns.UFO_BuildBuffsDebuffsSection(parent, y, ctx)
                         if ps.buffFilters and next(ps.buffFilters) then
                             -- WoW Forever: visible filters only (a hidden retail
                             -- preset shows nothing on this client).
-                            if not EllesmereUI.IS_FOREVER then return true end
                             for fid in pairs(ps.buffFilters) do
                                 if not ns.PAB_HiddenPresetFilter(fid) then return true end
                             end

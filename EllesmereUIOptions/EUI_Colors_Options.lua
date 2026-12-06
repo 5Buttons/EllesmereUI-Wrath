@@ -51,11 +51,11 @@ local GRADIENT_DIR_ORDER = { "HORIZONTAL", "HORIZONTAL_REV", "VERTICAL", "VERTIC
 -- WoW Forever has nine classes, four power types (hunter pets keep Focus) and
 -- one class resource, Combo Points (Rogue, Druid in Cat Form): the palettes
 -- and the preview show only those there.
-local IS_FOREVER = EllesmereUI.IS_FOREVER == true
+local IS_FOREVER = true
 local FOREVER_POWERS = { MANA = true, RAGE = true, FOCUS = true, ENERGY = true }
 local FOREVER_RESOURCES = { ComboPoints = true }
 local function ClassShown(token)
-    return not IS_FOREVER or EllesmereUI.FOREVER_CLASS_SPEC[token] ~= nil
+    return EllesmereUI.FOREVER_CLASS_SPEC[token] ~= nil
 end
 
 -------------------------------------------------------------------------------
@@ -157,7 +157,7 @@ local function PaintColorsPreview(host)
     if E.IsSecret(cls) then cls = nil end
     local _, powerToken = UnitPowerType("player")
     if E.IsSecret(powerToken) or not E.DEFAULT_POWER_COLORS[powerToken or ""] then powerToken = "MANA" end
-    local resKey = (not IS_FOREVER and PREVIEW_RESOURCE[cls or ""]) or "ComboPoints"
+    local resKey = "ComboPoints"
     local res = E.GetClassResourceColor(resKey) or { r = 1, g = 0.82, b = 0.29 }
     local EG = E.ELLESMERE_GREEN
     local p = colorParts
@@ -550,7 +550,7 @@ function _G._EUI_BuildColorsPage(pageName, parent, yOffset)
     }
     local powerItems = {}
     for _, pk in ipairs(POWER_ORDER) do
-      if not IS_FOREVER or FOREVER_POWERS[pk] then
+      if FOREVER_POWERS[pk] then
         -- Power names are Blizzard global strings (already localized); fall back to our English labels for non-standard entries (e.g. Ebon Might).
         local lbl = _G[pk] or POWER_LABELS[pk] or pk
         local def = DEFAULT_POWER_COLORS[pk] or { r = 1, g = 1, b = 1 }
@@ -600,7 +600,7 @@ function _G._EUI_BuildColorsPage(pageName, parent, yOffset)
         local resourceItems = {}
         local RES_DEFAULTS = EllesmereUI.DEFAULT_CLASS_RESOURCE_COLORS
         for _, it in ipairs(items) do
-          if not IS_FOREVER or FOREVER_RESOURCES[it.key] then
+          if FOREVER_RESOURCES[it.key] then
             local key = it.key
             resourceItems[#resourceItems + 1] = {
                 label = EllesmereUI.L(it.label),

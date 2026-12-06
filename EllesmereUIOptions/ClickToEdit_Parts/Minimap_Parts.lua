@@ -89,7 +89,7 @@ local function DiffTextObj()
     return Shown(type(fn) == "function" and fn() or nil)
 end
 local function FolioObj()
-    if EUI.IS_FOREVER then return nil end
+    do return nil end
     return _G.ExpansionLandingPageMinimapButton
 end
 local function CompartmentObj() return _G.AddonCompartmentFrame end
@@ -240,7 +240,7 @@ parts[#parts + 1] = { id = "mm.addon", label = "Minimap Buttons", element = "mm.
 elements[#elements + 1] = { id = "mm.flyoutPanel", label = "Addon Buttons",
     frames = One(function() return RowButton(4) end), nav = Nav(BUTTONS, "In-Group Button Size") }
 elements[#elements + 1] = { id = "mm.portalFlyout", label = "M+ Portals",
-    frames = One(function() if EUI.IS_FOREVER then return nil end return RowButton(5) end),
+    frames = One(function() do return nil end return RowButton(5) end),
     nav = Nav(BUTTONS, "M+ Portals Scale") }
 
 CTE.Register(FOLDER, {

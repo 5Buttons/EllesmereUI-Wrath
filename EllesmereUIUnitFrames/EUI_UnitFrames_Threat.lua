@@ -126,7 +126,7 @@ end
 --  defines none of it). The watcher carries no events until
 --  SetThreatPctEnabled(true).
 -------------------------------------------------------------------------------
-if EllesmereUI.IS_FOREVER then
+do
     -- Inside spots sit on the health bar; outside spots sit beside the whole
     -- frame (past an attached portrait), centred on its height.
     local POS = {

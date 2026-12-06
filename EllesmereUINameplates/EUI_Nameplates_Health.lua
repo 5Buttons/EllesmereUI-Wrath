@@ -28,7 +28,7 @@ I.profileSetters[#I.profileSetters + 1] = function(v) p = v end
 
 -- WoW Forever: no health number under 10,000 abbreviates (EllesmereUI_NumberFormat.lua).
 -- On ns, not a local: this chunk is near its 200-local cap.
-ns.AbbreviateNumbers = (EllesmereUI.IS_FOREVER and EllesmereUI.ForeverAbbreviateNumbers) or AbbreviateNumbers
+ns.AbbreviateNumbers = EllesmereUI.ForeverAbbreviateNumbers or AbbreviateNumbers
 -- Health, max health and absorb text: the global Number Format for valueType
 -- (the threat gap text keeps the default above).
 ns.AbbreviateValue = EllesmereUI.AbbreviateValue

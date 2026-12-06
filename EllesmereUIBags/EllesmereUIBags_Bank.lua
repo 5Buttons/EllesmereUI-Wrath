@@ -387,7 +387,7 @@ end
 -------------------------------------------------------------------------------
 local RefreshBankBags
 local bankBagsWindow
-if EUI.IS_FOREVER then
+do
     local BANK_BAG_SLOTS = Enum.BagIndex.Characterbanktab
 
     local bagsWin = CreateFrame("Frame", nil, EUI_Bank)
@@ -1253,7 +1253,7 @@ EUI_Bank._updateThumb = UpdateThumb
 --  Blizzard's own purchase button (its confirmation does the buying).
 -------------------------------------------------------------------------------
 local UpdateBaseTabPrompt
-if EUI.IS_FOREVER then
+do
     local prompt
 
     local function BaseTabFree()
@@ -3835,7 +3835,7 @@ eventFrame:RegisterEvent("BANK_TAB_SETTINGS_UPDATED")
 eventFrame:RegisterEvent("PLAYER_ACCOUNT_BANK_TAB_SLOTS_CHANGED")
 -- A skill rank change can flip an item's unusable tint, which the bank draws too.
 eventFrame:RegisterEvent("SKILL_LINES_CHANGED")
-if EUI.IS_FOREVER then eventFrame:RegisterEvent("BAG_CONTAINER_UPDATE") end
+eventFrame:RegisterEvent("BAG_CONTAINER_UPDATE")
 eventFrame:SetScript("OnEvent", function(_, event)
     if event == "BANKFRAME_OPENED" then
         -- WoW Forever's Gamepad interface style at login: Blizzard's bank
@@ -4062,7 +4062,7 @@ loader:SetScript("OnEvent", function(self)
     end
     -- WoW Forever with the Gamepad interface style at login: Blizzard's bank
     -- keeps the D-pad navigation, so it goes back under its own parent.
-    if EUI.IS_FOREVER and BankFrame and ns.PadUIStandDown() then
+    if BankFrame and ns.PadUIStandDown() then
         BankFrame:SetParent(UIParent)
     end
     -- Apply default view based on setting

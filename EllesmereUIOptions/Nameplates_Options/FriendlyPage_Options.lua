@@ -159,7 +159,7 @@ local function BuildFriendlyPage(pageName, parent, yOffset)
                     "ShowClassColorInFriendlyNameplate",
                     "nameplateUseClassColorForFriendlyPlayerUnitNames",
                     -- Show Realm Names' CVar (retail only: EUI never writes it on WoW Forever).
-                    not EllesmereUI.IS_FOREVER and "nameplateShowFriendlyRealmName" or nil,
+                    false,
                 }) do
                     local d = GetCVarDefault(cvar)
                     if d ~= nil then pcall(EllesmereUI.SetCVar, cvar, d, "EllesmereUINameplates") end
@@ -296,7 +296,7 @@ local function BuildFriendlyPage(pageName, parent, yOffset)
     -- Show Realm Names: the fifth row of the first row's cog, retail only (WoW
     -- Forever's names carry no realm). The friendly pass writes the CVar
     -- Blizzard's own names follow; ours are recomposed.
-    local realmRow = not EllesmereUI.IS_FOREVER and
+    local realmRow = false and
         { type="toggle", label="Show Realm Names",
           tooltip="Adds the realm to friendly players from other realms. While off, Blizzard shows (*) instead inside instances.",
           disabled=friendlyPlayersOff, disabledTooltip=STYLE_REQ, rawTooltip=true,
@@ -305,7 +305,7 @@ local function BuildFriendlyPage(pageName, parent, yOffset)
             DB().friendlyShowRealmName = v and true or false
             if ns.UpdateFriendlyNameplateSystem then ns.UpdateFriendlyNameplateSystem() end
             if ns.RefreshFriendlyBelowName then ns.RefreshFriendlyBelowName() end
-          end } or nil
+          end }
 
     -- The health bar plate's two rows (the bar's size; its color and the health
     -- percent) are on the page only under the Nameplate style, and the name size

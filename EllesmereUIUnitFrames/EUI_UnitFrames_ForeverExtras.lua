@@ -293,7 +293,6 @@ end
 -- options setters reach it through ReloadAndUpdate) and it is safe to call
 -- directly; it returns at once off WoW Forever.
 function ns.UF_ApplyPetHappiness()
-    if EllesmereUI.IS_FOREVER ~= true then return end
     local pf = frames.pet
     local s = db.profile.pet
     local h = pf and pf._petHappy
@@ -438,13 +437,11 @@ function ns.UF_BuildComboArc(host)
 end
 -- The arc's event receiver (the Forever client only; armed by
 -- ns.UF_ApplyForeverComboArc).
-if EllesmereUI.IS_FOREVER == true then
-    ns._ufComboEv = CreateFrame("Frame")
-    ns._ufComboEv:SetScript("OnEvent", function(_, ...)
-        local arc = ns._ufComboArc
-        if arc then ns.UF_ComboArcRefresh(arc, ...) end
-    end)
-end
+ns._ufComboEv = CreateFrame("Frame")
+ns._ufComboEv:SetScript("OnEvent", function(_, ...)
+    local arc = ns._ufComboArc
+    if arc then ns.UF_ComboArcRefresh(arc, ...) end
+end)
 -- The classes the arc draws for (combo points on WoW Forever).
 function ns.UF_ComboClass()
     local _, cls = UnitClass("player")
@@ -545,7 +542,6 @@ end
 -- pass, the class resource toggle and the Combo Points setter run it; it
 -- returns at once off WoW Forever.
 function ns.UF_ApplyForeverComboArc()
-    if EllesmereUI.IS_FOREVER ~= true then return end
     local arc, ev = ns._ufComboArc, ns._ufComboEv
     local host
     if ns.UF_Forever() and db.profile.player.classPowerStyle == "blizzard" and ns.UF_ComboClass() then

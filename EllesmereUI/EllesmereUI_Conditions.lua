@@ -55,7 +55,6 @@ end
 
 -- WoW Forever spec group: 1 primary, 2 secondary; nil elsewhere.
 local function ActiveSpecGroup()
-    if EllesmereUI.IS_FOREVER ~= true then return nil end
     local f = C_SpecializationInfo and C_SpecializationInfo.GetActiveSpecGroup
     return f and f() or nil
 end
@@ -89,14 +88,12 @@ EllesmereUI.CONDITIONS = {
 -- WoW Forever only: its Gamepad interface style has no retail counterpart
 -- (PadGamepadUI reads false there), so retail lists no row or icon for it; a
 -- group imported there with it checked simply never matches on it.
-if EllesmereUI.IS_FOREVER == true then
-    EllesmereUI.CONDITIONS[#EllesmereUI.CONDITIONS + 1] = { id = "gamepad", label = "Gamepad Mode",
-        tooltip = "Active while WoW's gamepad interface is on." }
-    EllesmereUI.CONDITIONS[#EllesmereUI.CONDITIONS + 1] = { id = "secondaryspec", label = "Secondary Spec",
-        requires = HasDualSpec,
-        tooltip = "Active while your secondary spec is active.",
-        requiresHint = "Learn Dual Specialization to use this condition." }
-end
+EllesmereUI.CONDITIONS[#EllesmereUI.CONDITIONS + 1] = { id = "gamepad", label = "Gamepad Mode",
+    tooltip = "Active while WoW's gamepad interface is on." }
+EllesmereUI.CONDITIONS[#EllesmereUI.CONDITIONS + 1] = { id = "secondaryspec", label = "Secondary Spec",
+    requires = HasDualSpec,
+    tooltip = "Active while your secondary spec is active.",
+    requiresHint = "Learn Dual Specialization to use this condition." }
 
 local INSTANCE_COND = {
     party = "dungeon",
@@ -444,14 +441,12 @@ evFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
 -- The interface-style switch is WoW Forever's. Registering an event name the
 -- client does not know errors at load, so the name is checked first (as the
 -- Action Bars and Quest Tracker registrations do).
-if EllesmereUI.IS_FOREVER == true
-   and not (C_EventUtils and C_EventUtils.IsEventValid
+if not (C_EventUtils and C_EventUtils.IsEventValid
             and not C_EventUtils.IsEventValid("INPUT_DEVICE_INTERFACE_TRANSITION")) then
     evFrame:RegisterEvent("INPUT_DEVICE_INTERFACE_TRANSITION")
 end
 -- Spec group swap (WoW Forever) drives the Secondary Spec flips.
-if EllesmereUI.IS_FOREVER == true
-   and not (C_EventUtils and C_EventUtils.IsEventValid
+if not (C_EventUtils and C_EventUtils.IsEventValid
             and not C_EventUtils.IsEventValid("ACTIVE_TALENT_GROUP_CHANGED")) then
     evFrame:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
 end

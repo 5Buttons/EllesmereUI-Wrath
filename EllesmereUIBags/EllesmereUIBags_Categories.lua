@@ -535,7 +535,7 @@ local function BuildSetGearLookup()
     if not setIDs then return end
     -- WoW Forever crashes the client inside GetItemLocations for some sets:
     -- there the sets' item IDs are matched against the container slots instead.
-    local foreverItems = EllesmereUI.IS_FOREVER and _foreverSetItems
+    local foreverItems = _foreverSetItems
     if foreverItems then wipe(foreverItems) end
     for _, setID in ipairs(setIDs) do
         if wantNames then

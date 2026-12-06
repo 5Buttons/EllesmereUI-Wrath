@@ -1158,7 +1158,7 @@ function EllesmereUI.SpecOverrides_ApplyBm(specID, force, noPageRefresh)
     local s = GetBmStore()
     if not s then
         -- WoW Forever: no spec fork is live on a profile without the store.
-        if EllesmereUI.IS_FOREVER then EllesmereUI._SO_SetForkSpec(false, nil) end
+        EllesmereUI._SO_SetForkSpec(false, nil)
         return
     end
     -- Import window: NO apply may run between the store merge and the post-reload
@@ -1195,12 +1195,10 @@ function EllesmereUI.SpecOverrides_ApplyBm(specID, force, noPageRefresh)
     -- the open Buff Manager page when it moved. Put back below when the
     -- pointer does not move.
     local fvPrev
-    if EllesmereUI.IS_FOREVER then
-        EllesmereUI._SO_SeedForkSpec(false)
-        fvPrev = EllesmereUI._SO_SetForkSpec(false, want, specID)
-    end
+    EllesmereUI._SO_SeedForkSpec(false)
+    fvPrev = EllesmereUI._SO_SetForkSpec(false, want, specID)
     if want == s.active and not force then
-        if EllesmereUI.IS_FOREVER and fvPrev ~= EllesmereUI.SpecOverrides_BmForkSpecID then
+        if fvPrev ~= EllesmereUI.SpecOverrides_BmForkSpecID then
             EllesmereUI._SO_ForkReDrive(false, noPageRefresh)
         end
         return
@@ -1226,7 +1224,7 @@ function EllesmereUI.SpecOverrides_ApplyBm(specID, force, noPageRefresh)
     end
     -- WoW Forever: the pointer did not move, so the spec goes back to the
     -- one the live layer serves.
-    if EllesmereUI.IS_FOREVER and s.active ~= want then
+    if s.active ~= want then
         EllesmereUI.SpecOverrides_BmForkSpecID = type(s.active) == "number" and fvPrev or nil
     end
 end
@@ -1332,15 +1330,13 @@ function EllesmereUI.SpecOverrides_RemoveBmLayout(groupId)
         -- WoW Forever: the baseline serves no fork spec; cleared before the
         -- paint (its refresh reads it), put back when the paint fails.
         local fvPrev
-        if EllesmereUI.IS_FOREVER then
-            fvPrev = EllesmereUI._SO_SetForkSpec(false, nil)
-        end
+        fvPrev = EllesmereUI._SO_SetForkSpec(false, nil)
         -- Pointer moves only with a landed paint (or nothing to restore).
         if not s.baselineLayout or BmApplyLayer(s.baselineLayout) then
             s.active = nil
             -- Nothing painted: the frames move to the class's bucket.
             if fvPrev and not s.baselineLayout then EllesmereUI._SO_ForkReDrive(false) end
-        elseif EllesmereUI.IS_FOREVER then
+        else
             EllesmereUI.SpecOverrides_BmForkSpecID = fvPrev
         end
     end
@@ -1534,7 +1530,7 @@ function EllesmereUI.SpecOverrides_ApplyDm(specID, force, noPageRefresh)
     local s = GetDmStore()
     if not s then
         -- WoW Forever: no spec fork is live on a profile without the store.
-        if EllesmereUI.IS_FOREVER then EllesmereUI._SO_SetForkSpec(true, nil) end
+        EllesmereUI._SO_SetForkSpec(true, nil)
         return
     end
     -- Import window: same suppression as SpecOverrides_ApplyBm (pre-reload
@@ -1566,12 +1562,10 @@ function EllesmereUI.SpecOverrides_ApplyDm(specID, force, noPageRefresh)
     -- twin); with no paint, re-drive the frames and the open Debuff Manager
     -- page when it moved.
     local fvPrev
-    if EllesmereUI.IS_FOREVER then
-        EllesmereUI._SO_SeedForkSpec(true)
-        fvPrev = EllesmereUI._SO_SetForkSpec(true, want, specID)
-    end
+    EllesmereUI._SO_SeedForkSpec(true)
+    fvPrev = EllesmereUI._SO_SetForkSpec(true, want, specID)
     if want == s.active and not force then
-        if EllesmereUI.IS_FOREVER and fvPrev ~= EllesmereUI.SpecOverrides_DmForkSpecID then
+        if fvPrev ~= EllesmereUI.SpecOverrides_DmForkSpecID then
             EllesmereUI._SO_ForkReDrive(true, noPageRefresh)
         end
         return
@@ -1588,7 +1582,7 @@ function EllesmereUI.SpecOverrides_ApplyDm(specID, force, noPageRefresh)
         s.active = want
     end
     -- WoW Forever: the pointer did not move (see the BM twin).
-    if EllesmereUI.IS_FOREVER and s.active ~= want then
+    if s.active ~= want then
         EllesmereUI.SpecOverrides_DmForkSpecID = type(s.active) == "number" and fvPrev or nil
     end
 end
@@ -1678,15 +1672,13 @@ function EllesmereUI.SpecOverrides_RemoveDmLayout(groupId)
     if s.active == groupId then
         -- WoW Forever: the baseline serves no fork spec (see the BM twin).
         local fvPrev
-        if EllesmereUI.IS_FOREVER then
-            fvPrev = EllesmereUI._SO_SetForkSpec(true, nil)
-        end
+        fvPrev = EllesmereUI._SO_SetForkSpec(true, nil)
         if not s.baselineLayout or DmApplyLayer(s.baselineLayout) then
             s.active = nil
             -- Nothing painted: the frames and the open Debuff Manager page
             -- move to the class's bucket.
             if fvPrev and not s.baselineLayout then EllesmereUI._SO_ForkReDrive(true) end
-        elseif EllesmereUI.IS_FOREVER then
+        else
             EllesmereUI.SpecOverrides_DmForkSpecID = fvPrev
         end
     end

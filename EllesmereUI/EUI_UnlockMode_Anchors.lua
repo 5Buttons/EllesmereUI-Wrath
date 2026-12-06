@@ -655,8 +655,7 @@ local function ValidateStoredLinks()
     -- client on the same terms (its other end live, a unit frame key, or
     -- another such key).
     local function clientAbsent(key)
-        return EllesmereUI.IS_FOREVER == true
-            and (key == "FavorBar" or key == "EUI_BattleRes" or key == "EUI_Bloodlust")
+        return (key == "FavorBar" or key == "EUI_BattleRes" or key == "EUI_Bloodlust")
     end
     local function LinkGone(childKey, targetKey)
         local childGone, targetGone = MissingForGood(childKey), MissingForGood(targetKey)

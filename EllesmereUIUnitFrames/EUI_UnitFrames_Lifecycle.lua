@@ -241,7 +241,7 @@ do
         if role == "HEALER" then helpSpell = HELP_HEAL[pClass] end
         -- WoW Forever has no spec roles: a healing class counts as its healing
         -- spec and range-checks with its best heal in the spellbook.
-        if EllesmereUI.IS_FOREVER then
+        do
             local list = EllesmereUI.FOREVER_HEAL_SPELLS[pClass]
             for i = 1, (list and #list or 0) do
                 if Known(list[i]) then helpSpell = list[i]; break end

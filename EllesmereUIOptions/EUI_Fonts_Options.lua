@@ -182,7 +182,7 @@ local function TileActionBars(parent, y, W, tile)
         -- WoW Forever has no House Favor bar: its slot is blank there.
         _, h = W:DualRow(parent, y,
             dataBarCfg("Reputation Bar Text Size", "RepBar"),
-            EllesmereUI.IS_FOREVER and BLANK()
+            BLANK()
                 or dataBarCfg("House Favor Bar Text Size", "FavorBar"));  y = y - h
         y = LinkRow(parent, y, "Keybind, Macro, Charges & Cooldown Text (per bar)",
             tile.folder, "Bar Display", "TEXT", "Keybind Text Size")
@@ -541,7 +541,7 @@ local function TileQoL(parent, y, W, tile)
     -- popup, no Battle Res indicator and no Bloodlust Tracker, so their slots
     -- are left out there and the rest close up, with a blank only in an odd
     -- last slot.
-    local FOREVER = EllesmereUI.IS_FOREVER
+    local FOREVER = true
     local slots = {}
     local function add(cfg) slots[#slots + 1] = cfg end
     add(ModuleOutlineCfg(tile.folder, tile.display))
@@ -561,53 +561,6 @@ local function TileQoL(parent, y, W, tile)
           end })
     add(psize("Durability Warning Text Size", "durWarnTextSize", 10, 50, 30, "_durWarnApplySettings"))
     add(psize("Target Distance Text Size", "targetDistanceTextSize", 10, 48, 18, "_applyTargetDistanceFrame"))
-    if not FOREVER then
-        add({ type = "slider", text = "Keystone Popup Text Size", min = 8, max = 16, step = 1,
-              getValue = function()
-                  local t = EllesmereUIDB and EllesmereUIDB.keystonePopup
-                  return (t and t.textSize) or 11
-              end,
-              setValue = function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  if not EllesmereUIDB.keystonePopup then EllesmereUIDB.keystonePopup = {} end
-                  EllesmereUIDB.keystonePopup.textSize = v
-                  if _G._EUI_RefreshKeystonePopup then _G._EUI_RefreshKeystonePopup() end
-              end })
-    end
-    if not FOREVER then
-        add(brSize("Battle Res Duration Size", "durationSize", 8, 30, 12))
-        add(brSize("Battle Res Count Size", "countSize", 8, 20, 11))
-        add(brSize("Battle Res Text Size", "textSize", 8, 40, 14))
-        local brFontValues, brFontOrder = EllesmereUI.BuildFontDropdownData()
-        add({ type = "dropdown", text = "Battle Res Font",
-              values = brFontValues, order = brFontOrder,
-              getValue = function()
-                  local p = brDB()
-                  return (p and p.font) or "__global"
-              end,
-              setValue = function(v)
-                  local p = brDB(); if not p then return end
-                  p.font = v
-                  if _G._EUI_BattleRes_Apply then _G._EUI_BattleRes_Apply() end
-              end })
-        add({ type = "dropdown", text = "Battle Res Outline",
-              values = { ["__global"] = { text = "EUI Global Default" },
-                         ["none"]     = { text = "Drop Shadow" },
-                         ["outline"]  = { text = "Outline" },
-                         ["thick"]    = { text = "Thick Outline" } },
-              order = { "__global", "none", "outline", "thick" },
-              getValue = function()
-                  local p = brDB()
-                  return (p and p.outlineMode) or "__global"
-              end,
-              setValue = function(v)
-                  local p = brDB(); if not p then return end
-                  p.outlineMode = v
-                  if _G._EUI_BattleRes_Apply then _G._EUI_BattleRes_Apply() end
-              end })
-        add(blSize("Bloodlust Duration Size", "durationSize", 8, 30, 12))
-        add(blSize("Bloodlust Count Size", "countSize", 8, 20, 11))
-    end
     add({ type = "slider", text = "Movement Alert Text Size", min = 8, max = 72, step = 1,
           tooltip = "Changing the alert's Display Mode resets this size.",
           getValue = function()
@@ -1103,7 +1056,7 @@ local function TileBlizzardSkin(parent, y, W, tile)
     -- so the enchant size sits alone in the last row.
     _, h = W:DualRow(parent, y,
         enchSizeCfg,
-        EllesmereUI.IS_FOREVER and BLANK() or
+        BLANK() or
         { type = "slider", text = "Dragonriding Speed Text Size", min = 6, max = 32, step = 1,
           getValue = function()
               local p = ns.edrDB and ns.edrDB.profile and ns.edrDB.profile.speedText
@@ -1180,11 +1133,9 @@ local TILE_BUILDERS = {
     EllesmereUICooldownManager   = { TileCooldownManager,  "Icon duration, stacks, keybinds and tracking bar text" },
     EllesmereUIResourceBars      = { TileResourceBars,     "Health, power, class resource, cast and totem bar text" },
     EllesmereUIAuraBuffReminders = { TileAuraBuffReminders,"Reminder names, item counts and the mana warning" },
-    EllesmereUIQoL               = { TileQoL,              EllesmereUI.IS_FOREVER and "Alert and tracker text"
-                                                               or "Alerts, trackers, battle res and popup text" },
+    EllesmereUIQoL               = { TileQoL,              "Alert and tracker text" },
     EllesmereUIForeverEssentials = { TileFontOnly,         "Font face and outline only" },
-    EllesmereUIBlizzardSkin      = { TileBlizzardSkin,     EllesmereUI.IS_FOREVER and "Tooltip text scale and enchant text"
-                                                               or "Tooltip text scale, enchant text and dragonriding speed" },
+    EllesmereUIBlizzardSkin      = { TileBlizzardSkin,     "Tooltip text scale and enchant text" },
     EllesmereUIFriends           = { TileFontOnly,         "Font face and outline only" },
     EllesmereUIMythicTimer       = { TileMythicTimer,      "M+ timer, objectives, thresholds and spell bar text" },
     EllesmereUIQuestTracker      = { TileQuestTracker,     "Tracker font and per-line text sizes" },

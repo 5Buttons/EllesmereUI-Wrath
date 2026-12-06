@@ -444,8 +444,7 @@ initFrame:SetScript("OnEvent", function(self)
         -- factory has its own item macros, plus Warlock and Mage sets instead of spec sets.
         if EllesmereUI.BuildMacroFactory then
             local prebuilding = EllesmereUI._prebuilding
-            local mfDesc = EllesmereUI.IS_FOREVER
-                and EllesmereUI.L("Ready-made macros for food, drink, healthstones, potions and trinkets, plus Warlock stones and Mage gems")
+            local mfDesc = EllesmereUI.L("Ready-made macros for food, drink, healthstones, potions and trinkets, plus Warlock stones and Mage gems")
                 or EllesmereUI.L("Ready-made macros for potions, food, trinkets and focus, plus a set for your spec")
             local mfTile = { key = "macroFactory", display = "Macro Factory",
                 desc = mfDesc,
@@ -517,7 +516,7 @@ initFrame:SetScript("OnEvent", function(self)
             end
 
             -- alias: the row's old label, kept as search text.
-            local RETAIL = not EllesmereUI.IS_FOREVER
+            local RETAIL = false
             local items = {}
             items[#items + 1] = { key = "hideBlizzardPartyFrame", label = "Party Panel (Sidebar)",
                 alias = "Hide Blizzard Party Panel",
@@ -993,7 +992,7 @@ initFrame:SetScript("OnEvent", function(self)
                   })
               end },
             -- Level Up Toast paused: EllesmereUI.IS_FOREVER and levelUpCfg or
-            EllesmereUI.IS_FOREVER and EllesmereUI.BlankRowCfg() or
+            EllesmereUI.BlankRowCfg() or
             { type="toggle", text="AH Current Expansion Only",
               getValue=function()
                   return EllesmereUIDB and EllesmereUIDB.ahCurrentExpansion or false
@@ -1280,7 +1279,7 @@ initFrame:SetScript("OnEvent", function(self)
                       set=function(v)
                         EllesmereUI.QoLExtrasSet("durWarnThreshold", v)
                       end },
-                    EllesmereUI.IS_FOREVER and { type="toggle", label="Ignore Thrown Weapons",
+                    { type="toggle", label="Ignore Thrown Weapons",
                       tooltip="Thrown weapons lose durability with every throw.",
                       get=function()
                         return EllesmereUI.QoLExtrasGet("durWarnIgnoreThrown") ~= false
@@ -1288,7 +1287,7 @@ initFrame:SetScript("OnEvent", function(self)
                       set=function(v)
                         EllesmereUI.QoLExtrasSet("durWarnIgnoreThrown", v)
                         if EllesmereUI._syncDurWarnEvents then EllesmereUI._syncDurWarnEvents() end
-                      end } or nil,
+                      end },
                 },
                 gap = 9, disabled = durOff, disabledTooltip = "Low Durability Warning",
             })
@@ -1503,7 +1502,7 @@ initFrame:SetScript("OnEvent", function(self)
                     if EllesmereUI._applySecondaryStats then EllesmereUI._applySecondaryStats() end
                 end }
             local cogRows, cogBtn, cogShow
-            if EllesmereUI.IS_FOREVER then
+            do
                 -- WoW Forever has no ratings or tertiaries: its stat catalog is
                 -- picked in the grouped Choose Stats window
                 -- (EUI_QoL_StatPicker.lua) and the shown stats ordered here.
@@ -1541,106 +1540,6 @@ initFrame:SetScript("OnEvent", function(self)
                           EllesmereUI.QoLExtrasSet("secondaryStatsOrder", order)
                           EllesmereUI._applySecondaryStats()
                       end },
-                    scaleRow,
-                }
-            else
-                cogRows = {
-                    coloredRow,
-                    abbreviateRow,
-                    { type = "toggle", label = "Show Raw Rating",
-                      get = function()
-                          return EllesmereUI.QoLExtrasGet("showSecondaryStatsRaw") or false
-                      end,
-                      set = function(v)
-                          EllesmereUI.QoLExtrasSet("showSecondaryStatsRaw", v)
-                          if v then EllesmereUI.QoLExtrasSet("showSecondaryStatsBoth", false) end
-                          if EllesmereUI._applySecondaryStats then EllesmereUI._applySecondaryStats() end
-                      end },
-                    { type = "toggle", label = "Show % and Raw",
-                      get = function()
-                          return EllesmereUI.QoLExtrasGet("showSecondaryStatsBoth") or false
-                      end,
-                      set = function(v)
-                          EllesmereUI.QoLExtrasSet("showSecondaryStatsBoth", v)
-                          if v then EllesmereUI.QoLExtrasSet("showSecondaryStatsRaw", false) end
-                          if EllesmereUI._applySecondaryStats then EllesmereUI._applySecondaryStats() end
-                      end },
-                    { type = "reordercheck", label = "Stats to Show",
-                      items = StatItems,
-                      -- A click replaces the hidden set, a drop the order:
-                      -- one step over the profile.
-                      undoDeep = true,
-                      undoAfter = function()
-                          if EllesmereUI._applySecondaryStats then EllesmereUI._applySecondaryStats() end
-                      end,
-                      hint = "Drag to Reorder",
-                      get = function(key)
-                          local hidden = EllesmereUI.QoLExtrasGet("secondaryStatsHidden")
-                          return not (type(hidden) == "table" and hidden[key])
-                      end,
-                      set = function(key, shown)
-                          local old = EllesmereUI.QoLExtrasGet("secondaryStatsHidden")
-                          local hidden = {}
-                          if type(old) == "table" then
-                              for k, v in pairs(old) do hidden[k] = v end
-                          end
-                          if shown then
-                              -- Tertiaries default off, so false is the explicit
-                              -- per-profile override that keeps one checked.
-                              if TERTIARY_STATS[key] then
-                                  hidden[key] = false
-                              else
-                                  hidden[key] = nil
-                              end
-                          else
-                              hidden[key] = true
-                          end
-                          EllesmereUI.QoLExtrasSet("secondaryStatsHidden", hidden)
-                          if EllesmereUI._applySecondaryStats then EllesmereUI._applySecondaryStats() end
-                      end,
-                      setOrder = function(keys)
-                          local order = {}
-                          for i, key in ipairs(keys) do order[i] = key end
-                          EllesmereUI.QoLExtrasSet("secondaryStatsOrder", order)
-                          if EllesmereUI._applySecondaryStats then EllesmereUI._applySecondaryStats() end
-                      end },
-                    -- Class / custom swatch pair, the same convention as the
-                    -- minimap border row: the active mode at full alpha, a
-                    -- naming tooltip on each swatch.
-                    { type = "multiswatch", label = "Tertiary Label Color",
-                      disabled = function()
-                          local hidden = EllesmereUI.QoLExtrasGet("secondaryStatsHidden")
-                          return type(hidden) == "table"
-                              and hidden.leech and hidden.avoidance and hidden.speed
-                      end,
-                      disabledTooltip = "a tertiary stat in Stats to Show",
-                      swatches = {
-                          { tooltip = "Class Color",
-                            getValue = function()
-                                local cc = EllesmereUI.GetClassColor(select(2, UnitClass("player")))
-                                if cc then return cc.r, cc.g, cc.b end
-                                return 1, 1, 1
-                            end,
-                            onClick = function() tsSetMode("class") end,
-                            refreshAlpha = function() return tsMode() == "class" and 1 or 0.3 end },
-                          { tooltip = "Custom Color",
-                            getValue = function()
-                                local c = EllesmereUI.QoLExtrasGet("tertiaryStatsColor")
-                                if c then return c.r, c.g, c.b end
-                                return 1, 1, 1
-                            end,
-                            setValue = function(r, g, b)
-                                EllesmereUI.QoLExtrasSet("tertiaryStatsColor", { r = r, g = g, b = b })
-                                EllesmereUI.QoLExtrasSet("tertiaryStatsColorMode", "custom")
-                                if EllesmereUI._applySecondaryStats then EllesmereUI._applySecondaryStats() end
-                            end,
-                            -- First click switches to custom; a second opens the picker.
-                            onClick = function(self, ...)
-                                if tsMode() ~= "custom" then tsSetMode("custom") return end
-                                if self._eabOrigClick then self._eabOrigClick(self, ...) end
-                            end,
-                            refreshAlpha = function() return tsMode() == "custom" and 1 or 0.3 end },
-                      } },
                     scaleRow,
                 }
             end
@@ -1890,58 +1789,7 @@ initFrame:SetScript("OnEvent", function(self)
 
         -- Row 6: Transparent World Map Sidebars (left) | Auto-Accept Resurrection. Not offered
         -- on WoW Forever: Forever Essentials has its own map background option there.
-        if not EllesmereUI.IS_FOREVER then
-            local sidebarsRow
-            sidebarsRow, h = W:DualRow(parent, y,
-                { type="toggle", text="Transparent World Map Sidebars",
-                  getValue=function()
-                      return EllesmereUIDB and EllesmereUIDB.mapSidebarsClear or false
-                  end,
-                  setValue=function(v)
-                      if not EllesmereUIDB then EllesmereUIDB = {} end
-                      EllesmereUIDB.mapSidebarsClear = v
-                      if EllesmereUI._applyMapSidebars then EllesmereUI._applyMapSidebars() end
-                      EllesmereUI:RefreshPage()
-                  end },
-                resCfg
-            );  y = y - h
-            BuildResCog(sidebarsRow._rightRegion)
-            -- Cog on Transparent World Map Sidebars (left region)
-            do
-                local function sidebarsOff()
-                    return not (EllesmereUIDB and EllesmereUIDB.mapSidebarsClear)
-                end
-                EllesmereUI.BuildInlineCog(sidebarsRow._leftRegion, {
-                    title = "World Map Sidebars Settings",
-                    rows = {
-                        { type = "slider", label = "Opacity", min = 0, max = 100, step = 5,
-                          get = function()
-                              return (EllesmereUIDB and EllesmereUIDB.mapSidebarsOpacity) or 0
-                          end,
-                          set = function(v)
-                              if not EllesmereUIDB then EllesmereUIDB = {} end
-                              EllesmereUIDB.mapSidebarsOpacity = v
-                              if EllesmereUI._applyMapSidebars then EllesmereUI._applyMapSidebars() end
-                          end },
-                        { type = "toggle", label = "Click Through",
-                          get = function()
-                              return not (EllesmereUIDB and EllesmereUIDB.mapSidebarsClickThrough == false)
-                          end,
-                          set = function(v)
-                              if not EllesmereUIDB then EllesmereUIDB = {} end
-                              -- Stored only when off: unset reads as on.
-                              if v then
-                                  EllesmereUIDB.mapSidebarsClickThrough = nil
-                              else
-                                  EllesmereUIDB.mapSidebarsClickThrough = false
-                              end
-                              if EllesmereUI._applyMapSidebars then EllesmereUI._applyMapSidebars() end
-                          end },
-                    },
-                    gap = 9, disabled = sidebarsOff, disabledTooltip = "Transparent World Map Sidebars",
-                })
-            end
-        else
+        do
             local resRow
             resRow, h = W:DualRow(parent, y, resCfg, EllesmereUI.BlankRowCfg());  y = y - h
             BuildResCog(resRow._leftRegion)
@@ -2307,7 +2155,7 @@ initFrame:SetScript("OnEvent", function(self)
         ---------------------------------------------------------------------------
         --  GROUP FINDER (INSTANCES on WoW Forever)
         ---------------------------------------------------------------------------
-        _, h = W:SectionHeader(parent, EllesmereUI.IS_FOREVER and "INSTANCES" or "GROUP FINDER", y);  y = y - h
+        _, h = W:SectionHeader(parent, "INSTANCES", y);  y = y - h
 
         -- Auto Insert Keystone | Announce Instance Reset, then Quick Signup |
         -- Persistent Signup Note, which Group Finder's settings page mirrors (the
@@ -2355,12 +2203,7 @@ initFrame:SetScript("OnEvent", function(self)
                   EllesmereUI:RefreshPage()
               end }
         local noteRow
-        if EllesmereUI.IS_FOREVER then
-            _, h = W:DualRow(parent, y, announceCfg, EllesmereUI.BlankRowCfg());  y = y - h
-        else
-            _, h = W:DualRow(parent, y, autoKeyCfg, announceCfg);  y = y - h
-            noteRow, h = W:DualRow(parent, y, quickCfg, persistCfg);  y = y - h
-        end
+        _, h = W:DualRow(parent, y, announceCfg, EllesmereUI.BlankRowCfg());  y = y - h
 
         if noteRow then
             local rightRgn = noteRow._rightRegion
@@ -2493,50 +2336,7 @@ initFrame:SetScript("OnEvent", function(self)
 
         -- Bonus Roll Confirmation. Not offered on WoW Forever: no bonus rolls
         -- there, so the row is not built and the runtime block does not exist.
-        if not EllesmereUI.IS_FOREVER then
-        local bonusRollRow
-        local function bonusRollConflict()
-            return IsAddOnLoaded("BonusRollConfirm")
-        end
-        bonusRollRow, h = W:DualRow(parent, y,
-            { type="toggle", text=EllesmereUI.L("Bonus Roll Confirmation"),
-              tooltip=EllesmereUI.L("Shows your loot specialization when confirming. The cog adds Pass."),
-              disabled=bonusRollConflict,
-              disabledTooltip=EllesmereUI.L("BonusRollConfirm is loaded and handles confirmation. Disable that addon and reload to use this feature."),
-              rawTooltip=true,
-              getValue=function()
-                  return EllesmereUIDB and EllesmereUIDB.bonusRollConfirmation == true
-              end,
-              setValue=function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  EllesmereUIDB.bonusRollConfirmation = v
-                  if EllesmereUI._applyBonusRollConfirmation then EllesmereUI._applyBonusRollConfirmation() end
-                  EllesmereUI:RefreshPage()
-              end },
-            EllesmereUI.BlankRowCfg()
-        );  y = y - h
-        do
-            EllesmereUI.BuildInlineCog(bonusRollRow._leftRegion, {
-                title = EllesmereUI.L("Bonus Roll Settings"),
-                rows = {
-                    { type="toggle", label=EllesmereUI.L("Only Confirm Roll"),
-                      get=function()
-                          return not EllesmereUIDB or EllesmereUIDB.bonusRollOnly ~= false
-                      end,
-                      set=function(v)
-                          if not EllesmereUIDB then EllesmereUIDB = {} end
-                          EllesmereUIDB.bonusRollOnly = v
-                          if EllesmereUI._applyBonusRollConfirmation then EllesmereUI._applyBonusRollConfirmation() end
-                      end },
-                },
-                gap = 9,
-                disabled = function()
-                    return bonusRollConflict() or not (EllesmereUIDB and EllesmereUIDB.bonusRollConfirmation)
-                end,
-                disabledTooltip = EllesmereUI.L("Bonus Roll Confirmation"),
-            })
-        end
-        end -- not IS_FOREVER
+         -- not IS_FOREVER
 
         -- Keys, Logs & Brez sections live at the bottom of this page (the
         -- separate tab was retired to keep the tab bar at five pages).
@@ -2552,14 +2352,11 @@ initFrame:SetScript("OnEvent", function(self)
     local pages = { PAGE_QOL, PAGE_RAIDTOOLS, PAGE_LOOT, PAGE_CURSOR, PAGE_SHIFTER, PAGE_MOVEMENT }
     -- No item upgrade system on WoW Forever: the Upgrader tab is not offered there
     -- (its resident file returns at load, so the page builder never exists either).
-    if not EllesmereUI.IS_FOREVER then
-        pages[#pages + 1] = PAGE_UPGCALC
-    end
     local searchTerms = { "brez", "bres", "battle res", "combat res", "cursor", "macro", "fps", "logging", "combat log", "warcraft logs", "upgrade", "ilvl", "item level", "crest", "upgrade calculator", "upgrade tooltips", "tooltip", "shifter", "move", "drag", "position", "demodal", "drift", "combat alert", "enter combat", "leave combat", "in combat", "combat text", "combat notification", "transform", "transforms", "costume", "disguise", "chef's hat", "noggenfogger", "target distance", "distance to target", "range text", "yard", "yards", "movement", "mobility", "gap closer", "blink", "gateway", "warlock gateway", "control shard", "time spiral", "free movement", "raid tools", "raid", "pull timer", "pull", "ready check", "role check", "raid marker", "target marker", "world marker", "flare", "disband", "convert to raid", "countdown" }
     -- Terms for features WoW Forever does not have (the Battle Res indicator)
     -- are dropped there, so a sidebar search for them does not list this
     -- module; retail keeps the full list.
-    if EllesmereUI.IS_FOREVER then
+    do
         local foreverDrop = { ["brez"] = true, ["bres"] = true, ["battle res"] = true, ["combat res"] = true }
         for i = #searchTerms, 1, -1 do
             if foreverDrop[searchTerms[i]] then table.remove(searchTerms, i) end
@@ -2567,9 +2364,6 @@ initFrame:SetScript("OnEvent", function(self)
         -- The Unspent Legacy Points alert exists only there.
         searchTerms[#searchTerms + 1] = "legacy"
         searchTerms[#searchTerms + 1] = "legacy points"
-    else
-        -- Transmog rolls are retail only.
-        searchTerms[#searchTerms + 1] = "transmog"
     end
     for _, term in ipairs({ "loot", "loot roll", "roll", "need", "greed", "item level", "item quality", "timer", "bop", "boe", "pass", "winner", "roll count" }) do
         searchTerms[#searchTerms + 1] = term

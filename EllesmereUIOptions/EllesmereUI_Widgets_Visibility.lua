@@ -202,7 +202,7 @@ function EllesmereUI.AttachVisibilityChecklist(region, opts)
             items[#items + 1] = def
         elseif not (def.key == "mouseover" and caps.noMouseover)
             and (not def.requires or caps[def.requires])
-            and not (def.forever and EllesmereUI.IS_FOREVER and ForeverRowHidden(def)) then
+            and not (def.forever and ForeverRowHidden(def)) then
             local item = { key = def.key, label = def.label, tooltip = def.tooltip,
                            dual = def.axis and true or nil,
                            isModifier = def.modifier }

@@ -1680,7 +1680,7 @@ local function BuildCDMLivePreview(parent, yOff)
         -- and the per-icon menu read them). Same exemptions as the
         -- unlearned test above; the catalogue set is built only once a
         -- candidate shows up.
-        if EllesmereUI.IS_FOREVER and bd.key ~= "buffs" and not isBuffBar
+        if bd.key ~= "buffs" and not isBuffBar
            and not isCustomBuffBar and not isFocusKick then
             local sdFv = ns.GetBarSpellData(bd.key)
             local customFv  = sdFv and sdFv.customSpellIDs

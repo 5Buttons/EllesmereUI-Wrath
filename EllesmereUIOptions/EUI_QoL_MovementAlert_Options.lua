@@ -430,7 +430,7 @@ local function BuildMovementAlertPage(pageName, parent, yOffset)
         local classItems = {}
         for _, cf in ipairs(CLASS_ORDER) do
             -- WoW Forever lists only the classes it has.
-            if not EllesmereUI.IS_FOREVER or EllesmereUI.FOREVER_CLASS_SPEC[cf] then
+            if EllesmereUI.FOREVER_CLASS_SPEC[cf] then
                 local color = RAID_CLASS_COLORS and RAID_CLASS_COLORS[cf]
                 local name = (LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[cf])
                     or (cf:sub(1, 1):upper() .. cf:sub(2):lower())
@@ -722,8 +722,7 @@ local function BuildMovementAlertPage(pageName, parent, yOffset)
             -- the tracker skips it there; it stays a preset id so a saved override
             -- is never shown as a custom cell. Classes Forever does not have list
             -- no presets there.
-            local fvSkip = EllesmereUI.IS_FOREVER
-                and (primary == 781 or not EllesmereUI.FOREVER_CLASS_SPEC[preset.class])
+            local fvSkip = (primary == 781 or not EllesmereUI.FOREVER_CLASS_SPEC[preset.class])
             if info and info.name and not fvSkip then
                 local dupKey = preset.class .. ":" .. info.name
                 local existing = byClassName[dupKey]

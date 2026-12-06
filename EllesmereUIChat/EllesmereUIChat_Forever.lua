@@ -371,7 +371,7 @@ end
 --  Built on the Forever client only (the latch nil-guards the kit).
 -------------------------------------------------------------------------------
 local Entry = ECHAT.SB_Entry
-if EUI.IS_FOREVER and Entry and ECHAT.SB_KITS then
+if Entry and ECHAT.SB_KITS then
     local MEDIA = "Interface\\AddOns\\EllesmereUIChat\\Media\\"
     local TAN = FV.tan
     -- Blizzard's atlas glyphs desaturate darker than our white PNG ink: a

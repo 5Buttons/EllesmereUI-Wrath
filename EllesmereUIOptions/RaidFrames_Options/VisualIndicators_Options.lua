@@ -132,7 +132,7 @@ local function BuildVisualIndicators(parent, y, W, onSection, EYE, CustomBorderO
     -- WoW Forever: Missing Buffs, first in the section (runtime in
     -- EUI_RaidFrames_ForeverMissingBuffs.lua). The raid marker row's
     -- shape: Position (None turns it off) | Size, offsets in the cog.
-    if EllesmereUI.IS_FOREVER then
+    do
         local mbPositionValues = {
             none        = "None",
             topleft     = "Top Left",
