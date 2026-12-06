@@ -991,11 +991,10 @@ do
     -- addon until just after PLAYER_LOGIN (its files register from their
     -- PLAYER_LOGIN handlers in that case).
     local regDepth, loginWindow = 0, false
-    local IsAddOnLoaded = IsAddOnLoaded
     function EUI_NS.CoreRegistrationOpen()
-        if regDepth > 0 or loginWindow then return true end
-        local loadedOrLoading, loaded = IsAddOnLoaded("EllesmereUIOptions")
-        return loadedOrLoading and not loaded
+        -- 3.3.5a: IsAddOnLoaded has no "still loading" return, and the options
+        -- addon only ever loads through RunCoreRegistration (regDepth > 0).
+        return regDepth > 0 or loginWindow
     end
     -- The suite's pages always register through the real RegisterModule. An
     -- addon that replaced or hooked the public one (to slip pages into the
