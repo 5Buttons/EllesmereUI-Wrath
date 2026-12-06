@@ -3670,6 +3670,13 @@ local function ApplyMinimap()
     -- 4:3 mask; resizing the Blizzard frame itself makes the terrain slide away
     -- from the arrow as zoom changes.
     minimap:SetSize(mapSize, mapSize)
+    -- 3.3.5 keeps rendering the terrain at the old size until the zoom changes:
+    -- step the zoom once and back so the render picks up the new rect.
+    do
+        local z = minimap:GetZoom()
+        minimap:SetZoom(z > 0 and z - 1 or z + 1)
+        minimap:SetZoom(z)
+    end
     -- 3.3.5 SetMaskTexture takes paths only (no file IDs).
     local maskID = isCircle and "Textures\\MinimapMask"
         or (isRectangular and "Interface\\AddOns\\EllesmereUIMinimap\\Media\\minimap_rectangular-crop-mask.tga")
