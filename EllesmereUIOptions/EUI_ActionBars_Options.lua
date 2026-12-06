@@ -801,8 +801,8 @@ initFrame:SetScript("OnEvent", function(self)
                 kbBtn:SetFrameLevel(hdr:GetFrameLevel() + 5)
                 EllesmereUI.MakeStyledButton(kbBtn, "", 13, EllesmereUI.RD_DD_COLOURS, function()
                     if InCombatLockdown() then return end
-                    if not C_AddOns.IsAddOnLoaded("Blizzard_QuickKeybind") then
-                        C_AddOns.LoadAddOn("Blizzard_QuickKeybind")
+                    if not IsAddOnLoaded("Blizzard_QuickKeybind") then
+                        LoadAddOn("Blizzard_QuickKeybind")
                     end
                     if QuickKeybindFrame then
                         EllesmereUI.HideWidgetTooltip()

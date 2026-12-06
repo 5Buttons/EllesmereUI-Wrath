@@ -1686,8 +1686,8 @@ function AK.CreateContainerShell(parent, spec)
     -- Combat creation is legal since 68914 (PTR-7 notes; /euit3 field PASS
     -- 2026-07-23). The old in-combat zombie soft-fail -- and the OOC assert
     -- that guarded against it -- are gone.
-    if not C_AddOns.IsAddOnLoaded("Blizzard_AuraContainer") then
-        C_AddOns.LoadAddOn("Blizzard_AuraContainer")
+    if not IsAddOnLoaded("Blizzard_AuraContainer") then
+        LoadAddOn("Blizzard_AuraContainer")
     end
     local container = CreateFrame("AuraContainer", nil, parent, "CustomAuraContainerTemplate")
 

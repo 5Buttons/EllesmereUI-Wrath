@@ -116,8 +116,8 @@ end
 EllesmereUI.LocaleModuleLoads = function(folder)
     local held = EllesmereUI.HELD_BACK_ADDONS
     if held and held[folder] then return false end
-    if not (C_AddOns and C_AddOns.IsAddOnLoadable) then return true end
-    return C_AddOns.IsAddOnLoadable(folder, UnitName("player")) == true
+    if not (EllesmereUI.AddOnLoadable) then return true end
+    return EllesmereUI.AddOnLoadable(folder, UnitName("player")) == true
 end
 
 -- World object names in the CLIENT's language whatever the options language,
@@ -142,8 +142,8 @@ end
 -- A client language with no names file (English among them) loads nothing.
 EllesmereUI.LoadGameNames = function()
     if gameNamesIn or not GAME_NAME_FILES[GetLocale()] then return end
-    if C_AddOns and C_AddOns.LoadAddOn and not C_AddOns.IsAddOnLoaded("EllesmereUILocales") then
-        C_AddOns.LoadAddOn("EllesmereUILocales")
+    if LoadAddOn and not IsAddOnLoaded("EllesmereUILocales") then
+        LoadAddOn("EllesmereUILocales")
     end
 end
 
@@ -283,8 +283,8 @@ f:SetScript("OnEvent", function(self, _, loaded)
         local locale = override or client
         effectiveLocale = locale
         if locale ~= "enUS" and SUPPORTED[locale] and not localeData[locale]
-            and C_AddOns and C_AddOns.LoadAddOn then
-            C_AddOns.LoadAddOn("EllesmereUILocales")
+            and LoadAddOn then
+            LoadAddOn("EllesmereUILocales")
         end
         Activate()
         -- EllesmereUI.lua's font system captured _localeFont/_localeScript before

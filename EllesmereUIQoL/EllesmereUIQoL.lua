@@ -128,7 +128,7 @@ qolFrame:SetScript("OnEvent", function(self)
 
         local function Enabled()
             return EllesmereUIDB and EllesmereUIDB.bonusRollConfirmation == true
-                and not C_AddOns.IsAddOnLoaded("BonusRollConfirm")
+                and not IsAddOnLoaded("BonusRollConfirm")
         end
 
         local function Invalidate()
@@ -1085,8 +1085,8 @@ qolFrame:SetScript("OnEvent", function(self)
             if not (EllesmereUIDB and EllesmereUIDB.ahCurrentExpansion) then return end
             local filterEnum = Enum and Enum.AuctionHouseFilter and Enum.AuctionHouseFilter.CurrentExpansionOnly
             if not filterEnum then return end
-            if not C_AddOns.IsAddOnLoaded("Blizzard_AuctionHouseUI") then
-                C_AddOns.LoadAddOn("Blizzard_AuctionHouseUI")
+            if not IsAddOnLoaded("Blizzard_AuctionHouseUI") then
+                LoadAddOn("Blizzard_AuctionHouseUI")
             end
             local fb = AuctionHouseFrame and AuctionHouseFrame.SearchBar and AuctionHouseFrame.SearchBar.FilterButton
             local filters = fb and fb.GetFilters and fb:GetFilters()
@@ -1675,7 +1675,7 @@ qolFrame:SetScript("OnEvent", function(self)
             end
         end)
 
-        if C_AddOns.IsAddOnLoaded("Blizzard_ChallengesUI") then
+        if IsAddOnLoaded("Blizzard_ChallengesUI") then
             if ChallengesKeystoneFrame then
                 ChallengesKeystoneFrame:HookScript("OnShow", InsertKeystone)
             end
@@ -3850,7 +3850,7 @@ do
 
         local function CreateCoordFrame()
             if coordFrame then return end
-            local mapLoaded = C_AddOns.IsAddOnLoaded("Blizzard_WorldMap")
+            local mapLoaded = IsAddOnLoaded("Blizzard_WorldMap")
             if not mapLoaded or not WorldMapFrame then return end
 
             coordFrame = CreateFrame("Frame", nil, WorldMapFrame.ScrollContainer)
@@ -3962,7 +3962,7 @@ do
         end
 
         -- WorldMapFrame is load-on-demand; hook when it loads
-        if C_AddOns.IsAddOnLoaded("Blizzard_WorldMap") then
+        if IsAddOnLoaded("Blizzard_WorldMap") then
             EllesmereUI._applyMapCoords()
         else
             local loader = CreateFrame("Frame")
@@ -3995,7 +3995,7 @@ if not EllesmereUI.IS_FOREVER then
         local on = EllesmereUIDB and EllesmereUIDB.mapSidebarsClear == true
         if not (on or applied or mouseHeld or loader) then return end
         -- The world map loads on demand.
-        if not C_AddOns.IsAddOnLoaded("Blizzard_WorldMap") then
+        if not IsAddOnLoaded("Blizzard_WorldMap") then
             if on and not loader then
                 loader = CreateFrame("Frame")
                 loader:SetScript("OnEvent", function(self, _, name)

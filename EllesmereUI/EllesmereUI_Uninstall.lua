@@ -394,9 +394,9 @@ end
 -- for a record of the account's (acct), which every character shares, it is
 -- off for every character too, or gone.
 local function ModuleOff(owner, acct)
-    if owner == nil or owner == ADDON_NAME or C_AddOns.IsAddOnLoaded(owner) then return false end
-    return not acct or not C_AddOns.DoesAddOnExist(owner)
-        or C_AddOns.GetAddOnEnableState(owner) == Enum.AddOnEnableState.None
+    if owner == nil or owner == ADDON_NAME or IsAddOnLoaded(owner) then return false end
+    return not acct or not EllesmereUI.AddOnExists(owner)
+        or EllesmereUI.AddOnEnableState(owner) == 0
 end
 
 -- A value of EllesmereUI's that harms the client it is on. WoW Forever caps
@@ -849,8 +849,8 @@ end
 -- standalone) and each EllesmereUI module.
 local function OwnAddOns()
     local list = { ADDON_NAME }
-    for i = 1, C_AddOns.GetNumAddOns() do
-        local name = C_AddOns.GetAddOnInfo(i)
+    for i = 1, GetNumAddOns() do
+        local name = GetAddOnInfo(i)
         if name and name ~= ADDON_NAME and name:find("^EllesmereUI") then
             list[#list + 1] = name
         end
@@ -897,8 +897,7 @@ function EllesmereUI.Uninstall()
     -- holds the player's own values.
     r.fresh = true
     for _, name in ipairs(OwnAddOns()) do
-        C_AddOns.DisableAddOn(name)
+        DisableAddOn(name)
     end
-    C_AddOns.SaveAddOns()
     return true
 end

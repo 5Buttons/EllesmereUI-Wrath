@@ -1175,8 +1175,8 @@ end
 -- module's tooltip reskin is active; otherwise the lightweight EUI widget
 -- tooltip, so Chat has no hard dependency on that module.
 local function ShowSidebarIconTooltip(owner, label)
-    local isLoaded = C_AddOns and C_AddOns.IsAddOnLoaded
-        and C_AddOns.IsAddOnLoaded("EllesmereUIBlizzardSkin")
+    local isLoaded = IsAddOnLoaded
+        and IsAddOnLoaded("EllesmereUIBlizzardSkin")
     local useGameTooltip = isLoaded
         and (not EllesmereUIDB or EllesmereUIDB.customTooltips ~= false)
         and GameTooltip

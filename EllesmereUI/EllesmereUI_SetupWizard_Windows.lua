@@ -459,7 +459,7 @@ end
 -------------------------------------------------------------------------------
 local function Available(state)
     if not EllesmereUI.SetAllBlizzWindowSkins then return false end
-    if not (C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded(BS_FOLDER)) then return false end
+    if not (IsAddOnLoaded and IsAddOnLoaded(BS_FOLDER)) then return false end
     return not (state and state.modules and state.modules[BS_FOLDER] == false)
 end
 

@@ -46,12 +46,12 @@ function EllesmereUI.EnterDebugMode()
     if MyList() or type(EllesmereUIDB) ~= "table" then return end
     local me, key = Who()
     local list = {}
-    for i = 1, C_AddOns.GetNumAddOns() do
-        local name = C_AddOns.GetAddOnInfo(i)
+    for i = 1, GetNumAddOns() do
+        local name = GetAddOnInfo(i)
         if name and not IsSuite(name)
-           and C_AddOns.GetAddOnEnableState(name, me) > 0 then
+           and EllesmereUI.AddOnEnableState(name, me) > 0 then
             list[#list + 1] = name
-            C_AddOns.DisableAddOn(name, me)
+            DisableAddOn(name, me)
         end
     end
     local was = GetCVar("scriptErrors")
@@ -59,7 +59,6 @@ function EllesmereUI.EnterDebugMode()
     if type(EllesmereUIDB.debugAddOns) ~= "table" then EllesmereUIDB.debugAddOns = {} end
     EllesmereUIDB.debugAddOns[key] = list
     EllesmereUIDB.debugErrors = nil
-    C_AddOns.SaveAddOns()
 end
 
 -- Turns back on what EnterDebugMode turned off (skipping removed ones); the caller reloads.
@@ -68,13 +67,12 @@ function EllesmereUI.ExitDebugMode()
     if not list then return end
     local me, key = Who()
     for _, name in ipairs(list) do
-        if C_AddOns.DoesAddOnExist(name) then C_AddOns.EnableAddOn(name, me) end
+        if EllesmereUI.AddOnExists(name) then EnableAddOn(name, me) end
     end
     if list.scriptErrorsWas then EllesmereUI.ReleaseCVar("scriptErrors", list.scriptErrorsWas) end
     local t = EllesmereUIDB.debugAddOns
     t[key] = nil
     if next(t) == nil then EllesmereUIDB.debugAddOns = nil end
-    C_AddOns.SaveAddOns()
 end
 
 -- Uninstall turns EllesmereUI off: give this character its addons back first.

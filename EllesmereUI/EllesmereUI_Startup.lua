@@ -18,7 +18,7 @@ local ADDON_NAME = ...
 --                    the user's current Blizzard scale and save it.
 -------------------------------------------------------------------------------
 do
-    local GetPhysicalScreenSize = GetPhysicalScreenSize
+    local GetPhysicalScreenSize = EllesmereUI.GetScreenSize
     local dbReady = false
     local scaleKnown = false   -- true when ppUIScale was already saved
 
@@ -434,7 +434,7 @@ do
             self:UnregisterEvent("PLAYER_ENTERING_WORLD")
         elseif addonName == "Blizzard_CombatText"
             or not (EllesmereUIDB and EllesmereUIDB.fctFont)
-            or (C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Blizzard_CombatText")) then
+            or (IsAddOnLoaded and IsAddOnLoaded("Blizzard_CombatText")) then
             -- The watch exists to restyle the load-on-demand CombatTextFont
             -- object at its actual load (our own addon always fires first, so
             -- retiring on the first match missed it). Retire it once that has
@@ -477,18 +477,18 @@ do
         self:UnregisterAllEvents()
         if not EllesmereUIDB then EllesmereUIDB = {} end
         if EllesmereUIDB.bagsUserChosen then return end
-        if not C_AddOns or not C_AddOns.GetAddOnEnableState then return end
+        if not EllesmereUI.AddOnEnableState then return end
         -- If we previously auto-disabled bags but the user re-enabled it
         -- (via Blizzard addon list or any other means), respect their choice.
-        local bagsEnabled = C_AddOns.GetAddOnEnableState("EllesmereUIBags") > 0
+        local bagsEnabled = EllesmereUI.AddOnEnableState("EllesmereUIBags") > 0
         if EllesmereUIDB.bagsAutoDisabled and bagsEnabled then
             EllesmereUIDB.bagsUserChosen = true
             EllesmereUIDB.bagsAutoDisabled = nil
             return
         end
         for _, name in ipairs(BAG_ADDONS) do
-            if C_AddOns.GetAddOnEnableState(name) > 0 then
-                C_AddOns.DisableAddOn("EllesmereUIBags")
+            if EllesmereUI.AddOnEnableState(name) > 0 then
+                DisableAddOn("EllesmereUIBags")
                 EllesmereUIDB.bagsAutoDisabled = true
                 return
             end
@@ -507,9 +507,9 @@ end
 -- installed (inert -- its one file is comments only). Disable it so it drops off
 -- the AddOn List; DisableAddOn is deferred by design, so it takes effect next
 -- session. Zero cost once the folder is gone (DoesAddOnExist is false).
-if C_AddOns and C_AddOns.DoesAddOnExist and C_AddOns.DoesAddOnExist("EllesmereUIBasics")
-   and C_AddOns.GetAddOnEnableState and C_AddOns.GetAddOnEnableState("EllesmereUIBasics") > 0 then
-    C_AddOns.DisableAddOn("EllesmereUIBasics")
+if EllesmereUI.AddOnExists and EllesmereUI.AddOnExists("EllesmereUIBasics")
+   and EllesmereUI.AddOnEnableState and EllesmereUI.AddOnEnableState("EllesmereUIBasics") > 0 then
+    DisableAddOn("EllesmereUIBasics")
 end
 
 -- Forever Essentials ships only a _Camelot TOC, which no other client reads, so
@@ -517,10 +517,10 @@ end
 -- build keeps its stale plain TOC and shows as an out-of-date, incompatible row;
 -- disable it there (next session) so the login warning stops. Never on Forever,
 -- where the module is live. Zero cost once the stale TOC is gone.
-if EUI_CLIENT_FOREVER ~= true and C_AddOns and C_AddOns.DoesAddOnExist
-   and C_AddOns.DoesAddOnExist("EllesmereUIForeverEssentials")
-   and C_AddOns.GetAddOnEnableState("EllesmereUIForeverEssentials") > 0 then
-    C_AddOns.DisableAddOn("EllesmereUIForeverEssentials")
+if EUI_CLIENT_FOREVER ~= true and EllesmereUI.AddOnExists
+   and EllesmereUI.AddOnExists("EllesmereUIForeverEssentials")
+   and EllesmereUI.AddOnEnableState("EllesmereUIForeverEssentials") > 0 then
+    DisableAddOn("EllesmereUIForeverEssentials")
 end
 
 -- /rl reload shortcut -- only while no other addon owns it. A slash command

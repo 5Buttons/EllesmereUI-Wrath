@@ -419,7 +419,7 @@ local function BuildScaleWarning(payload, skipScale)
         local myPct  = math.floor(myScale  * 100 + 0.5)
         warnings[#warnings + 1] = EllesmereUI.Lf("UI Scale Issue: Profile was made at %1$d%%, yours is %2$d%%", expPct, myPct)
     end
-    local sw, sh = GetPhysicalScreenSize()
+    local sw, sh = EllesmereUI.GetScreenSize()
     local mySW  = sw and math.floor(sw) or 0
     local mySH  = sh and math.floor(sh) or 0
     local expSW = m.screenW or 0

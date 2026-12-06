@@ -91,6 +91,11 @@ local Enum = {
         CorruptionCleanser = 20, MinimapMouseover = 21, Flyout = 22, Quest = 23,
         QuestPartyProgress = 24, Macro = 25, Debug = 26 },
     CompressionMethod = { Deflate = 0, Zlib = 1 },
+    -- 10.x load-time constants; the widget calls that take them are no-ops
+    -- or emulated per feature (RoundedCorners, ManaRegenSpark).
+    UITextureSliceMode = { Stretched = 0, Tiled = 1 },
+    StatusBarInterpolation = { Immediate = 0, ExponentialEaseOut = 1 },
+    StatusBarTimerDirection = { ElapsedTime = 0, RemainingTime = 1 },
 }
 Def("Enum", Enum)
 

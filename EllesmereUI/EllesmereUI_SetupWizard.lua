@@ -86,13 +86,13 @@ local function Safe(fn, ...)
 end
 
 local function OptionsLoaded()
-    return C_AddOns.IsAddOnLoaded(OPTIONS_ADDON) and true or false
+    return IsAddOnLoaded(OPTIONS_ADDON) and true or false
 end
 
 -- The options addon can load this session: loaded already, or enabled.
 local function OptionsLoadable()
     if OptionsLoaded() then return true end
-    local s = C_AddOns.GetAddOnEnableState and C_AddOns.GetAddOnEnableState(OPTIONS_ADDON)
+    local s = EllesmereUI.AddOnEnableState and EllesmereUI.AddOnEnableState(OPTIONS_ADDON)
     return (tonumber(s) or 0) > 0
 end
 
@@ -227,7 +227,7 @@ local function ModuleGroups()
     moduleGroups = {}
     local info = EllesmereUI._addonInfoByFolder or {}
     local hidden = EllesmereUI._CLIENT_HIDDEN_ADDONS or {}
-    local exists = C_AddOns.DoesAddOnExist
+    local exists = EllesmereUI.AddOnExists
     for _, group in ipairs(EllesmereUI.ADDON_GROUPS or {}) do
         local rows = {}
         for _, folder in ipairs(group.members or {}) do
@@ -247,9 +247,9 @@ W.ModuleGroups = ModuleGroups
 
 local function SetAddonEnabled(folder, enabled)
     if enabled then
-        if C_AddOns.EnableAddOn then C_AddOns.EnableAddOn(folder) end
+        if EnableAddOn then EnableAddOn(folder) end
     else
-        if C_AddOns.DisableAddOn then C_AddOns.DisableAddOn(folder) end
+        if DisableAddOn then DisableAddOn(folder) end
     end
 end
 
@@ -469,13 +469,13 @@ W.Register({
         for _, g in ipairs(ModuleGroups()) do
             for _, row in ipairs(g.rows) do
                 if st.resume or st.newProfile then
-                    mods[row.folder] = C_AddOns.IsAddOnLoaded(row.folder) and true or false
+                    mods[row.folder] = IsAddOnLoaded(row.folder) and true or false
                 else
                     -- As the AddOn List has it for this character: every module on
                     -- for a new install, less one the player turned off before the
                     -- first login, or Bags the suite switched off for another bag
                     -- addon (EllesmereUI_Startup.lua).
-                    local s = C_AddOns.GetAddOnEnableState and C_AddOns.GetAddOnEnableState(row.folder, who)
+                    local s = EllesmereUI.AddOnEnableState and EllesmereUI.AddOnEnableState(row.folder, who)
                     mods[row.folder] = s == nil or (tonumber(s) or 0) > 0
                 end
             end

@@ -27,7 +27,7 @@ local _popupFrames = {}   -- { popup, dimmer } pairs to update on scale change
 EllesmereUI._popupFrames = _popupFrames
 
 local function GetPopupScale()
-    local physW = (GetPhysicalScreenSize())
+    local physW = (EllesmereUI.GetScreenSize())
     local baseScale = GetScreenWidth() / physW
     local userScale = (EllesmereUIDB and EllesmereUIDB.panelScale) or 1.0
     return baseScale * userScale
@@ -76,7 +76,7 @@ function EllesmereUI.ClampPopupToScreen(popup, w, h)
     if not popup or not w or not h or w <= 0 or h <= 0 then return end
     local es = popup:GetEffectiveScale()
     if type(es) ~= "number" or es <= 0 then return end
-    local pw, ph = GetPhysicalScreenSize()
+    local pw, ph = EllesmereUI.GetScreenSize()
     if type(pw) ~= "number" or type(ph) ~= "number" or pw <= 0 or ph <= 0 then return end
     local fit = math.min((pw * 0.92) / (w * es), (ph * 0.92) / (h * es))
     if fit >= 1 then return end

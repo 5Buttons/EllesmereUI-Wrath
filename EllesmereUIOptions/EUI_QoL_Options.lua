@@ -2497,7 +2497,7 @@ initFrame:SetScript("OnEvent", function(self)
         if not EllesmereUI.IS_FOREVER then
         local bonusRollRow
         local function bonusRollConflict()
-            return C_AddOns.IsAddOnLoaded("BonusRollConfirm")
+            return IsAddOnLoaded("BonusRollConfirm")
         end
         bonusRollRow, h = W:DualRow(parent, y,
             { type="toggle", text=EllesmereUI.L("Bonus Roll Confirmation"),

@@ -665,7 +665,7 @@ local function BuildDisplayBars(parent, y, ctx)
         }
 
         local row3, swatchRegion
-        if C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("EllesmereUICooldownManager") then
+        if IsAddOnLoaded and IsAddOnLoaded("EllesmereUICooldownManager") then
             -- Access the FocusKick bar config in CDM's profile data
             local function GetFocusKickBar()
                 local cdmDb = _G._ECME_AceDB
