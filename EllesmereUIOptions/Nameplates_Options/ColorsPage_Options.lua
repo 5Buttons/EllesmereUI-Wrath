@@ -88,9 +88,9 @@ function ns.NP_BuildDebuffColorsOptions(parent, y)
     -- rgn: the row reporting the write to Spec Overrides, its slot read before the
     -- write (a structure change then rebuilds the page, dressing the row again).
     local function Write(class, singles, combos, rgn)
-        local snap = rgn and EllesmereUI._SOAttribution(rgn)
+        local snap = false
         ns.db.profile[DC.Key(class)] = DC.Encode(singles, combos)
-        if rgn then EllesmereUI._NotifySettingWrite(rgn, snap) end
+        if rgn then end
         Apply()
     end
     local function Rebuild() EllesmereUI:RefreshPage(true) end
@@ -769,8 +769,7 @@ function ns.NP_BuildDebuffColorsOptions(parent, y)
         local a = debuffColorAdded
         if a and a.kind == c.kind and a.class == c.class and a.n == c.n then
             debuffColorAdded = nil
-            local snap = EllesmereUI._SOAttribution(rgn)
-            EllesmereUI._NotifySettingWrite(rgn, snap)
+            local snap = false
         end
     end
 

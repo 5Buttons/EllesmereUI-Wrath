@@ -722,9 +722,9 @@ function ns.UFO_BuildHealthBarSection(parent, y, ctx)
             local real = notify and self.GetParent
             -- Attribution read before the write: the RefreshPage below may dress
             -- this swatch again for another slot.
-            local snap = real and EllesmereUI._SOAttribution(self)
+            local snap = false
             SSet(classKey, v)
-            if real then EllesmereUI._NotifySettingWrite(self, snap) end
+            if real then end
             UpdatePreview(); EllesmereUI:RefreshPage()
         end
         EllesmereUI.BuildInlineSwatches(rgn, {

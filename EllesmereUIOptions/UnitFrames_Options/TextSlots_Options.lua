@@ -330,8 +330,7 @@ function ns.UFO_BuildTextSlots(W, parent, y, opts)
         if pending and pending.unit == opts.unit and pending.key == cell.key then
             ns._ufTextNotify = nil
             -- The slot read now, while this build's cell is its dress.
-            local snap = EllesmereUI._SOAttribution(rgn)
-            EllesmereUI._NotifySettingWrite(rgn, snap)
+            local snap = false
         end
     end
     for i = 1, #cells, 2 do

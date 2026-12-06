@@ -251,14 +251,10 @@ local function BuildMiniTextAndSize(W, parent, y, settingsTable, unitKey, enable
         getValue=function() return ns.UF_DarkThemeOn(settingsTable) end,
         setValue=function(v)
             MSet("darkTheme", v)
-            EllesmereUI.Conditions_Recheck()
             EllesmereUI:RefreshPage()
         end }
     local function LockDark(rgn)
         if EllesmereUI._prebuilding then return end
-        EllesmereUI.SpecOverrides_AttachEditLock(rgn,
-            "Dark Mode drives a Dark Mode override condition and can't be changed while editing an override",
-            EllesmereUI.SpecOverrides_DarkCondEditActive)
     end
 
     -- DISPLAY bottom row for boss: the mini frames carry their Strata

@@ -91,8 +91,7 @@ local function Same(a, b)
 end
 
 local function SessionActive()
-    local so = EllesmereUI.SpecOverrides_EditSessionActive
-    return so and so() or false
+    return false
 end
 
 local function Recording()

@@ -624,9 +624,8 @@ local function ValidateStoredLinks()
     -- While a spec-override unlock LAYER is live, never prune a missing endpoint:
     -- elements may exist for only some specs, and the transition harvest would bank
     -- the prune into the layer, destroying data other specs expect.
-    local activeFn = EllesmereUI.SpecOverrides_UnlockActive
     local function OverrideProtected()
-        return (activeFn and activeFn() ~= nil) and true or false
+        return false
     end
 
     -- Tracking Bar keys are spec-scoped (registry holds only the current spec's

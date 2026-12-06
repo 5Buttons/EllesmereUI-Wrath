@@ -3578,12 +3578,6 @@ end
 -- fork serves instead (published by Spec Overrides, seeded from the saved
 -- pointer at the first read).
 function ns.DM_ForeverSpecID(token)
-    if not EllesmereUI._SO_DmForkSeeded then EllesmereUI._SO_SeedForkSpec(true) end
-    local fk = EllesmereUI.SpecOverrides_DmForkSpecID
-    if fk and not EllesmereUI._dmSessionGid
-       and (token == nil or token == EllesmereUI.SpecClassOf(fk)) then
-        return fk
-    end
     local dm = DM()
     return EllesmereUI.ForeverClassSpec(token, ns.DM_BucketHasData, dm and dm.specTiles)
 end

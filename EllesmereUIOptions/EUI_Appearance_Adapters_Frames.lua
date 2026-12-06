@@ -1196,13 +1196,9 @@ local function AuraVal(inst, k, fallback)
     return v
 end
 local function AuraHidden(inst) return inst.kind == "ind" and inst.tbl.type == "icon" and inst.tbl.hideIcon == true end
--- The tiles and indicators sit in a fork while a manager override is live.
+-- The tiles and indicators sat in a fork while a manager override was live
+-- (3.3.5a: no overrides).
 local function ForkLive(inst)
-    if inst.kind == "tile" then
-        return EllesmereUI.SpecOverrides_DmActiveInfo ~= nil and EllesmereUI.SpecOverrides_DmActiveInfo() ~= nil
-    elseif inst.kind == "ind" then
-        return EllesmereUI.SpecOverrides_BmActiveInfo ~= nil and EllesmereUI.SpecOverrides_BmActiveInfo() ~= nil
-    end
     return false
 end
 local function AuraSkip(inst)

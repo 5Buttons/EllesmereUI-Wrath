@@ -5678,8 +5678,6 @@ do
         function FvBW.SeedStarter(p, b)
             if type(p) ~= "table" or type(b) ~= "table" then return false end
             if b[SEED_KEY] ~= nil or b[KEY] == nil then return false end
-            -- An editing session holds a conditional fork live: decided after it.
-            if EllesmereUI._bmSessionGid ~= nil then return false end
             local ids = {}
             local list = type(b.filters) == "table" and b.filters.list
             if type(list) == "table" then

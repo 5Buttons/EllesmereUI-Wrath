@@ -444,7 +444,6 @@ function EllesmereUI.SetDarkModeAll(on, filter)
     -- RefreshDarkMode: SetDarkModeAll is only called by the Colors page's Dark Mode dropdown
     -- (pure user action), while RefreshDarkMode is also reached from the profile-apply pipeline
     -- where an extra recheck could interleave with the conditions establish choreography (cheap no-op with no darkmode group; self-defers in combat).
-    if EllesmereUI.Conditions_Recheck then EllesmereUI.Conditions_Recheck() end
 end
 
 -- Class color (custom or default) with Class Color Darken baked in by the cache, so every consumer gets the adjusted color with no per-module logic. Unknown -> white.

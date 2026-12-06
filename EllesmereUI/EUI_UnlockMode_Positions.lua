@@ -447,10 +447,6 @@ do
         local store = Store()
         local ent = store and store[childKey]
         if not ent then return nil end
-        if EllesmereUI.SpecOverrides_UnlockActive
-           and EllesmereUI.SpecOverrides_UnlockActive() ~= nil then
-            return nil
-        end
         local specID = EllesmereUI._specID
         if not specID or specID == 0 then
             EllesmereUI._RefreshSpecID()
@@ -458,9 +454,6 @@ do
         end
         if not specID or specID == 0 then return nil end
         -- WoW Forever: the spec the class acts as for Spec Overrides.
-        if EllesmereUI.SpecOverrides_CurrentSpecID then
-            specID = EllesmereUI.SpecOverrides_CurrentSpecID() or specID
-        end
         local groups = Groups()
         if not groups then return nil end
         for _, g in ipairs(groups) do

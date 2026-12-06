@@ -414,10 +414,9 @@ local function BorderColorSwatches(rgn)
         return SVal("borderClassColored", false)
     end
     local function SetColorMode(enabled)
-        local snap = EllesmereUI._SOAttribution(rgn)
+        local snap = false
         env.SSet("borderClassColored", enabled)
         EllesmereUI._settingsChanged = true
-        EllesmereUI._NotifySettingWrite(rgn, snap)
         EllesmereUI:RefreshPage()
     end
     local function ClassRGB()
@@ -1722,7 +1721,6 @@ local function BuildPartyPage(pageName, parent, yOffset)
                       cancelText = "Cancel",
                       reload = true,
                       onConfirm = function()
-                          EllesmereUI.SpecOverrides_CloseEditSessions()
                           db.profile.partyFrameStyle = (v == "party") and "party" or nil
                       end,
                   })

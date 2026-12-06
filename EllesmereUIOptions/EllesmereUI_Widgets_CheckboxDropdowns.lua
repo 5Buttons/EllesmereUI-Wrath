@@ -1001,7 +1001,6 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 -- _captureCfg, so the slot is attributed exactly. Opt-in: every other
                 -- checklist keeps the behaviour it has always had.
                 if opts.notifyWrites then
-                    EllesmereUI._NotifySettingWrite(ddBtn, snap)
                 end
                 UpdateLabel()
                 -- Refresh checkbox visuals + dynamic action labels, so items whose checked state depends on others (e.g. "Always" in crosshair) update live. Locked visuals refresh too, so rows whose lockedFn depends on the current selection never show a stale gray/active state.
@@ -1030,7 +1029,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
                 if RowLocked() then return end
                 -- The slot the write belongs to, taken before the setter runs: a
                 -- setter that rebuilds the page can dress ddBtn for another slot.
-                local snap = opts.notifyWrites and EllesmereUI._SOAttribution(ddBtn) or nil
+                local snap = false
                 -- The slot's Apply to link stays a few seconds after the pick.
                 EllesmereUI._SyncPickNotice(ddBtn)
                 local u
@@ -1047,7 +1046,7 @@ function EllesmereUI.BuildVisOptsCBDropdown(parentFrame, ddW, fLevel, items, get
             if negBox then
                 negBox:SetScript("OnClick", function()
                     if RowLocked() then return end
-                    local snap = opts.notifyWrites and EllesmereUI._SOAttribution(ddBtn) or nil
+                    local snap = false
                     EllesmereUI._SyncPickNotice(ddBtn)
                     local u = BeginUndo(true)
                     setFn(item.key, not getFn(item.key, true), true)
@@ -2334,10 +2333,9 @@ function EllesmereUI.BuildSliderDropdown(parentFrame, ddW, fLevel, items, opts)
                     -- capture config, the menu sits on the overlay parent. The
                     -- slot is taken before the setter runs: one that rebuilds
                     -- the page can dress ddBtn for another slot.
-                    local snap = EllesmereUI._SOAttribution(ddBtn)
+                    local snap = false
                     item.set(v)
                     UpdateLabel()
-                    EllesmereUI._NotifySettingWrite(ddBtn, snap)
                 end, true)
             PP.Point(valBox, "RIGHT", row, "RIGHT", -12, 0)
             PP.Point(track, "RIGHT", valBox, "LEFT", -12, 0)

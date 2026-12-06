@@ -530,10 +530,9 @@ local function BuildBarVisibilityLayout(parent, y, ctx)
                 set = function(v)
                     -- Spec Overrides: the slot is read before the write, as
                     -- a rebuild may dress this row again for another setting.
-                    local snap = EllesmereUI._SOAttribution(rgn)
+                    local snap = false
                     SB().toggleVisKey = v
                     EAB:RebuildVisToggleBindings()
-                    EllesmereUI._NotifySettingWrite(rgn, snap)
                 end,
                 disabled = function()
                     local v = SB().barVisibility or "always"

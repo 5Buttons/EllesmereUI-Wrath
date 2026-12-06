@@ -70,8 +70,7 @@ local function DMOn(id)
     return (ok and on) and true or false
 end
 local function CondEditLocked()
-    return EllesmereUI.SpecOverrides_DarkCondEditActive ~= nil
-        and EllesmereUI.SpecOverrides_DarkCondEditActive() or false
+    return false
 end
 
 -- The cog's rows: each opacity with its color, then the four darken amounts
@@ -159,7 +158,6 @@ do
     DMUndoAfter = function()
         for _, folder in pairs(FOLDERS) do EllesmereUI.RunModuleRefresh(folder) end
         EllesmereUI.RefreshDarkMode()
-        if EllesmereUI.Conditions_Recheck then EllesmereUI.Conditions_Recheck() end
     end
 end
 

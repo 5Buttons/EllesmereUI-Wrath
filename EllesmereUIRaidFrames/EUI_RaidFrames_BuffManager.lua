@@ -1953,9 +1953,9 @@ end
 -- The preview side an override editing session pins ("raid" | "party"): a
 -- condition group that applies on only one kind of frames. nil = free.
 function ns.BM_PreviewPinnedSide()
-    local kind, gid = EllesmereUI.SpecOverrides_EditSessionInfo()
+    local kind, gid = false
     if kind ~= "cond" then return nil end
-    local toRaid, toParty = ns.BM_CondSides(EllesmereUI.Conditions_GroupById(gid))
+    local toRaid, toParty = ns.BM_CondSides(false)
     if toParty and not toRaid then return "party" end
     if toRaid and not toParty then return "raid" end
     return nil
@@ -2003,28 +2003,28 @@ function ns.BM_PreviewOverrideTips(kind)
         end
     end
     local function AddCond(gid)
-        local g = gid and EllesmereUI.Conditions_GroupById(gid)
+        local g = false
         if not g then return end
         local toRaid, toParty = ns.BM_CondSides(g)
         if not (toRaid or toParty) then toRaid, toParty = true, true end
         Add(g.name, toRaid, toParty)
     end
     -- Groups with their own Buff or Debuff Manager.
-    local specGids, condGids = EllesmereUI.SpecOverrides_ManagerForkOwners(kind)
+    local specGids, condGids = false
     for i = 1, #specGids do
-        local g = EllesmereUI.SpecOverrides_GroupById(specGids[i])
+        local g = false
         if g then Add(g.name, true, true) end
     end
     for i = 1, #condGids do AddCond(condGids[i]) end
     if kind == "dm" then
-        local holders = EllesmereUI.SpecOverrides_CapturedBy("EllesmereUIRaidFrames", DM_BASE_KEYS)
+        local holders = false
         for j = 1, #holders do
             local h = holders[j]
             if h.kind == "cond" then
                 AddCond(h.id)
             else
                 -- Spec values: the spec's group, else the spec's own name.
-                local og = EllesmereUI.SpecOverrides_OwningGroupFor(h.id)
+                local og = false
                 local name = og and og.name
                 if not name and GetSpecializationInfoByID then
                     local _, sn = GetSpecializationInfoByID(h.id)
@@ -2068,7 +2068,7 @@ function ns.BM_BuildPreviewStyleToggle(parent)
             return pinned ~= nil and key ~= pinned
         end,
         disabledTip = function()
-            local name = EllesmereUI.SpecOverrides_EditSessionName() or "?"
+            local name = "?"
             if ns.BM_PreviewPinnedSide() == "party" then
                 return EllesmereUI.Lf("Editing %s: it applies to party frames only.", name)
             end
@@ -2098,92 +2098,8 @@ end
 --  above leave room, else right below them (the sidebar scrolls). Returns
 --  the new y cursor.
 -------------------------------------------------------------------------------
--- Both manager pages list override groups: the overrides core rebuilds them
--- after a group is renamed, re-specced or deleted. Merged into any existing entry.
-do
-    local reg = EllesmereUI.SpecOverrides_GroupListingPages
-    local pages = reg.EllesmereUIRaidFrames or {}
-    pages["Buff Manager"], pages["Debuff Manager"] = true, true
-    reg.EllesmereUIRaidFrames = pages
-end
-
-function ns.BM_BuildOverrideList(parent, y, width, fontPath, kind, viewH)
-    local specGids, condGids = EllesmereUI.SpecOverrides_ManagerForkOwners(kind)
-    if #specGids + #condGids == 0 then return y end
-    -- The fork live on this page (session-applied conditional first).
-    local lockInfo = (kind == "dm") and EllesmereUI.SpecOverrides_DmPageLockInfo
-        or EllesmereUI.SpecOverrides_BmPageLockInfo
-    local liveKind, liveGid = lockInfo()
-    local ovList = {}
-    for i = 1, #specGids do
-        local g = EllesmereUI.SpecOverrides_GroupById(specGids[i])
-        if g then
-            ovList[#ovList + 1] = { kind = "spec", gid = g.id, name = g.name or "?", icon = g.icon,
-                active = liveKind == "spec" and liveGid == g.id }
-        end
-    end
-    for i = 1, #condGids do
-        local g = EllesmereUI.Conditions_GroupById(condGids[i])
-        if g then
-            ovList[#ovList + 1] = { kind = "cond", gid = g.id, name = g.name or "?", icon = g.icon,
-                active = liveKind == "cond" and liveGid == g.id }
-        end
-    end
-    if #ovList == 0 then return y end
-    local PP = EllesmereUI.PanelPP
-
-    -- Pinned to the sidebar's bottom edge: start where the last row ends
-    -- BOTTOM_PAD above it, unless the tiles above already reach lower.
-    local HDR_H, TILE_H, BOTTOM_PAD = 32, 58, 8
-    if viewH then
-        local top = -(viewH - (HDR_H + #ovList * TILE_H + BOTTOM_PAD))
-        if top < y then y = top end
-    end
-
-    -- PAB section header: inset divider, centered caps label.
-    local hdrLine = parent:CreateTexture(nil, "ARTWORK")
-    PP.Height(hdrLine, 1)
-    PP.Point(hdrLine, "TOPLEFT", parent, "TOPLEFT", 8, y)
-    PP.Point(hdrLine, "TOPRIGHT", parent, "TOPLEFT", width - 8, y)
-    hdrLine:SetTexture(1, 1, 1, 0.08)
-    local hdr = parent:CreateFontString(nil, "OVERLAY")
-    hdr:SetFont(fontPath, 11, "")
-    PP.Point(hdr, "TOP", parent, "TOPLEFT", floor(width / 2), y - 13)
-    hdr:SetTextColor(0.6, 0.6, 0.6)
-    -- Caps like the PAB headers; string.upper is ASCII-only, so a translation
-    -- with non-ASCII letters keeps its own case instead of mixing.
-    local hdrText = EllesmereUI.L("Overrides")
-    if not hdrText:find("[\128-\255]") then hdrText = string.upper(hdrText) end
-    hdr:SetText(hdrText)
-    y = y - HDR_H
-
-    -- Rows are the shared manager tiles at the Player Aura Bars metrics (58px);
-    -- the live fork is the selected tile with a gold dot. Tile click =
-    -- editing-as toggle (card parity); a blocked group's tile is dimmed with
-    -- the reason as its tooltip, and the toggle refuses it too. The group in
-    -- effect keeps its look while its session is open, with the lock tooltip:
-    -- its click would close the session onto the base settings.
-    local applyIcon = EllesmereUI.SpecOverrides_ApplyGroupIcon
-    local tileBlock = EllesmereUI.SpecOverrides_OverrideTileBlock
-    local gold = EllesmereUI._SPECOV_GOLD
-    for i = 1, #ovList do
-        local ov = ovList[i]
-        local block, dim = tileBlock(kind, ov.kind, ov.gid)
-        local tileH = EllesmereUI.BuildManagerTile(parent, y, {
-            width = width, fontPath = fontPath, height = TILE_H, textRight = -28,
-            title = ov.name,
-            subtitle = EllesmereUI.L(ov.kind == "spec" and "Spec" or "Conditional"),
-            iconApply = function(tex) applyIcon(tex, ov.icon) end,
-            selected = ov.active,
-            statusDot = ov.active and gold or nil,
-            dimmed = dim,
-            tooltip = block,
-            onSelect = function() EllesmereUI.SpecOverrides_ToggleOverrideEdit(ov.kind, ov.gid, kind) end,
-        })
-        y = y - tileH
-    end
-    return y - BOTTOM_PAD
-end
+-- 3.3.5a: no spec/conditional overrides, so no override tiles.
+function ns.BM_BuildOverrideList(parent, y) return y end
 
 -- Undo: a Buff Manager sidebar action (add, delete, copy, toggle, rename)
 -- is one step over the Raid Frames profile; undo and redo rebuild the lookup
@@ -2221,7 +2137,7 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
     -- (in creation order) instead of making new ones.
     local CreateFrame = POOL.CreateFrame
     -- Override-session gate: heals a stale BM layer FIRST (renders the edited group's fork) and reports the end overlay; nil = normal WYSIWYG.
-    local bmOverlayState = EllesmereUI.SpecOverrides_BmPagePrelude() or nil
+    local bmOverlayState = false
     local PP = EllesmereUI.PanelPP
 
     -- Auto-detect spec on first open
@@ -2431,12 +2347,10 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
             local chosen = "main"
             btn:SetScript("OnClick", function(self)
                 if createPopup and createPopup:IsShown() then createPopup:Hide(); return end
-                if not (EllesmereUI.SpecOverrides_ActivateBm and EllesmereUI.SpecOverrides_BmSeedSources
-                        and EllesmereUI.BuildDropdownControl) then
-                    EllesmereUI.SpecOverrides_ActivateBm(st.kind, st.gid)
+                do
                     return
                 end
-                local values, order = EllesmereUI.SpecOverrides_BmSeedSources(st.kind, st.gid)
+                local values, order = false
                 chosen = "main"
                 if not createPopup then
                     local POPUP_W, POPUP_PAD, ROW_H, LABEL_H = 260, 10, 30, 14
@@ -2503,7 +2417,6 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
                     cBtn:SetScript("OnLeave", function() cBg:SetTexture(ac.r, ac.g, ac.b, 0.8) end)
                     cBtn:SetScript("OnClick", function()
                         popup:Hide()
-                        EllesmereUI.SpecOverrides_ActivateBm(st.kind, st.gid, chosen)
                     end)
                     createPopup = popup
                 else
@@ -2756,25 +2669,6 @@ function ns.BM_BuildPage(pageName, parent, yOffset)
     --  contains, so a spec with no indicators in it renders nothing. Say so
     --  in place of the blank tile list (fork live on this page only).
     -------------------------------------------------------------------
-    if #specIndicators == 0 and EllesmereUI.SpecOverrides_BmActiveInfo() then
-        local inhCount = 0
-        if inheritedGroups then
-            for gi = 1, #inheritedGroups do
-                inhCount = inhCount + #(GetSpecIndicators(db, inheritedGroups[gi]) or {})
-            end
-        end
-        if inhCount == 0 then
-            local hint = sidebarFrame:CreateFontString(nil, "OVERLAY")
-            hint:SetFont(fontPath, 11, "")
-            hint:SetPoint("TOP", sidebarFrame, "TOPLEFT", floor(sidebarW / 2), tileY - 8)
-            hint:SetWidth(sidebarW - 24)
-            hint:SetJustifyH("CENTER")
-            hint:SetWordWrap(true)
-            hint:SetTextColor(1, 0.75, 0.35, 0.9)
-            hint:SetText(EllesmereUI.L("This override has no indicators for this spec, so nothing shows here until you add some."))
-            tileY = tileY - hint:GetStringHeight() - 16
-        end
-    end
 
     -------------------------------------------------------------------
     --  "Add New" button at bottom of sidebar tiles
