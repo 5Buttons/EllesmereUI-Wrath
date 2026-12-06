@@ -65,20 +65,6 @@ ns.BlockFactories.xprep = function(blockCfg, slot, content, barCtx)
         if not atMax and not xpOff then mode = "xp" end
     end
 
-    -- Compat: legacy GetWatchedFactionInfo vs C_Reputation.GetWatchedFactionData.
-    local LegacyGetWatchedFactionInfo = rawget(_G, "GetWatchedFactionInfo")
-    local C_Rep = C_Reputation
-    local function GetWatchedFactionInfoCompat()
-        if LegacyGetWatchedFactionInfo then return LegacyGetWatchedFactionInfo() end
-        if C_Rep and C_Rep.GetWatchedFactionData then
-            local d = C_Rep.GetWatchedFactionData()
-            if d then
-                return d.name, d.reaction, d.currentReactionThreshold,
-                       d.nextReactionThreshold, d.currentStanding, d.factionID
-            end
-        end
-        return nil
-    end
 
     local function GetProgressValues(cur, minV, maxV)
         if type(minV) ~= "number" then minV = 0 end
@@ -151,7 +137,7 @@ ns.BlockFactories.xprep = function(blockCfg, slot, content, barCtx)
                 r = ar, g = ag, b = ab, rested = rested, isXP = true,
             }
         end
-        local name, reaction, minV, maxV, curV, factionID = GetWatchedFactionInfoCompat()
+        local name, reaction, minV, maxV, curV, factionID = GetWatchedFactionInfo()
         if not name then
             -- Same trap as the XP branch above: collapse only in AUTO mode. The
             -- reported repro is exactly this arm -- right-click on the XP bar
@@ -163,34 +149,6 @@ ns.BlockFactories.xprep = function(blockCfg, slot, content, barCtx)
                 minV = 0, maxV = 1, curV = 0,
                 r = 0.5, g = 0.5, b = 0.5, rested = 0,
             }
-        end
-        -- Friendship factions (Captain Tokka, Cursed Angler ranks, etc.): the
-        -- watched-faction payload returns EQUAL reaction thresholds for these,
-        -- which collapsed the range to zero and rendered a permanent 0% with a
-        -- nonsense "8,400 / 8,401" tooltip (field report 2026-08-22). The
-        -- friendship API carries the real rank window -- same handling as the
-        -- Action Bars RepBar. Checked before renown, matching that code path.
-        local isFriendship = false
-        if factionID and C_GossipInfo and C_GossipInfo.GetFriendshipReputation then
-            local fi = C_GossipInfo.GetFriendshipReputation(factionID)
-            if fi and fi.friendshipFactionID and fi.friendshipFactionID > 0 then
-                isFriendship = true
-                minV = fi.reactionThreshold or 0
-                curV = fi.standing or minV
-                if fi.nextThreshold and fi.nextThreshold > minV then
-                    maxV = fi.nextThreshold
-                else
-                    -- Maxed friendship rank: render a full bar.
-                    minV, maxV, curV = 0, 1, 1
-                end
-            end
-        end
-        -- Major Factions (renown progress)
-        if not isFriendship and factionID and C_MajorFactions and C_MajorFactions.GetMajorFactionData then
-            local mfd = C_MajorFactions.GetMajorFactionData(factionID)
-            if mfd and type(mfd.renownLevelThreshold) == "number" and mfd.renownLevelThreshold > 0 then
-                minV = 0; maxV = mfd.renownLevelThreshold; curV = mfd.renownReputationEarned or 0
-            end
         end
         if type(minV) == "number" and type(maxV) == "number" and type(curV) == "number" then
             local nMax = maxV - minV
@@ -219,7 +177,7 @@ ns.BlockFactories.xprep = function(blockCfg, slot, content, barCtx)
     -- Tooltip parity with every other block (clock/FPS/gold): info + the
     -- action rows that document the mode toggle -- the toggle was invisible
     -- without it. Built from the SAME ComputeState the bar renders from, so
-    -- the tip can never disagree with the bar (renown/paragon/placeholder
+    -- the tip can never disagree with the bar (placeholder
     -- labels all inherit). Built on hover only -- zero idle cost. Wired HERE,
     -- below ComputeState's declaration: at the barButton creation site above
     -- the name would compile as a nil global inside the closure.
