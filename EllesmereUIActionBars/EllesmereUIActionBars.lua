@@ -1905,14 +1905,6 @@ for i = 1, 12 do
     _G["BINDING_NAME_EUI_BAR9_BUTTON"  .. i] = "Action Bar 6 Button "  .. i
 end
 
--- Flyout system lives in EUI_ActionBars_Flyout.lua (loaded after this file).
--- All usage is event-driven, so we resolve the reference lazily.
-local EABFlyout
-local function GetEABFlyout()
-    if not EABFlyout then EABFlyout = ns.EABFlyout end
-    return EABFlyout
-end
-
 -------------------------------------------------------------------------------
 --  Re-register events on action buttons that HideBlizzardBars unregistered.
 --  These are what Blizzard's button mixins need for real-time icon, cooldown,
@@ -3019,7 +3011,6 @@ ns.BuildBarButtons = function(info, frame, skipProtected)
                 if not skipProtected then
                     btn:SetAttribute("showgrid", 1)
                 end
-                GetEABFlyout():RegisterButton(btn)
                 -- Page child-update: rewrites the secure "action" attr on a page
                 -- change, then re-checks hold-release. Shared builder so SetupBar
                 -- and RebuildBarPaging install byte-identical handlers.
@@ -6039,9 +6030,7 @@ local function LayoutBar(key)
     -- ApplyAll re-ran this full layout for nothing). EVERY input the body reads
     -- folds into one string: raw settings, profile flags, barPositions, base sizes,
     -- PP.mult (resolution), derived helpers via their RESULTS (grow direction, order
-    -- flips, quick keybind surface, unlock anchoring), the stance form count, the
-    -- flyout screen-thirds bucket (live GetCenter, so anchor-chain moves invalidate
-    -- too), and -- hide-empty bars only -- the per-slot filled bitmask driving
+    -- flips, quick keybind surface, unlock anchoring), the stance form count, and -- hide-empty bars only -- the per-slot filled bitmask driving
     -- empty-slot alpha. A matching stamp means byte-identical skip. Written only at
     -- the END of a completed pass and cleared on entry, so an interrupted pass can
     -- never leave a stale valid stamp.
@@ -6057,15 +6046,6 @@ local function LayoutBar(key)
         local cfS, rfS, cnS = ns.GetOrderFlips(s, isVertS, rowsUpS)
         local nIcoS = s.overrideNumIcons or s.numIcons or info.count
         if info.isStance then nIcoS = GetNumShapeshiftForms() or info.count end
-        local fbS = -1
-        do
-            local cx, cy = frame:GetCenter()
-            if cx and cy then
-                local r = frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
-                local uw, uh = UIParent:GetSize()
-                fbS = ((cx * r > uw * 2 / 3) and 2 or 0) + ((cy * r > uh * 2 / 3) and 1 or 0)
-            end
-        end
         local showES = s.alwaysShowButtons
         if showES == nil then showES = true end
         if info.isStance then showES = false end
@@ -6098,7 +6078,7 @@ local function LayoutBar(key)
             tostring(cfS), tostring(rfS), tostring(cnS),
             tostring(_gridState.shown),
             (EllesmereUI.IsUnlockAnchored and EllesmereUI.IsUnlockAnchored(key)) and "1" or "0",
-            tostring(fbS), fillS,
+            fillS,
         }, "|")
         local st = ns._eabLayoutStamp
         if not st then st = {}; ns._eabLayoutStamp = st end
@@ -6428,51 +6408,6 @@ local function LayoutBar(key)
         end
     end
 
-    -- flyoutDirection per button from orientation + live screen position: split
-    -- each axis into thirds and open away from the nearest screen edge.
-    local flyDir
-    do
-        local cx, cy = frame:GetCenter()
-        local uiW = UIParent:GetWidth()
-        local uiH = UIParent:GetHeight()
-        local uiScale = UIParent:GetEffectiveScale()
-        local fScale  = frame:GetEffectiveScale()
-        -- Convert to UIParent coordinate space
-        if cx and cy then
-            cx = cx * fScale / uiScale
-            cy = cy * fScale / uiScale
-        end
-        if cx and cy then
-            local thirdW = uiW / 3
-            local thirdH = uiH / 3
-            if isVertical then
-                -- Vertical bar: flyout goes left if bar is in the right third, else right
-                flyDir = (cx > thirdW * 2) and "LEFT" or "RIGHT"
-            else
-                -- Horizontal bar: flyout goes down if bar is in the top third, else up
-                flyDir = (cy > thirdH * 2) and "DOWN" or "UP"
-            end
-        else
-            -- Frame not yet on screen safe fallback
-            flyDir = isVertical and "RIGHT" or "UP"
-        end
-    end
-    for i = 1, #buttons do
-        local btn = buttons[i]
-        if btn then
-            -- Ensure the button has GetPopupDirection for Blizzard's SpellFlyout system
-            -- (must be available on all buttons, regardless of squareIcons setting)
-            if not btn.GetPopupDirection then
-                btn.GetPopupDirection = function(self)
-                    return self:GetAttribute("flyoutDirection") or "UP"
-                end
-            end
-            if not InCombatLockdown() then
-                btn:SetAttribute("flyoutDirection", flyDir)
-            end
-        end
-    end
-
     -- Notify the position system for width/height match propagation and
     -- anchor chains. Anchored bars with a growth direction skip it: the
     -- deferred ApplyAnchorPosition it queues would override edge
@@ -6766,13 +6701,6 @@ local function MakeButtonSquare(btn)
     local _p = EAB.db and EAB.db.profile
     if ns.AB_Style() ~= "eui" then return end
     HideBorder(btn)
-    -- Ensure the button has GetPopupDirection for Blizzard's SpellFlyout system.
-    -- ActionBarButtonTemplate may not always inherit this from FlyoutButtonMixin.
-    if not btn.GetPopupDirection then
-        btn.GetPopupDirection = function(self)
-            return self:GetAttribute("flyoutDirection") or "UP"
-        end
-    end
     local fd = EFD(btn)
     if btn.NormalTexture and not fd.ntHooked then
         -- 3.3.5: textures carry no scripts; ActionButton_Update re-skins the
@@ -8504,35 +8432,6 @@ ns._eabRangeBarDormancy = function(barKey, dormant)
     EnableRangeCheckForBar(barKey)
 end
 
--- Recompute a bar's flyout direction from its current screen position.
-function EAB:RecalcFlyoutDirection(barKey)
-    if InCombatLockdown() then return end
-    local frame = barFrames[barKey]
-    local btns = barButtons[barKey]
-    local s = self.db.profile.bars[barKey]
-    if not frame or not btns or not s then return end
-    local isVert = (s.orientation == "vertical")
-    local cx, cy = frame:GetCenter()
-    if not cx or not cy then return end
-    local uiW = UIParent:GetWidth()
-    local uiH = UIParent:GetHeight()
-    local uiScale = UIParent:GetEffectiveScale()
-    local fScale  = frame:GetEffectiveScale()
-    cx = cx * fScale / uiScale
-    cy = cy * fScale / uiScale
-    local thirdW = uiW / 3
-    local thirdH = uiH / 3
-    local dir
-    if isVert then
-        dir = (cx > thirdW * 2) and "LEFT" or "RIGHT"
-    else
-        dir = (cy > thirdH * 2) and "DOWN" or "UP"
-    end
-    for _, btn in ipairs(btns) do
-        btn:SetAttribute("flyoutDirection", dir)
-    end
-end
-
 function EAB:ApplyRangeColoring()
     -- Set up the event listener BEFORE enabling range checks so any
     -- immediate ACTION_RANGE_CHECK_UPDATE events are caught.
@@ -9024,10 +8923,6 @@ local function AttachHoverHooks(barKey)
 
     local OnEnter, OnLeave = EAB_VTABLE.Hover.BuildHandlers(barKey, state, {
         canEnter = CanEnter,
-        blockFadeOut = function()
-            -- Keep bar visible while a spell flyout spawned from this bar is open.
-            return GetEABFlyout():IsVisible() and GetEABFlyout():IsMouseOver()
-        end,
     })
 
     frame:HookScript("OnEnter", OnEnter)
@@ -11157,7 +11052,6 @@ local function UpdateKeybinds()
     local function SlotIsPH(slot)
         if not (slot and HasAction(slot)) then return false end
         local actionType, id, subType = GetActionInfo(slot)
-        if actionType == "flyout" then return true end
         if C_Spell and C_Spell.IsPressHoldReleaseSpell then
             local spellID
             if actionType == "spell" then
@@ -11171,17 +11065,6 @@ local function UpdateKeybinds()
             end
         end
         return false
-    end
-    -- Flyout detection, split out from SlotIsPH. A flyout MUST click-route to
-    -- our visible EABButton: SpellFlyout:Toggle anchors to self, and native
-    -- command routing (ACTIONBUTTONn) fires on Blizzard's original button,
-    -- which we hide/reparent off-screen (see stock-bar hiding above) --
-    -- opening the popup there produces no visible menu even though the key
-    -- was received. Empowers have no popup to anchor, so they're unaffected
-    -- and must stay on the native command (see routing comment below).
-    local function SlotIsFlyout(slot)
-        if not (slot and HasAction(slot)) then return false end
-        return GetActionInfo(slot) == "flyout"
     end
     -- Pass 1: compute per-button routing signature (k1, k2, useClick, isPH)
     -- and compare against the last applied build.
@@ -11257,7 +11140,6 @@ local function UpdateKeybinds()
                     -- mount and dismount (skyriding page flips). Guarded on
                     -- the offsets table so Pet/Stance buttons (action attr
                     -- nil) never alias into MainBar slots.
-                    local isFlyout = SlotIsFlyout(slot)
                     if not isPH then
                         local off = BAR_SLOT_OFFSETS[info.key]
                         if off then
@@ -11270,10 +11152,7 @@ local function UpdateKeybinds()
                     if isPH then anyPH = true end
                     -- isPH (empower) deliberately NOT part of the routing
                     -- decision: empower keys must ride the native command.
-                    -- isFlyout IS part of it: flyouts need self to be the
-                    -- visible button so SpellFlyout anchors somewhere the
-                    -- player can actually see.
-                    local useClick = barHasCustomPaging or (info.customPage ~= nil) or isFlyout
+                    local useClick = barHasCustomPaging or (info.customPage ~= nil)
                     k1 = k1 or false
                     k2 = k2 or false
                     if sig[n + 1] ~= k1 or sig[n + 2] ~= k2
@@ -12208,7 +12087,6 @@ local function RegisterWithUnlockMode()
                 EAB.db.profile.barPositions[info.key] = nil
             end,
             applyPos = function()
-                EAB:RecalcFlyoutDirection(info.key)
                 -- Anchored bars: position owned by anchor system. But bars
                 -- with growth direction need edge bounds applied first so the
                 -- live-edge reading in ApplyAnchorPosition has correct data.
@@ -12321,13 +12199,6 @@ function EAB:OnInitialize()
     local sv = self.db.sv
     self._needsCapture = not sv._layout335d_EAB
 
-    -- Expose apply hook for PP scale change re-apply
-    _G._EAB_RecalcFlyouts = function()
-        for _, info in ipairs(BAR_CONFIG) do
-            EAB:RecalcFlyoutDirection(info.key)
-        end
-    end
-
     -- MicroBar position is fully Blizzard-owned (Edit Mode). No anchor
     -- flipping needed. Stubs kept so callers don't error.
     _G._EAB_UnlockModeOpen = function() end
@@ -12352,14 +12223,6 @@ function EAB:OnInitialize()
         end
         if not InCombatLockdown() then
             RestoreBarPositions()
-            -- Recalculate flyout directions now that bars are at their final
-            -- positions: LayoutBar (inside ApplyAll) runs before
-            -- RestoreBarPositions, so it used the default position.
-            C_Timer_After(0, function()
-                for _, info in ipairs(BAR_CONFIG) do
-                    EAB:RecalcFlyoutDirection(info.key)
-                end
-            end)
         end
     end
 
@@ -13072,20 +12935,6 @@ function EAB:FinishSetup()
             AttachHoverHooks(info.key)
         end
     end)
-
-    -- When a spell flyout closes, fade out any bars that were kept visible by it
-    do
-        local flyFrame = GetEABFlyout():GetFrame()
-        if flyFrame then
-            flyFrame:HookScript("OnHide", function()
-                for key, state in pairs(hoverStates) do
-                    if not state.isHovered then
-                        EAB_VTABLE.Hover.FadeOut(key, state)
-                    end
-                end
-            end)
-        end
-    end
 
     -- When the screen's coordinate space changes (UI Scale, resolution, window
     -- size), put every bar back on its SAVED position. The bars are clamped to

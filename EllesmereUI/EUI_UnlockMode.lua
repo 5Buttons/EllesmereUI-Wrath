@@ -12253,8 +12253,6 @@ local function DoClose(closeAction)
     -- Notify action bars to restore Blizzard-owned frame anchors
     if _G._EAB_UnlockModeClose then pcall(_G._EAB_UnlockModeClose) end
 
-    -- Recalculate action bar flyout directions after positions are finalized
-    if _G._EAB_RecalcFlyouts then pcall(_G._EAB_RecalcFlyouts) end
 
     -- Notify beacon reminders to restore (if follow-mouse is active)
 
