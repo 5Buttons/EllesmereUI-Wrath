@@ -81,7 +81,7 @@ FB.hov = setmetatable({}, { __mode = "k" })
 FB.RANGE_HEAL = {
     PRIEST  = 2061,   -- Flash Heal
     PALADIN = 19750,  -- Flash of Light
-    SHAMAN  = 8004,   -- Healing Surge
+    SHAMAN  = 331,    -- Healing Wave
     DRUID   = 8936,   -- Regrowth
     MONK    = 116670, -- Vivify
     EVOKER  = 361469, -- Living Flame (25yd: native Evoker range)

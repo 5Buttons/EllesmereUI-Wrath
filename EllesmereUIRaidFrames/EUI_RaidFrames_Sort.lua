@@ -176,11 +176,19 @@ end
 -- primary) -> class -> name. Names use the same UnitName + "-realm" format
 -- Blizzard's GetGroupRosterInfo produces for party units, so the secure header
 -- matches them. nameList is only honored when groupFilter is cleared.
+-- Party Sort By = Role (3.3.5: a nameList, so role changes rebuild it).
+function ns._PartyRoleSort()
+    local s = db and db.profile
+    return s and (s.partySortMode or s.sortMode) == "ROLE" or false
+end
+
 function ns._BuildPartyClassNameList(includePlayer, sortByRole, roleOrder, classOrder)
     if not IsInGroup() then return nil end
-    classOrder = classOrder or ns._GetDefaultClassOrder()
+    -- classOrder false: role then name only (3.3.5's header has no role grouping).
     local classPri = {}
-    for i, c in ipairs(classOrder) do classPri[c] = i end
+    if classOrder ~= false then
+        for i, c in ipairs(classOrder or ns._GetDefaultClassOrder()) do classPri[c] = i end
+    end
     local rolePri
     if sortByRole then
         rolePri = {}
@@ -344,7 +352,9 @@ function ns._BuildRaidClassLists(merged, visibleGroups, sortByRole, roleOrder, c
     if not IsInRaid() then return nil end
     local classPri = ns._rcClassPri
     if classPri then wipe(classPri) else classPri = {}; ns._rcClassPri = classPri end
-    for i, c in ipairs(classOrder or ns._GetDefaultClassOrder()) do classPri[c] = i end
+    if classOrder ~= false then
+        for i, c in ipairs(classOrder or ns._GetDefaultClassOrder()) do classPri[c] = i end
+    end
     local rolePri = ns._rcRolePri
     if rolePri then wipe(rolePri) else rolePri = {}; ns._rcRolePri = rolePri end
     if sortByRole then
@@ -660,7 +670,11 @@ local function ApplySortToHeaders()
     -- member who joins mid-fight appears at the regen rebuild.
     local classOn = s.prioritizeClass == true and not fsRank and IsInRaid()
     local classNative = classOn and not sortByRole
-    local classLists = live and classOn and sortByRole
+    -- 3.3.5's header cannot group by assigned role, so Role sort always
+    -- takes nameLists (role, then class when prioritized, then name).
+    local classLists = live and sortByRole and not fsRank and IsInRaid()
+    local classOrderArg = false
+    if classOn then classOrderArg = s.classOrder end
     local selfOn = live and (s.showSelfFirst or s.showSelfLast) and IsInRaid()
     local selfLast = s.showSelfLast
 
@@ -670,9 +684,9 @@ local function ApplySortToHeaders()
         baseSortMethod = "NAME"
         baseGroupingOrder = table.concat(s.classOrder or ns._GetDefaultClassOrder(), ",")
     else
-        baseGroupBy = sortByRole and "ASSIGNEDROLE" or nil
+        baseGroupBy = nil
         baseSortMethod = sortByRole and "NAME" or "INDEX"
-        baseGroupingOrder = sortByRole and (table.concat(roleOrder, ",") .. ",NONE") or ""
+        baseGroupingOrder = ""
     end
 
     -- gf = desired groupFilter. nameList is only honored when groupFilter is
@@ -717,7 +731,7 @@ local function ApplySortToHeaders()
         end
         if not mergedList and (classLists or (classNative and selfOn)) then
             mergedList = ns._BuildRaidClassLists(true, ns._VisibleGroups(), sortByRole, roleOrder,
-                s.classOrder, s.showSelfFirst, selfLast)
+                classOrderArg, s.showSelfFirst, selfLast)
         end
         if not mergedList and selfOn then
             mergedList = ns._BuildMergedSelfNameList(sortByRole, roleOrder, selfLast, ns._VisibleGroups())
@@ -734,7 +748,7 @@ local function ApplySortToHeaders()
             groupLists = ns._BuildFrameSortRaidLists(fsRank, false)
         elseif classLists then
             groupLists = ns._BuildRaidClassLists(false, nil, true, roleOrder,
-                s.classOrder, s.showSelfFirst, selfLast)
+                classOrderArg, s.showSelfFirst, selfLast)
         end
         -- Self Position: the player's group takes a player-pinned nameList
         -- (Class Order under Group + Class) whenever no per-group list covers

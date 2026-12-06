@@ -31,7 +31,6 @@ local unitToButton, RebuildUnitMap = I.unitToButton, I.RebuildUnitMap
 local UpdateAllButtons, LayoutGroups = I.UpdateAllButtons, I.LayoutGroups
 local SetFramesVisible, SetRangeUpdate = I.SetFramesVisible, I.SetRangeUpdate
 -- false in the table for a class without one; nil here, which the tests below expect
-local playerFriendlySpell = I.playerFriendlySpell or nil
 local playerRezSpell = I.playerRezSpell or nil
 
 local db
@@ -45,59 +44,48 @@ local RangeUpdate
 
 -------------------------------------------------------------------------------
 --  Range fading
---  Event-driven via UNIT_IN_RANGE_UPDATE for the standard ~40yd interact range
---  (all classes), which also covers dead units (they use UnitInRange like the
---  living). A conditional 0.5s refiner poll handles only what the event cannot:
---  the tighter friendly-spell range (Evoker/Rogue) and re-syncing a revived unit
---  back to that tight range. Pure classes with no rez run fully event-driven.
+--  3.3.5 has no range event: a 0.2 s poll re-reads every assigned unit.
+--  Group members and their pets use UnitInRange (~40 yd); other units (bossN
+--  slots in the extra frames) the 28 yd follow distance; corpses the player's
+--  rez spell when known (UnitInRange measures the ghost, not the corpse).
 -------------------------------------------------------------------------------
 -- Wrapped in a do-block; only Start/StopRangeTicker (+ RangeUpdate, declared in
 -- this file's header) need to be reachable from later code.
 local StartRangeTicker, StopRangeTicker
 do
 local rangeTicker = nil
-
-local UnitPhaseReason = UnitPhaseReason
-local C_Spell_IsSpellInRange = C_Spell and C_Spell.IsSpellInRange
-
--- Classes whose effective reach is well under the ~40yd UnitInRange interact
--- range, so living units are refined with a tighter friendly spell check.
-local usesSpellRange = playerFriendlySpell ~= nil
--- Whether the player can resurrect (enables dead-unit rez-range refinement).
-local playerHasRez   = playerRezSpell ~= nil
+local IsSpellInRange = C_Spell.IsSpellInRange
 
 -- Apply final alpha to a button: range alpha * BM frame alpha. Range alpha is
 -- stored in FFD so BM can read it; BM alpha lives in _bmSavedAlpha so range can
 -- read it. Each system stores its own value; final apply multiplies the two.
 local function ApplyRangeAlpha(btn, rangeAlpha)
     local d = GetFFD(btn)
+    if d.rangeAlpha == rangeAlpha and d._rangeBm == btn._bmSavedAlpha then return end
     d.rangeAlpha = rangeAlpha
+    d._rangeBm = btn._bmSavedAlpha
     local bmA = btn._bmSavedAlpha or 1
     btn:SetAlpha(bmA * rangeAlpha)
     -- A 3D party portrait does not take the button's alpha: mirror it.
     if d.pt and d.pt._3dOn then ns.RF_PtModelAlpha(d, bmA * rangeAlpha) end
 end
 
--- Secret-safe range alpha via SetAlphaFromBoolean (UnitInRange can return a
--- secret boolean in Midnight). Marks rangeAlpha nil so UpdateButton/BM leave
--- the secret-set alpha alone.
-local function ApplyRangeAlphaSecret(btn, inRange, inAlpha, outAlpha)
-    local bmA = btn._bmSavedAlpha or 1
-    if btn.SetAlphaFromBoolean then
-        btn:SetAlphaFromBoolean(inRange, bmA * inAlpha, bmA * outAlpha)
-    else
-        ApplyRangeAlpha(btn, inAlpha)
-        return
+-- In range: true/false. UnitInRange (one return on 3.3.5) answers only for
+-- raid/party members and pets; the rest fall back to the follow distance.
+local function InRange(unit)
+    if UnitIsDeadOrGhost(unit) and playerRezSpell then
+        local r = IsSpellInRange(playerRezSpell, unit)
+        if r ~= nil then return r end
     end
-    local d = GetFFD(btn)
-    d.rangeAlpha = nil
-    -- A 3D party portrait does not take the button's alpha: mirror it.
-    if d.pt and d.pt._3dOn then ns.RF_PtModelAlphaSecret(d, inRange, bmA * inAlpha, bmA * outAlpha) end
+    if UnitPlayerOrPetInRaid(unit) or UnitPlayerOrPetInParty(unit) then
+        return UnitInRange(unit) and true or false
+    end
+    return CheckInteractDistance(unit, 4) and true or false
 end
+ns._RFInRange = InRange
 
--- Evaluate + apply range alpha for ONE unit. Shared by the
--- UNIT_IN_RANGE_UPDATE event, the refiner poll, the seed pass, and roster
--- assignment. Standard living units take the secret-safe UnitInRange path.
+-- Evaluate + apply range alpha for ONE unit. Shared by the poll, the seed
+-- pass and roster assignment.
 local function UpdateButtonRange(unit, btn)
     -- Read oorAlpha through the party-aware proxy so a custom party_oorAlpha
     -- actually applies to party frames (was reading the raid value directly).
@@ -111,68 +99,14 @@ local function UpdateButtonRange(unit, btn)
         -- an offline player isn't "out of range", and a steady alpha reads
         -- better alongside the offline status tint. Overrides oorAlpha entirely.
         ApplyRangeAlpha(btn, 0.8)
-    elseif UnitPhaseReason and UnitPhaseReason(unit) then
-        ApplyRangeAlpha(btn, oorAlpha)
-    elseif UnitIsDeadOrGhost(unit) then
-        -- Ghost units need to be checked using a rez-spell because UnitInRange checks the ghost's range, not the corpse's.
-        -- We want to provide rez-range feedback based on the corpse's position.
-        if playerHasRez then
-            local r = C_Spell_IsSpellInRange(playerRezSpell, unit)
-            if r == true then
-                ApplyRangeAlpha(btn, 1)
-            elseif r == false then
-                ApplyRangeAlpha(btn, oorAlpha)
-            else
-                -- Use the standard ~40yd interact range (UnitInRange) as fallback
-                ApplyRangeAlphaSecret(btn, UnitInRange(unit), 1, oorAlpha)
-            end
-        else
-            -- Use the standard ~40yd interact range (UnitInRange) when player has no rez spell
-            ApplyRangeAlphaSecret(btn, UnitInRange(unit), 1, oorAlpha)
-        end
-    elseif usesSpellRange then
-        local r = C_Spell_IsSpellInRange(playerFriendlySpell, unit)
-        if r == true then
-            ApplyRangeAlpha(btn, 1)
-        elseif r == false then
-            ApplyRangeAlpha(btn, oorAlpha)
-        else
-            -- r == nil: no range relationship to this unit (unit-targeted spell, so a
-            -- same-zone out-of-range target already returned false above) -- almost
-            -- always a different zone (or a brief untargetable/LOS blip). Resolve via
-            -- the secret-safe ~40yd UnitInRange (false -> faded) rather than holding the
-            -- last alpha, which stranded a zone-departed unit at its old in-range alpha.
-            -- Cannot reintroduce the 25-vs-40yd boundary flicker: that needed the spell
-            -- check to return nil AT the boundary, which a stable far same-zone target does not.
-            ApplyRangeAlphaSecret(btn, UnitInRange(unit), 1, oorAlpha)
-        end
     else
-        ApplyRangeAlphaSecret(btn, UnitInRange(unit), 1, oorAlpha)
+        ApplyRangeAlpha(btn, InRange(unit) and 1 or oorAlpha)
     end
 end
 ns._UpdateButtonRange = UpdateButtonRange
 
--- Refiner handles only what UNIT_IN_RANGE_UPDATE cannot: the tighter friendly-spell
--- range (Evoker/Rogue). Dead units use the event-driven UnitInRange path like living
--- units, but are still polled so a spell-range class hands a revived unit back to its
--- tight spell range (one-shot resync via _rangeWasDead). Living, non-spell-range units
--- are owned by the event and skipped here, so the poll does ~no work for a stable raid.
-local function RefineButtonRange(unit, btn)
-    if not UnitExists(unit) or UnitIsUnit(unit, "player") then return end
-    local d = GetFFD(btn)
-    if UnitIsDeadOrGhost(unit) then
-        d._rangeWasDead = true
-        UpdateButtonRange(unit, btn)
-    elseif d._rangeWasDead then
-        d._rangeWasDead = nil
-        UpdateButtonRange(unit, btn)
-    elseif usesSpellRange then
-        UpdateButtonRange(unit, btn)
-    end
-end
-
 -- Seed / full re-evaluation of every assigned unit (enable, roster change,
--- phase change). Kept as RangeUpdate (forward-declared) for existing callers.
+-- every poll tick). Kept as RangeUpdate (forward-declared) for existing callers.
 RangeUpdate = function()
     for unit, btn in pairs(unitToButton) do UpdateButtonRange(unit, btn) end
     for unit, btn in pairs(ns._partyUnitToButton) do UpdateButtonRange(unit, btn) end
@@ -182,19 +116,10 @@ end
 SetRangeUpdate(RangeUpdate)
 ns._RangeSeedAll = RangeUpdate
 
-local function RangeRefineAll()
-    for unit, btn in pairs(unitToButton) do RefineButtonRange(unit, btn) end
-    for unit, btn in pairs(ns._partyUnitToButton) do RefineButtonRange(unit, btn) end
-    for unit, btn in pairs(ns._xfUnitToButton) do RefineButtonRange(unit, btn) end
-end
-
 function StartRangeTicker()
-    -- Seed initial alpha; UNIT_IN_RANGE_UPDATE only fires on later changes.
     RangeUpdate()
-    -- Conditional refiner: only spell-range or rez-capable classes poll.
-    -- Everyone else is fully event-driven (zero polling).
-    if not rangeTicker and (usesSpellRange or playerHasRez) then
-        rangeTicker = C_Timer.NewTicker(0.5, RangeRefineAll)
+    if not rangeTicker then
+        rangeTicker = C_Timer.NewTicker(0.2, RangeUpdate)
     end
 end
 

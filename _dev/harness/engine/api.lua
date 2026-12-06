@@ -416,7 +416,7 @@ function G.InCombatLockdown() return nil end
 function G.IsLoggedIn() return H.loggedIn and 1 or nil end
 -- Groups: H.units.party1..N form a party, H.units.raid1..N a raid (numbered
 -- without gaps, the player among the raid entries). Member fields: leader,
--- rank (0/1/2), subgroup, role ("MAINTANK"/"MAINASSIST"), readyCheck
+-- rank (0/1/2), subgroup, role ("MAINTANK"/"MAINASSIST"), assignedRole, readyCheck
 -- ("ready"/"notready"/"waiting"), outOfRange. Change them at run time, then
 -- fire PARTY_MEMBERS_CHANGED / RAID_ROSTER_UPDATE.
 local function countSeq(prefix, max)
@@ -462,12 +462,19 @@ function G.IsRaidLeader() return ((playerUnit.rank or 0) == 2 and G.GetNumRaidMe
 function G.IsRaidOfficer() return ((playerUnit.rank or 0) >= 1 and G.GetNumRaidMembers() > 0) and 1 or nil end
 function G.UnitIsRaidOfficer(u) return (uf(u, "rank", 0) or 0) >= 1 and 1 or nil end
 function G.GetReadyCheckStatus(u) return uf(u, "readyCheck") end
+-- Dungeon finder role (unit field assignedRole = "TANK"/"HEALER"/"DAMAGER"):
+-- three booleans on 3.3.5.
+function G.UnitGroupRolesAssigned(u)
+    local r = uf(u, "assignedRole")
+    return r == "TANK", r == "HEALER", r == "DAMAGER"
+end
 function G.GetLootMethod() return "group", nil, nil end
 function G.GetLootThreshold() return 2 end
 function G.GetSummonFriendCooldown() return 0, 0 end
+-- One return (decomp): 1 within 40 yd for a raid/party member or pet, else nil.
 function G.UnitInRange(u)
-    if not unitExists(u) then return nil, nil end
-    return (not uf(u, "outOfRange")) and 1 or nil, 1
+    if not (G.UnitPlayerOrPetInRaid(u) or G.UnitPlayerOrPetInParty(u)) then return nil end
+    return (not uf(u, "outOfRange")) and 1 or nil
 end
 function G.IsInInstance() return nil, "none" end
 function G.GetInstanceInfo() return "Durotar", "none", 0, "", 5, 0, false, 1 end

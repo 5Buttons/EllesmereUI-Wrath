@@ -288,28 +288,19 @@ local DISPEL_ICON_ATLAS = {
 
 -- Rez spells by class (for dead target range checking)
 -- IsSpellInRange returns normal booleans, not secret values.
-local REZ_SPELL_BY_CLASS = {
+local REZ_SPELL_BY_CLASS = {  -- 3.3.5: WotLK rez spells (corpse range)
     DRUID       = 20484,   -- Rebirth
     PRIEST      = 2006,    -- Resurrection
-    PALADIN     = 461622,  -- Intercession
+    PALADIN     = 7328,    -- Redemption
     SHAMAN      = 2008,    -- Ancestral Spirit
-    MONK        = 115178,  -- Resuscitate
     DEATHKNIGHT = 61999,   -- Raise Ally
-    WARLOCK     = 20707,   -- Soulstone
-    EVOKER      = 361227,  -- Return
 }
--- WoW Forever has no Intercession; Redemption rank 1 is the Paladin's rez there.
-REZ_SPELL_BY_CLASS.PALADIN = 7328
 local _, playerClassToken = UnitClass("player")
 local playerRezSpell = REZ_SPELL_BY_CLASS[playerClassToken]
 
--- Classes that use IsSpellInRange instead of UnitInRange for living units.
--- These classes have shorter effective ranges that 43yd UnitInRange misrepresents.
-local FRIENDLY_SPELL_BY_CLASS = {
-    EVOKER = 361469,  -- Living Flame (baseline all specs, unit-targeted friendly -> IsSpellInRange returns a real boolean; ~25yd, 30 talented). Emerald Blossom (355913) is a location/smart-heal whose IsSpellInRange can stay nil, which stranded Evoker frames at full alpha.
-    ROGUE  = 36554,   -- Shadowstep (25yd)
-}
-local playerFriendlySpell = FRIENDLY_SPELL_BY_CLASS[playerClassToken]
+-- No class refines living-unit range with a friendly spell on 3.3.5 (retail's
+-- Evoker/Rogue list): UnitInRange's 40 yd is every healer's reach.
+local playerFriendlySpell = nil
 
 -- Threat: active aggro only (states 2/3); white border in the hover style.
 local THREAT_ACTIVE = { [2] = true, [3] = true }

@@ -332,7 +332,7 @@ local function OnEvent(self, event, arg1, ...)
         -- role-aware, so a role change must rebuild them (native role sort
         -- updates itself; these do not). FrameSort's list is role-aware too.
         if not inCombat and ns._partyFramesVisible
-            and (db.profile.partyPrioritizeClass or ns._PartyInRaid() or ns._FsPartyMode())
+            and (db.profile.partyPrioritizeClass or ns._PartyRoleSort() or ns._PartyInRaid() or ns._FsPartyMode())
             and ns._LayoutPartyFrames then
             ns._LayoutPartyFrames()
         end
@@ -610,7 +610,7 @@ local function OnEvent(self, event, arg1, ...)
                     return
                 end
                 if ns._partyFramesVisible
-                    and (db.profile.partyPrioritizeClass or ns._PartyInRaid() or ns._FsPartyMode())
+                    and (db.profile.partyPrioritizeClass or ns._PartyRoleSort() or ns._PartyInRaid() or ns._FsPartyMode())
                     and ns._LayoutPartyFrames then
                     ns._LayoutPartyFrames()
                 end
@@ -769,7 +769,7 @@ local function OnEvent(self, event, arg1, ...)
                 ns._ApplySortToHeaders()
             end
             if ns._partyFramesVisible
-                and (db.profile.partyPrioritizeClass or ns._PartyInRaid() or ns._FsPartyMode())
+                and (db.profile.partyPrioritizeClass or ns._PartyRoleSort() or ns._PartyInRaid() or ns._FsPartyMode())
                 and ns._LayoutPartyFrames then
                 ns._LayoutPartyFrames()
             end

@@ -138,8 +138,11 @@ ns._LayoutPartyFrames = function()
             end
         elseif fsRank then
             wantNameList = ns._BuildFrameSortPartyNameList(fsRank, wantShowPlayer)
-        elseif s.partyPrioritizeClass then
-            wantNameList = ns._BuildPartyClassNameList(wantShowPlayer, sortByRole, roleOrder, s.partyClassOrder)
+        elseif s.partyPrioritizeClass or (sortByRole and live) then
+            -- Role sort runs on a nameList too: 3.3.5's header cannot group by assigned role.
+            local classOrder = false
+            if s.partyPrioritizeClass then classOrder = s.partyClassOrder end
+            wantNameList = ns._BuildPartyClassNameList(wantShowPlayer, sortByRole, roleOrder, classOrder)
         end
         if wantNameList then
             wantGroupBy = nil
@@ -148,9 +151,9 @@ ns._LayoutPartyFrames = function()
             wantGroupFilter = nil
         else
             wantNameList = nil
-            wantGroupBy = sortByRole and "ASSIGNEDROLE" or nil
+            wantGroupBy = nil
             wantSortMethod = sortByRole and "NAME" or "INDEX"
-            wantGroupingOrder = sortByRole and (table.concat(roleOrder, ",") .. ",NONE") or ""
+            wantGroupingOrder = ""
             -- Small Raid keeps its group-1 limit in a party too (every party member
             -- is subgroup 1 there), so a party the driver keeps shown as it turns
             -- into a small raid mid-fight shows group 1, not the first five raiders.

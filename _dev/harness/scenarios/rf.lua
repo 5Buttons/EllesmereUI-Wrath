@@ -77,6 +77,43 @@ return {
         H.out("right click menu: " .. tostring(menu and menu.unit) .. " shown=" .. tostring(G.DropDownList1:IsShown()))
         G.CloseDropDownMenus()
 
+        H.phase = "party range"
+        local function partyBtn(u)
+            for _, w in ipairs(H.findAll(function(w)
+                return w.GetAttribute and w:GetAttribute("unit") == u and (w.GetName and w:GetName() or ""):find("^ERFParty")
+            end)) do return w end
+        end
+        H.units.party3.outOfRange = true
+        H.run(0.5)
+        local a3, a1 = partyBtn("party3"):GetAlpha(), partyBtn("party1"):GetAlpha()
+        H.out(("range: party3 (far) alpha %.2f, party1 alpha %.2f"):format(a3, a1))
+        H.expect(a3 < 0.9 and a1 > 0.99, "out-of-range party member not faded")
+        H.units.party3.outOfRange = nil
+        H.run(0.5)
+        H.expect(partyBtn("party3"):GetAlpha() > 0.99, "party member back in range still faded")
+
+        H.phase = "party role sort"
+        H.units.party1.assignedRole = "HEALER"; H.units.party2.assignedRole = "DAMAGER"
+        H.units.party3.assignedRole = "TANK";   H.units.party4.assignedRole = "DAMAGER"
+        H.units.player.assignedRole = "DAMAGER"
+        local rfdb = H.addonByName.ellesmereuiraidframes.ns.db.profile
+        local oldSort = rfdb.partySortMode
+        rfdb.partySortMode = "ROLE"
+        H.fireEvent("PLAYER_ROLES_ASSIGNED")
+        H.run(1)
+        local order = {}
+        local i = 1
+        while G.ERFPartyHeader:GetAttribute("child" .. i) do
+            local c = G.ERFPartyHeader:GetAttribute("child" .. i)
+            if c:IsShown() then order[#order + 1] = tostring(G.UnitName(c:GetAttribute("unit") or "")) end
+            i = i + 1
+        end
+        H.out("party role order: " .. table.concat(order, " "))
+        H.expect(order[1] == "Garrosh" and order[2] == "Thrall", "role sort: tank, then healer first")
+        rfdb.partySortMode = oldSort
+        H.fireEvent("PLAYER_ROLES_ASSIGNED")
+        H.run(0.5)
+
         H.phase = "party updates"
         H.units.party2.health = 1500
         H.fireEvent("UNIT_HEALTH", "party2")
@@ -109,6 +146,27 @@ return {
         n, units = shownButtons("ERF")
         H.out("raid buttons shown: " .. n .. "  " .. units)
         H.expect(n >= 10, "expected 10 raid buttons, got " .. n)
+
+        H.phase = "raid role sort"
+        H.units.raid4.assignedRole = "TANK"; H.units.raid3.assignedRole = "HEALER"
+        local rfp = H.addonByName.ellesmereuiraidframes.ns.db.profile
+        local oldRaidSort = rfp.sortMode
+        rfp.sortMode = "ROLE"
+        H.fireEvent("PLAYER_ROLES_ASSIGNED")
+        H.run(1)
+        local hdr = G.ERFGroupHeader1 or G.ERFFlatHeader
+        local rorder = {}
+        local k = 1
+        while hdr and hdr:GetAttribute("child" .. k) do
+            local c = hdr:GetAttribute("child" .. k)
+            if c:IsShown() then rorder[#rorder + 1] = tostring(G.UnitName(c:GetAttribute("unit") or "")) end
+            k = k + 1
+        end
+        H.out("raid role order (" .. tostring(hdr and hdr:GetName()) .. "): " .. table.concat(rorder, " "))
+        H.expect(rorder[1] == "Raider4" and rorder[2] == "Raider3", "raid role sort: tank, then healer first")
+        rfp.sortMode = oldRaidSort
+        H.fireEvent("PLAYER_ROLES_ASSIGNED")
+        H.run(0.5)
 
         -- Leave the group
         H.phase = "solo"
