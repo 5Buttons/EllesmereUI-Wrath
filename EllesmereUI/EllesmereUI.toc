@@ -29,6 +29,7 @@ Libs\LibGroupTalents-1.0\LibGroupTalents-1.0.lua
 # (retail API shims visible to EllesmereUI only; see Compat\Compat_Env.lua)
 Compat\Compat_Env.lua
 Compat\Compat_Lua.lua
+Compat\Compat_FileIDs.lua
 Compat\Compat_Widgets.lua
 Compat\Compat_Timer.lua
 Compat\Compat_Events.lua
