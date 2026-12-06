@@ -2430,9 +2430,8 @@ initFrame:SetScript("OnEvent", function(self)
             -- Icon Color (icon-bearing blocks only): the same three swatches
             -- as Text Color plus a "Default" swatch. Nothing stored resolves
             -- to the block's themed default (ns.BlockIconDefault).
-            -- WoW Forever has no Mythic+ teleports, so the travel block builds
-            -- no Show M+ Portals toggle there: its Icon Color row is handed to
-            -- the type rows instead, where it pairs with Left Click.
+            -- The travel block's Icon Color row is handed to the type rows,
+            -- where it pairs with Left Click.
             local travelIconCfg
             local ICON_COLOR_BLOCKS = {
                 durability = true, gold = true, travel = true, currency = true,
@@ -2529,17 +2528,6 @@ initFrame:SetScript("OnEvent", function(self)
                 -- Gold / travel: a type row rides the Icon Color row's
                 -- otherwise-empty right slot instead of trailing alone below.
                 local iconRowRight = { type = "label", text = "" }
-                if b.type == "travel" and not EllesmereUI.IS_FOREVER then
-                    -- Default ON (nil = shown), so this can't use MkToggle's
-                    -- `== true` read.
-                    iconRowRight = { type = "toggle", text = "Show M+ Portals",
-                      tooltip = "Show the Mythic+ teleport section in the tooltip. Ready rows are click-to-teleport.",
-                      getValue = function() return s.clickableTeleports ~= false end,
-                      setValue = function(v)
-                          s.clickableTeleports = v and true or false
-                          Apply()
-                      end }
-                end
                 if b.type == "audio" then
                     -- Default ON (nil = shown), so this can't use MkToggle's
                     -- `== true` read.
@@ -2579,7 +2567,7 @@ initFrame:SetScript("OnEvent", function(self)
                           Apply()
                       end }
                 end
-                if b.type == "travel" and EllesmereUI.IS_FOREVER then
+                if b.type == "travel" then
                     travelIconCfg = iconColorCfg
                 else
                     _, h = W:DualRow(parent, y,

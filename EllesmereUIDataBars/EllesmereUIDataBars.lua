@@ -987,7 +987,6 @@ do
         d.r = nil
         d.wrap = nil
         d.action = nil
-        d.actionToy = nil
         d.actionMacro = nil
         d._padBand = nil
         d.onClick = nil
@@ -1018,7 +1017,6 @@ do
         d.rr = rr; d.rg = rg; d.rb = rb
         d.wrap = nil
         d.action = nil
-        d.actionToy = nil
         d.actionMacro = nil
         d._padBand = nil
         d.onClick = nil
@@ -1046,7 +1044,6 @@ do
         d.r = nil
         d.wrap = nil
         d.action = nil
-        d.actionToy = nil
         d.actionMacro = nil
         d._padBand = nil
         d.onClick = nil
@@ -1070,15 +1067,6 @@ do
     function ns.Tip_AddActionDouble(left, right, spellID, lr, lg, lb, rr, rg, rb)
         if ns.Tip_AddDouble(left, right, lr, lg, lb, rr, rg, rb) and spellID then
             data[dataCount].action = spellID
-        end
-    end
-
-    -- Click-to-use TOY row: same overlay/keep-alive/combat-degrade contract as
-    -- Tip_AddActionDouble, but fires type="toy" with a STATIC integer toy
-    -- itemID (toy effects aren't reliably castable via the spell attribute).
-    function ns.Tip_AddToyActionDouble(left, right, toyItemID, lr, lg, lb, rr, rg, rb)
-        if ns.Tip_AddDouble(left, right, lr, lg, lb, rr, rg, rb) and toyItemID then
-            data[dataCount].actionToy = toyItemID
         end
     end
 
@@ -1216,7 +1204,7 @@ do
                 -- Clickable (or pad-marked) rows carry 2px of breathing room
                 -- above and below the text; the padded band is the rect the
                 -- overlay button and its hover wash cover.
-                if d.action or d.actionToy or d.actionMacro or d._padBand then h = h + 4 end
+                if d.action or d.actionMacro or d._padBand then h = h + 4 end
                 d._h = h
             end
         end
@@ -1248,7 +1236,7 @@ do
                     left:SetWordWrap(true)
                     left:SetWidth(innerW)
                     local h = left:GetStringHeight() or FONT_SIZE
-                    if d.action or d.actionToy or d.actionMacro or d._padBand then h = h + 4 end
+                    if d.action or d.actionMacro or d._padBand then h = h + 4 end
                     d._h = h
                 end
             end
@@ -1270,7 +1258,7 @@ do
             -- Text sits 4px into a clickable row's padded band (centered);
             -- d._y keeps the band's top so the overlay covers all of it.
             local ty = y
-            if d.action or d.actionToy or d.actionMacro or d._padBand then ty = y - 2 end
+            if d.action or d.actionMacro or d._padBand then ty = y - 2 end
             row.left:ClearAllPoints()
             row.left:SetPoint("TOPLEFT", tip, "TOPLEFT", PAD, ty)
             if d.r then
@@ -1304,7 +1292,7 @@ do
         if not InCombatLockdown() then
             for i = 1, dataCount do
                 local d = data[i]
-                if d.action or d.actionToy or d.actionMacro then
+                if d.action or d.actionMacro then
                     interactive = true
                     -- Re-attach the host: REGEN_DISABLED detaches it (and the
                     -- buttons) from the tip at every combat start.
@@ -1322,18 +1310,11 @@ do
                     if d.action then
                         b:SetAttribute("type", "spell")
                         b:SetAttribute("spell", d.action)
-                        b:SetAttribute("toy", nil)
-                        b:SetAttribute("macrotext", nil)
-                    elseif d.actionToy then
-                        b:SetAttribute("type", "toy")
-                        b:SetAttribute("toy", d.actionToy)
-                        b:SetAttribute("spell", nil)
                         b:SetAttribute("macrotext", nil)
                     else
                         b:SetAttribute("type", "macro")
                         b:SetAttribute("macrotext", d.actionMacro)
                         b:SetAttribute("spell", nil)
-                        b:SetAttribute("toy", nil)
                     end
                     PlaceRowOverlay(b, i, innerW)
                 end
