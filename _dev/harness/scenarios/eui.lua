@@ -72,5 +72,60 @@ return {
         H.phase = "close"
         H.slash("/eui")
         H.run(1)
+
+        -- AuraKit (PLAN 5): a container on the Lua aura engine shows the player's buffs
+        H.phase = "aurakit"
+        local AK = EUI.AuraKit
+        H.expect(AK and AK.CreateContainer, "EllesmereUI.AuraKit missing")
+        if AK and AK.CreateContainer then
+            H.auras.player = {
+                { name = "Blessing of Kings", icon = "Interface\\Icons\\Spell_Magic_GreaterBlessingofKings",
+                  duration = 600, remaining = 590, caster = "player", spellId = 20217 },
+                { name = "Seal of Command", icon = "Interface\\Icons\\Ability_Warrior_InnerRage",
+                  duration = 1800, remaining = 75, caster = "player", spellId = 20375 },
+                { name = "Weakened Soul", icon = "Interface\\Icons\\Spell_Holy_AshesToAshes",
+                  duration = 15, remaining = 9, caster = "player", spellId = 6788, harmful = true, debuffType = "Magic" },
+            }
+            AK.styles.HarnessAura = AK.styles.HarnessAura or {}
+            local got = {}
+            local parent = G.CreateFrame("Frame", nil, G.UIParent)
+            parent:SetSize(200, 40)
+            parent:SetPoint("CENTER")
+            local c = H.call(AK.CreateContainer, parent, "player", {
+                layout = { anchorPoint = "TOPLEFT", growthH = "RIGHT", growthV = "DOWN", padding = { 2, 2, 2, 2 }, rowWidth = 8 },
+                groups = {
+                    { key = "buffs", filter = { "HELPFUL" }, maxFrameCount = 8, style = "HarnessAura",
+                      extraInit = function(b, d) got[#got + 1] = { b = b, d = d, kind = "buff" } end },
+                    { key = "debuffs", filter = { "HARMFUL" }, maxFrameCount = 4, style = "HarnessAura",
+                      extraInit = function(b, d) got[#got + 1] = { b = b, d = d, kind = "debuff" } end },
+                },
+            })
+            H.fireEvent("UNIT_AURA", "player")
+            H.run(1)
+            local shown = { buff = 0, debuff = 0 }
+            for _, e in ipairs(got) do
+                if H.visible(e.b) then
+                    shown[e.kind] = shown[e.kind] + 1
+                    local tex = e.d.icon and e.d.icon:GetTexture()
+                    H.expect(tex and tex:find("Icons"), "shown aura button without icon")
+                end
+            end
+            H.out(("aurakit: %d buttons built, %d buffs / %d debuffs shown"):format(#got, shown.buff, shown.debuff))
+            H.expect(c, "AK.CreateContainer failed")
+            H.expect(shown.buff == 2, "expected 2 buffs shown, got " .. shown.buff)
+            H.expect(shown.debuff == 1, "expected 1 debuff shown, got " .. shown.debuff)
+            -- one aura falls off
+            table.remove(H.auras.player, 1)
+            H.fireEvent("UNIT_AURA", "player")
+            H.run(1)
+            shown.buff = 0
+            for _, e in ipairs(got) do
+                if e.kind == "buff" and H.visible(e.b) then shown.buff = shown.buff + 1 end
+            end
+            H.expect(shown.buff == 1, "after removal expected 1 buff shown, got " .. shown.buff)
+            -- duration formatter bands
+            local f = AK.GetDurationFormatter(false, 0, 0)
+            H.out("aurakit fmt: " .. table.concat({ tostring(f(9.4)), tostring(f(75)), tostring(f(600)), tostring(f(7200)), tostring(f(200000)) }, " | "))
+        end
     end,
 }

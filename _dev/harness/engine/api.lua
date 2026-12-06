@@ -284,9 +284,38 @@ function G.UnitIsDeadOrGhost() return nil end
 function G.UnitIsConnected(u) return unitExists(u) and 1 or nil end
 function G.UnitAffectingCombat() return nil end
 function G.UnitSex(u) return 2 end
-function G.UnitAura() return nil end
-function G.UnitBuff() return nil end
-function G.UnitDebuff() return nil end
+-- Auras: H.auras[unit] = { { name=, icon=, count=, debuffType=, duration=, remaining=,
+-- caster=, spellId=, harmful=, stealable=, rank= }, ... } (scenario: cfg.auras).
+-- Returns as ScriptEvents_Scripts.cpp PushUnitAura: name, rank, icon, count,
+-- debuffType, duration, expirationTime, unitCaster, isStealable, shouldConsolidate, spellId.
+H.auras = cfg.auras or {}
+local auraEpoch = H.now
+local function auraUsage(fn) error("Usage: " .. fn .. "(\"unit\", [index] or [\"name\", \"rank\"][, \"filter\"])", 3) end
+local function findAura(fn, unit, a, b, c, forceHarmful)
+    if type(unit) ~= "string" then auraUsage(fn) end
+    local byName = type(a) == "string"
+    if not byName and tonumber(a) == nil then auraUsage(fn) end
+    local filter = (byName and c or b) or ""
+    if type(filter) ~= "string" then filter = "" end
+    filter = filter:upper()
+    local harmful = forceHarmful
+    if harmful == nil then harmful = filter:find("HARMFUL") ~= nil end
+    local mine = filter:find("PLAYER") ~= nil
+    local n = 0
+    for _, x in ipairs(H.auras[unit] or {}) do
+        if (x.harmful and true or false) == harmful and (not mine or x.caster == "player") then
+            n = n + 1
+            if (byName and x.name == a and (b == nil or b == (x.rank or ""))) or (not byName and n == tonumber(a)) then
+                local exp = (x.duration or 0) > 0 and (auraEpoch + (x.remaining or x.duration)) or 0
+                return x.name, x.rank or "", x.icon or "Interface\\Icons\\INV_Misc_QuestionMark", x.count or 0,
+                    x.debuffType, x.duration or 0, exp, x.caster, x.stealable and 1 or nil, nil, x.spellId
+            end
+        end
+    end
+end
+function G.UnitAura(u, a, b, c) return findAura("UnitAura", u, a, b, c) end
+function G.UnitBuff(u, a, b, c) return findAura("UnitBuff", u, a, b, c, false) end
+function G.UnitDebuff(u, a, b, c) return findAura("UnitDebuff", u, a, b, c, true) end
 function G.InCombatLockdown() return nil end
 function G.IsLoggedIn() return H.loggedIn and 1 or nil end
 function G.GetNumRaidMembers() return 0 end
