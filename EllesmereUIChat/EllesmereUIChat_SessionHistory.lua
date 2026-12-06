@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUIChat_SessionHistory.lua
 --
@@ -142,6 +142,7 @@ end
 
 local function IsValidMessage(msg)
     if msg == nil then return false end
+    if issecretvalue and issecretvalue(msg) then return false end
     local ok, valid = pcall(function()
         return type(msg) == "string" and msg ~= ""
     end)
@@ -343,9 +344,9 @@ local function ResolveBNetTokens(text)
             local acc = C_BattleNet.GetFriendAccountInfo(i)
             local tokenName = acc and acc.accountName
             local tag = acc and acc.battleTag
-            if tokenName ~= nil
+            if tokenName ~= nil and not (issecretvalue and issecretvalue(tokenName))
                and type(tokenName) == "string" and tokenName:find("|K", 1, true)
-               and tag ~= nil
+               and tag ~= nil and not (issecretvalue and issecretvalue(tag))
                and type(tag) == "string" and tag ~= "" then
                 map = map or {}
                 map[tokenName] = tag

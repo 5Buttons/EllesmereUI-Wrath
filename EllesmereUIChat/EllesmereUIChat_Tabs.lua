@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUIChat_Tabs.lua
 --
@@ -43,6 +43,7 @@ if not ECHAT then return end
 local CFD = EUI._chatCFD
 if not CFD then return end
 
+local issecretvalue = _G.issecretvalue
 
 local function DB()
     return ECHAT.DB()
@@ -65,6 +66,7 @@ local function FvTabs() return ns.ChatForever and ns.ChatForever() end
 local FV_TAB_H   = 28
 local FV_CLIP_UP = FV_TAB_H - 26
 local FV_LABEL_Y = -2
+local FV_LABEL_Y_HEAVY = -1   -- Border Style Heavy Bronze: the heavy tab's label seat
 
 local function TabHeight()
     if ClassicTabs() then return CLASSIC_TAB_H end
@@ -123,6 +125,7 @@ strip:SetFrameStrata("MEDIUM")
 -- Level 100, like the old tab hosts: the panel border frame occupies MEDIUM
 -- levels 96-98 across this exact band and must never draw over the tabs.
 strip:SetFrameLevel(100)
+strip:SetClipsChildren(true)
 if strip.SetMouseClickEnabled then
     strip:SetMouseClickEnabled(false)
     strip:SetMouseMotionEnabled(true)
@@ -130,9 +133,15 @@ if strip.SetMouseClickEnabled then
     -- would swallow clicks meant for the (invisible) tabs beneath; propagate
     -- sends them through. Field-measured: without this, only the sliver of
     -- tab above the strip's rect was clickable.
+    if strip.SetPropagateMouseClicks then
+        strip:SetPropagateMouseClicks(true)
+    end
     -- Motion propagates too: the tab under the cursor must keep receiving
     -- OnEnter/OnLeave (stock tab tooltip). Field-measured: without this the
     -- tooltip died the moment the cursor crossed into the strip's rect.
+    if strip.SetPropagateMouseMotion then
+        strip:SetPropagateMouseMotion(true)
+    end
 else
     strip:EnableMouse(false)
 end
@@ -150,16 +159,21 @@ ns._chatTabStrip = strip
 
 local ghosts = {}      -- pooled ghost frames, index = dock display order
 local floatGhosts = {} -- per-window-id ghosts for undocked windows
+ns._chatTabGhosts, ns._chatFloatGhosts = ghosts, floatGhosts -- read only, for Click to Edit Anything's tab parts
 
 -- LibChatAnims compat (DBM embeds it, among others): the lib REPLACES
 -- Blizzard's tab-flash machinery to sidestep the UIFrameFlash shared-registry
--- taint, keeps alert state in its OWN table, and never writes tab.alerting --
--- IsAlerting(tab) is its published accessor for exactly this integration.
+-- taint, keeps alert state in its OWN table -- IsAlerting(tab) is its
+-- published accessor for exactly this integration.
 -- Lazily fetched: nil until some addon loads the lib (LibStub registry entry
 -- is identity-stable across minor upgrades, so caching the ref is safe).
 local lcaLib
 local function TabAlerting(tab)
-    if tab.alerting then return true end
+    -- Blizzard plays the tab's glow anim for exactly the alert's lifetime (its
+    -- alert state itself is kept off the tab, where addon code cannot read it).
+    local glow = tab.glow
+    local anim = glow and glow.FlashAnim
+    if anim and anim:IsPlaying() then return true end
     lcaLib = lcaLib or (LibStub and LibStub("LibChatAnims", true))
     return lcaLib and lcaLib:IsAlerting(tab) and true or false
 end
@@ -175,6 +189,7 @@ local floatSeen = {}   -- wiped scratch set for the float surplus sweep
 -- bounds with the strip's vertical bounds, live-anchored, so ghost clipping
 -- tracks Blizzard's -- including partial clips during the scroll animation.
 local dynClip = CreateFrame("Frame", nil, strip)
+dynClip:SetClipsChildren(true)
 dynClip:EnableMouse(false)
 local dynClipAnchored = false
 local function EnsureDynClip()
@@ -221,6 +236,7 @@ local function BuildGhost()
     underline:SetPoint("BOTTOMLEFT", g, "BOTTOMLEFT", 0, 0)
     underline:SetPoint("BOTTOMRIGHT", g, "BOTTOMRIGHT", 0, 0)
     underline:Hide()
+    if PP and PP.DisablePixelSnap then PP.DisablePixelSnap(underline) end
     g._underline = underline
 
     local sep = g:CreateTexture(nil, "OVERLAY", nil, 7)
@@ -228,6 +244,7 @@ local function BuildGhost()
     sep:SetPoint("TOPLEFT", g, "TOPRIGHT", 0, 0)
     sep:SetPoint("BOTTOMLEFT", g, "BOTTOMRIGHT", 0, 0)
     sep:Hide()
+    if PP and PP.DisablePixelSnap then PP.DisablePixelSnap(sep) end
     g._sep = sep
 
     local borderHost = CreateFrame("Frame", nil, g)
@@ -298,7 +315,7 @@ local function SuppressTabRegions(tab)
         -- GetAlpha reads secret on chat-roleset widgets in lockdown; a
         -- secret skips the compare and re-asserts.
         local a = region and region.SetAlpha and region:GetAlpha()
-        if a and (a ~= 0) then
+        if a and ((issecretvalue and issecretvalue(a)) or a ~= 0) then
             region:SetAlpha(0)
         end
     end
@@ -318,7 +335,7 @@ local function StockHideTabRegions(tab)
         local region = regions[i]
         local a = region and region.SetAlpha and region:GetAlpha()
         if a and not stockTabRegionsOff[region]
-            and (a ~= 0) then
+            and ((issecretvalue and issecretvalue(a)) or a ~= 0) then
             stockTabRegionsOff[region] = true
             CFD(tab).stockRegionsOff = true
             region:SetAlpha(0)
@@ -337,6 +354,48 @@ local function StockRestoreTabRegions(tab)
             region:SetAlpha(1)
         end
     end
+end
+
+-------------------------------------------------------------------------------
+--  A tab background's Gradient (tabBackgroundGradientEnabled / Dir / Color
+--  for the other tabs, tabBackgroundActiveGradientEnabled / Dir / Color for
+--  the selected one; off by default): from the tab's background color to the
+--  Gradient color, both at that color's opacity, over the tab texture or a
+--  white fill. Painted through EllesmereUI.Gradient's memo, so a tab switch
+--  writes only the ghosts whose colors changed; the fill is written only when
+--  it changes. Returns true when it painted; false (off) leaves the flat
+--  color to the caller. The selected tab's End mode
+--  (tabBackgroundActiveGradientEndMode: "accent" / "class", unset = the
+--  picked color) paints the player's accent or class color as the end,
+--  resolved at each restyle (an accent change restyles the tabs).
+-------------------------------------------------------------------------------
+local tabBgFill = setmetatable({}, { __mode = "k" })  -- texture -> its fill (a path, or true for white)
+local function PaintTabBgGradient(tex, cfg, isActive, texPath, c)
+    local on, dir, gc
+    if isActive then
+        on, dir, gc = cfg.tabBackgroundActiveGradientEnabled, cfg.tabBackgroundActiveGradientDir,
+            cfg.tabBackgroundActiveGradientColor
+    else
+        on, dir, gc = cfg.tabBackgroundGradientEnabled, cfg.tabBackgroundGradientDir,
+            cfg.tabBackgroundGradientColor
+    end
+    local G = EUI.Gradient
+    if not on then
+        tabBgFill[tex] = nil
+        G.Forget(tex)
+        return false
+    end
+    local fill = texPath or true
+    if tabBgFill[tex] ~= fill then
+        tabBgFill[tex] = fill
+        if texPath then tex:SetTexture(texPath) else tex:SetColorTexture(1, 1, 1, 1) end
+        G.Forget(tex)
+    end
+    local er, eg, eb = gc and gc.r or 0.20, gc and gc.g or 0.20, gc and gc.b or 0.80
+    local endMode = isActive and cfg.tabBackgroundActiveGradientEndMode
+    if endMode then er, eg, eb = EUI.GradientEndColor(endMode, nil, nil, er, eg, eb) end
+    G.Paint(tex, dir == "VERTICAL" and "VERTICAL" or "HORIZONTAL", c.r, c.g, c.b, c.a, er, eg, eb, c.a)
+    return true
 end
 
 -------------------------------------------------------------------------------
@@ -428,12 +487,14 @@ local function StyleGhost(g, isActive)
             texPath = ns.chatBgTextures and ns.chatBgTextures[texKey]
         end
     end
-    if texPath then
-        g._bg:SetTexture(texPath)
-        g._bg:SetVertexColor(bgc.r, bgc.g, bgc.b, bgc.a)
-    else
-        g._bg:SetVertexColor(1, 1, 1, 1)
-        g._bg:SetTexture(bgc.r, bgc.g, bgc.b, bgc.a)
+    if not PaintTabBgGradient(g._bg, cfg, isActive, texPath, bgc) then
+        if texPath then
+            g._bg:SetTexture(texPath)
+            g._bg:SetVertexColor(bgc.r, bgc.g, bgc.b, bgc.a)
+        else
+            g._bg:SetVertexColor(1, 1, 1, 1)
+            g._bg:SetColorTexture(bgc.r, bgc.g, bgc.b, bgc.a)
+        end
     end
 
     -- Active underline.
@@ -443,7 +504,7 @@ local function StyleGhost(g, isActive)
         if mode == "border" then mode = "custom" end
         local ur, ug, ub, ua = ResolveModeColor(mode, cfg.activeUnderlineColor,
             { r = .05, g = .82, b = .61, a = 1 })
-        underline:SetTexture(ur, ug, ub, ua)
+        underline:SetColorTexture(ur, ug, ub, ua)
         underline:Show()
     else
         underline:Hide()
@@ -460,7 +521,7 @@ local function StyleGhost(g, isActive)
             local c = cfg.innerBorderColor or { r = 1, g = 1, b = 1, a = 0.06 }
             r, gg, b, a = c.r or 1, c.g or 1, c.b or 1, c.a == nil and 0.06 or c.a
         end
-        g._sep:SetTexture(r, gg, b, a)
+        g._sep:SetColorTexture(r, gg, b, a)
         g._sep:Show()
     else
         g._sep:Hide()
@@ -502,6 +563,36 @@ end
 -------------------------------------------------------------------------------
 --  Float ghost refresh (file-scope, explicit args: no per-refresh closure).
 -------------------------------------------------------------------------------
+-- Float ghosts arm the geometry follower themselves -- the strip's motion
+-- catcher only covers the dock band, and the armed follower is what makes
+-- this window's panel (and the text frame anchored inside it) follow a native
+-- tab drag per-frame instead of freezing until the next deferred pass.
+-- Motion-only + full propagation: the tab beneath keeps its tooltip, clicks,
+-- and the drag itself. The propagation calls are blocked in combat on every
+-- frame, so a ghost first built in combat stays mouse-less (clicks and hover
+-- reach the tab; only the follower waits) until combat ends.
+local function ArmGhostMouse(g)
+    g._mouseArmed = true
+    if not g.SetMouseClickEnabled then return end
+    g:SetMouseClickEnabled(false)
+    g:SetMouseMotionEnabled(true)
+    if g.SetPropagateMouseClicks then g:SetPropagateMouseClicks(true) end
+    if g.SetPropagateMouseMotion then g:SetPropagateMouseMotion(true) end
+    g:SetScript("OnEnter", function()
+        if ECHAT.FollowArm then ECHAT.FollowArm() end
+        if ECHAT.ResetIdleTimer then ECHAT.ResetIdleTimer() end
+    end)
+    g:SetScript("OnLeave", function()
+        if ECHAT.FollowRelease then ECHAT.FollowRelease() end
+    end)
+end
+
+local function ArmPendingGhosts()
+    for _, g in pairs(floatGhosts) do
+        if not g._mouseArmed then ArmGhostMouse(g) end
+    end
+end
+
 local function RefreshFloatGhost(cf, height, fontPath, fontSize, padX, labelY, seen)
     local id = cf:GetID()
     local tab = _G[cf:GetName() .. "Tab"]
@@ -510,25 +601,14 @@ local function RefreshFloatGhost(cf, height, fontPath, fontSize, padX, labelY, s
     local g = floatGhosts[id]
     if not g then
         g = BuildGhost()
-        -- Float ghosts arm the geometry follower themselves -- the
-        -- strip's motion catcher only covers the dock band, and the
-        -- armed follower is what makes this window's panel (and the
-        -- text frame anchored inside it) follow a native tab drag
-        -- per-frame instead of freezing until the next deferred pass.
-        -- Motion-only + full propagation: the tab beneath keeps its
-        -- tooltip, clicks, and the drag itself.
-        if g.SetMouseClickEnabled then
-            g:SetMouseClickEnabled(false)
-            g:SetMouseMotionEnabled(true)
-            g:SetScript("OnEnter", function()
-                if ECHAT.FollowArm then ECHAT.FollowArm() end
-                if ECHAT.ResetIdleTimer then ECHAT.ResetIdleTimer() end
-            end)
-            g:SetScript("OnLeave", function()
-                if ECHAT.FollowRelease then ECHAT.FollowRelease() end
-            end)
-        end
         floatGhosts[id] = g
+    end
+    if not g._mouseArmed then
+        if InCombatLockdown() then
+            ns.CombatQueue.Defer(ArmPendingGhosts, ArmPendingGhosts)
+        else
+            ArmGhostMouse(g)
+        end
     end
     if g:GetParent() ~= d.bg then g:SetParent(d.bg) end
     local isTemp = cf.isTemporary and true or false
@@ -556,7 +636,9 @@ local function RefreshFloatGhost(cf, height, fontPath, fontSize, padX, labelY, s
         -- Same secret discipline as the docked path.
         local label = cf.chatTarget
         st.bn = cf.chatType == "BN_WHISPER"
-        if label ~= nil then
+        if issecretvalue and issecretvalue(label) then
+            fs:SetText(label)
+        elseif label ~= nil then
             fs:SetText(label)
         else
             fs:SetText("...")
@@ -568,6 +650,26 @@ local function RefreshFloatGhost(cf, height, fontPath, fontSize, padX, labelY, s
     StyleGhost(g, cf:IsShown())
     g:Show()
     seen[id] = true
+end
+
+-------------------------------------------------------------------------------
+--  The panel's Corner Radius on the band (EllesmereUIChat.lua's settings pass
+--  sets ECHAT._panelCornerR and ECHAT._tabRoundBits): the first docked ghost
+--  reaches the band's left edge, so while that corner rounds its background
+--  rounds with it, masked to the band's rect. Every other ghost, and every
+--  ghost outside the band, stays square. g._rcKey: what it rounds at now.
+-------------------------------------------------------------------------------
+local ghostRound = { roots = {}, textures = {} }
+local function RoundGhost(g, band)
+    local r = band and ECHAT._panelCornerR or 0
+    local bits = r > 0 and ECHAT._tabRoundBits or 0
+    local key = bits > 0 and (r * 16 + bits) or nil
+    if key == g._rcKey then return end
+    g._rcKey = key
+    ghostRound.rect, ghostRound.corners = band, bits
+    ghostRound.textures[1] = g._bg
+    EUI.RoundCorners(g, key and r or 0, ghostRound)
+    ghostRound.rect, ghostRound.textures[1] = nil, nil
 end
 
 -------------------------------------------------------------------------------
@@ -601,7 +703,8 @@ local function RefreshNow()
     local fontSize = cfg.tabFontSize or 11
     local fontFlag = TabFontFlag()
     local padX = cfg.tabInnerPaddingX or 12
-    local labelY = ClassicTabs() and CLASSIC_LABEL_Y or (FvTabs() and FV_LABEL_Y) or 0
+    local labelY = ClassicTabs() and CLASSIC_LABEL_Y
+        or (FvTabs() and (ns.ChatFvHeavy() and FV_LABEL_Y_HEAVY or FV_LABEL_Y)) or 0
 
     -- The chat panel extends left of ChatFrame1 by its inset while Blizzard's
     -- dock starts at the frame edge; the FIRST ghost (and the strip's clip
@@ -645,6 +748,7 @@ local function RefreshNow()
     local dockList = GENERAL_CHAT_DOCK and GENERAL_CHAT_DOCK.DOCKED_CHAT_FRAMES
     local count = 0
     local seenScrolling = false
+    local pinnedTab -- first pinned tab: the row's vertical reference
     local tabGap = (cfg.tabSpacing or 1) * ((EUI.PP and EUI.PP.mult) or 1)
     -- Blizzard Style shows Blizzard's real docked tabs: no docked ghosts (the
     -- sweep below hides any left from the pool).
@@ -679,6 +783,7 @@ local function RefreshNow()
                 -- on our visual only; never re-anchor Blizzard's click targets.
                 local nativeGap = isScrolling and not seenScrolling and 0 or 1
                 if isScrolling then seenScrolling = true end
+                if not isScrolling and not pinnedTab then pinnedTab = tab end
                 local leftInset = count == 1 and leftExtend or 0
                 -- Classic and WoW Forever ghosts span their tab exactly (their
                 -- art carries its own margins), so no spacing compensation there.
@@ -705,11 +810,27 @@ local function RefreshNow()
                     g:SetPoint("BOTTOM", band, "BOTTOM", 0, 0)
                     g:SetPoint("LEFT", tab, "LEFT", count == 1 and leftExtend or 0, 0)
                     g:SetPoint("RIGHT", tab, "RIGHT", 0, 0)
+                    -- The panel's Corner Radius: the first ghost rounds with the band.
+                    if g._rcKey or (count == 1 and (ECHAT._panelCornerR or 0) > 0) then
+                        RoundGhost(g, count == 1 and band or nil)
+                    end
                 else
                     -- Island tabs: bottom-aligned to the tab, our height.
-                    g:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", leftInset, 0)
-                    g:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", 0, 0)
+                    -- FCFDock_UpdateTabs puts pinned tabs on the dock's
+                    -- bottom edge but centers scrolling tabs on the scroll
+                    -- child, which lands them a pixel higher. Their ghosts
+                    -- take only the horizontal from their tab and the
+                    -- bottom from the first pinned tab, so the row is level.
+                    if isScrolling and pinnedTab then
+                        g:SetPoint("LEFT", tab, "LEFT", leftInset, 0)
+                        g:SetPoint("RIGHT", tab, "RIGHT", 0, 0)
+                        g:SetPoint("BOTTOM", pinnedTab, "BOTTOM", 0, 0)
+                    else
+                        g:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", leftInset, 0)
+                        g:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", 0, 0)
+                    end
                     g:SetHeight(height)
+                    if g._rcKey then RoundGhost(g, nil) end
                 end
 
                 local fs = g._fs
@@ -724,7 +845,9 @@ local function RefreshNow()
                     -- secrets go straight to SetText, the display-only sink.
                     local label = cf.chatTarget
                     g.state.bn = cf.chatType == "BN_WHISPER"
-                    if label ~= nil then
+                    if issecretvalue and issecretvalue(label) then
+                        fs:SetText(label)
+                    elseif label ~= nil then
                         fs:SetText(label)
                     else
                         fs:SetText("...")
@@ -737,15 +860,12 @@ local function RefreshNow()
                 local isActive = cf == selected
                 StyleGhost(g, isActive)
                 -- Blizzard's own alert state is authoritative here: their
-                -- handler sets tab.alerting the moment a flash-worthy
-                -- message hits a hidden window (including the message that
-                -- CREATES a conversation window -- our ghost is born one
-                -- pass later and would miss the observer's flash), and
-                -- clears it on select. Read through TabAlerting, never
-                -- tab.alerting directly: under a LibChatAnims embedder the
-                -- field stays nil forever, and this mirror then STOPPED the
-                -- flash the observer lane had just started -- whisper alerts
-                -- died within one tab pass whenever such an addon was loaded.
+                -- handler sets it the moment a flash-worthy message hits a
+                -- hidden window (including the message that CREATES a
+                -- conversation window -- our ghost is born one pass later
+                -- and would miss the observer's flash), and clears it on
+                -- select. Read through TabAlerting: Blizzard keeps that state
+                -- off the tab, and a LibChatAnims embedder keeps its own.
                 if isActive then
                     g:StopFlash()
                 elseif TabAlerting(tab) then
@@ -851,12 +971,20 @@ function ECHAT.TabsSweepBlizzard()
         -- secret result can't be safely compared for the ~= 0 skip-optimization,
         -- so just re-assert 0 unconditionally in that case.
         local gdmAlpha = gdm:GetAlpha()
-        if gdmAlpha ~= 0 then
+        if issecretvalue and issecretvalue(gdmAlpha) then
+            gdm:SetAlpha(0)
+        elseif gdmAlpha ~= 0 then
             gdm:SetAlpha(0)
         end
         local ob = gdm.overflowButton
         if ob then
+            if ob.SetIgnoreParentAlpha and not ob:IsIgnoringParentAlpha() then
+                ob:SetIgnoreParentAlpha(true)
+            end
             local list = ob.list
+            if list and list.SetIgnoreParentAlpha and not list:IsIgnoringParentAlpha() then
+                list:SetIgnoreParentAlpha(true)
+            end
         end
     end
 
@@ -975,8 +1103,8 @@ local function OnTabMessage(cf, event)
         return
     end
     -- A conversation window CREATED by this message has no ghost yet; the
-    -- queued refresh above builds it and the tab.alerting mirror in the
-    -- refresh starts its flash.
+    -- queued refresh above builds it and the alert mirror (TabAlerting) in
+    -- the refresh starts its flash.
     local g = GhostFor(cf)
     if g and g:IsShown() then g:StartFlash() end
 end

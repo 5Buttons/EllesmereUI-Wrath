@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -------------------------------------------------------------------------------
 --  EUI_RaidFrames_Stock.lua
 --
@@ -20,6 +20,10 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --  through the callers' existing edges; nothing here ticks.
 -------------------------------------------------------------------------------
 local _, ns = ...
+-- The options page pool's table (EllesmereUI_PixelPerfect.lua makes it; the
+-- options addon fills it in place): read through this file local, never the
+-- public slot.
+local POOL = EllesmereUI._Pool
 
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
@@ -65,9 +69,9 @@ local function ColorSides(frame, cols)
     local PP = EllesmereUI.PP or EllesmereUI.PanelPP
     local c = PP and PP.GetBorders(frame)
     if not c then return end
-    -- Drop the ring's single stored colour: every re-snap (its own first
+    -- Drop the ring's single stored color: every re-snap (its own first
     -- frames, each loading screen and UI-scale change) repaints all four
-    -- strips from it, which would flatten these per-side colours to black.
+    -- strips from it, which would flatten these per-side colors to black.
     c._bdColor = nil
     local t, b, l, r = cols.top, cols.bottom, cols.left, cols.right
     if c._top then c._top:SetVertexColor(t[1], t[2], t[3], 1) end
@@ -84,6 +88,10 @@ function ns.RF_StockBuild(owner, st, power)
     if st.stockEdge or not (ns.RF_Stock and ns.RF_Stock()) then return end
     local PP = EllesmereUI.PP or EllesmereUI.PanelPP
     if not PP then return end
+    -- On the Buff / Debuff Manager preview's replica (a frame of the options
+    -- page pool, EllesmereUI_FramePool.lua) these pieces are pooled with it and
+    -- handed out again by its next build; on every other owner a plain new frame.
+    local CreateFrame = POOL.CreateFrame
     local classic = ns.RF_Classic()
     -- The edge rides the EllesmereUI base border's level (+8): above the
     -- health, absorbs and dispel overlay, under the raised hover border and
@@ -108,6 +116,7 @@ function ns.RF_StockBuild(owner, st, power)
             local black = power:CreateTexture(nil, "OVERLAY", nil, 6)
             black:SetTexture(WHITE)
             black:SetVertexColor(DIV_BLACK[1], DIV_BLACK[2], DIV_BLACK[3], 1)
+            if PP.DisablePixelSnap then PP.DisablePixelSnap(grey); PP.DisablePixelSnap(black) end
             grey:Hide(); black:Hide()
             st.stockDiv = { grey, black, power }
         end
@@ -200,9 +209,9 @@ function ns.RF_StockTarget(st, on)
     tex:SetShown(on)
 end
 
--- The stock aggro rim in the stock threat colour; `status` nil hides it.
--- Memoised on the status. Blizzard Style takes 12.1's own two colours
--- (gaining / high threat); Classic the pre-10.0 status colours.
+-- The stock aggro rim in the stock threat color; `status` nil hides it.
+-- Memoised on the status. Blizzard Style takes 12.1's own two colors
+-- (gaining / high threat); Classic the pre-10.0 status colors.
 function ns.RF_StockAggro(st, status)
     if not st.stockHl then return end
     if st._stAgg == status then return end
@@ -215,7 +224,7 @@ function ns.RF_StockAggro(st, status)
     end
     if status then
         local r, g, b
-        -- The stock party frame (the Party Frames kit's Flash) colours its
+        -- The stock party frame (the Party Frames kit's Flash) colors its
         -- aggro by threat status too.
         if (ns.RF_Classic() or st.kit) and GetThreatStatusColor then
             r, g, b = GetThreatStatusColor(status)
@@ -236,9 +245,9 @@ function ns.RF_StockAggro(st, status)
     end
 end
 
--- State recolour under a stock style: the stock ring for the target, and the
+-- State recolor under a stock style: the stock ring for the target, and the
 -- EllesmereUI hover border (stock has no hover) drawn solid in the user's
--- hover colour on the stood-down border frame `bf`. Its exact size counts only
+-- hover color on the stood-down border frame `bf`. Its exact size counts only
 -- while it was set against Solid (the texture drawn here).
 local SOLID_S = { borderTexture = "solid" }
 function ns.RF_StockHighlight(st, bf, s, hover, target)
@@ -358,7 +367,7 @@ ns.RF_KITS = {
         auraRow  = { x = 48, y = -29 },
     },
 }
--- The kit's target glow: the stock selection colour (not a user setting,
+-- The kit's target glow: the stock selection color (not a user setting,
 -- as the stock raid ring under Phase 1).
 local KIT_SEL_R, KIT_SEL_G, KIT_SEL_B = 1, 0.973, 0.678   -- #FFF8AD
 -- Defaults (user 2026-09-22): Frame Scale 120% (nil = this), and the gap
@@ -434,7 +443,7 @@ end
 -- Anchor To). Beside the frame the icons run along its top edge and the
 -- squares along its bottom edge; above it the icons run right from its
 -- left end and the squares left from its right end.
--- Fixed-slot indicators (per-spell cells that never compact: mixed-colour
+-- Fixed-slot indicators (per-spell cells that never compact: mixed-color
 -- squares) go end to end at the start of their run and the compacting run
 -- starts after them, so nothing shares a cell. Bars and effects keep the
 -- user's placement. A VIEW over the live indicator tables: each proxy reads
@@ -528,7 +537,8 @@ function ns._KitAboveFlush()
         ns._LayoutPartyFrames()
     end
 end
-function ns.RF_KitBmView(inds)
+-- noPublish: the options preview's pass, which must not re-space the live frames.
+function ns.RF_KitBmView(inds, noPublish)
     local out = {}
     local chainMode = ns.RFC_BmChainMode
     local prof = ns.db and ns.db.profile
@@ -566,7 +576,7 @@ function ns.RF_KitBmView(inds)
     end
     -- Publish the lines above the frame (the frame spacing and the Friendly
     -- Boss attach reserve them); a change relays once, above only.
-    if anyIcon ~= ns._kitAboveIcon or maxSq ~= ns._kitAboveSq then
+    if not noPublish and (anyIcon ~= ns._kitAboveIcon or maxSq ~= ns._kitAboveSq) then
         local was = ns.RF_KitAboveUnits(prof)
         ns._kitAboveIcon, ns._kitAboveSq = anyIcon, maxSq
         if mode == "ABOVE" and ns.RF_KitAboveUnits(prof) ~= was and not ns._kitAbovePending then
@@ -648,7 +658,9 @@ function ns.RF_PartyDims(s)
     local w = s.partyFrameWidth or s.frameWidth or 125
     local h = s.partyFrameHeight or s.frameHeight or 60
     local res = ns.RF_PtReserve and ns.RF_PtReserve(s, h) or 0
-    return w + res, h, s.partyCellSpacing or s.cellSpacing or 2, res
+    local spacing = s.partyCellSpacing or s.cellSpacing or 2
+    if ns.RF_CompactOn(s, true) then spacing = ns.RF_OnePixel(true) end
+    return w + res, h, spacing, res
 end
 
 -- Friendly Boss "Show in Dungeons" beside the party container under the kit:
@@ -741,7 +753,8 @@ local function MakeBevel(bar, mask)
         local t = bar:CreateTexture(nil, "OVERLAY", nil, -3)
         t:SetTexture(WHITE)
         local PP = EllesmereUI.PP or EllesmereUI.PanelPP
-        if mask then end
+        if PP and PP.DisablePixelSnap then PP.DisablePixelSnap(t) end
+        if mask then t:AddMaskTexture(mask) end
         sh[i] = t
     end
     -- VERTICAL runs bottom -> top, HORIZONTAL left -> right.
@@ -775,7 +788,8 @@ local function SeatFillMasks(st)
         local fill = st.kitHealth:GetStatusBarTexture()
         if fill and st._kitHFill ~= fill then
             local old = st._kitHFill
-            if old then end
+            if old then pcall(old.RemoveMaskTexture, old, hm) end
+            fill:AddMaskTexture(hm)
             st._kitHFill = fill
         end
     end
@@ -784,7 +798,8 @@ local function SeatFillMasks(st)
         local fill = power:GetStatusBarTexture()
         if fill and st._kitPFill ~= fill then
             local old = st._kitPFill
-            if old then end
+            if old then pcall(old.RemoveMaskTexture, old, pm) end
+            fill:AddMaskTexture(pm)
             st._kitPFill = fill
         end
     end
@@ -794,20 +809,18 @@ local function SetLevel(frame, lvl)
     if frame and frame:GetFrameLevel() ~= lvl then frame:SetFrameLevel(lvl) end
 end
 
--- Preview frames have no anchor closures: the kit pass places their name,
--- role and ready check itself (every refresh re-anchors them first).
+-- Preview frames have no anchor closures: the kit pass places their
+-- texts (with the settings they were painted with), role and ready check
+-- itself (every refresh re-anchors them first).
 local function PreviewSpots(f, s, g)
-    local nm = f._nameText
-    if nm and nm:IsShown() then
-        nm:SetWidth(g.name.w)
-        nm:SetHeight(0)
-        ns.RF_KitSpot(g.name, nm, f, s.nameOffsetX, s.nameOffsetY)
-        nm:SetJustifyH("LEFT"); nm:SetJustifyV(g.name.jv)
-        local txt = nm:GetText()
-        nm:SetText("")
-        nm:SetText(txt or "")
+    if f._txL then ns.RF_TextLayout(f, f._txS) end
+    if f._roleIcon then
+        ns.RF_KitSpot(g.role, f._roleIcon, f, s.roleIconOffsetX, s.roleIconOffsetY)
+        if f._roleIcon._roleText then
+            f._roleIcon._roleText:ClearAllPoints()
+            f._roleIcon._roleText:SetPoint(g.role.p, f._roleIcon, g.role.p, 0, 0)
+        end
     end
-    if f._roleIcon then ns.RF_KitSpot(g.role, f._roleIcon, f, s.roleIconOffsetX, s.roleIconOffsetY) end
     if f._readyCheck and f.kitPortrait then
         ns.RF_KitSpot(g.rc, f._readyCheck, f.kitPortrait, s.readyCheckOffsetX, s.readyCheckOffsetY)
     end
@@ -870,6 +883,7 @@ function ns.RF_KitBuild(owner, st, health, power, bdr)
     local pmask = under:CreateMaskTexture()
     pmask:SetAtlas("CircleMask")
     pmask:SetAllPoints(portrait)
+    portrait:AddMaskTexture(pmask)
     st.kitPortrait = portrait
     local art, flash, hov, sel
     if K.artAbove then
@@ -878,7 +892,7 @@ function ns.RF_KitBuild(owner, st, health, power, bdr)
         hov = under:CreateTexture(nil, "BACKGROUND", nil, -3)
         sel = under:CreateTexture(nil, "BACKGROUND", nil, -2)
         local back = under:CreateTexture(nil, "BACKGROUND", nil, 2)
-        back:SetTexture(0, 0, 0, 0.5)
+        back:SetColorTexture(0, 0, 0, 0.5)
         st.kitBack = back
         local over = CreateFrame("Frame", nil, owner)
         over:EnableMouse(false)
@@ -894,6 +908,10 @@ function ns.RF_KitBuild(owner, st, health, power, bdr)
     SetArt(art, K.art); SetArt(flash, K.flash); SetArt(hov, K.glow); SetArt(sel, K.glow)
     sel:SetVertexColor(KIT_SEL_R, KIT_SEL_G, KIT_SEL_B, 1)
     flash:Hide(); hov:Hide(); sel:Hide()
+    if PP and PP.DisablePixelSnap then
+        PP.DisablePixelSnap(art); PP.DisablePixelSnap(flash); PP.DisablePixelSnap(hov)
+        PP.DisablePixelSnap(sel); PP.DisablePixelSnap(portrait)
+    end
     st.kitArt = art
     -- The stock aggro path (RF_PaintThreat -> RF_StockAggro) drives the
     -- Flash: stockHl marks stock highlights, the Flash is its aggro texture.
@@ -902,18 +920,19 @@ function ns.RF_KitBuild(owner, st, health, power, bdr)
     st._kitHov, st._kitSel = hov, sel
 
     -- Blizzard: the stock rounded masks and bevel, on the bars themselves
-    -- (the mana mask shapes the bar's own background too).
+    -- (the mana mask shapes the bar's own background too). The retail masks
+    -- on every client, like the art (WoW Forever redrew these names).
     if K.health.mask then
         local hm = health:CreateMaskTexture()
-        hm:SetAtlas(K.health.mask)
+        EllesmereUI.StockMask(hm, K.health.mask)
         st.kitHMask = hm
         if K.bevel then st.kitHShade = MakeBevel(health, hm) end
         if power and K.power.mask then
             local pm = power:CreateMaskTexture()
-            pm:SetAtlas(K.power.mask)
+            EllesmereUI.StockMask(pm, K.power.mask)
             st.kitPMask = pm
             local pbg = st.powerBg or st._powerBg
-            if pbg then end
+            if pbg then pbg:AddMaskTexture(pm) end
             if K.bevel then st.kitPShade = MakeBevel(power, pm) end
         end
     end
@@ -945,15 +964,12 @@ function ns.RF_ApplyPartyKit(owner, st, s, unit, force)
             Seat(owner, st, g)
             st.kitG, st.kitPx = g, px
             -- The spots scale with the frame: re-run what reads them.
-            if st.AnchorNameText then st.AnchorNameText() end
+            if st.AnchorTexts then st.AnchorTexts() end
             if st.AnchorRoleIcon then st.AnchorRoleIcon() end
             if st.AnchorReadyCheck then st.AnchorReadyCheck() end
-            if st.AnchorHealthText then st.AnchorHealthText() end
-            if st.AnchorHealAbsorbText then st.AnchorHealAbsorbText() end
-            if st.powerText then ns._RFAnchorPowerText(st) end
-            if st.levelText then ns._RFAnchorLevelText(st) end
             ns.RF_KitLeader(st, s)
-            if st._nameText and s then PreviewSpots(owner, s, g) end
+            -- A preview frame is its own state (RF_KitBuild(f, f, ...)).
+            if owner == st and s then PreviewSpots(owner, s, g) end
         end
     end
     -- Levels follow the owner (a party strata change rebuilds child levels):
@@ -985,6 +1001,7 @@ function ns.RF_KitPortrait(st, unit)
     local p = ns._scaledPartyProxy
     if p and p.partyPortraitMode == "class" and ns.RF_PtClassArt then
         local _, ct = UnitClass(unit)
+        if issecretvalue(ct) then ct = nil end
         ns.RF_PtClassArt(tex, ct or "WARRIOR", p.partyPortraitClassStyle or "modern")
     else
         tex:SetTexCoord(0, 1, 0, 1)
@@ -1016,7 +1033,7 @@ function ns.RF_KitPreviewPortrait(f, classToken, isPlayer, offline)
 end
 
 -- Hover and target: the art-tracing glow (stock has neither), hover in the
--- user's hover colour, target in the stock selection colour; target draws
+-- user's hover color, target in the stock selection color; target draws
 -- over hover. The stood-down border frame stays clear.
 function ns.RF_KitHighlight(st, bf, s, hover, target)
     local hov, sel = st._kitHov, st._kitSel

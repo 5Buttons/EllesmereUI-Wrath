@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+﻿if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -- EUI_RaidFrames_DebuffManager.lua
 -- 12.1 Debuff Manager runtime: base-grid record union plus user-added tiles.
 --
@@ -37,6 +37,9 @@ local _, ns = ...
 local EllesmereUI = _G.EllesmereUI
 
 local AK -- EllesmereUI.AuraKit, resolved at first use
+-- Born in this module's main chunk, so the aura containers it builds bill this
+-- module (AuraKit's shared build scheduler).
+local AKWorker = EllesmereUI.AuraKit.NewBuildWorker()
 
 local TYPED_DEBUFFS = { Magic = true, Curse = true, Disease = true, Poison = true, Bleed = true }
 
@@ -56,7 +59,7 @@ local BAR_FRAMELVL = {
 }
 
 local function FlowDir(token)
-    local FD = EllesmereUI.AuraKit.FlowDirection
+    local FD = AnchorUtil.FlowDirection
     if token == "LEFT" then return FD.Left end
     if token == "UP" then return FD.Up end
     if token == "DOWN" then return FD.Down end
@@ -185,7 +188,8 @@ end
 -- Debuff Manager tile sizes live inside dmDebuff rather than as top-level
 -- profile keys, so the raid-frame proxy cannot scale them through
 -- INDICATOR_SCALE_KEYS. Keep their physical size on the same class-specific
--- scale as the base debuff grid.
+-- scale as the base debuff grid. Snapped to whole physical pixels: styles,
+-- flow layouts and row widths all take this one value.
 local function EffectiveIconSizeForClass(rawSize, classToken)
     local scale
     if classToken == "party" then
@@ -196,7 +200,7 @@ local function EffectiveIconSizeForClass(rawSize, classToken)
             scale = scale * (ns._xfExtraRatio or 1)
         end
     end
-    return (tonumber(rawSize) or 18) * scale
+    return ns.RFC_SnapSize((tonumber(rawSize) or 18) * scale)
 end
 
 local function EffectiveIconSize(d, rawSize)
@@ -530,7 +534,13 @@ end
 -- effective values. Declared ABOVE the config fingerprint, which must flip when overrides change (EnsureTileStyle only runs behind it).
 local TILE_STYLE_KEYS = {
     iconZoom = "debuffIconZoom",
+    iconCrop = "debuffIconCrop", iconCropPercent = "debuffIconCropPercent",
     borderSize = "debuffBorderSize", borderColor = "debuffBorderColor",
+    borderTexture = "debuffBorderTexture", borderSizePx = "debuffBorderSizePx",
+    borderCornerRadius = "debuffBorderCornerRadius",
+    borderTextureOffset = "debuffBorderTextureOffset", borderTextureOffsetY = "debuffBorderTextureOffsetY",
+    borderTextureShiftX = "debuffBorderTextureShiftX", borderTextureShiftY = "debuffBorderTextureShiftY",
+    borderDispelTextured = "debuffBorderDispelTextured",
     showSwipe = "debuffShowSwipe", showDurText = "debuffShowDurText",
     durTextColor = "debuffDurTextColor", durTextSize = "debuffDurTextSize",
     durTextOffsetX = "debuffDurTextOffsetX", durTextOffsetY = "debuffDurTextOffsetY",
@@ -548,11 +558,23 @@ local function TileStyleView(s, t)
         end
     end
     if not o then return s end
+    if t.borderSize ~= nil or t.borderTexture ~= nil then
+        o.debuffBorderSizePx = t.borderSizePx or false
+    end
     return setmetatable(o, { __index = s })
 end
 -- The options preview renders tile runs through this same view, so what the
 -- page shows for a tile's Display values is what the live frames resolve.
 ns.DM_TileStyleView = TileStyleView
+-- A grid tile's icon height for a size: Cropped Icons through the tile's view of
+-- the base keys (ns.RFC_IconH); a square never crops. On ns (local budget).
+function ns.DM_TileIconH(s, t, size)
+    if t.type == "square" then return size end
+    local on = t.iconCrop
+    if on == nil then on = s.debuffIconCrop end
+    if on ~= true then return size end
+    return ns.RFC_IconH(TileStyleView(s, t), size)
+end
 -- Sorted fingerprint of one tile's style overrides (part of DM_CfgFP).
 local function TileStyleFP(t)
     local o = {}
@@ -560,8 +582,8 @@ local function TileStyleFP(t)
         local tv = t[tk]
         if tv ~= nil then
             if type(tv) == "table" then
-                o[#o + 1] = tk .. "=" .. string.format("%.2f,%.2f,%.2f",
-                    tv.r or 0, tv.g or 0, tv.b or 0)
+                o[#o + 1] = tk .. "=" .. string.format("%.2f,%.2f,%.2f,%.2f",
+                    tv.r or 0, tv.g or 0, tv.b or 0, tv.a or 1)
             else
                 o[#o + 1] = tk .. "=" .. tostring(tv)
             end
@@ -798,18 +820,22 @@ local function TilePin(t, s, d)
     return point, corner, t.offsetX or 0, t.offsetY or 0
 end
 
--- Maximum footprint of a flow display: n cells of `cell` px with `spacing`
--- between them, wrapped every `per` cells (per < 2 = one unbounded line),
--- lines stacked across; `vertical` flips the line axis (columns). Width, height.
-local function TipFootprint(n, cell, spacing, per, vertical)
+-- Maximum footprint of a flow display: n cells of `cell` px wide and `cellH` px
+-- tall (nil = square; Cropped Icons are shorter) with `spacing` between them,
+-- wrapped every `per` cells (per < 2 = one unbounded line), lines stacked
+-- across; `vertical` flips the line axis (columns). Width, height.
+local function TipFootprint(n, cell, spacing, per, vertical, cellH)
     if not n or n < 1 then return 0, 0 end
+    cellH = cellH or cell
     local lineCells, lines = n, 1
     if per and per >= 2 then
         if n > per then lineCells = per end
         lines = math.ceil(n / per)
     end
-    local along = lineCells * cell + (lineCells - 1) * spacing
-    local across = lines * cell + (lines - 1) * spacing
+    local alongCell, acrossCell = cell, cellH
+    if vertical then alongCell, acrossCell = cellH, cell end
+    local along = lineCells * alongCell + (lineCells - 1) * spacing
+    local across = lines * acrossCell + (lines - 1) * spacing
     if vertical then return across, along end
     return along, across
 end
@@ -832,13 +858,12 @@ end
 -- geometry change, one re-pin ever touch it. Host = the unit button (our
 -- frame). The rect is OURS end to end: pinned to the health frame at the
 -- container's own pin and sized to the display's maximum footprint from
--- settings (declared caps x largest cell), never anchored to the engine
--- container -- the engine sizes that one from secret aura content, and a rect
--- container -- the engine lays the icons out around the container's anchor
--- and never resizes the container frame itself (it stays at its 1x1
--- provisional size; probed live 2026-08-25), so a frame anchored to the
--- container's corners is a 1x1 frame nobody can hover (the first field
--- builds: "tooltip always shows").
+-- settings (declared caps x largest cell), cut to the unit button's own rect
+-- (EaterRect), never anchored to the engine container: the engine lays the
+-- icons out around the container's anchor and never resizes the container
+-- frame itself (it stays at its 1x1 provisional size; probed live
+-- 2026-08-25), so a frame anchored to the container's corners is a 1x1
+-- frame nobody can hover (the first field builds: "tooltip always shows").
 -- Motion is CONSUMED: SetPropagateMouseMotion(true) is pass-through -- it
 -- un-blocks everything beneath, aura buttons included (probed live with a
 -- working eater: focus stack = eater + unit button, tooltip still showed).
@@ -872,6 +897,51 @@ end
 local tipEaterCount = 0
 -- Ensure-pass stamp: a tile eater the current pass did not ensure is parked at its end.
 local tipPass = 0
+
+-- A frame point's horizontal and vertical share: 0 = left / bottom edge,
+-- 1 = right / top edge, 0.5 = the middle.
+local function PointShare(p)
+    local sx, sy = 0.5, 0.5
+    if p:find("LEFT", 1, true) then sx = 0 elseif p:find("RIGHT", 1, true) then sx = 1 end
+    if p:find("BOTTOM", 1, true) then sy = 0 elseif p:find("TOP", 1, true) then sy = 1 end
+    return sx, sy
+end
+
+local function Round2(v) return math.floor(v * 100 + 0.5) / 100 end
+
+-- Where the eater goes: the footprint placed at its pin, kept on the unit
+-- button's own rect. The eater is a unit button, so any part of it past that
+-- rect would answer hover, clicks and click-cast bindings for this unit over
+-- empty space or over a neighbouring frame. Returns the eater's bottom-left
+-- offset and size, relative to the pinned corner of the pin host, or (when
+-- clipped, hostRel) to the unit button's bottom-left corner, so a clipped edge
+-- stays on the button when the pin host resizes; nil when no part of the
+-- footprint lies on the unit. Both frames are ours and share one scale. Before
+-- either has a readable position the footprint is placed unclipped; every
+-- pass measures again.
+local function EaterRect(host, pinHost, point, corner, offX, offY, w, h)
+    local px, py = PointShare(point)
+    local x0, y0 = Round2(offX - px * w), Round2(offY - py * h)
+    local pl, pb = pinHost:GetLeft(), pinHost:GetBottom()
+    local hl, hb, hr, ht = host:GetLeft(), host:GetBottom(), host:GetRight(), host:GetTop()
+    if not (pl and pb and hl and hb and hr and ht)
+        or EllesmereUI.IsSecret(pl) or EllesmereUI.IsSecret(hl) then
+        return x0, y0, w, h
+    end
+    local pw, ph = pinHost:GetSize()
+    local cx, cy = PointShare(corner)
+    local ox, oy = pl + cx * pw, pb + cy * ph
+    hl, hr, hb, ht = Round2(hl - ox), Round2(hr - ox), Round2(hb - oy), Round2(ht - oy)
+    local x1, y1 = x0 + w, y0 + h
+    if x0 >= hl and x1 <= hr and y0 >= hb and y1 <= ht then return x0, y0, w, h end
+    if x0 < hl then x0 = hl end
+    if x1 > hr then x1 = hr end
+    if y0 < hb then y0 = hb end
+    if y1 > ht then y1 = ht end
+    if x1 - x0 < 1 or y1 - y0 < 1 then return nil end
+    return x0 - hl, y0 - hb, x1 - x0, y1 - y0, true
+end
+
 local function EnsureEater(d, slot, host, container, active, pinHost, point, corner, offX, offY, w, h)
     local map = d.tipModEaters
     local e = map and map[slot]
@@ -887,18 +957,28 @@ local function EnsureEater(d, slot, host, container, active, pinHost, point, cor
     -- with a centered or inward pin the excess would sit on the neighbouring
     -- units at a higher level, stealing their hover and clicks for this unit.
     -- Bounds = the smaller of the button and the pin host (both our frames,
-    -- settings-sized); pins that deliberately place icons outside the frame
-    -- keep their overshoot exactly as the icons themselves do.
+    -- settings-sized). Offsets that place icons outside the frame do not
+    -- take the eater with them: EaterRect keeps it on the button, and those
+    -- icons answer hover as in plain Shown.
     local maxW, maxH = host:GetSize()
     local pw, ph = pinHost:GetSize()
     if pw and pw > 0 and pw < maxW then maxW = pw end
     if ph and ph > 0 and ph < maxH then maxH = ph end
     if w > maxW then w = maxW end
     if h > maxH then h = maxH end
+    local ex, ey, ew, eh, hostRel = EaterRect(host, pinHost, point, corner, offX, offY, w, h)
+    if not ex then
+        -- No part of the footprint lies on the unit: nothing to gate here.
+        if e and e._euiActive then
+            if InCombatLockdown() then d.rfcBmPending = true; return end
+            ParkEater(e)
+        end
+        return
+    end
     local lvl = (container:GetFrameLevel() or 1) + 30
-    local geoChanged = not e or e._euiPin ~= point or e._euiCorner ~= corner
-        or e._euiOX ~= offX or e._euiOY ~= offY or e._euiHost ~= pinHost
-        or e._euiW ~= w or e._euiH ~= h
+    local geoChanged = not e or e._euiRel ~= hostRel or e._euiCorner ~= corner
+        or e._euiOX ~= ex or e._euiOY ~= ey or e._euiHost ~= pinHost
+        or e._euiW ~= ew or e._euiH ~= eh
     local lvlChanged = not e or e._euiLvl ~= lvl
     local armChanged = not e or not e._euiActive
     if not (geoChanged or lvlChanged or armChanged) then
@@ -917,8 +997,7 @@ local function EnsureEater(d, slot, host, container, active, pinHost, point, cor
         e:SetAttribute("eui_tipeater", true)
         -- Native clicks mirror the unit button: left = target, right = the
         -- secure unit menu. Click-cast re-writes these when it is enabled.
-        e:SetAttribute("type1", "target")
-        e:SetAttribute("*type1", "target")
+        EllesmereUI.SetLeftClickTarget(e)
         EllesmereUI.AttachSecureUnitMenu(e)
         -- HookScript, not SetScript: the click-cast header wraps these same
         -- script slots securely, and a hook never displaces a wrap. The Lua
@@ -937,11 +1016,15 @@ local function EnsureEater(d, slot, host, container, active, pinHost, point, cor
         e:SetFrameLevel(lvl)
     end
     if geoChanged then
-        e._euiPin, e._euiCorner, e._euiOX, e._euiOY = point, corner, offX, offY
-        e._euiHost, e._euiW, e._euiH = pinHost, w, h
+        e._euiRel, e._euiCorner, e._euiOX, e._euiOY = hostRel, corner, ex, ey
+        e._euiHost, e._euiW, e._euiH = pinHost, ew, eh
         e:ClearAllPoints()
-        e:SetPoint(point, pinHost, corner, offX, offY)
-        e:SetSize(w, h)
+        if hostRel then
+            e:SetPoint("BOTTOMLEFT", host, "BOTTOMLEFT", ex, ey)
+        else
+            e:SetPoint("BOTTOMLEFT", pinHost, corner, ex, ey)
+        end
+        e:SetSize(ew, eh)
     end
     if armChanged then
         e._euiActive = true
@@ -968,11 +1051,11 @@ function ns.DM_TipModEnsure(button, d, s)
         local active = baseMode == "modifier"
         local point, corner, offX, offY, w, h
         if active and pinHost and ns.RFC_DebuffPin then
-            local size, spacing, per, vertical
-            point, corner, offX, offY, size, spacing, per, vertical = ns.RFC_DebuffPin(s)
+            local size, spacing, per, vertical, sizeH
+            point, corner, offX, offY, size, spacing, per, vertical, sizeH = ns.RFC_DebuffPin(s)
             local g = geo and geo.base
             w, h = TipFootprint((g and g.n) or (s.debuffCap or 3), (g and g.cell) or size,
-                spacing, per, vertical)
+                spacing, per, vertical, (g and g.cellH) or sizeH)
         end
         EnsureEater(d, "base", button, d.rfcDebuffs, active and point ~= nil,
             pinHost, point, corner, offX, offY, w, h)
@@ -995,9 +1078,11 @@ function ns.DM_TipModEnsure(button, d, s)
                         point, corner, offX, offY = TilePin(t, s, d)
                         local grow = ns.DM_KitTileY(t, s, d) and "RIGHT" or (t.growDirection or "CENTER")
                         local g = geo and geo.tiles and geo.tiles[t.id]
+                        local cell = (g and g.cell) or EffectiveIconSize(d, t.size or 18)
                         w, h = TipFootprint((g and g.n) or (t.cap or s.debuffCap or 3),
-                            (g and g.cell) or EffectiveIconSize(d, t.size or 18), t.spacing or 1,
-                            tonumber(t.iconsPerRow) or 0, (grow == "UP" or grow == "DOWN"))
+                            cell, t.spacing or 1,
+                            tonumber(t.iconsPerRow) or 0, (grow == "UP" or grow == "DOWN"),
+                            (g and g.cellH) or ns.DM_TileIconH(s, t, cell))
                     end
                     EnsureEater(d, t.id, button, c, active and point ~= nil,
                         pinHost, point, corner, offX, offY, w, h)
@@ -1133,6 +1218,34 @@ end
 -- Record synthesis
 -------------------------------------------------------------------------------
 
+-- Claims over a tile union, in its order: claims[cat] = the first enabled
+-- Match Any grid indicator that picks cat, claimsAll = the first enabled grid
+-- indicator in catch-all state (TileCatchAllOn: All Debuffs checked, or Has
+-- Duration alone), matchTiles = the Match All grid indicators (they claim
+-- nothing; nil when there are none). Record routing (EffectiveState) and the
+-- options page's owner hints (ns.DM_ClaimOwners) both read it.
+local function ClaimMap(tiles)
+    local claims, claimsAll, matchTiles = {}, nil, nil
+    if tiles then
+        for i = 1, #tiles do
+            local t = tiles[i]
+            if t.enabled and (t.type == "icons" or t.type == "square") then
+                if not claimsAll and TileCatchAllOn(t) then claimsAll = t end
+                if TileMatchOn(t) then
+                    matchTiles = matchTiles or {}
+                    matchTiles[#matchTiles + 1] = t
+                elseif t.claim then
+                    for c = 1, #CATS do
+                        local cat = CATS[c]
+                        if t.claim[cat] and not claims[cat] then claims[cat] = t end
+                    end
+                end
+            end
+        end
+    end
+    return claims, claimsAll, matchTiles
+end
+
 -- Effective enabled flags: a category is "on" if its base checkbox is set OR
 -- an enabled icons tile claims it; negations key off THESE (a claimed
 -- category must still be excluded from every other record). Also resolves
@@ -1158,35 +1271,12 @@ local function EffectiveState(dm, matchOn)
             castbyme = dm.castbyme, magic = dm.magic, curse = dm.curse, poison = dm.poison,
             disease = dm.disease, bleed = dm.bleed, canapply = dm.canapply }
     end
-    local claims = {}
-    -- First enabled grid tile in catch-all state (TileCatchAllOn: All Debuffs
-    -- checked, or Has Duration alone): it hosts a tile catch-all record, with
-    -- the tile's hide lane and duration modifier folded in by BuildRecords.
-    local claimsAll = nil
-    local matchTiles = nil
     -- The ACTIVE union (all-specs + group buckets + own spec, per-spec
     -- disables applied): claims follow whatever the current spec renders.
-    local tiles = ns.DM_ActiveTiles()
-    if tiles then
-        for i = 1, #tiles do
-            local t = tiles[i]
-            if t.enabled and (t.type == "icons" or t.type == "square") then
-                if not claimsAll and TileCatchAllOn(t) then claimsAll = t end
-                if TileMatchOn(t) then
-                    matchTiles = matchTiles or {}
-                    matchTiles[#matchTiles + 1] = t
-                elseif t.claim then
-                    for c = 1, #CATS do
-                        local cat = CATS[c]
-                        if t.claim[cat] and not claims[cat] then
-                            claims[cat] = t
-                            eff[cat] = true
-                        end
-                    end
-                end
-            end
-        end
-    end
+    -- claimsAll hosts a tile catch-all record, with the tile's hide lane and
+    -- duration modifier folded in by BuildRecords.
+    local claims, claimsAll, matchTiles = ClaimMap(ns.DM_ActiveTiles())
+    for cat in pairs(claims) do eff[cat] = true end
     return eff, claims, claimsAll, matchTiles
 end
 
@@ -2196,8 +2286,13 @@ local function FxCreateVisuals(button, dd, kind, hostBtn, health, owner)
         g:EnableMouse(false)
         g:Hide()
         dd.dmFxGlow = g
-        -- Every region a later colour/parameter/background change can need, created here in the window.
+        -- Every region a later color/parameter/background change can need, created here in the window.
         EllesmereUI.Glows.PrewarmEngineHost(g, 24, 24, TILE_GLOW_NEED)
+        -- The slot button runs the glow's animations itself (only while it shows an aura), where the client
+        -- can. The slot registers no icon: it gets a hidden one here, which restarts the glow on a later change.
+        if EllesmereUI.Glows.BindEngineHost(g, button, dd) then
+            EllesmereUI.AuraKit.EnsureKickIcon(button, dd)
+        end
     elseif kind == "healthcolor" then
         -- BM healthcolor parity via an owned wrapper: level-tied WITH (not above) the health frame so the tint
         -- sorts against health's ARTWORK sublevels (above fill=0, below heal absorb/prediction=+1, shields=+3);
@@ -2212,6 +2307,9 @@ local function FxCreateVisuals(button, dd, kind, hostBtn, health, owner)
         dd.dmFxHcFrame = f
         dd.dmFxHc = tex
         ns.RF_RegisterBarTint(health, tex, f, owner)
+        -- The frame's Corner Radius cuts the tint as it cuts the bar: it joins
+        -- the unit button's rounded body.
+        EllesmereUI.RoundedAttach(hostBtn, tex)
     elseif kind == "square" then
         local f = CreateFrame("Frame", nil, button)
         f:SetPoint("CENTER", health, "CENTER")
@@ -2246,6 +2344,12 @@ local function FxApplyInner(button, dd, refs, fx)
         local Glows = EllesmereUI.Glows
         local host = dd.dmFxGlow
         if not host then return end -- created in extraInit
+        -- A bound host's button refuses our calls while auras are restricted (outside its creation window):
+        -- re-run this style at the lift instead of letting the pcall below drop the change.
+        if Glows.IsEngineHostBound(host) and not EllesmereUI.AuraKit.CanTouchButton(button) then
+            EllesmereUI.AuraKit.DeferRestyle(dd.styleKey)
+            return
+        end
         host:Show()
         -- Tile color mode: nil has always meant default here (proc gold).
         local spec = FX_GLOW_SPEC
@@ -2293,7 +2397,7 @@ local function FxApplyInner(button, dd, refs, fx)
             dd.dmFxGeo = sig
         end
         local tex = dd.dmFxSq
-        if tex then tex:SetTexture(fx.r or 1, fx.g or 1, fx.b or 1, fx.a or 1) end
+        if tex then tex:SetColorTexture(fx.r or 1, fx.g or 1, fx.b or 1, fx.a or 1) end
         gf:Show()
 
     elseif fx.kind == "bar" then
@@ -2347,7 +2451,7 @@ local function FxApplyInner(button, dd, refs, fx)
         gf:SetStatusBarColor(fx.r or 0.25, fx.g or 0.8, fx.b or 0.45,
             (fx.colorOp or 100) / 100)
         if dd.dmFxBarBg then
-            dd.dmFxBarBg:SetTexture(fx.bgR or 0, fx.bgG or 0, fx.bgB or 0,
+            dd.dmFxBarBg:SetColorTexture(fx.bgR or 0, fx.bgG or 0, fx.bgB or 0,
                 (fx.bgOp or 50) / 100)
         end
         gf:Show()
@@ -2431,7 +2535,9 @@ local function AnchorTileContainer(container, health, s, t, d)
     local vertical = (grow == "UP" or grow == "DOWN")
     if per >= 2 then
         AK.SetContainerAxis(container, vertical)
-        AK.SetContainerRowWidth(container, per * size + (per - 1) * spacing + 0.4)
+        -- A column runs along the cells' height (Cropped Icons).
+        local along = vertical and ns.DM_TileIconH(s, t, size) or size
+        AK.SetContainerRowWidth(container, per * along + (per - 1) * spacing + 0.4)
     else
         AK.SetContainerAxis(container, false)
         AK.SetContainerRowWidth(container, vertical and (size + 0.4) or nil)
@@ -2458,7 +2564,8 @@ local function RefreshTileGridStyle(key, st, s, t, renderSize, font)
     end
     if st.style ~= v and ns.RFC_BuildDebuffStyle then
         st.style = v
-        local sty = ns.RFC_BuildDebuffStyle(sv, renderSize)
+        -- A square tile never crops (Cropped Icons is the icons' own).
+        local sty = ns.RFC_BuildDebuffStyle(sv, renderSize, t.type == "square")
         if t.type == "square" then
             -- Square grid: flat color block over the icon (shared applier).
             sty.squareColor = t.color or { r = 1, g = 0.35, b = 0.35, a = 1 }
@@ -2631,6 +2738,42 @@ function ns.DM_RefreshSizedStyles(baseStyleKey, s)
     end
 end
 
+-- Parks a tile container (the Buff Manager pool's park): hidden, and its buttons released at once -- record groups
+-- to a cap of 0, effect slots switched off (where the client can; both clear their buttons right away, while a
+-- hidden container's own re-parse waits until it shows) -- so each button stops the glow animations it runs
+-- itself. Then switched off and bound to no unit, so nothing re-parses meanwhile; unit re-assignments skip it
+-- (_dmParked) and the apply that shows it again unparks it and re-points it (_dmUnit). Repeat parks only hide.
+local function ParkTileContainer(c)
+    c:Hide()
+    if c._dmParked then return end
+    c._dmParked = true
+    local AKit = EllesmereUI.AuraKit
+    local grid = c._dmType == "icons" or c._dmType == "square"
+    if c._dmDecl then
+        for k in pairs(c._dmDecl) do
+            if grid then
+                AKit.SetGroupCap(c, k, 0)
+            elseif c.SetAuraSlotEnabled then
+                c:SetAuraSlotEnabled(k, false)
+            end
+        end
+    end
+    c:SetEnabled(false)
+    c:SetUnit("none")
+    c._dmUnit = "none"
+end
+
+-- Undoes ParkTileContainer before the apply configures and shows the container: its group caps come from the
+-- apply itself, its effect slots switch back on here, and the apply's _dmUnit check re-points it.
+local function UnparkTileContainer(c)
+    if not c._dmParked then return end
+    c._dmParked = nil
+    c:SetEnabled(true)
+    if c._dmDecl and c.SetAuraSlotEnabled and c._dmType ~= "icons" and c._dmType ~= "square" then
+        for k in pairs(c._dmDecl) do c:SetAuraSlotEnabled(k, true) end
+    end
+end
+
 -- Ensures one tile's container exists for this button (queued: container shells are combat-illegal). Effect tiles
 -- declare their single slot at build; icon tiles get record groups from the apply pass (combat-legal adds on existing containers).
 -- A container is built for one tile TYPE (effect slots vs record groups) and carries its own declared keys (_dmDecl).
@@ -2642,7 +2785,7 @@ local function EnsureTileContainer(d, t)
     local c = tiles[t.id]
     if c then
         if c._dmType == t.type then return c end
-        c:Hide()
+        ParkTileContainer(c)
         local parked = d.dmTilesParked
         if not parked then parked = {}; d.dmTilesParked = parked end
         local byType = parked[t.id]
@@ -2665,7 +2808,7 @@ local function EnsureTileContainer(d, t)
     if pend[t.id] then return nil end
     pend[t.id] = true
     local tileId = t.id
-    AK.QueueBuildJob(function()
+    AKWorker:Queue(function()
         d.dmTilePend[tileId] = nil
         if d.dmTiles[tileId] then return end
         if not ns.DM_Active() then return end
@@ -2766,9 +2909,11 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
     if not (AK and declared) then return end
 
     local cap = s.debuffCap or 3
-    local size = s.debuffSize or 18
+    local size = ns.RFC_DebuffSize(s)
+    -- Cropped Icons: the icons' height (size while off; ns.RFC_IconH).
+    local sizeH = ns.RFC_IconH(s, size)
     local layout = {
-        elementWidth = size, elementHeight = size,
+        elementWidth = size, elementHeight = sizeH,
         elementSpacing = s.debuffSpacing or 1, lineSpacing = s.debuffSpacing or 1,
     }
     -- Tooltip-modifier eaters: every footprint sum, stash and ensure below
@@ -2807,7 +2952,7 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
     -- Park everything the base does not want (legacy preset groups, stale record variants); setters are dirty marks, runs only on an FP change.
     for k in pairs(declared) do
         if k ~= "cc" and not wantedBase[k] then
-            container:SetAuraGroupMaxFrameCount(k, 0)
+            EllesmereUI.AuraKit.SetGroupCap(container, k, 0)
         end
     end
 
@@ -2826,7 +2971,7 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
         local ccBase = (ccPicked or (fxCats and fxCats.cc)) and not claims.cc
             and not baseSizedCC
         ccParkCount = ccBase and cap or 0
-        container:SetAuraGroupMaxFrameCount("cc", ccParkCount)
+        EllesmereUI.AuraKit.SetGroupCap(container, "cc", ccParkCount)
         container:SetAuraGroupCandidateFilters("cc", ccCand)
         container:SetAuraGroupLayout("cc", layout)
     end
@@ -2857,13 +3002,13 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
             end
             local n = cap
             if r.deadOnly then n = 0 end -- parked until the death edge unparks it
-            container:SetAuraGroupMaxFrameCount(gkey, n)
+            EllesmereUI.AuraKit.SetGroupCap(container, gkey, n)
             container:SetAuraGroupCandidateFilters(gkey, r.cand)
             if r.fxSize then
                 -- Sized record: keep the stable per-category style fresh (size edits restyle existing buttons) + same size in the flow math.
                 EnsureBaseSizeStyle(d, s, r.key, r.fxSize)
                 container:SetAuraGroupLayout(gkey, {
-                    elementWidth = recordSize, elementHeight = recordSize,
+                    elementWidth = recordSize, elementHeight = ns.RFC_IconH(s, recordSize),
                     elementSpacing = s.debuffSpacing or 1,
                     lineSpacing = s.debuffSpacing or 1,
                 })
@@ -2871,7 +3016,7 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
                 -- The CC row's record form keeps the row's lead (flow order 0 sorts
                 -- before every registered group).
                 leadLayout = leadLayout or {
-                    elementWidth = size, elementHeight = size,
+                    elementWidth = size, elementHeight = sizeH,
                     elementSpacing = s.debuffSpacing or 1, lineSpacing = s.debuffSpacing or 1,
                     layoutIndex = 0,
                 }
@@ -2886,14 +3031,14 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
         if not geo then geo = { tiles = {} }; d.dmTipGeo = geo end
         local gb = geo.base
         if not gb then gb = {}; geo.base = gb end
-        gb.n, gb.cell = tipN, tipCell
+        gb.n, gb.cell, gb.cellH = tipN, tipCell, ns.RFC_IconH(s, tipCell)
         -- Tiles re-stash below as they render (a tile that stopped
         -- rendering must not keep reserving room).
         wipe(geo.tiles)
         -- Party Frames kit: the first grid tile seats under the base row.
         if d.kit and ns.RFC_DebuffPin then
             local _, _, _, by, _, bSpc, bPer, bVert = ns.RFC_DebuffPin(s)
-            local _, bh = TipFootprint(tipN, tipCell, bSpc, bPer, bVert)
+            local _, bh = TipFootprint(tipN, tipCell, bSpc, bPer, bVert, gb.cellH)
             geo.kitY = by - ((bh > 0) and (bh + bSpc) or 0)
         else
             geo.kitY = nil
@@ -2916,7 +3061,7 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
     -- Missing base record variants: declare on the combat-legal live lane, then re-apply (mirrors the containers file's preset-ensure pattern).
     if missingBase and not d.dmEnsure then
         d.dmEnsure = true
-        AK.QueueLiveBuildJob(function()
+        AKWorker:Queue(function()
             d.dmEnsure = nil
             local c2 = d.rfcDebuffs
             local declared2 = d.rfcDebuffGroups
@@ -2943,7 +3088,7 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
                             or (r.ccLead and ("rf:debuffcc:" .. ClassToken(d)))
                             or StyleKeyFor(d)
                         local groupSize = r.fxSize
-                            and EffectiveIconSize(d, r.fxSize) or s2.debuffSize or 18
+                            and EffectiveIconSize(d, r.fxSize) or ns.RFC_DebuffSize(s2)
                         local groupSpacing = s2.debuffSpacing or 1
                         AK.AddGroupToContainer(c2, {
                             key = gkey,
@@ -2952,7 +3097,7 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
                             maxFrameCount = 0,
                             style = sk,
                             layout = {
-                                elementWidth = groupSize, elementHeight = groupSize,
+                                elementWidth = groupSize, elementHeight = ns.RFC_IconH(s2, groupSize),
                                 elementSpacing = groupSpacing, lineSpacing = groupSpacing,
                                 layoutIndex = (r.ccLead and not r.fxSize) and 0 or nil,
                             },
@@ -2987,6 +3132,8 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
             if active then
                 local tc = EnsureTileContainer(d, t)
                 if tc then
+                    -- Back from a park: switched on again before it is configured (re-pointed below).
+                    UnparkTileContainer(tc)
                     local tStyleKey = EnsureTileStyle(d, s, t)
                     -- Back from the stale sweep: its overlays left the bar's registry and
                     -- missed any fill swap or fill direction change meanwhile.
@@ -3030,7 +3177,7 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
                             if not pend[pendKey] then
                                 pend[pendKey] = true
                                 local tileId = t.id
-                                AK.QueueLiveBuildJob(function()
+                                AKWorker:Queue(function()
                                     d.dmTilePend[pendKey] = nil
                                     local tc2 = d.dmTiles and d.dmTiles[tileId]
                                     local decl2 = tc2 and tc2._dmDecl
@@ -3095,13 +3242,13 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
                         end
                         for k in pairs(tDecl) do
                             if tWanted[k] == nil then
-                                tc:SetAuraGroupMaxFrameCount(k, 0)
+                                EllesmereUI.AuraKit.SetGroupCap(tc, k, 0)
                             end
                         end
                         local tCap = t.cap or cap
                         local tSize = EffectiveIconSize(d, t.size or 18)
                         local tLayout = {
-                            elementWidth = tSize, elementHeight = tSize,
+                            elementWidth = tSize, elementHeight = ns.DM_TileIconH(s, t, tSize),
                             elementSpacing = t.spacing or 1, lineSpacing = t.spacing or 1,
                         }
                         -- Tooltip-eater footprint inputs for this tile (see the base site).
@@ -3115,13 +3262,13 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
                                 end
                                 local n = tCap
                                 if r.deadOnly then n = 0 end -- parked until the death edge unparks it
-                                tc:SetAuraGroupMaxFrameCount(gkey, n)
+                                EllesmereUI.AuraKit.SetGroupCap(tc, gkey, n)
                                 tc:SetAuraGroupCandidateFilters(gkey, r.cand)
                                 if r.fxSize then
                                     -- Sized record: per-category tile style variant fresh + matching flow math.
                                     EnsureTileStyle(d, s, t, r.fxSize, r.key)
                                     tc:SetAuraGroupLayout(gkey, {
-                                        elementWidth = recordSize, elementHeight = recordSize,
+                                        elementWidth = recordSize, elementHeight = ns.DM_TileIconH(s, t, recordSize),
                                         elementSpacing = t.spacing or 1,
                                         lineSpacing = t.spacing or 1,
                                     })
@@ -3135,13 +3282,13 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
                             if not geo then geo = { tiles = {} }; d.dmTipGeo = geo end
                             local gt = geo.tiles[t.id]
                             if not gt then gt = {}; geo.tiles[t.id] = gt end
-                            gt.n, gt.cell = tN, tCell
+                            gt.n, gt.cell, gt.cellH = tN, tCell, ns.DM_TileIconH(s, t, tCell)
                             -- Party Frames kit: this tile's seat, then the next
                             -- one's below it (one block per tile, flowing right).
                             gt.kitY = geo.kitY
                             if geo.kitY then
                                 local _, th = TipFootprint(tN, tCell, t.spacing or 1,
-                                    tonumber(t.iconsPerRow) or 0, false)
+                                    tonumber(t.iconsPerRow) or 0, false, gt.cellH)
                                 if th > 0 then geo.kitY = geo.kitY - th - (t.spacing or 1) end
                             end
                         end
@@ -3153,7 +3300,7 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
                             if not pend[pendKey] then
                                 pend[pendKey] = true
                                 local tileId = t.id
-                                AK.QueueLiveBuildJob(function()
+                                AKWorker:Queue(function()
                                     d.dmTilePend[pendKey] = nil
                                     local tc2 = d.dmTiles and d.dmTiles[tileId]
                                     local decl2 = tc2 and tc2._dmDecl
@@ -3181,7 +3328,8 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
                                                         and EnsureTileStyle(d, s2, r.tile, r.fxSize, r.key)
                                                         or EnsureTileStyle(d, s2, r.tile),
                                                     layout = {
-                                                        elementWidth = groupSize, elementHeight = groupSize,
+                                                        elementWidth = groupSize,
+                                                        elementHeight = ns.DM_TileIconH(s2, r.tile, groupSize),
                                                         elementSpacing = groupSpacing, lineSpacing = groupSpacing,
                                                     },
                                                     extraInit = function(btn2, d2, style)
@@ -3224,7 +3372,7 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
                     end
                 end
             elseif live and live[t.id] then
-                live[t.id]:Hide()
+                ParkTileContainer(live[t.id])
             end
         end
     end
@@ -3236,7 +3384,7 @@ function ns.DM_ApplyDebuffConfig(container, d, s, styleKey)
         end
         for id, c in pairs(live) do
             if not present[id] then
-                c:Hide()
+                ParkTileContainer(c)
                 -- A parked container keeps its slot buttons, so a healthcolor tile's
                 -- overlays would stay registered on the health bar and every later
                 -- layout pass would walk them for the session. Only this container's
@@ -3278,7 +3426,8 @@ end
 -- Death-edge hook (from the UNIT_HEALTH repaint path, unit assignment, and the
 -- apply tail). Change-gated on d.dmDead; d.dmDeadSwap is nil for every button
 -- unless a config qualifies, so the hot-path cost is one field read. Count flips
--- re-render engine-side without an UpdateAllAuras.
+-- re-render engine-side; where a cap of 0 also switches the group off (12.1.5+,
+-- AuraKit.SetGroupCap) a group switched back on re-parses once.
 function ns.DM_DeadEdge(d, unit)
     local swap = d.dmDeadSwap
     if not swap or not unit then return end
@@ -3290,11 +3439,11 @@ function ns.DM_DeadEdge(d, unit)
     if swap.tileId then c = d.dmTiles and d.dmTiles[swap.tileId] else c = d.rfcDebuffs end
     if not c then return end
     if dead then
-        for k in pairs(swap.park) do c:SetAuraGroupMaxFrameCount(k, 0) end
-        c:SetAuraGroupMaxFrameCount(swap.show, swap.cap)
+        for k in pairs(swap.park) do EllesmereUI.AuraKit.SetGroupCap(c, k, 0) end
+        EllesmereUI.AuraKit.SetGroupCap(c, swap.show, swap.cap)
     else
-        for k, n in pairs(swap.park) do c:SetAuraGroupMaxFrameCount(k, n) end
-        c:SetAuraGroupMaxFrameCount(swap.show, 0)
+        for k, n in pairs(swap.park) do EllesmereUI.AuraKit.SetGroupCap(c, k, n) end
+        EllesmereUI.AuraKit.SetGroupCap(c, swap.show, 0)
     end
 end
 
@@ -3303,11 +3452,11 @@ end
 function ns.DM_ParkGroups(container, declared, d)
     for k in pairs(declared) do
         if k:sub(1, 3) == "dm_" then
-            container:SetAuraGroupMaxFrameCount(k, 0)
+            EllesmereUI.AuraKit.SetGroupCap(container, k, 0)
         end
     end
     if d and d.dmTiles then
-        for _, c in pairs(d.dmTiles) do c:Hide() end
+        for _, c in pairs(d.dmTiles) do ParkTileContainer(c) end
     end
 end
 
@@ -3324,8 +3473,9 @@ function ns.DM_OnUnitAssigned(d, unit)
     for _, c in pairs(tiles) do
         -- The container's own binding, not the stamp beside it: the stamp is a
         -- shadow, and a re-point that reaches the container by any other route
-        -- would leave it lying about what the tile is actually parsing.
-        if c:GetUnit() ~= unit then
+        -- would leave it lying about what the tile is actually parsing. A parked
+        -- one stays on no unit until the apply that shows it re-points it.
+        if not c._dmParked and c:GetUnit() ~= unit then
             c:SetUnit(unit)
             c:UpdateAllAuras()
             c._dmUnit = unit
@@ -3429,8 +3579,9 @@ end
 -- fork serves instead (published by Spec Overrides, seeded from the saved
 -- pointer at the first read).
 function ns.DM_ForeverSpecID(token)
+    if not EllesmereUI._SO_DmForkSeeded then EllesmereUI._SO_SeedForkSpec(true) end
     local fk = EllesmereUI.SpecOverrides_DmForkSpecID
-    if false
+    if fk and not EllesmereUI._dmSessionGid
        and (token == nil or token == EllesmereUI.SpecClassOf(fk)) then
         return fk
     end
@@ -3497,8 +3648,8 @@ function ns.DM_CurrentSpecBaseOff()
     return (b and b.baseOff) and true or false
 end
 
--- The ACTIVE union: every tile the CURRENT spec renders, in bucket order
--- (allspecs, nonhealer, role group, own spec); group tiles the spec has
+-- The union a spec renders (sid = its spec ID, nil = no spec yet), in bucket
+-- order (allspecs, nonhealer, role group, own spec); group tiles the spec has
 -- per-spec disabled drop out here. Returns a FRESH array per call -- the
 -- apply pass iterates one while nested BuildRecords/EffectiveState calls
 -- build another, so a reused scratch would be wiped under the iterator.
@@ -3506,22 +3657,14 @@ end
 -- The tile TABLES inside are the stable store tables. Role/tracked
 -- resolution rides the Buff Manager helpers (same ns, resolved at call
 -- time).
-function ns.DM_ActiveTiles()
+local function UnionFor(dm, sid)
     -- Read dm.tiles WITHOUT materializing it (DM_Tiles creates the array;
     -- this runs on the runtime config path and must not write an empty
     -- table into every tile-less profile's SavedVariables).
-    local dm = DM()
-    if not dm then return nil end
     local base = dm.tiles
     if base then HealTiles(base) end
     local out = {}
     local st = dm.specTiles
-    local sid
-    do
-        local idx = GetSpecialization and GetSpecialization()
-        sid = idx and GetSpecializationInfo and GetSpecializationInfo(idx) or nil
-        if EllesmereUI.IS_FOREVER then sid = ns.DM_ForeverSpecID() end
-    end
     local con = st and sid and st["spec" .. sid] or nil
     local dis = con and con.inhDis or nil
     if base then
@@ -3551,6 +3694,54 @@ function ns.DM_ActiveTiles()
         AddBucket("spec" .. sid, false)
     end
     return out
+end
+
+-- The ACTIVE union: every tile the CURRENT spec renders (UnionFor).
+function ns.DM_ActiveTiles()
+    local dm = DM()
+    if not dm then return nil end
+    local idx = GetSpecialization and GetSpecialization()
+    local sid = idx and GetSpecializationInfo and GetSpecializationInfo(idx) or nil
+    if EllesmereUI.IS_FOREVER then sid = ns.DM_ForeverSpecID() end
+    return UnionFor(dm, sid)
+end
+
+-- The union an options-page VIEW renders, in the same order: a concrete
+-- "spec<ID>" view is that spec's, All Specs is the current spec's, and a
+-- group view is All Specs, then All Non Healers/Aug under a tank or damage
+-- group, then its own tiles. Never materializes a bucket.
+function ns.DM_ViewTiles(view)
+    local dm = DM()
+    if not dm then return nil end
+    if not view or view == "allspecs" then return ns.DM_ActiveTiles() end
+    local m = type(view) == "string" and view:match("^spec(%d+)$")
+    if m then return UnionFor(dm, tonumber(m)) end
+    local out = {}
+    local function Add(list)
+        if not list then return end
+        HealTiles(list)
+        for i = 1, #list do out[#out + 1] = list[i] end
+    end
+    Add(dm.tiles)
+    local st = dm.specTiles
+    if st then
+        if view == "tanks" or view == "dps" then Add(st.nonhealer and st.nonhealer.tiles) end
+        Add(st[view] and st[view].tiles)
+    end
+    return out
+end
+
+-- Owner hints for the options page over a view's union (ns.DM_ViewTiles):
+-- claims[cat] = the indicator that shows cat, claimsAll = the indicator
+-- hosting the indicator catch-all, pos[tile] = its place in that order.
+function ns.DM_ClaimOwners(view)
+    local tiles = ns.DM_ViewTiles(view)
+    local claims, claimsAll = ClaimMap(tiles)
+    local pos = {}
+    if tiles then
+        for i = 1, #tiles do pos[tiles[i]] = i end
+    end
+    return claims, claimsAll, pos
 end
 
 function ns.DM_AddTile(tileType, bucketKey)

@@ -1,10 +1,9 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -- Blocks\Audio.lua
 -- Audio volume block factory.
 
 local ADDON_NAME, ns = ...
 local L = ns.L
-local MEDIA = ns.MEDIA
 local K = ns.BlockKit
 
 -- Upvalues
@@ -34,8 +33,9 @@ local AUDIO_CHANNELS = {
     sfx      = { cvar = "Sound_SFXVolume",      enable = "Sound_EnableSFX",      label = "AUDIO_SFX" },
     music    = { cvar = "Sound_MusicVolume",    enable = "Sound_EnableMusic",    label = "AUDIO_MUSIC" },
     ambience = { cvar = "Sound_AmbienceVolume", enable = "Sound_EnableAmbience", label = "AUDIO_AMBIENCE" },
+    dialog   = { cvar = "Sound_DialogVolume",   enable = "Sound_EnableDialog",   label = "AUDIO_DIALOG" },
 }
-local AUDIO_CHANNEL_ORDER = { "master", "sfx", "music", "ambience" }
+local AUDIO_CHANNEL_ORDER = { "master", "sfx", "music", "ambience", "dialog" }
 ns.AUDIO_CHANNELS = AUDIO_CHANNELS
 ns.AUDIO_CHANNEL_ORDER = AUDIO_CHANNEL_ORDER
 
@@ -44,7 +44,6 @@ ns.BlockFactories.audio = function(blockCfg, slot, content, barCtx)
     inst.key = InstKey(barCtx, blockCfg)
     inst.events = { "CVAR_UPDATE", "PLAYER_ENTERING_WORLD" }
 
-    local AUDIO_TEX = MEDIA .. "audio.tga"
     local mouseOver = false
     local dragging = false
 
@@ -65,7 +64,9 @@ ns.BlockFactories.audio = function(blockCfg, slot, content, barCtx)
     end
     -- The one volume writer, clamped to 0..1. A sound CVar write fires CVAR_UPDATE
     -- synchronously and the block's handler repaints the bar (and the owned tip,
-    -- outside a drag), so callers never repaint on their own.
+    -- outside a drag), so callers never repaint on their own. Plain SetCVar, not
+    -- EllesmereUI.SetCVar: this is the player's own volume (and mute), which
+    -- Uninstall EUI leaves as it is.
     local function SetChanVol(ch, v)
         SetCVar(ch.cvar, Clamp(v, 0, 1))
     end
@@ -77,11 +78,10 @@ ns.BlockFactories.audio = function(blockCfg, slot, content, barCtx)
     audioButton:EnableMouseWheel(true)
 
     local audioIcon = audioButton:CreateTexture(nil, "OVERLAY")
-    audioIcon:SetTexture(AUDIO_TEX)
 
     -- Volume bar: flat fill + dark track, same visual recipe as the profession skill bars.
     local volTrack = audioButton:CreateTexture(nil, "BACKGROUND")
-    volTrack:SetTexture(0.15, 0.15, 0.15, 0.6)
+    volTrack:SetColorTexture(0.15, 0.15, 0.15, 0.6)
     local volBar = CreateFrame("StatusBar", nil, audioButton)
     volBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
     volBar:SetMinMaxValues(0, 1)
@@ -193,6 +193,7 @@ ns.BlockFactories.audio = function(blockCfg, slot, content, barCtx)
     end)
 
     function inst:Refresh()
+        K.SetBlockIcon(audioIcon, blockCfg)
         local barCfg = BC()
         local barH = barCtx.GetThickness()
         local fontSize = max(9, floor(CONTENT_BASE * 0.4333 + 0.5))

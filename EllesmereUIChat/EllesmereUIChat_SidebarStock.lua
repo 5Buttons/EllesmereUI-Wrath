@@ -1,13 +1,14 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUIChat_SidebarStock.lua
 --
 --  The chat sidebar under the stock styles (Global Settings > Style):
 --  Blizzard Style dresses it as Blizzard's own chat button column (the
---  ButtonFrame seat, a copy of its bordered backdrop in the window colour,
+--  ButtonFrame seat, a copy of its bordered backdrop in the window color,
 --  the chat button plates, the QuickJoin friends button, the voice plate, the
---  settings gear and the return-to-bottom arrow); Classic WoW UI dresses it
---  as the vanilla column (bevelled square buttons, the chat menu button, the
+--  chat menu bubble, the settings gear and the return-to-bottom arrow);
+--  Classic WoW UI dresses it as the vanilla column (bevelled square buttons,
+--  the chat menu bubble -- on Settings unless Chat Menu is built -- the
 --  scroll-down button, no backdrop). Where Blizzard has no art for one of our
 --  buttons (guild, copy, portals) our own glyph sits on the kit's button in
 --  Blizzard's gold. Durability matches them (our glyph in gold on the kit's
@@ -25,6 +26,7 @@ local EUI = _G.EllesmereUI
 local ECHAT = ns.ECHAT
 if not ECHAT or not EUI then return end
 local CFD = EUI._chatCFD
+local issecretvalue = _G.issecretvalue
 
 local MEDIA = "Interface\\AddOns\\EllesmereUIChat\\Media\\"
 local HILIGHT = { file = "Interface\\Buttons\\UI-Common-MouseHilight" }
@@ -35,6 +37,7 @@ local GOLD_R, GOLD_G, GOLD_B = 1, 0.82, 0
 local function PNG(name)
     return { file = MEDIA .. name, w = 18, h = 18, gold = true }
 end
+local COMMUNITIES_GLYPH = PNG("chat_communities.png")
 -- A kit entry: the base button's fields, then the entry's own.
 local function Entry(base, t)
     t = t or {}
@@ -61,6 +64,12 @@ local BEVEL = {   -- the vanilla square chat bevel (the gold square button, desa
     p = { file = "Interface\\Buttons\\UI-SquareButton-Down", desat = true },
     hl = HILIGHT, hlBlend = "ADD", push = true,
 }
+local BUBBLE = {  -- Blizzard's chat menu button (the same art on live and WoW Forever)
+    w = 32, h = 32, padT = 3, padB = 3,
+    n = { file = "Interface\\ChatFrame\\UI-ChatIcon-Chat-Up" },
+    p = { file = "Interface\\ChatFrame\\UI-ChatIcon-Chat-Down" },
+    hl = HILIGHT, hlBlend = "ADD",
+}
 local GEAR = {    -- the Damage Meter settings gear: the whole button is the art
     idle = "common-dropdown-a-button-settings-shadowless",
     over = "common-dropdown-a-button-settings-hover-shadowless",
@@ -74,13 +83,15 @@ ECHAT.SB_KITS = {
         col = { dx = 1, top = -7, bot = 10 }, gap = 4, backdrop = true, voiceState = true, flash = "fade",
         friends    = Entry(QJ),
         guild      = Entry(PLATE, { count = "below", glyph = {
-                        { atlas = "friends-icon-tab-guildmates", w = 17, h = 17 }, PNG("chat_guild.tga") } }),
-        durability = Entry(PLATE, { count = "below", alert = true, glyph = { PNG("chat_durability.tga") } }),
-        copy       = Entry(PLATE, { glyph = { PNG("chat_copy.tga") } }),
-        portals    = Entry(PLATE, { glyph = { PNG("chat_portal.tga") } }),
+                        { atlas = "friends-icon-tab-guildmates", w = 17, h = 17 }, PNG("chat_guild.png") } }),
+        communities = Entry(PLATE, { count = "below", glyph = { COMMUNITIES_GLYPH } }),
+        durability = Entry(PLATE, { count = "below", alert = true, glyph = { PNG("chat_durability.png") } }),
+        copy       = Entry(PLATE, { glyph = { PNG("chat_copy.png") } }),
+        portals    = Entry(PLATE, { glyph = { PNG("chat_portal.png") } }),
         voice      = Entry(PLATE, { glyph = { { atlas = "chatframe-button-icon-voicechat", w = 15, h = 15 } } }),
+        chatmenu   = Entry(BUBBLE),
         settings   = { w = 27, h = 27, padT = 1, padB = 1, gear = true,
-                       alt = Entry(PLATE, { glyph = { PNG("chat_settings.tga") } }) },
+                       alt = Entry(PLATE, { glyph = { PNG("chat_settings.png") } }) },
         scroll = {
             sidebar = { w = 32, h = 32,
                         n = { file = "Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up" },
@@ -97,20 +108,21 @@ ECHAT.SB_KITS = {
     classic = {
         col = { dx = 1, top = -4, bot = 4 }, gap = 4, flash = "blink",
         friends    = Entry(QJ),
-        guild      = Entry(BEVEL, { count = "below", glyph = { PNG("chat_guild.tga") } }),
-        durability = Entry(BEVEL, { count = "below", alert = true, glyph = { PNG("chat_durability.tga") } }),
+        guild      = Entry(BEVEL, { count = "below", glyph = { PNG("chat_guild.png") } }),
+        communities = Entry(BEVEL, { count = "below", glyph = { COMMUNITIES_GLYPH } }),
+        durability = Entry(BEVEL, { count = "below", alert = true, glyph = { PNG("chat_durability.png") } }),
         copy       = Entry(BEVEL, { glyph = {
                         { file = "Interface\\Buttons\\UI-GuildButton-PublicNote-Up", probe = true,
                           tc = { 0.125, 0.875, 0.0625, 0.9375 }, w = 12, h = 14 },
-                        PNG("chat_copy.tga") } }),
-        portals    = Entry(BEVEL, { glyph = { PNG("chat_portal.tga") } }),
+                        PNG("chat_copy.png") } }),
+        portals    = Entry(BEVEL, { glyph = { PNG("chat_portal.png") } }),
         voice      = Entry(BEVEL, { glyph = {
                         { file = "Interface\\Common\\VoiceChat-Speaker",
                           tc = { 0, 0.59375, 0.15625, 0.90625 }, w = 11, h = 14 } } }),
-        settings   = { w = 32, h = 32, padT = 3, padB = 3,
-                       n = { file = "Interface\\ChatFrame\\UI-ChatIcon-Chat-Up" },
-                       p = { file = "Interface\\ChatFrame\\UI-ChatIcon-Chat-Down" },
-                       hl = HILIGHT, hlBlend = "ADD" },
+        chatmenu   = Entry(BUBBLE),
+        -- The bubble is the chat menu's: while Chat Menu is built, our cog on
+        -- the bevel instead.
+        settings   = Entry(BUBBLE, { withChatMenu = Entry(BEVEL, { glyph = { PNG("chat_settings.png") } }) }),
         scroll = {
             sidebar = { w = 32, h = 32,
                         n = { file = "Interface\\ChatFrame\\UI-ChatIcon-ScrollEnd-Up", probe = true,
@@ -131,8 +143,8 @@ ECHAT.SB_KITS.classic.scroll.chat = Entry(ECHAT.SB_KITS.classic.scroll.sidebar, 
 -- own alertColors would override it.
 ECHAT.SB_ALERT = { [0] = { GOLD_R, GOLD_G, GOLD_B, 1 }, { 1, 0.5, 0.1, 1 }, { 0.93, 0.07, 0.07, 1 } }
 ECHAT.SB_REF = {
-    friends = "friendsBtn", guild = "guildBtn", durability = "durabilityBtn", copy = "copyBtn",
-    portals = "portalBtn", voice = "voiceBtn", settings = "settingsBtn",
+    friends = "friendsBtn", guild = "guildBtn", communities = "communitiesBtn", durability = "durabilityBtn", copy = "copyBtn",
+    portals = "portalBtn", voice = "voiceBtn", chatmenu = "chatMenuBtn", settings = "settingsBtn",
 }
 ECHAT._sbBdMemo = {}
 
@@ -173,7 +185,7 @@ local function SetStateArt(btn, which, e, blend)
     if not e then return end
     if which == "Highlight" then
         if e.atlas then
-            if blend then else end
+            if blend then btn:SetHighlightAtlas(e.atlas, blend) else btn:SetHighlightAtlas(e.atlas) end
         else
             btn:SetHighlightTexture(e.file, blend)
         end
@@ -213,7 +225,7 @@ end
 
 -- Blizzard Style: a copy of the chat window's bordered backdrop (the
 -- FloatingBorderedFrame template Blizzard hangs on its ButtonFrame) on a
--- child of our sidebar, under the buttons, in the window colour.
+-- child of our sidebar, under the buttons, in the window color.
 local BD = "Interface\\ChatFrame\\"
 function ECHAT.SB_BuildBackdrop(sidebar, d)
     local bd = CreateFrame("Frame", nil, sidebar)
@@ -266,7 +278,7 @@ function ECHAT.SB_BuildBackdrop(sidebar, d)
     if ECHAT.SB_SyncBackdrop then ECHAT.SB_SyncBackdrop(true) end
 end
 
--- The backdrop in the SELECTED window's stored colour and opacity (what
+-- The backdrop in the SELECTED window's stored color and opacity (what
 -- Blizzard paints its own column in); memoised, a secret read skips.
 function ECHAT._SB_SyncBackdropImpl(force)
     local cf1 = _G.ChatFrame1
@@ -283,11 +295,11 @@ function ECHAT._SB_SyncBackdropImpl(force)
     if sid and sid >= 1 and sid <= ((cc and cc.MaxChatWindows) or 10) then id = sid end
     if not GetChatWindowInfo then return end
     local _, _, r, g, b, a = GetChatWindowInfo(id)
-    if type(a) ~= "number" then return end
+    if type(a) ~= "number" or (issecretvalue and (issecretvalue(r) or issecretvalue(a))) then return end
     local m = ECHAT._sbBdMemo
     if not force and m[1] == r and m[2] == g and m[3] == b and m[4] == a then return end
     m[1], m[2], m[3], m[4] = r, g, b, a
-    fill:SetTexture(r, g, b, a)
+    fill:SetColorTexture(r, g, b, a)
     local rims = d.sbRims
     for i = 1, #rims do rims[i]:SetVertexColor(r, g, b, a) end
 end
@@ -335,6 +347,7 @@ function ECHAT.SB_Dress(btn, key)
     local kit = ECHAT.SB_KIT
     local e = kit and kit[key]
     if not e then return end
+    if e.withChatMenu and ECHAT.SB_ChatMenuOn then e = e.withChatMenu end
     if e.gear and not ECHAT.SB_ArtOK(GEAR_PROBE) then e = e.alt end
     btn._sbEntry = e
     btn._sbKey = key
@@ -361,7 +374,7 @@ function ECHAT.SB_Dress(btn, key)
     if e.plate then ECHAT.FV_Plate(btn, true) end
     if e.inset then
         local t = btn:CreateTexture(nil, "BACKGROUND")
-        t:SetTexture(0, 0, 0, e.inset)
+        t:SetColorTexture(0, 0, 0, e.inset)
         btn._sbInset = t
     end
     local g
@@ -482,7 +495,7 @@ function ECHAT.SB_MakeCount(btn, sidebar, key)
     local fs = btn:CreateFontString(nil, "OVERLAY")
     EUI.PrimeFontShadow(fs, true)
     fs:SetFont(ECHAT.GetFont(), 10, "")
-    -- A kit count colour (WoW Forever's tan), else white.
+    -- A kit count color (WoW Forever's tan), else white.
     local cc = ECHAT.SB_KIT and ECHAT.SB_KIT.countColor
     if cc then fs:SetTextColor(cc[1], cc[2], cc[3], 1) else fs:SetTextColor(1, 1, 1, 1) end
     if inside then
@@ -499,8 +512,9 @@ end
 -- Sizes, pads and free-move heights from the kit and Icon Size (constants,
 -- never a geometry read). The build call (force) only stamps; a slider change
 -- re-runs the chain (through the width pass when the width follows Icon Size).
-local COUNT_REF = { "friendsCount", "guildCount", "durabilityPct" }
-local COUNT_OWNER = { friendsCount = "friendsBtn", guildCount = "guildBtn", durabilityPct = "durabilityBtn" }
+local COUNT_REF = { "friendsCount", "guildCount", "communitiesCount", "durabilityPct" }
+local COUNT_OWNER = { friendsCount = "friendsBtn", guildCount = "guildBtn", communitiesCount = "communitiesBtn",
+    durabilityPct = "durabilityBtn" }
 function ECHAT.SB_ApplyScale(d, s, force)
     -- Memo inputs: the scale and the count font (a profile swap can change
     -- the font alone).
@@ -576,7 +590,7 @@ function ECHAT.SB_DurabilityAlert(btn)
     local worst = 0
     for i = 1, 11 do
         local st = GetInventoryAlertStatus(i)
-        if type(st) == "number" and st > worst then worst = st end
+        if type(st) == "number" and not (issecretvalue and issecretvalue(st)) and st > worst then worst = st end
     end
     if worst > 2 then worst = 2 end
     if btn._sbAlert == worst then return end

@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -- Blocks\Clock.lua
 -- Clock block factory.
 
@@ -110,22 +110,24 @@ ns.BlockFactories.clock = function(blockCfg, slot, content, barCtx)
     eventText:SetPoint("CENTER", clockText, "TOP", 0, 6)
     eventText:Hide()
 
-    -- Resting indicator: the 3.3.5 PlayerFrame rest icon (UI-StateIcon, "zZ" quadrant).
+    -- Resting indicator: Blizzard's PlayerFrame rest flipbook (EllesmereUI.AddRestFlipbook);
+    -- renders 1.5x frame size centered (transparent margins). No OnUpdate --
+    -- animates only while shown.
     local restFrame = CreateFrame("Frame", nil, content)
     restFrame:SetSize(16, 21)
     restFrame:Hide()
     local restIcon = restFrame:CreateTexture(nil, "OVERLAY")
     restIcon:SetDrawLayer("OVERLAY", 7)
-    restIcon:SetPoint("CENTER", restFrame, "CENTER", 0, 0)
-    restIcon:SetTexture("Interface\\CharacterFrame\\UI-StateIcon")
-    restIcon:SetTexCoord(0, 0.5, 0, 0.421875)
-    -- Desaturated so the gold art takes the block color.
+    -- Nudged 5px up from center; desaturated so the gold art reads white.
+    restIcon:SetPoint("CENTER", restFrame, "CENTER", 0, 5)
+    -- 80% of Blizzard's 1.5s pace (user-tuned).
+    EllesmereUI.AddRestFlipbook(restFrame, restIcon, 1.875)
     restIcon:SetDesaturated(true)
     restIcon:SetVertexColor(1, 1, 1, 1)
 
     -- Mail indicator: LEFT of the clock while mail waits, gated by showMail.
     local mailIcon = clockTextFrame:CreateTexture(nil, "OVERLAY")
-    mailIcon:SetTexture("Interface\\Minimap\\Tracking\\Mailbox")
+    mailIcon:SetAtlas("Crosshair_mail_64")
     mailIcon:Hide()
 
     -- One color authority: text and resting icon move together (accent on hover).
@@ -206,7 +208,7 @@ ns.BlockFactories.clock = function(blockCfg, slot, content, barCtx)
         local restW = floor(CONTENT_BASE * 0.5 + 0.5)
         local restH = restW
         restFrame:SetSize(restW, restH)
-        restIcon:SetSize(restW, restH)
+        restIcon:SetSize(floor(restW * 1.5 + 0.5), floor(restH * 1.5 + 0.5))
         restFrame:ClearAllPoints()
         local mailW = restW + 8
         mailIcon:SetSize(mailW, mailW)

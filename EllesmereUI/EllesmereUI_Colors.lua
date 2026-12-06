@@ -1,7 +1,7 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_Colors.lua
---  Class, power and resource colour defaults, the custom-colour cache and
+--  Class, power and resource color defaults, the custom-color cache and
 --  getters, Dark Mode palette and toggles. Loads right after EllesmereUI_Popups.lua.
 -------------------------------------------------------------------------------
 local EllesmereUI = _G.EllesmereUI
@@ -21,20 +21,43 @@ EllesmereUI.DEFAULT_POWER_COLORS = {
     FOCUS        = { r = 0xDD/255, g = 0x92/255, b = 0x37/255 },
     ENERGY       = { r = 1.000, g = 0.960, b = 0.410 },
     RUNIC_POWER  = { r = 0xC4/255, g = 0x1F/255, b = 0x3B/255 },
+    LUNAR_POWER  = { r = 0xFF/255, g = 0x7D/255, b = 0x0A/255 },
+    INSANITY     = { r = 0.400, g = 0.000, b = 0.800 },
+    MAELSTROM    = { r = 0x00/255, g = 0x70/255, b = 0xDE/255 },
+    FURY         = { r = 0xA3/255, g = 0x30/255, b = 0xC9/255 },
+    PAIN         = { r = 1.000, g = 0.612, b = 0.000 },
+    EBON_MIGHT   = { r = 0xE6/255, g = 0x8C/255, b = 0x4D/255 },
 }
 
 -- Default resource colors (class-specific resource pips)
 EllesmereUI.DEFAULT_RESOURCE_COLORS = {
     ROGUE       = { r = 1.00, g = 0.96, b = 0.41 },
     DRUID       = { r = 1.00, g = 0.49, b = 0.04 },
+    PALADIN     = { r = 0.96, g = 0.55, b = 0.73 },
+    MONK        = { r = 0.00, g = 1.00, b = 0.60 },
+    WARLOCK     = { r = 0.58, g = 0.51, b = 0.79 },
+    MAGE        = { r = 0.25, g = 0.78, b = 0.92 },
+    EVOKER      = { r = 0.20, g = 0.58, b = 0.50 },
     DEATHKNIGHT = { r = 0.77, g = 0.12, b = 0.23 },
+    DEMONHUNTER = { r = 0.34, g = 0.06, b = 0.46 },
 }
 
 -- Default class-resource colors keyed by the RESOURCE, not the class (classes with multiple resources get distinct colors); customized via customColors.classResource.
 EllesmereUI.DEFAULT_CLASS_RESOURCE_COLORS = {
     ComboPoints     = { r = 1.0,    g = 0.9608, b = 0.4118 },
     Runes           = { r = 0.0,    g = 0.8196, b = 1.0    },
+    SoulShards      = { r = 0.5059, g = 0.3412, b = 0.8431 },
+    HolyPower       = { r = 0.949,  g = 0.902,  b = 0.6    },
+    ArcaneCharges   = { r = 0.7176, g = 0.4902, b = 0.8118 },
+    Icicles         = { r = 0.7098, g = 1.0,    b = 0.9216 },
+    FireBlast       = { r = 1.0,    g = 0.4784, b = 0.1020 },
+    Chi             = { r = 0.0,    g = 1.0,    b = 0.6    },
+    Essence         = { r = 0.2,    g = 0.58,   b = 0.502  },
+    SoulFragments   = { r = 0.6,    g = 0.8,    b = 0.2    },
     MaelstromWeapon = { r = 0.0,    g = 0.4392, b = 0.8706 },
+    TipOfTheSpear   = { r = 0.6667, g = 0.8275, b = 0.4471 },
+    WhirlwindStacks = { r = 0.7765, g = 0.6078, b = 0.4275 },
+    SweepingStrikes = { r = 0.8510, g = 0.4157, b = 0.3373 },
 }
 
 -- Get a class-resource color (custom override or default), keyed by resource.
@@ -48,27 +71,36 @@ end
 EllesmereUI.CLASS_POWER_MAP = {
     WARRIOR      = "RAGE",
     PALADIN      = "MANA",
-    HUNTER       = "MANA",
+    HUNTER       = "FOCUS",
     ROGUE        = "ENERGY",
     PRIEST       = "MANA",
     DEATHKNIGHT  = "RUNIC_POWER",
     SHAMAN       = "MANA",
     MAGE         = "MANA",
     WARLOCK      = "MANA",
+    MONK         = "ENERGY",
     DRUID        = "MANA",
+    DEMONHUNTER  = "FURY",
+    EVOKER       = "MANA",
 }
 
--- Canonical class token sequence (role order) for class pickers/grids, read-only; sites needing a DIFFERENT order (e.g. alphabetical) keep local lists.
+-- Canonical 13-class token sequence (role order) for class pickers/grids, read-only; sites needing a DIFFERENT order (e.g. alphabetical) keep local lists.
 EllesmereUI.CLASS_TOKEN_ORDER = {
     "WARRIOR", "PALADIN", "HUNTER", "ROGUE", "PRIEST", "DEATHKNIGHT",
-    "SHAMAN", "MAGE", "WARLOCK", "DRUID",
+    "SHAMAN", "MAGE", "WARLOCK", "MONK", "DRUID", "DEMONHUNTER", "EVOKER",
 }
 
 -- Class -> resource type mapping (nil = no class resource)
 EllesmereUI.CLASS_RESOURCE_MAP = {
     ROGUE       = "ComboPoints",
     DRUID       = "ComboPoints",
+    PALADIN     = "HolyPower",
+    MONK        = "Chi",
+    WARLOCK     = "SoulShards",
+    MAGE        = "ArcaneCharges",
+    EVOKER      = "Essence",
     DEATHKNIGHT = "Runes",
+    DEMONHUNTER = "SoulFragments",
 }
 
 -- Darken a color by a fraction (for default gradient secondary)
@@ -77,59 +109,163 @@ function EllesmereUI.DarkenColor(r, g, b, frac)
     return r * (1 - frac), g * (1 - frac), b * (1 - frac)
 end
 
--- Effective in-game custom colours for all rendering consumers (lazy-init). Stored PER
--- PROFILE (db.profiles[name].customColors); the account-wide toggle
--- EllesmereUIDB.colorsApplyToAllProfiles (default ON, nil = on) picks which palette:
---   ON  (global, default): ONE chosen profile's palette (EllesmereUIDB.colorsPullFrom,
---        default the first profile) shared across EVERY profile.
---   OFF (per-profile): the ACTIVE profile's own palette.
--- Nothing is wiped/restored on a profile switch (the getter just resolves a different
--- table), so a spec-switch colour wipe cannot happen. Missing tables -> defaults.
+-- Effective in-game custom colors for all rendering consumers (lazy-init). Stored PER
+-- PROFILE (db.profiles[name].customColors: class / power / classResource / resource).
+-- Each color SECTION of the Colors page picks its own palette source (class, power,
+-- classResource; resource rides classResource):
+--   "Apply to All Profiles" ON (default): ONE chosen profile's section (its "Pull
+--        Colors From", default the first profile) shared across EVERY profile.
+--   OFF (per-profile): the ACTIVE profile's own section.
+-- The per-section keys (EllesmereUIDB.colorsSectionApplyAll / colorsSectionPullFrom,
+-- keyed by section) are account-wide like the original pair (colorsApplyToAllProfiles
+-- / colorsPullFrom), which a section with no key of its own still reads -- an account
+-- from before the split resolves exactly as it did, nothing migrated.
+-- Nothing is wiped/restored on a profile switch (the getter just resolves different
+-- tables), so a spec-switch color wipe cannot happen. Missing tables -> defaults.
+EllesmereUI.COLOR_SECTIONS = { "class", "power", "classResource" }
+EllesmereUI._COLOR_SECTION_OF = { class = "class", power = "power",
+    classResource = "classResource", resource = "classResource" }
+-- The palette GetCustomColorsDB hands out: its four category fields are the LIVE
+-- tables of each section's source profile, so in-place writes (db.class[token] = c)
+-- land where the section resolves and a DeepCopy of it is the effective palette.
+-- One reused table, refreshed every call; callers never keep it.
+EllesmereUI._ccComposite = {}
+
+function EllesmereUI.ColorSectionApplyAll(section)
+    local db = EllesmereUIDB
+    local own = db and db.colorsSectionApplyAll and db.colorsSectionApplyAll[section]
+    if own ~= nil then return own end
+    return not (db and db.colorsApplyToAllProfiles == false)
+end
+
+-- The NAME of the profile a section pulls from in global mode. Dangling pointers
+-- (a profile removed by a path that missed the DeleteProfile/RenameProfile cleanup,
+-- or a DB saved before that cleanup existed) are dropped, so the section falls back
+-- to the shared pointer, then the first profile, instead of the legacy table.
+function EllesmereUI.ColorSectionPullFrom(section)
+    local db = EllesmereUIDB
+    if not (db and EllesmereUI.GetProfilesDB) then return nil end
+    local pdb = EllesmereUI.GetProfilesDB()
+    local profiles = pdb.profiles
+    local t = db.colorsSectionPullFrom
+    local own = t and t[section]
+    if own and not (profiles and profiles[own]) then t[section] = nil; own = nil end
+    local shared = db.colorsPullFrom
+    if shared and not (profiles and profiles[shared]) then db.colorsPullFrom = nil; shared = nil end
+    return own or shared or (pdb.profileOrder and pdb.profileOrder[1])
+end
+
+function EllesmereUI.SetColorSectionApplyAll(section, on)
+    if not EllesmereUIDB then return end
+    EllesmereUIDB.colorsSectionApplyAll = EllesmereUIDB.colorsSectionApplyAll or {}
+    EllesmereUIDB.colorsSectionApplyAll[section] = on and true or false
+end
+
+function EllesmereUI.SetColorSectionPullFrom(section, name)
+    if not EllesmereUIDB then return end
+    EllesmereUIDB.colorsSectionPullFrom = EllesmereUIDB.colorsSectionPullFrom or {}
+    EllesmereUIDB.colorsSectionPullFrom[section] = name
+end
+
+-- True while any section reads the active profile's own colors (a profile switch
+-- then changes what renders).
+function EllesmereUI.AnyColorSectionPerProfile()
+    for _, s in ipairs(EllesmereUI.COLOR_SECTIONS) do
+        if not EllesmereUI.ColorSectionApplyAll(s) then return true end
+    end
+    return false
+end
+
+-- Point every global-mode section at profile `name` (an import that carries colors
+-- shows them): its own pointer when it has one, else the shared pointer it reads.
+-- Per-profile sections already read the active profile.
+function EllesmereUI.PointColorSectionsAt(name)
+    if not EllesmereUIDB then return end
+    local t = EllesmereUIDB.colorsSectionPullFrom
+    local sharedUsed = false
+    for _, s in ipairs(EllesmereUI.COLOR_SECTIONS) do
+        if EllesmereUI.ColorSectionApplyAll(s) then
+            if t and t[s] ~= nil then t[s] = name else sharedUsed = true end
+        end
+    end
+    if sharedUsed then EllesmereUIDB.colorsPullFrom = name end
+end
+
+-- A deleted profile drops out of every source pointer (nil = the default); returns
+-- true when one pointed at it. A renamed profile is followed (same palette tables).
+function EllesmereUI.ColorSourcesProfileRemoved(name)
+    if not EllesmereUIDB then return false end
+    local hit = false
+    if EllesmereUIDB.colorsPullFrom == name then EllesmereUIDB.colorsPullFrom = nil; hit = true end
+    local t = EllesmereUIDB.colorsSectionPullFrom
+    if t then
+        for s, n in pairs(t) do
+            if n == name then t[s] = nil; hit = true end
+        end
+    end
+    return hit
+end
+function EllesmereUI.ColorSourcesProfileRenamed(oldName, newName)
+    if not EllesmereUIDB then return end
+    if EllesmereUIDB.colorsPullFrom == oldName then EllesmereUIDB.colorsPullFrom = newName end
+    local t = EllesmereUIDB.colorsSectionPullFrom
+    if t then
+        for s, n in pairs(t) do
+            if n == oldName then t[s] = newName end
+        end
+    end
+end
+
+-- The profile whose customColors feed `section` (nil without profiles).
+function EllesmereUI._ColorSectionProfile(section)
+    if not EllesmereUI.GetProfilesDB then return nil end
+    local pdb = EllesmereUI.GetProfilesDB()
+    local name
+    if EllesmereUI.ColorSectionApplyAll(section) then
+        name = EllesmereUI.ColorSectionPullFrom(section)
+    else
+        name = pdb.activeProfile or "Default"
+    end
+    return name and pdb.profiles and pdb.profiles[name]
+end
+
 function EllesmereUI.GetCustomColorsDB()
     if not EllesmereUIDB then EllesmereUIDB = {} end
     if not EllesmereUIDB.customColors then EllesmereUIDB.customColors = {} end
-    if EllesmereUI.GetProfilesDB then
-        local pdb = EllesmereUI.GetProfilesDB()
-        if EllesmereUIDB.colorsApplyToAllProfiles == false then
-            -- Per-profile: the active profile's own palette.
-            local active = pdb.profiles and pdb.profiles[pdb.activeProfile or "Default"]
-            if active then active.customColors = active.customColors or {}; return active.customColors end
+    local out = EllesmereUI._ccComposite
+    for key, section in pairs(EllesmereUI._COLOR_SECTION_OF) do
+        local prof = EllesmereUI._ColorSectionProfile(section)
+        local cc
+        if prof then
+            prof.customColors = prof.customColors or {}
+            cc = prof.customColors
         else
-            -- Global (default): the chosen source profile's palette, used everywhere.
-            -- Heal a dangling source pointer first (profile removed by a path that
-            -- missed the DeleteProfile/RenameProfile cleanup, or a DB saved before
-            -- that cleanup existed): treat it as unset so the first profile takes
-            -- over, instead of silently falling through to the legacy account table.
-            local pull = EllesmereUIDB.colorsPullFrom
-            if pull and not (pdb.profiles and pdb.profiles[pull]) then
-                EllesmereUIDB.colorsPullFrom = nil
-            end
-            local srcName = EllesmereUIDB.colorsPullFrom or (pdb.profileOrder and pdb.profileOrder[1])
-            local src = srcName and pdb.profiles and pdb.profiles[srcName]
-            if src then src.customColors = src.customColors or {}; return src.customColors end
+            cc = EllesmereUIDB.customColors
         end
+        local cat = cc[key]
+        if type(cat) ~= "table" then cat = {}; cc[key] = cat end
+        out[key] = cat
     end
-    return EllesmereUIDB.customColors
+    return out
 end
 
--- Colour editing locks ONLY in global mode while viewing a profile other than the
--- palette source (editing a dormant palette would mislead). Per-profile mode is always
--- editable; global mode is editable on the source profile.
-function EllesmereUI.IsColorEditingLocked()
-    if not EllesmereUIDB then return false end
-    if EllesmereUIDB.colorsApplyToAllProfiles == false then return false end
-    if not EllesmereUI.GetProfilesDB then return false end
+-- A section's color editing locks ONLY in global mode while viewing a profile other
+-- than its source (editing a dormant palette would mislead). Per-profile mode is always
+-- editable; global mode is editable on the source profile. No section = Class.
+function EllesmereUI.IsColorEditingLocked(section)
+    section = section or "class"
+    if not (EllesmereUIDB and EllesmereUI.GetProfilesDB) then return false end
+    if not EllesmereUI.ColorSectionApplyAll(section) then return false end
     local pdb = EllesmereUI.GetProfilesDB()
-    local activeName = pdb.activeProfile or "Default"
-    local srcName = EllesmereUIDB.colorsPullFrom or (pdb.profileOrder and pdb.profileOrder[1])
-    return srcName ~= nil and srcName ~= activeName
+    local src = EllesmereUI.ColorSectionPullFrom(section)
+    return src ~= nil and src ~= (pdb.activeProfile or "Default")
 end
 
 -------------------------------------------------------------------------------
 --  Dark Mode (per-profile)
 --  One shared palette feeds the Dark Mode look of Unit Frames, Raid Frames and
 --  Resource Bars, plus "darken" amounts that blacken class/power/class-resource
---  colours inside the colour getters below (every consumer gets adjusted values,
+--  colors inside the color getters below (every consumer gets adjusted values,
 --  no per-module logic). Stored at EllesmereUIDB.profiles[name].darkMode (sibling
 --  of customColors) and ALWAYS the ACTIVE profile's own table -- no "Apply to All
 --  Profiles" redirect. Defaults: #111111 fill @ 90%, #4f4f4f bg @ 100%, zero darken.
@@ -178,7 +314,7 @@ function EllesmereUI._RebuildDarkModeCache()
     c.gen = EllesmereUI._dmGen
 end
 
--- Dark Mode fill colour (r, g, b, a). Opacity is honoured by Unit Frames and
+-- Dark Mode fill color (r, g, b, a). Opacity is honoured by Unit Frames and
 -- Raid Frames; Resource Bars ignore the alpha and keep their own.
 function EllesmereUI.GetDarkModeFill()
     local c = EllesmereUI._dmCache
@@ -186,19 +322,19 @@ function EllesmereUI.GetDarkModeFill()
     return c.fr, c.fg, c.fb, c.fa
 end
 
--- Dark Mode background colour (r, g, b, a). Same opacity rules as the fill.
+-- Dark Mode background color (r, g, b, a). Same opacity rules as the fill.
 function EllesmereUI.GetDarkModeBg()
     local c = EllesmereUI._dmCache
     if c.gen ~= EllesmereUI._dmGen then EllesmereUI._RebuildDarkModeCache() end
     return c.br, c.bg, c.bb, c.ba
 end
 
--- Effective-colour cache. Class/power/resource getters run in hot render paths, so the FINAL
--- colours (palette + darken) are precomputed once and served as cached {r,g,b} tables: rebuilt
+-- Effective-color cache. Class/power/resource getters run in hot render paths, so the FINAL
+-- colors (palette + darken) are precomputed once and served as cached {r,g,b} tables: rebuilt
 -- lazily on first read after invalidation, reads are one lookup with zero allocation.
--- Invalidation inputs: ApplyColorsToOUF (the universal "colours changed" chokepoint -- swatch
--- edits, resets, mode toggles, profile switches) and RefreshDarkMode. READ-ONLY derived cache: worst failure is a stale colour.
-EllesmereUI._colorCache = { class = {}, power = {}, classResource = {}, resource = {}, classCustomized = {} }
+-- Invalidation inputs: ApplyColorsToOUF (the universal "colors changed" chokepoint -- swatch
+-- edits, resets, mode toggles, profile switches) and RefreshDarkMode. READ-ONLY derived cache: worst failure is a stale color.
+EllesmereUI._colorCache = { class = {}, classRaw = {}, power = {}, classResource = {}, resource = {}, classCustomized = {} }
 EllesmereUI._colorCacheDirty = true
 EllesmereUI._COLOR_WHITE = { r = 1, g = 1, b = 1 }
 EllesmereUI._powerBgDarkenFactor = 1
@@ -232,13 +368,14 @@ function EllesmereUI._RebuildColorCache()
     local dm = EllesmereUI.GetDarkModeDB()
     local cache = EllesmereUI._colorCache
     EllesmereUI._BuildColorPalette(cache.class,          EllesmereUI.CLASS_COLOR_MAP,               cc and cc.class,          dm and dm.classDarken)
+    EllesmereUI._BuildColorPalette(cache.classRaw,       EllesmereUI.CLASS_COLOR_MAP,               cc and cc.class,          0)
     EllesmereUI._BuildColorPalette(cache.power,          EllesmereUI.DEFAULT_POWER_COLORS,          cc and cc.power,          dm and dm.powerDarken)
     EllesmereUI._BuildColorPalette(cache.classResource,  EllesmereUI.DEFAULT_CLASS_RESOURCE_COLORS, cc and cc.classResource,  dm and dm.resourceDarken)
     EllesmereUI._BuildColorPalette(cache.resource,       EllesmereUI.DEFAULT_RESOURCE_COLORS,       cc and cc.resource,       dm and dm.resourceDarken)
     -- BG Power Color Darken: extra blacken for power-COLORED bar backgrounds, kept as a multiplier (not a palette) so it stacks on whatever power color a consumer resolved.
     local bgd = (dm and dm.powerBgDarken) or 0
     EllesmereUI._powerBgDarkenFactor = bgd > 0 and math.max(0, 1 - bgd / 100) or 1
-    -- Classes whose effective colour no longer matches Blizzard's default (a swatch edit, or any
+    -- Classes whose effective color no longer matches Blizzard's default (a swatch edit, or any
     -- nonzero class darken). Only these need the restricted-unit recovery below; an untouched
     -- palette leaves the table empty, so that path costs one next() and stops.
     local customized = cache.classCustomized
@@ -254,7 +391,7 @@ function EllesmereUI._RebuildColorCache()
     EllesmereUI._colorCacheDirty = false
 end
 
--- Modules register a callback re-reading the dark palette and repainting their frames; RefreshDarkMode() runs them all and re-pushes class/power colours via ApplyColorsToOUF.
+-- Modules register a callback re-reading the dark palette and repainting their frames; RefreshDarkMode() runs them all and re-pushes class/power colors via ApplyColorsToOUF.
 EllesmereUI._darkModeRefreshers = EllesmereUI._darkModeRefreshers or {}
 function EllesmereUI.RegisterDarkModeRefresh(fn)
     if type(fn) == "function" then
@@ -262,16 +399,16 @@ function EllesmereUI.RegisterDarkModeRefresh(fn)
     end
 end
 function EllesmereUI.RefreshDarkMode()
-    -- Darken amounts feed the colour cache; drop it so refreshers + the OUF push below resolve freshly darkened colours.
+    -- Darken amounts feed the color cache; drop it so refreshers + the OUF push below resolve freshly darkened colors.
     EllesmereUI.InvalidateColorCache()
     for _, fn in ipairs(EllesmereUI._darkModeRefreshers) do pcall(fn) end
     if EllesmereUI.ApplyColorsToOUF then EllesmereUI.ApplyColorsToOUF() end
 end
 
--- Global Dark Mode master toggle. Each module stores its own flag in its own DB shape (UF
+-- Global Dark Mode providers. Each module stores its own flag in its own DB shape (UF
 -- darkTheme; RB secondary.darkTheme; RF healthColorMode == "dark"), so each registers a
--- provider that reads/flips its flag AND repaints its frames. The master toggle is a pure view
--- (reads "all on", writes "set all"): no stored key, so it can never desync from the per-module toggles.
+-- provider that reads/flips its flag AND repaints its frames. The Colors page's Dark Mode
+-- dropdown is a pure view over them (one row each): no stored key, so it can never desync from the per-module toggles.
 EllesmereUI._darkModeToggles = EllesmereUI._darkModeToggles or {}
 function EllesmereUI.RegisterDarkModeToggle(provider)
     if type(provider) == "table" and type(provider.isOn) == "function"
@@ -304,21 +441,29 @@ function EllesmereUI.SetDarkModeAll(on, filter)
     end
     EllesmereUI.RefreshDarkMode()
     -- Dark Mode feeds the conditional-override "darkmode" condition. Deliberately here, NOT in
-    -- RefreshDarkMode: SetDarkModeAll is only called by the Fonts & Colors master checkboxes
+    -- RefreshDarkMode: SetDarkModeAll is only called by the Colors page's Dark Mode dropdown
     -- (pure user action), while RefreshDarkMode is also reached from the profile-apply pipeline
     -- where an extra recheck could interleave with the conditions establish choreography (cheap no-op with no darkmode group; self-defers in combat).
+    if EllesmereUI.Conditions_Recheck then EllesmereUI.Conditions_Recheck() end
 end
 
--- Class color (custom or default) with Class Color Darken baked in by the cache, so every consumer gets the adjusted colour with no per-module logic. Unknown -> white.
+-- Class color (custom or default) with Class Color Darken baked in by the cache, so every consumer gets the adjusted color with no per-module logic. Unknown -> white.
 function EllesmereUI.GetClassColor(classToken)
     if EllesmereUI._colorCacheDirty then EllesmereUI._RebuildColorCache() end
     return EllesmereUI._colorCache.class[classToken] or EllesmereUI._COLOR_WHITE
 end
 
+-- Class color (custom or default) WITHOUT Class Color Darken, for accents and cursors
+-- rather than bars. Unknown -> nil.
+function EllesmereUI.GetRawClassColor(classToken)
+    if EllesmereUI._colorCacheDirty then EllesmereUI._RebuildColorCache() end
+    return EllesmereUI._colorCache.classRaw[classToken]
+end
+
 -- Class token from a localized class name (friend list entries carry only that).
 -- Male and female forms both map; built once on first use. Unknown or secret -> nil.
 function EllesmereUI.ClassTokenFromLocalized(name)
-    if type(name) ~= "string" then return nil end
+    if type(name) ~= "string" or issecretvalue(name) then return nil end
     local map = EllesmereUI._classByLocalName
     if not map then
         map = {}
@@ -333,14 +478,14 @@ function EllesmereUI.ClassTokenFromLocalized(name)
     return map[name]
 end
 
--- Custom class colour for a unit whose identity is RESTRICTED (target-of-target, focus-target):
+-- Custom class color for a unit whose identity is RESTRICTED (target-of-target, focus-target):
 -- UnitClass hands back a SECRET token there, and a secret cannot be a table key, so the palette
 -- above is unreachable and callers fall back to C_ClassColor.GetClassColor(secretToken) -- right
 -- class, but Blizzard's default shade instead of the user's.
 -- Such a unit is nearly always someone in the group, whose own token IS readable, so the class
 -- can be recovered without ever naming the unit: UnitIsUnit does the identity compare in C (its
 -- answer is itself secret when the comparison is restricted) and C_CurveUtil picks between two
--- colour components from that secret boolean, also in C. Lua only ever handles opaque values.
+-- color components from that secret boolean, also in C. Lua only ever handles opaque values.
 -- Returns ok, r, g, b -- ok is a PLAIN boolean, r/g/b may be SECRET numbers: feed them straight
 -- to a setter, never inspect or do arithmetic on them.
 --
@@ -348,13 +493,13 @@ end
 -- this unit me?" (CanCompareUnitTokens true, UnitIsUnit a SECRET boolean) and REFUSES every
 -- other pairing (CanCompareUnitTokens false, UnitIsUnit returns nil, both argument orders).
 -- Refuses by returning nothing, not by erroring, which is why the loop below type-checks the
--- answer instead of trusting it. So in practice this recovers the colour when the restricted
+-- answer instead of trusting it. So in practice this recovers the color when the restricted
 -- unit is the player, and other group members keep Blizzard's shade -- knowing WHICH other
 -- player an enemy is on is the exact fact the restriction exists to hide. The roster loop is
 -- kept general rather than hardcoded to "player" so it starts working if that ever relaxes.
 --
 -- Which group members are worth comparing against only changes on a roster or palette edit, so
--- the list is cached as a flat unit/colour array (no per-call allocation, no per-call UnitClass
+-- the list is cached as a flat unit/color array (no per-call allocation, no per-call UnitClass
 -- or token concat). Only the compares themselves have to run live.
 EllesmereUI._restrictedCandidates = {}
 EllesmereUI._restrictedCandidatesDirty = true
@@ -373,7 +518,7 @@ function EllesmereUI._RebuildRestrictedCandidates()
         for i = first, last do
             local u = (i == 0) and "player" or ((inRaid and "raid" or "party") .. i)
             local _, token = UnitClass(u)
-            local col = (type(token) == "string") and customized[token]
+            local col = (type(token) == "string" and not issecretvalue(token)) and customized[token]
             if col then
                 out[#out + 1] = u
                 out[#out + 1] = col
@@ -401,12 +546,12 @@ function EllesmereUI.GetClassColorForRestrictedUnit(unit, secretClassToken)
     if EllesmereUI._restrictedCandidatesDirty then EllesmereUI._RebuildRestrictedCandidates() end
     local candidates = EllesmereUI._restrictedCandidates
     local count = #candidates
-    -- Nobody around wears a customised colour: let the caller take Blizzard's shade unchanged.
+    -- Nobody around wears a customised color: let the caller take Blizzard's shade unchanged.
     if count == 0 then return false end
     local base = C_ClassColor.GetClassColor(secretClassToken)
     if not base then return false end
     local r, g, b = base.r, base.g, base.b
-    local canCompare = true
+    local canCompare = C_Secrets and C_Secrets.CanCompareUnitTokens
     for i = 1, count, 2 do
         local u = candidates[i]
         -- CanCompareUnitTokens false means UnitIsUnit answers nothing, not that it goes secret.
@@ -460,6 +605,11 @@ EllesmereUI.POWER_KEY_TO_ENUM = {
     FOCUS        = 2,
     ENERGY       = 3,
     RUNIC_POWER  = 6,
+    LUNAR_POWER  = 8,
+    INSANITY     = 13,
+    MAELSTROM    = 11,
+    FURY         = 17,
+    PAIN         = 18,
 }
 
 -- Integer power-type -> string key (reverse of POWER_KEY_TO_ENUM). UnitPowerType's 1st return
@@ -503,42 +653,51 @@ function EllesmereUI.ResolveUnitPowerColor(unit)
     return nil
 end
 
--- Apply custom class colors to oUF (call after settings change)
-function EllesmereUI.ApplyColorsToOUF()
-    -- Universal "colours changed" entry point (swatch edits, resets, global-mode toggle,
-    -- Pull Colors From, profile switches), so drop the effective-colour cache here; the
-    -- GetClassColor/GetPowerColor reads below rebuild it from the new palette + darken.
+-- The unit-frame engine's shared color objects (class and power) from the current
+-- palette. ApplyColorsToOUF runs it first; Unit Frames runs it alone at login, before
+-- its frames spawn, where repainting every module would change nothing (each paints
+-- the current palette as it builds).
+function EllesmereUI.SyncUFColors()
+    -- Drop the effective-color cache; the GetClassColor/GetPowerColor reads below
+    -- rebuild it from the palette + darken.
     EllesmereUI.InvalidateColorCache()
-    -- 1. Update the unit-frame engine's shared color objects. NEVER modify
-    -- _G.RAID_CLASS_COLORS: taint.
+    -- NEVER modify _G.RAID_CLASS_COLORS: taint.
     local colors = EllesmereUI._UFColors
-    if colors then
-        if colors.class then
-            for classToken, _ in pairs(CLASS_COLOR_MAP) do
-                local cc = EllesmereUI.GetClassColor(classToken)
-                local entry = colors.class[classToken]
-                if entry and entry.SetRGBA then
-                    entry:SetRGBA(cc.r, cc.g, cc.b, 1)
-                else
-                    colors.class[classToken] = CreateColor(cc.r, cc.g, cc.b, 1)
-                end
+    if not colors then return end
+    if colors.class then
+        for classToken, _ in pairs(CLASS_COLOR_MAP) do
+            local cc = EllesmereUI.GetClassColor(classToken)
+            local entry = colors.class[classToken]
+            if entry and entry.SetRGBA then
+                entry:SetRGBA(cc.r, cc.g, cc.b, 1)
+            else
+                colors.class[classToken] = CreateColor(cc.r, cc.g, cc.b, 1)
             end
-        end
-        if colors.power then
-            for powerKey, enumVal in pairs(EllesmereUI.POWER_KEY_TO_ENUM) do
-                local pc = EllesmereUI.GetPowerColor(powerKey)
-                local entry = colors.power[enumVal]
-                if entry and entry.SetRGBA then
-                    entry:SetRGBA(pc.r, pc.g, pc.b, 1)
-                else
-                    colors.power[enumVal] = CreateColor(pc.r, pc.g, pc.b, 1)
-                end
-            end
-        end
-        if EllesmereUI._UFEngineForceAll then
-            EllesmereUI._UFEngineForceAll("ForceUpdate")
         end
     end
+    if colors.power then
+        for powerKey, enumVal in pairs(EllesmereUI.POWER_KEY_TO_ENUM) do
+            local pc = EllesmereUI.GetPowerColor(powerKey)
+            local entry = colors.power[enumVal]
+            if entry and entry.SetRGBA then
+                entry:SetRGBA(pc.r, pc.g, pc.b, 1)
+            else
+                colors.power[enumVal] = CreateColor(pc.r, pc.g, pc.b, 1)
+            end
+        end
+    end
+end
+
+-- Apply custom class colors to oUF (call after settings change)
+function EllesmereUI.ApplyColorsToOUF()
+    -- Universal "colors changed" entry point (swatch edits, resets, global-mode toggle,
+    -- Pull Colors From, profile switches).
+    -- 1. The unit-frame engine's shared color objects, then a repaint of its frames.
+    EllesmereUI.SyncUFColors()
+    if EllesmereUI._UFColors and EllesmereUI._UFEngineForceAll then
+        EllesmereUI._UFEngineForceAll("ForceUpdate")
+    end
+    if EllesmereUI._UFRecolorAllTexts then EllesmereUI._UFRecolorAllTexts() end
     -- 3. Refresh nameplates (enemy + friendly)
     local ns_NP = _G.EllesmereNameplates_NS
     if ns_NP then
@@ -548,7 +707,7 @@ function EllesmereUI.ApplyColorsToOUF()
             end
         end
         -- Friendly full plates repaint through the module, which respects Class
-        -- Colored Health Bar being off and repaints class-coloured names and
+        -- Colored Health Bar being off and repaints class-colored names and
         -- guild lines too.
         if ns_NP.RefreshFriendlyColors then ns_NP.RefreshFriendlyColors(true) end
     end
@@ -569,4 +728,32 @@ function EllesmereUI.ApplyColorsToOUF()
     if EllesmereUI._DM_RefreshColors then
         EllesmereUI._DM_RefreshColors()
     end
+    -- 7. A class-colored accent or cursor follows a class swatch edit; the accent
+    -- re-applies only when it changed (that path redraws the options page).
+    do
+        local r, g, b = EllesmereUI.ResolveActiveAccent()
+        local cr, cg, cb = EllesmereUI.GetAccentColor()
+        if r ~= cr or g ~= cg or b ~= cb then EllesmereUI.RefreshAccent() end
+    end
+    if _G._ECL_Apply then _G._ECL_Apply() end
+    if _G._ECL_ApplyTrail then _G._ECL_ApplyTrail() end
+    if _G._ECL_ApplyGCDCircle then _G._ECL_ApplyGCDCircle() end
+    if _G._ECL_ApplyCastCircle then _G._ECL_ApplyCastCircle() end
+end
+
+-------------------------------------------------------------------------------
+--  WoW Forever stat hues (hex, no |cff), one per stat, shared by the Quality
+--  of Life Secondary Stats block (EllesmereUIQoL_ForeverStats.lua) and Forever
+--  Essentials' Simplified Stats tooltip lines. Forever only.
+-------------------------------------------------------------------------------
+if EllesmereUI.IS_FOREVER then
+    EllesmereUI.FOREVER_STAT_HUES = {
+        str = "c79c6e", agi = "abd473", sta = "ef5350", int = "69ccf0", spi = "ffe082",
+        health = "ef5350", mana = "4fc3f7",
+        ap = "ff8c42", crit = "ffd100", haste = "7fe3d4", hit = "ffa94d",
+        sp = "c77dff", healing = "4ec9b0", spen = "b39ddb",
+        holy = "fff2b0", fire = "ff6b35", frost = "3fc7eb", nature = "4caf50",
+        shadow = "a335ee", arcane = "ff7eb6",
+        armor = "b0bec5", avoid = "64b5f6", mp5 = "4fc3f7", hp5 = "e57373", speed = "81c784",
+    }
 end

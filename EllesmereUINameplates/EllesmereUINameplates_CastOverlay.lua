@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 local addon, ns = ...
 
 if not ns then return end
@@ -41,6 +41,7 @@ local function GetLift(plate)
     if not lift then
         lift = CreateFrame("Frame", nil, UIParent)
         lift:SetFrameStrata(LIFT_STRATA)
+        lift:SetIgnoreParentScale(true)
         lift:SetSize(1, 1)
         lift:EnableMouse(false)
         if lift.EnableMouseMotion then lift:EnableMouseMotion(false) end
@@ -72,7 +73,9 @@ function ns.RefreshCastOverlay(plate)
             plate._castOverlayLifted = true
             -- The strata change just reset the custom spell icon border's (a cast bar
             -- child, when it exists): re-seat it above the icon.
-            if plate._castIconBorder then ns.ApplyCastIconBorder(plate) end
+            if plate._castIconBorder or cast._iconSeam then ns.ApplyCastIconBorder(plate) end
+            -- ...and a showing cast glow art's, which sits on the bar's new strata
+            ns.NP_PlaceCastGlowArt(plate)
         end
         local s = plate:GetEffectiveScale()
         if plate._castLiftScale ~= s then
@@ -85,6 +88,7 @@ function ns.RefreshCastOverlay(plate)
         if plate.castTextFrame then plate.castTextFrame:SetFrameStrata("MEDIUM") end
         plate._castOverlayLifted = nil
         plate._castLiftScale = nil
-        if plate._castIconBorder then ns.ApplyCastIconBorder(plate) end
+        if plate._castIconBorder or cast._iconSeam then ns.ApplyCastIconBorder(plate) end
+        ns.NP_PlaceCastGlowArt(plate)
     end
 end

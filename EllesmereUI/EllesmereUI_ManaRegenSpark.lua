@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -------------------------------------------------------------------------------
 -- EllesmereUI_ManaRegenSpark.lua
 -- WoW FOREVER ONLY: mana regen spark on mana power bars.
@@ -62,14 +62,14 @@ local timerSpan = timer:CreateAnimation("Animation")
 -- True when the spell's cost includes mana. A secret amount counts as a cost;
 -- only a plain 0 is free.
 local function CostsMana(spellID)
-    if not spellID then return false end
+    if issecretvalue(spellID) or not spellID then return false end
     local costs = C_Spell.GetSpellPowerCost(spellID)
     if not costs then return false end
     for i = 1, #costs do
         local c = costs[i]
-        if c.type == MANA then
+        if not issecretvalue(c.type) and c.type == MANA then
             local amt = c.cost
-            return (type(amt) == "number" and amt > 0)
+            return issecretvalue(amt) or (type(amt) == "number" and amt > 0)
         end
     end
     return false

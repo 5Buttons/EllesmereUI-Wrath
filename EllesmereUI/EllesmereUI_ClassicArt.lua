@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_ClassicArt.lua
 --
@@ -82,6 +82,7 @@ function CF.Create(parent, layer, sub)
     for i = 1, N do
         local t = parent:CreateTexture(nil, layer or "OVERLAY", nil, sub or 2)
         t:SetTexture(FILE)
+        if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
         p[i] = t
     end
     return p

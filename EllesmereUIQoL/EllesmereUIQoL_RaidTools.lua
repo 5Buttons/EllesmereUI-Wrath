@@ -1,10 +1,11 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUIQoL_RaidTools.lua -- Raid control panels (QoL: Raid Tools page)
 --
 --  COMPACT BAND is an opt-in layout: one resizable row with eight marker
---  symbols, clear, Ready Check and pull controls. Target markers only: 3.3.5
---  has no world markers.
+--  symbols, clear, Ready/Role and pull controls. Target and world actions share
+--  each symbol through mouse-button/modifier attributes, so every secure
+--  action remains placeable mid-combat without duplicating the row.
 --
 --  The original Group & Pull and Markers content groups remain available as
 --  legacy window modes for existing profiles and low-frequency Convert /
@@ -141,7 +142,7 @@ ns.PULL_DEFAULTS = PULL_DEFAULTS
 --  a sibling child addon the user may not have enabled, and QoL must not
 --  depend on it.
 -------------------------------------------------------------------------------
-local SKIN_BG_TEX  = "Interface\\AddOns\\EllesmereUI\\media\\modern_blizz.tga"
+local SKIN_BG_TEX  = "Interface\\AddOns\\EllesmereUI\\media\\modern_blizz.png"
 -- Cover-fit crop window into the art (same numbers as the WSkin engine).
 local BG_ASPECT = 561 / 433
 local BASE_L, BASE_R, BASE_T, BASE_B = 0.25, 1, 0, 0.75
@@ -158,10 +159,10 @@ local function SkinPanelBg(f)
     bg:SetTexture(SKIN_BG_TEX)
     bg:SetAllPoints(f)
     local overlay = f:CreateTexture(nil, "BACKGROUND", nil, -7)
-    overlay:SetTexture(0, 0, 0, 0.62)
+    overlay:SetColorTexture(0, 0, 0, 0.62)
     overlay:SetAllPoints(f)
     local topBar = f:CreateTexture(nil, "BACKGROUND", nil, -5)
-    topBar:SetTexture(0, 0, 0, 0.5)
+    topBar:SetColorTexture(0, 0, 0, 0.5)
     topBar:SetPoint("TOPLEFT")
     topBar:SetPoint("TOPRIGHT")
     topBar:SetHeight(TOPBAR_H)
@@ -207,16 +208,16 @@ end
 -- (Buttons show that layer on mouseover natively, so no scripts).
 local function SkinButtonChrome(b)
     local fill = b:CreateTexture(nil, "BACKGROUND")
-    fill:SetTexture(BTN_R, BTN_G, BTN_B, BTN_A)
+    fill:SetColorTexture(BTN_R, BTN_G, BTN_B, BTN_A)
     fill:SetAllPoints(b)
     EllesmereUI.MakeBorder(b, BRD_R, BRD_G, BRD_B, BRD_A, EllesmereUI.PP)
     local hover = b:CreateTexture(nil, "HIGHLIGHT")
-    hover:SetTexture(1, 1, 1, 0.1)
+    hover:SetColorTexture(1, 1, 1, 0.1)
     hover:SetAllPoints(b)
 end
 
 -- The collapsed-state button IS this image: no chrome, no border, no inset.
-local COLLAPSED_ICON_TEX = "Interface\\AddOns\\EllesmereUI\\media\\icons\\raid-tools.tga"
+local COLLAPSED_ICON_TEX = "Interface\\AddOns\\EllesmereUI\\media\\icons\\raid-tools.png"
 
 -- Canonical section list. Build order, stack order, DB key set, window titles
 -- and unlock-mover labels all derive from this one table.
@@ -251,6 +252,7 @@ local applyPending             -- true when combat blocked an Apply()
 local previewOn = false        -- Raid Tools settings page is in front (see ApplyVisibility)
 local lastSuppressed           -- assist gate verdict currently ON SCREEN (see AssistSuppressed)
 local toggleButton             -- keybind target; also the out-of-combat path
+local runtime = {}             -- Quick Fire's lazily-created secure state
 local sections = {}            -- key -> shell frame
 local shellTitle = {}          -- key -> title fontstring
 local groupHolder, markersHolder, compactHolder   -- plain content holders (see header)
@@ -264,10 +266,10 @@ local Apply                    -- forward: the event handler closes over it
 --
 -- The keybind clicks the button, which is the only thing that works during combat. Out
 -- of combat the same snippet is run through SecureHandlerExecute instead of being
--- re-implemented in Lua. EllesmereUIRaidFrames.lua does exactly this, for exactly this
+-- re-implemented in Lua. EUI_RaidFrames_BossFrames.lua does exactly this, for exactly this
 -- reason: the driver manager only fires the attribute handlers on value CHANGES, so a
 -- reapply with unchanged states would otherwise never run.
-local RUN_APPLY = [[ control:RunFor(self, self:GetAttribute("apply")) ]]
+local RUN_APPLY = [[ self:RunAttribute("apply") ]]
 
 -- The keybind's job depends on Default to Collapsed When Shown:
 --
@@ -299,11 +301,11 @@ local TOGGLE_SNIPPET = [[
                 local f = self:GetFrameRef("s" .. i)
                 if f then
                     f:SetAttribute("expanded", false)
-                    control:RunFor(f, f:GetAttribute("apply"))
+                    f:RunAttribute("apply")
                 end
             end
             icon:SetAttribute("expanded", false)
-            control:RunFor(icon, icon:GetAttribute("apply"))
+            icon:RunAttribute("apply")
         else
             -- Icon up, or nothing up: expand to the windows. The override
             -- also covers the fully-hidden case (driver currently saying no).
@@ -312,12 +314,12 @@ local TOGGLE_SNIPPET = [[
                 if f then
                     f:SetAttribute("override", "show")
                     f:SetAttribute("expanded", true)
-                    control:RunFor(f, f:GetAttribute("apply"))
+                    f:RunAttribute("apply")
                 end
             end
             icon:SetAttribute("override", "show")
             icon:SetAttribute("expanded", true)
-            control:RunFor(icon, icon:GetAttribute("apply"))
+            icon:RunAttribute("apply")
         end
         return
     end
@@ -331,7 +333,7 @@ local TOGGLE_SNIPPET = [[
             if ov == "show" then
                 f:SetAttribute("expanded", f:GetAttribute("startexpanded"))
             end
-            control:RunFor(f, f:GetAttribute("apply"))
+            f:RunAttribute("apply")
         end
     end
     if icon then
@@ -339,7 +341,7 @@ local TOGGLE_SNIPPET = [[
         if ov == "show" then
             icon:SetAttribute("expanded", icon:GetAttribute("startexpanded"))
         end
-        control:RunFor(icon, icon:GetAttribute("apply"))
+        icon:RunAttribute("apply")
     end
 ]]
 
@@ -352,11 +354,11 @@ local EXPAND_SNIPPET = [[
         local f = self:GetFrameRef("s" .. i)
         if f then
             f:SetAttribute("expanded", true)
-            control:RunFor(f, f:GetAttribute("apply"))
+            f:RunAttribute("apply")
         end
     end
     self:SetAttribute("expanded", true)
-    control:RunFor(self, self:GetAttribute("apply"))
+    self:RunAttribute("apply")
 ]]
 local COLLAPSE_SNIPPET = [[
     local n = self:GetAttribute("count") or 0
@@ -364,13 +366,13 @@ local COLLAPSE_SNIPPET = [[
         local f = self:GetFrameRef("s" .. i)
         if f then
             f:SetAttribute("expanded", false)
-            control:RunFor(f, f:GetAttribute("apply"))
+            f:RunAttribute("apply")
         end
     end
     local icon = self:GetFrameRef("icon")
     if icon then
         icon:SetAttribute("expanded", false)
-        control:RunFor(icon, icon:GetAttribute("apply"))
+        icon:RunAttribute("apply")
     end
 ]]
 
@@ -381,10 +383,12 @@ local COLLAPSE_SNIPPET = [[
 -- these panels would be the only ones in the suite ignoring the Global Font setting.
 local FONT_KEY = "extras"      -- QoL's key in EllesmereUI._addonKeyToFolder
 local fontOwners = {}          -- filled at build: shells + holders
-local function TrackFont(owner, fs, size)
+-- family: a font family string (a text that shows players' names), which takes
+-- every font through SetFontFamily, never a plain SetFont
+local function TrackFont(owner, fs, size, family)
     local t = owner._fonts
     if not t then t = {}; owner._fonts = t end
-    t[#t + 1] = { fs = fs, size = size }
+    t[#t + 1] = { fs = fs, size = size, family = family }
     return fs
 end
 local function ApplyFonts()
@@ -394,8 +398,12 @@ local function ApplyFonts()
         local t = owner._fonts
         if t then
             for _, e in ipairs(t) do
-                local _, _, flags = e.fs:GetFont()
-                e.fs:SetFont(path, e.size, flags or "")
+                if e.family then
+                    EllesmereUI.SetFontFamily(e.fs, path, e.size, "", false)
+                else
+                    local _, _, flags = e.fs:GetFont()
+                    e.fs:SetFont(path, e.size, flags or "")
+                end
             end
         end
     end
@@ -406,7 +414,7 @@ local markerButtons = {}       -- secure buttons, dimmed on assist
 local pullButtons = {}         -- fixed set of 3; only the ones above 0s show
 -- Created once at build; the layout pass decides which reach the screen. Ready
 -- Check has no switch by design.
-local readyButton, convertButton, disbandButton, stopButton
+local readyButton, roleButton, convertButton, disbandButton, stopButton, buffButton
 local compactReadyButton, compactPullButton, compactDivider
 local compactMarkerButtons = {}
 local ShowCompactTip, HideCompactTip
@@ -415,19 +423,28 @@ local ShowCompactTip, HideCompactTip
 -- rest of the suite already uses for markers, in nameplates and raid frames.
 local MARKER_SHEET = "Interface\\TargetingFrame\\UI-RaidTargetingIcons"
 
+-- The sheet's SYMBOL order (1 Star, 2 Circle, 3 Diamond, 4 Triangle, 5 Moon, 6 Square,
+-- 7 Cross, 8 Skull) is NOT the WORLD marker ID order (1 Blue, 2 Green, 3 Purple, 4 Red,
+-- 5 Yellow, 6 Orange, 7 Silver, 8 White). Each flare carries its symbol, so the button
+-- shows the symbol and this maps it to the flare that actually wears it -- without it,
+-- clicking Star (symbol 1) dropped the BLUE flare (world ID 1).
+local SYMBOL_TO_WORLD = { 5, 6, 3, 2, 7, 1, 4, 8 }
 local MARKER_NAME = {
     "Star", "Circle", "Diamond", "Triangle",
     "Moon", "Square", "Cross", "Skull",
 }
 local COMPACT_MARKER_TIP_ROWS = {
     { "Left Click",          "Toggle target marker" },
+    { "Right Click",         "Place world marker" },
     { "Shift + Left Click",  "Clear target marker" },
+    { "Shift + Right Click", "Clear world marker" },
 }
 local COMPACT_CLEAR_TIP_ROWS = {
     { "Left Click",  "Clear target marker" },
+    { "Right Click", "Clear all world markers" },
 }
 -- One slice of the shared EllesmereUIQoLDB profile, the same arrangement
--- Bloodlust uses: each QoL feature merges its own defaults into
+-- BattleRes and Bloodlust use: each QoL feature merges its own defaults into
 -- the SAME profile table under its own key.
 local DB_DEFAULTS = {
   profile = {
@@ -438,6 +455,12 @@ local DB_DEFAULTS = {
         -- Toggle Raid Tools key ("SHIFT-R" form). Profile-stored and applied
         -- as an override binding, exactly like Action Bars' toggleVisKey.
         toggleKey     = false,
+        -- Opt-in world-marker bindings. Empty defaults mean enabling Quick
+        -- Fire alone never claims a key.
+        quickFire         = false,
+        quickFirePlaceKey = false,
+        quickFireUndoKey  = false,
+        quickFireClearKey = false,
         -- Default to Collapsed When Shown: EVERY show (driver, settings pass,
         -- keybind) starts as the small icon; click it to expand. Turning this
         -- off makes the keybind a plain full-window toggle.
@@ -456,8 +479,18 @@ local DB_DEFAULTS = {
         -- 0 = slot hidden; all three at 0 removes the pull row, Stop included.
         pullTimes     = { PULL_DEFAULTS[1], PULL_DEFAULTS[2], PULL_DEFAULTS[3] },
         -- Per-button switches (Ready Check has none); hidden buttons close up.
+        showRoleCheck = true,
         showConvert   = true,
         showDisband   = true,
+        -- Raid Buff Check (EllesmereUIQoL_RaidBuffCheck.lua): the feature, its
+        -- ready check trigger and window state. Off by default.
+        buffCheck            = false,
+        buffCheckOnReady     = true,
+        buffCheckOnlyMissing = true,
+        buffCheckRuneRequired = true,
+        buffCheckVantusRequired = false,
+        -- Opt-in Buff Check group button (needs buffCheck).
+        showBuffCheck = false,
         -- Per-section: pos[key] = { point, relPoint, x, y }
         pos           = {},
     },
@@ -465,7 +498,7 @@ local DB_DEFAULTS = {
 }
 
 -- Our slice of the shared QoL profile, re-derived on every read -- the same accessor
--- Bloodlust uses. Deliberately NOT cached: a profile switch replaces
+-- BattleRes and MovementAlert use. Deliberately NOT cached: a profile switch replaces
 -- the whole profile table, and a cached pointer would leave the event handler, the
 -- slash command and the unlock callbacks writing into an orphaned table.
 --
@@ -479,6 +512,7 @@ local DB_DEFAULTS = {
 local function P()
     return db and db.profile and db.profile.raidTools
 end
+ns.RaidToolsProfile = P
 
 local function Mode()
     local p = P()
@@ -550,7 +584,10 @@ end
 -- The attribute names are SecureActionButtonTemplate's own contract, so two
 -- details are dictated rather than chosen:
 --   * slash commands are read from the SLASH_* globals. They are localized --
---     writing "/tm" as a literal breaks every non-English client.
+--     writing "/tm" or "/cwm" as a literal breaks every non-English client,
+--     including this one.
+--   * the worldmarker type takes `marker` as a STRING, and splits placing from
+--     clearing across action1 and action2.
 local function MakeMarkerButton(parent, index, kind)
     local b = CreateFrame("Button", nil, parent, "SecureActionButtonTemplate")
     local compact = kind == "compact" or kind == "compact-clear"
@@ -569,15 +606,27 @@ local function MakeMarkerButton(parent, index, kind)
     b.icon = icon
 
     if kind == "compact" then
-        -- Left toggles the marker on the target; Shift clears it.
+        local worldID = SYMBOL_TO_WORLD[index]
+        -- One symbol, four combat-safe actions. The ordinary clicks perform
+        -- the frequent actions; Shift exposes their explicit clear variants.
         b:SetAttribute("type1", "macro")
         b:SetAttribute("macrotext1", (SLASH_TARGET_MARKER1 or "/tm") .. " !" .. index)
+        b:SetAttribute("type2", "worldmarker")
+        b:SetAttribute("marker2", tostring(worldID))
+        b:SetAttribute("action2", "set")
         b:SetAttribute("shift-type1", "macro")
         b:SetAttribute("shift-macrotext1", (SLASH_TARGET_MARKER1 or "/tm") .. " 0")
+        b:SetAttribute("shift-type2", "worldmarker")
+        b:SetAttribute("shift-marker2", tostring(worldID))
+        b:SetAttribute("shift-action2", "clear")
+        b._worldID = worldID
     elseif kind == "compact-clear" then
         b:SetAttribute("type1", "macro")
         b:SetAttribute("macrotext1", (SLASH_TARGET_MARKER1 or "/tm") .. " 0")
-    else
+        b:SetAttribute("type2", "macro")
+        b:SetAttribute("macrotext2",
+            (SLASH_CLEAR_WORLD_MARKER1 or "/cwm") .. " " .. (ALL or "All"))
+    elseif kind == "target" then
         -- Left: toggle this marker on the target. Right: clear it.
         b:SetAttribute("type", "macro")
         if index == 0 then
@@ -586,6 +635,19 @@ local function MakeMarkerButton(parent, index, kind)
             b:SetAttribute("macrotext1", (SLASH_TARGET_MARKER1 or "/tm") .. " !" .. index)
             b:SetAttribute("macrotext2", (SLASH_TARGET_MARKER1 or "/tm") .. " 0")
         end
+    elseif index == 0 then
+        -- Clear-all is a macro, not a worldmarker action: the attribute form
+        -- clears one index at a time.
+        b:SetAttribute("type", "macro")
+        b:SetAttribute("macrotext",
+            (SLASH_CLEAR_WORLD_MARKER1 or "/cwm") .. " " .. (ALL or "All"))
+    else
+        b:SetAttribute("type", "worldmarker")
+        -- `index` is the SYMBOL the button shows; the attribute wants the
+        -- world-marker ID of the flare carrying that symbol (see the map).
+        b:SetAttribute("marker", tostring(SYMBOL_TO_WORLD[index]))
+        b:SetAttribute("action1", "set")
+        b:SetAttribute("action2", "clear")
     end
 
     if index == 0 then
@@ -602,6 +664,24 @@ local function MakeMarkerButton(parent, index, kind)
     -- (our CreateFrame'd button); RefreshPermissions owns its value.
     icon:SetAlpha(0.8)
     b._baseAlpha = 0.8
+    if kind == "compact" then
+        -- The "marker is down" underline rides its own child FRAME: its
+        -- visibility follows an answer that can be secret (see
+        -- RefreshCompactMarkerState), and SetAlphaFromBoolean -- the
+        -- secret-safe switch -- renders nothing on a texture. A plain frame
+        -- takes no mouse input, so the host never eats the button's clicks.
+        local host = CreateFrame("Frame", nil, b)
+        host:SetAllPoints(b)
+        host:SetAlpha(0)
+        local active = host:CreateTexture(nil, "OVERLAY")
+        active:SetPoint("BOTTOMLEFT", b, "BOTTOMLEFT", 2, -2)
+        active:SetPoint("BOTTOMRIGHT", b, "BOTTOMRIGHT", -2, -2)
+        active:SetHeight(2)
+        local ar, ag, ab = 0.05, 0.82, 0.62
+        if EllesmereUI.GetAccentColor then ar, ag, ab = EllesmereUI.GetAccentColor() end
+        active:SetColorTexture(ar, ag, ab, 0.95)
+        b._activeHost = host
+    end
     b:SetScript("OnEnter", function(self)
         if (self._baseAlpha or 0.8) >= 0.8 then self.icon:SetAlpha(1) end
         if compact and ShowCompactTip then
@@ -641,6 +721,35 @@ local function IsLeader()
     return UnitIsGroupLeader("player")
 end
 
+-- The Raid Buff Check window (EllesmereUIQoL_RaidBuffCheck.lua) wears these panels'
+-- dress and font. Text: a font string on parent in the QoL font, kept current by
+-- ApplyFonts through owner (registered with AddFontOwner).
+ns.RT = {
+    TOPBAR_H = TOPBAR_H,
+    SkinPanelBg = SkinPanelBg,
+    SkinPanelBorder = SkinPanelBorder,
+    SkinButtonChrome = SkinButtonChrome,
+    HasAssist = HasAssist,
+    AddFontOwner = function(owner) fontOwners[#fontOwners + 1] = owner end,
+    Text = function(owner, parent, size, r, g, b)
+        local fs = TrackFont(owner, EllesmereUI.MakeFont(parent, size, nil, r, g, b), size)
+        local path = EllesmereUI.GetFontPath(FONT_KEY)
+        if path then
+            local _, _, flags = fs:GetFont()
+            fs:SetFont(path, size, flags or "")
+        end
+        return fs
+    end,
+    -- Text for a player's name: the same font as a font family, which draws the
+    -- scripts the font lacks (no outline, no shadow, as Text has)
+    NameText = function(owner, parent, size, r, g, b)
+        local fs = TrackFont(owner, parent:CreateFontString(nil, "OVERLAY"), size, true)
+        EllesmereUI.SetFontFamily(fs, EllesmereUI.GetFontPath(FONT_KEY) or EllesmereUI.EXPRESSWAY, size, "", false)
+        if r then fs:SetTextColor(r, g, b, 1) end
+        return fs
+    end,
+}
+
 -- In a RAID, every control on the panel needs leader or assist: ready check,
 -- role check, the countdown, convert, disband and the marker buttons are all
 -- refused by the server without it. So the feature steps off the screen there
@@ -663,6 +772,17 @@ end
 local function ButtonShown(key)
     local p = P()
     return not p or p[key] ~= false
+end
+
+-- The Buff Check button needs Raid Buff Check on (and a retail client: the
+-- feature file publishes ns.ToggleBuffCheck only there).
+local function BuffCheckShown()
+    local p = P()
+    return p and p.showBuffCheck == true and p.buffCheck == true and ns.ToggleBuffCheck ~= nil
+end
+
+local function ToggleBuffCheck()
+    if ns.ToggleBuffCheck then ns.ToggleBuffCheck() end
 end
 
 -- The pull durations worth a button, in slot order. 0 (and anything below it)
@@ -692,7 +812,8 @@ local function RefreshPermissions(force)
 
     for _, b in ipairs(groupButtons) do
         local allowed
-        if b.needsLeader then allowed = leader else allowed = assist end
+        if b.ungated then allowed = true
+        elseif b.needsLeader then allowed = leader else allowed = assist end
         SetButtonEnabled(b, allowed)
     end
 
@@ -705,44 +826,47 @@ local function RefreshPermissions(force)
     end
 
     if convertButton then
-        convertButton._lbl:SetText(EllesmereUI.L("Convert to Raid"))
+        convertButton._lbl:SetText(raid and EllesmereUI.L("Convert to Party")
+                                         or EllesmereUI.L("Convert to Raid"))
     end
 end
 
 -------------------------------------------------------------------------------
 --  Pull timer
 --
---  3.3.5 has no in-game countdown, so the pull runs /pull N: whichever boss
---  mod registered that command broadcasts the timer to the raid.
+--  A pull has to reach the whole raid, not just this client, so the countdown
+--  is handed to whichever boss mod is loaded through its published slash
+--  handler -- that is the thing that broadcasts the timer to everyone else --
+--  and Blizzard's own countdown runs on top for anyone without one.
+--
+--  Blizzard's countdown travels through chat, so the client refuses it during
+--  combat. The boss mod handoff happens first for that reason: it still works
+--  there, and losing the in-game countdown is better than losing both.
 -------------------------------------------------------------------------------
 
--- The handler behind /pull, found through the SLASH_<KEY><n> globals.
-local function PullHandler()
-    for key, fn in pairs(SlashCmdList) do
-        local i = 1
-        local cmd = _G["SLASH_" .. key .. i]
-        while cmd do
-            if cmd:lower() == "/pull" then return fn end
-            i = i + 1
-            cmd = _G["SLASH_" .. key .. i]
-        end
-    end
+local function BossModPullHandler()
+    return SlashCmdList.BIGWIGSPULL or SlashCmdList.DEADLYBOSSMODSPULL
 end
 
-local function BossModPull(secs)
-    local h = PullHandler()
-    if h then h(tostring(secs)); return true end
-    return false
+local function ChatLocked()
+    return C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+       and C_ChatInfo.InChatMessagingLockdown()
 end
 
 local function StartPull(secs)
-    if not BossModPull(secs) then
-        EllesmereUI.Print("|cff0cd29fEllesmereUI:|r " .. EllesmereUI.L("Pull timer needs a boss mod that provides /pull."))
+    local handler = BossModPullHandler()
+    if handler then handler(tostring(secs)) end
+    if ChatLocked() then
+        EllesmereUI.Print(EllesmereUI.COLOR_CODES.BRAND .. "EllesmereUI:|r " .. EllesmereUI.L("In-game countdown unavailable in combat; the boss mod pull timer still started."))
+        return
     end
+    C_PartyInfo.DoCountdown(secs)
 end
 
 local function StopPull()
-    BossModPull(0)
+    local handler = BossModPullHandler()
+    if handler then handler("0") end
+    if not ChatLocked() then C_PartyInfo.DoCountdown(0) end
 end
 
 -------------------------------------------------------------------------------
@@ -836,13 +960,13 @@ local function MakeShell(key)
         self:SetAttribute("visible", vis)
         self:SetAttribute("override", "")
         self:SetAttribute("expanded", self:GetAttribute("startexpanded"))
-        control:RunFor(self, self:GetAttribute("apply"))
+        self:RunAttribute("apply")
         local icon = self:GetFrameRef("icon")
         if icon then
             icon:SetAttribute("visible", vis)
             icon:SetAttribute("override", "")
             icon:SetAttribute("expanded", self:GetAttribute("startexpanded"))
-            control:RunFor(icon, icon:GetAttribute("apply"))
+            icon:RunAttribute("apply")
         end
     ]])
 
@@ -890,6 +1014,8 @@ local function LayoutGroupContent()
         if #pair == 2 then rows[#rows + 1] = pair; pair = {} end
     end
     Add(readyButton)
+    if ButtonShown("showRoleCheck") then Add(roleButton) end
+    if BuffCheckShown()             then Add(buffButton) end
     if ButtonShown("showConvert")   then Add(convertButton) end
     if ButtonShown("showDisband")   then Add(disbandButton) end
     if #pair > 0 then rows[#rows + 1] = pair end
@@ -942,9 +1068,12 @@ local function BuildGroupContent()
     local full = PANEL_W - PAD * 2
 
     readyButton = MakeGroupButton(f, "Ready Check", full, function() DoReadyCheck() end)
+    roleButton  = MakeGroupButton(f, "Role Check", full, function() InitiateRolePoll() end)
+    buffButton  = MakeGroupButton(f, "Buff Check", full, ToggleBuffCheck)
+    buffButton.ungated = true   -- only reads auras: needs no leader or assist
 
     convertButton = MakeGroupButton(f, "Convert to Raid", full, function()
-        if not IsInRaid() then ConvertToRaid() end
+        if IsInRaid() then C_PartyInfo.ConvertToParty() else C_PartyInfo.ConvertToRaid() end
     end, true)
 
     disbandButton = MakeGroupButton(f, "Disband", full, function()
@@ -965,9 +1094,11 @@ local function BuildGroupContent()
     LayoutGroupContent()
 end
 
--- Labels reach L as variables (see the SECTIONS comment).
+-- Row order matches how they are used: unit markers first, ground markers
+-- under them. Labels reach L as variables (see the SECTIONS comment).
 local MARKER_ROWS = {
-    { kind = "target", label = "Target" },
+    { kind = "target", label = "Target Markers" },
+    { kind = "world",  label = "World Markers"  },
 }
 
 local function BuildMarkersContent()
@@ -1024,12 +1155,10 @@ do
         tip:SetFrameLevel(900)
         tip:SetClampedToScreen(true)
         tip:Hide()
-        local bg = tip:CreateTexture(nil, "BACKGROUND")
-        bg:SetAllPoints()
-        bg:SetTexture(0.067, 0.067, 0.067, 0.97)
-        if EllesmereUI.PP and EllesmereUI.PP.CreateBorder then
-            EllesmereUI.PP.CreateBorder(tip, 0, 0, 0, 0.9, 1, "OVERLAY", 7)
-        end
+        -- The tooltip look (the game tooltip's while Blizzard Skins+ reskins it);
+        -- shown and hidden through the parent's tooltip helpers, at once with
+        -- Relaxed Animations off, faded with it on.
+        EllesmereUI.MakeTooltipLook(tip)
         return tip
     end
 
@@ -1096,6 +1225,8 @@ do
         local innerW = maxLeft + (maxRight > 0 and TIP_COL_GAP + maxRight or 0)
         tip:SetSize(math.max(60, innerW + TIP_PAD * 2),
             math.max(24, totalH + TIP_PAD * 2))
+        -- The game tooltip's Font Size Scale, as the whole tip's scale.
+        tip:SetScale(EllesmereUI.TooltipFontScale())
         local y = -TIP_PAD
         for i = 1, count do
             local row = rows[i]
@@ -1119,13 +1250,13 @@ do
         else
             tip:SetPoint("TOP", ownerFrame, "BOTTOM", 0, -6)
         end
-        tip:Show()
+        EllesmereUI.ShowTooltipFrame(tip)
     end
 
     HideCompactTip = function(ownerFrame)
         if not tip or (ownerFrame and owner ~= ownerFrame) then return end
         owner = nil
-        tip:Hide()
+        EllesmereUI.HideTooltipFrame(tip)
     end
 end
 
@@ -1206,6 +1337,31 @@ local function RefreshCompactPullState()
     LayoutCompactMarkers()
 end
 
+-- The compact band's marker state: a symbol greys out, and the accent line
+-- under it lights, while that world marker is on the ground.
+--
+-- IsRaidMarkerActive answers a SECRET boolean during chat messaging lockdown:
+-- on every dungeon and raid map, in or out of combat, and through boss
+-- encounters, keystones and PvP matches. So the answer is never tested here.
+-- It goes through C_CurveUtil into the icon's desaturation and into the line
+-- host's SetAlphaFromBoolean, both of which take a secret from our code, and
+-- the client resolves it; a plain answer takes the same calls. Nothing is
+-- kept, so the next RAID_TARGET_UPDATE repaints from scratch.
+local function RefreshCompactMarkerState()
+    -- Hidden buttons are left alone: switching back to the band runs
+    -- ApplyLayout, which ends by calling this.
+    if ShowAs() ~= "compact" then return end
+    for _, b in ipairs(compactMarkerButtons) do
+        -- The clear button carries no world marker and never greys out.
+        local id = b._worldID
+        if id and IsRaidMarkerActive then
+            local active = IsRaidMarkerActive(id)
+            b.icon:SetDesaturation(C_CurveUtil.EvaluateColorValueFromBoolean(active, 1, 0))
+            b._activeHost:SetAlphaFromBoolean(active, 1, 0)
+        end
+    end
+end
+
 local function BuildCompactContent()
     compactHolder = CreateFrame("Frame", nil, sections.Group)
     compactHolder:SetHeight(COMPACT_H)
@@ -1223,11 +1379,24 @@ local function BuildCompactContent()
     compactReadyButton = MakeCompactActionButton(compactHolder,
         "RC",
         function()
-            return "Ready Check", {
-                { "Left Click", "Ready Check" },
-            }
+            local actions = { { "Left Click", "Ready Check" } }
+            if ButtonShown("showRoleCheck") then
+                actions[#actions + 1] = { "Right Click", "Role Check" }
+            end
+            if BuffCheckShown() then
+                actions[#actions + 1] = { "Shift + Left Click", "Buff Check" }
+            end
+            return "Ready Check", actions
         end,
-        function() DoReadyCheck() end)
+        function(_, button)
+            if button == "RightButton" then
+                if ButtonShown("showRoleCheck") then InitiateRolePoll() end
+            elseif IsShiftKeyDown() and BuffCheckShown() then
+                ToggleBuffCheck()
+            else
+                DoReadyCheck()
+            end
+        end)
 
     compactPullButton = MakeCompactActionButton(compactHolder,
         "PT",
@@ -1262,7 +1431,7 @@ local function BuildCompactContent()
     compactPullButton:SetPoint("RIGHT", compactReadyButton, "LEFT", -COMPACT_GAP, 0)
 
     compactDivider = compactHolder:CreateTexture(nil, "ARTWORK")
-    compactDivider:SetTexture(1, 1, 1, 0.10)
+    compactDivider:SetColorTexture(1, 1, 1, 0.10)
     compactDivider:SetWidth(1)
     compactDivider:SetPoint("TOP", compactPullButton, "TOPLEFT",
         -COMPACT_DIVIDER_OFFSET, -2)
@@ -1270,6 +1439,7 @@ local function BuildCompactContent()
         -COMPACT_DIVIDER_OFFSET, 2)
 
     RefreshCompactPullState()
+    RefreshCompactMarkerState()
 end
 
 -- The collapsed-state square: bg + border + the icon, expanding on click.
@@ -1390,7 +1560,7 @@ local ICON_CORNER = {
 local function ApplyShellMaterial(f, compact)
     if f._bgArt then f._bgArt:SetShown(not compact) end
     if f._titleBar then f._titleBar:SetShown(not compact) end
-    if f._bgOverlay then f._bgOverlay:SetTexture(0, 0, 0, 0.62) end
+    if f._bgOverlay then f._bgOverlay:SetColorTexture(0, 0, 0, 0.62) end
     if f._windowBorder then f._windowBorder:SetShown(not compact) end
 end
 
@@ -1473,6 +1643,7 @@ local function ApplyLayout()
     if winGroup._bgFit then winGroup._bgFit() end
     if winMarkers._bgFit then winMarkers._bgFit() end
     RefreshCompactPullState()
+    RefreshCompactMarkerState()
 end
 
 -- Positions round-trip through unlock mode's CENTER/CENTER convention.
@@ -1654,6 +1825,204 @@ local function ApplyToggleKeybind()
     end
 end
 
+-- Build the first-free run from live marker state. Protected attributes cannot
+-- be changed during combat, so the secure Place button consumes the last run
+-- prepared out of combat and PLAYER_REGEN_ENABLED refreshes it afterward.
+--
+-- IsRaidMarkerActive answers a SECRET boolean during chat messaging lockdown:
+-- on every dungeon and raid map, in or out of combat, and through boss
+-- encounters, keystones and PvP matches. A secret cannot choose which
+-- attributes to write; no snippet can read marker state, and the one secure
+-- action that tests it (the worldmarker toggle) flips a single fixed marker,
+-- so it cannot pick the first free one. While the answer is secret the run
+-- already prepared is kept, and Place, Undo and Clear carry on by position
+-- exactly as they do in combat. A full Star to Skull run starts instead when
+-- the instance changed (runtime.qfZonedPending, latched at PLAYER_ENTERING_WORLD
+-- so a zone-in during combat still lands here), when no run exists yet, or
+-- when the run is used up -- clears are invisible while secret (ours, /cwm,
+-- another player's), so an exhausted run starts over rather than going dead.
+-- Markers already on the ground are not skipped then. The answers are all
+-- read before anything is written, so a secret never leaves a half-built run.
+-- An instance change also empties the Undo stack: its markers are gone.
+local function PrimeQuickFire(place)
+    if not place or InCombatLockdown() then return end
+    local zoned = runtime.qfZonedPending
+    local free = runtime.qfFree
+    if not free then free = {}; runtime.qfFree = free end
+    for i = 1, 8 do
+        local active = IsRaidMarkerActive and IsRaidMarkerActive(SYMBOL_TO_WORLD[i])
+        if issecretvalue(active) then
+            local n = tonumber(place:GetAttribute("qfAvailCount"))
+            if zoned or not n or (tonumber(place:GetAttribute("qfAvailPos")) or 0) >= n then
+                for j = 1, 8 do place:SetAttribute("qfAvail" .. j, j) end
+                place:SetAttribute("qfAvailCount", 8)
+                place:SetAttribute("qfAvailPos", 0)
+                if zoned or not n then place:SetAttribute("qfDepth", 0) end
+                runtime.qfZonedPending = nil
+            end
+            return
+        end
+        free[i] = not active
+    end
+    local count = 0
+    for i = 1, 8 do
+        if free[i] then
+            count = count + 1
+            place:SetAttribute("qfAvail" .. count, i)
+        end
+    end
+    for i = count + 1, 8 do place:SetAttribute("qfAvail" .. i, nil) end
+    place:SetAttribute("qfAvailCount", count)
+    place:SetAttribute("qfAvailPos", 0)
+    if zoned then place:SetAttribute("qfDepth", 0) end
+    runtime.qfZonedPending = nil
+end
+
+-- The three invisible buttons are created only after Quick Fire is enabled.
+-- Their secure click snippets keep Place, Undo and Clear usable in combat;
+-- changing the bindings themselves still follows WoW's normal combat lock.
+local function BuildQuickFire()
+    if runtime.qfPlace then return end
+
+    runtime.qfHeader = CreateFrame("Frame", "EllesmereUIRaidToolsQuickFireHeader",
+        UIParent, "SecureHandlerBaseTemplate")
+
+    local place = CreateFrame("Button", "EllesmereUIRaidToolsQuickFirePlace",
+        UIParent, "SecureActionButtonTemplate")
+    place:RegisterForClicks("AnyDown")
+    place:SetAttribute("useOnKeyDown", true)
+    place:EnableMouse(false)
+    place:SetSize(1, 1)
+    place:SetAlpha(0)
+    place:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", -120, -120)
+    place:Show()
+    place:SetAttribute("qfCount", 8)
+    place:SetAttribute("qfDepth", 0)
+    for i = 1, 8 do
+        place:SetAttribute("qfMarker" .. i, SYMBOL_TO_WORLD[i])
+        place:SetAttribute("qfPlaceMacro" .. i,
+            (SLASH_WORLD_MARKER1 or "/wm") .. " [@cursor] " .. SYMBOL_TO_WORLD[i])
+    end
+    place:SetScript("PreClick", function(self) PrimeQuickFire(self) end)
+    SecureHandlerWrapScript(place, "OnClick", runtime.qfHeader, [[
+        self:SetAttribute("type", nil)
+        self:SetAttribute("macrotext", nil)
+        local n = tonumber(self:GetAttribute("qfCount")) or 8
+        local available = tonumber(self:GetAttribute("qfAvailCount")) or 0
+        local nextPos = (tonumber(self:GetAttribute("qfAvailPos")) or 0) + 1
+        if nextPos > available then return end
+        local pos = tonumber(self:GetAttribute("qfAvail" .. nextPos))
+        if not pos then return end
+        self:SetAttribute("qfAvailPos", nextPos)
+
+        local depth = tonumber(self:GetAttribute("qfDepth")) or 0
+        if depth >= n then
+            for i = 1, n - 1 do
+                self:SetAttribute("qfStack" .. i,
+                    self:GetAttribute("qfStack" .. (i + 1)))
+            end
+            depth = n - 1
+        end
+        depth = depth + 1
+        self:SetAttribute("qfDepth", depth)
+        self:SetAttribute("qfStack" .. depth, pos)
+        self:SetAttribute("macrotext", self:GetAttribute("qfPlaceMacro" .. pos))
+        self:SetAttribute("type", "macro")
+    ]], [[
+        self:SetAttribute("type", nil)
+        self:SetAttribute("macrotext", nil)
+    ]])
+
+    local undo = CreateFrame("Button", "EllesmereUIRaidToolsQuickFireUndo",
+        UIParent, "SecureActionButtonTemplate")
+    undo:RegisterForClicks("AnyDown")
+    undo:SetAttribute("useOnKeyDown", true)
+    undo:EnableMouse(false)
+    undo:SetSize(1, 1)
+    undo:SetAlpha(0)
+    undo:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", -124, -120)
+    undo:Show()
+    SecureHandlerSetFrameRef(undo, "place", place)
+    SecureHandlerWrapScript(undo, "OnClick", runtime.qfHeader, [[
+        self:SetAttribute("type", nil)
+        self:SetAttribute("action", nil)
+        self:SetAttribute("marker", nil)
+        local place = self:GetFrameRef("place")
+        local depth = place and (tonumber(place:GetAttribute("qfDepth")) or 0) or 0
+        if depth < 1 then return end
+        local pos = tonumber(place:GetAttribute("qfStack" .. depth))
+        if not pos then return end
+        place:SetAttribute("qfStack" .. depth, nil)
+        place:SetAttribute("qfDepth", depth - 1)
+        local availablePos = tonumber(place:GetAttribute("qfAvailPos")) or 0
+        if availablePos > 0
+           and tonumber(place:GetAttribute("qfAvail" .. availablePos)) == pos then
+            place:SetAttribute("qfAvailPos", availablePos - 1)
+        end
+        self:SetAttribute("marker", place:GetAttribute("qfMarker" .. pos))
+        self:SetAttribute("action", "clear")
+        self:SetAttribute("type", "worldmarker")
+    ]], [[
+        self:SetAttribute("type", nil)
+        self:SetAttribute("action", nil)
+        self:SetAttribute("marker", nil)
+    ]])
+
+    local clear = CreateFrame("Button", "EllesmereUIRaidToolsQuickFireClear",
+        UIParent, "SecureActionButtonTemplate")
+    clear:RegisterForClicks("AnyDown")
+    clear:SetAttribute("useOnKeyDown", true)
+    clear:EnableMouse(false)
+    clear:SetSize(1, 1)
+    clear:SetAlpha(0)
+    clear:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", -128, -120)
+    clear:Show()
+    SecureHandlerSetFrameRef(clear, "place", place)
+    SecureHandlerWrapScript(clear, "OnClick", runtime.qfHeader, [[
+        local place = self:GetFrameRef("place")
+        if place then
+            local n = tonumber(place:GetAttribute("qfCount")) or 8
+            place:SetAttribute("qfDepth", 0)
+            place:SetAttribute("qfAvailCount", n)
+            place:SetAttribute("qfAvailPos", 0)
+            for i = 1, n do
+                place:SetAttribute("qfAvail" .. i, i)
+                place:SetAttribute("qfStack" .. i, nil)
+            end
+        end
+        self:SetAttribute("macrotext", self:GetAttribute("qfClearMacro"))
+        self:SetAttribute("type", "macro")
+    ]], [[
+        self:SetAttribute("type", nil)
+        self:SetAttribute("macrotext", nil)
+    ]])
+    clear:SetAttribute("qfClearMacro",
+        (SLASH_CLEAR_WORLD_MARKER1 or "/cwm") .. " " .. (ALL or "All"))
+
+    runtime.qfPlace, runtime.qfUndo, runtime.qfClear = place, undo, clear
+    runtime.qfBindingOwner = CreateFrame("Frame")
+    PrimeQuickFire(place)
+end
+
+local function ApplyQuickFireBindings()
+    local p = P()
+    if runtime.qfBindingOwner then ClearOverrideBindings(runtime.qfBindingOwner) end
+    if not p or p.quickFire ~= true or Mode() == "never" or AssistSuppressed() then return end
+
+    BuildQuickFire()
+    PrimeQuickFire(runtime.qfPlace)
+    local bindings = {
+        { p.quickFirePlaceKey, "EllesmereUIRaidToolsQuickFirePlace" },
+        { p.quickFireUndoKey,  "EllesmereUIRaidToolsQuickFireUndo" },
+        { p.quickFireClearKey, "EllesmereUIRaidToolsQuickFireClear" },
+    }
+    for _, binding in ipairs(bindings) do
+        if binding[1] and binding[1] ~= "" then
+            SetOverrideBindingClick(runtime.qfBindingOwner, false, binding[1], binding[2])
+        end
+    end
+end
+
 -------------------------------------------------------------------------------
 --  Lifecycle
 --
@@ -1690,6 +2059,30 @@ local function EnsureEvents()
                 return
             end
             if Mode() == "never" then return end
+            -- A zone change repaints the band too: the markers it showed belong
+            -- to the ground just left.
+            if (event == "RAID_TARGET_UPDATE" or event == "PLAYER_ENTERING_WORLD")
+               and ShowAs() == "compact" then
+                RefreshCompactMarkerState()
+            end
+            -- Both features share these events, but each only does work while
+            -- enabled. An old Quick Fire frame can survive being disabled. An
+            -- instance change is latched for the next prime out of combat (see
+            -- PrimeQuickFire); a loading screen inside the same instance is not one.
+            if event == "PLAYER_ENTERING_WORLD" then
+                local zone = select(8, GetInstanceInfo())
+                if zone ~= runtime.qfZone then
+                    runtime.qfZone = zone
+                    runtime.qfZonedPending = true
+                end
+            end
+            if event == "RAID_TARGET_UPDATE" or event == "PLAYER_REGEN_ENABLED"
+               or event == "PLAYER_ENTERING_WORLD" then
+                local p = P()
+                if p and p.quickFire == true and runtime.qfPlace then
+                    PrimeQuickFire(runtime.qfPlace)
+                end
+            end
             RefreshPermissions()
             RefreshAssistGate()
         end)
@@ -1698,6 +2091,12 @@ local function EnsureEvents()
     ev:RegisterEvent("PARTY_LEADER_CHANGED")
     ev:RegisterEvent("PLAYER_ENTERING_WORLD")
     ev:RegisterEvent("PLAYER_REGEN_ENABLED")
+    local p = P()
+    if Mode() ~= "never" and (ShowAs() == "compact" or (p and p.quickFire == true)) then
+        ev:RegisterEvent("RAID_TARGET_UPDATE")
+    else
+        ev:UnregisterEvent("RAID_TARGET_UPDATE")
+    end
 end
 local function DropEvents()
     if ev then ev:UnregisterAllEvents() end
@@ -1807,7 +2206,12 @@ local function RegisterUnlock()
             local PP = EllesmereUI and EllesmereUI.PP
             p.compactWidth = math.max(COMPACT_MIN_W,
                 PP and PP.Snap(newW) or math.floor(newW + 0.5))
-            if sections.Group then ApplyLayout() end
+            -- An anchor pass can reach this in combat: the layout shows and hides
+            -- protected buttons, so it waits for the regen Apply.
+            if sections.Group then
+                if InCombatLockdown() then applyPending = true; EnsureEvents()
+                else ApplyLayout() end
+            end
         end,
         setHeight = function(_, newH)
             local p = P()
@@ -1815,7 +2219,10 @@ local function RegisterUnlock()
             local PP = EllesmereUI and EllesmereUI.PP
             p.compactHeight = math.max(COMPACT_MIN_H,
                 PP and PP.Snap(newH) or math.floor(newH + 0.5))
-            if sections.Group then ApplyLayout() end
+            if sections.Group then
+                if InCombatLockdown() then applyPending = true; EnsureEvents()
+                else ApplyLayout() end
+            end
         end,
         savePos = function(_, point, relPoint, x, y)
             if not point then return end
@@ -1852,6 +2259,9 @@ end
 -- protected as Hide). So in combat the whole request is parked behind applyPending,
 -- with the REGEN listener guaranteed alive to finish it.
 function Apply()
+    -- Raid Buff Check registers plain events only, so it follows the settings
+    -- even in combat and with the panels on Never.
+    if ns.BuffCheckSync then ns.BuffCheckSync() end
     if InCombatLockdown() then
         applyPending = true
         EnsureEvents()
@@ -1875,6 +2285,7 @@ function Apply()
             iconBtn:Hide()
             ClearOverrideBindings(toggleButton)
         end
+        if runtime.qfBindingOwner then ClearOverrideBindings(runtime.qfBindingOwner) end
         -- Fully off and nothing pending: no reason to keep hearing roster
         -- spam. Never-activated sessions never created the frame at all.
         DropEvents()
@@ -1896,6 +2307,7 @@ function Apply()
     ApplyPositions()
     ApplyVisibility()
     ApplyToggleKeybind()
+    ApplyQuickFireBindings()
     ApplyFonts()
     RefreshPermissions(true)
 end
@@ -1931,17 +2343,17 @@ end
 SLASH_EUIRAIDTOOLS1 = "/euiraid"
 SlashCmdList["EUIRAIDTOOLS"] = function()
     if Mode() == "never" then
-        EllesmereUI.Print("|cff0cd29fEllesmereUI:|r " .. EllesmereUI.L("Raid Tools is disabled in the EllesmereUI options."))
+        EllesmereUI.Print(EllesmereUI.COLOR_CODES.BRAND .. "EllesmereUI:|r " .. EllesmereUI.L("Raid Tools is disabled in the EllesmereUI options."))
         return
     end
     if InCombatLockdown() then
-        EllesmereUI.Print("|cff0cd29fEllesmereUI:|r " .. EllesmereUI.L("Raid Tools cannot be toggled by slash command in combat -- use the keybind."))
+        EllesmereUI.Print(EllesmereUI.COLOR_CODES.BRAND .. "EllesmereUI:|r " .. EllesmereUI.L("Raid Tools cannot be toggled by slash command in combat -- use the keybind."))
         return
     end
     -- The snippet would refuse anyway (enabled is false while the gate is
     -- shut); saying so beats a slash command that looks broken.
     if AssistSuppressed() then
-        EllesmereUI.Print("|cff0cd29fEllesmereUI:|r " .. EllesmereUI.L("Raid Tools is hidden in a raid without leader or assist -- none of its buttons work there."))
+        EllesmereUI.Print(EllesmereUI.COLOR_CODES.BRAND .. "EllesmereUI:|r " .. EllesmereUI.L("Raid Tools is hidden in a raid without leader or assist -- none of its buttons work there."))
         return
     end
     BuildAll()

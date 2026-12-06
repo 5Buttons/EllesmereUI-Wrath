@@ -1,10 +1,13 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_ProfileSync.lua
 --  Profile sync mirror groups, per-module sync exclusions, and the sync
 --  popup anchored to the sidebar. Loads after EllesmereUI_Fonts.lua.
 -------------------------------------------------------------------------------
 local EllesmereUI = _G.EllesmereUI
+-- Private namespace shared with EllesmereUI.lua (sidebar buttons).
+local _, EUI_NS = ...
+EUI_NS = EUI_NS.__euiCoreNS or EUI_NS  -- standalone builds: the core's own table (EllesmereUI.lua)
 
 -------------------------------------------------------------------------------
 --  Profile Sync System (mirror groups)
@@ -15,12 +18,15 @@ local EllesmereUI = _G.EllesmereUI
 --  [folder] = { key = true }; dot-wildcard "bars.*.growDirection" skips that key in any sub-table of bars.
 -------------------------------------------------------------------------------
 do
-    -- Modules that should NOT get a sync icon (no per-profile settings)
-    local SYNC_EXEMPT = { EllesmereUIPartyMode = true }
+    -- Modules that should NOT get a sync icon (no per-profile settings; Loadout
+    -- Manager and Simple Loot Council keep stores of their own)
+    local SYNC_EXEMPT = { EllesmereUIPartyMode = true,
+        EllesmereUISimpleLootCouncil = true }
     EllesmereUI._syncExempt = SYNC_EXEMPT
 
-    -- Modules with a sync icon but no per-profile data (always "synced"): none ship on 3.3.5.
-    local SYNC_GLOBAL_ONLY = {}
+    -- Modules with a sync icon but no per-profile data (always "synced"). BlizzardSkin hosts
+    -- Dragon Riding's per-profile DB; its sync icon routes to EllesmereUIDragonRiding via syncFolder.
+    local SYNC_GLOBAL_ONLY = { EllesmereUIForeverEssentials = true }
     EllesmereUI._syncGlobalOnly = SYNC_GLOBAL_ONLY
 
     -- Exclusion registry: keys NOT copied during sync (flat or dot-wildcard, see banner)
@@ -137,10 +143,12 @@ do
                         for ck, cv in pairs(v) do
                             if type(cv) == "table" then
                                 local subCopy = {}
+                                local subPath = fullKey .. "." .. tostring(ck)
                                 for sk, sv in pairs(cv) do
-                                    if not childExclusions[tostring(sk)] then
+                                    local leafPath = subPath .. "." .. tostring(sk)
+                                    if not childExclusions[tostring(sk)] and not exclusions[leafPath] then
                                         if type(sv) == "table" then
-                                            subCopy[sk] = SelectiveCopy(sv, {})
+                                            subCopy[sk] = SelectiveCopy(sv, exclusions, leafPath)
                                         else
                                             subCopy[sk] = sv
                                         end
@@ -164,10 +172,30 @@ do
     end
     EllesmereUI._SelectiveCopy = SelectiveCopy
 
+    -- True when an exclusion is fullKey itself or a path below it, by string prefix; a
+    -- wildcard only counts above its '*', so a removed list entry goes with its
+    -- wildcard-excluded leaves.
+    local function HoldsExclusion(exclusions, fullKey)
+        if exclusions[fullKey] then return true end
+        local pre = fullKey .. "."
+        for exKey in pairs(exclusions) do
+            if exKey:sub(1, #pre) == pre then return true end
+        end
+        return false
+    end
+
     -- Exclusion-aware deep overlay for destinations with existing data: writes src into dst
     -- leaf-by-leaf wherever an exclusion path (flat/dotted/wildcard) touches the subtree, so
     -- excluded keys keep dest values (replacing a parent whole would delete them).
     function EllesmereUI._SelectiveOverlay(src, dst, exclusions, deepCopy, parentPath)
+        -- Mirror deletions, as the full copy does: drop dest keys the source no
+        -- longer has, unless they hold excluded data.
+        for k in pairs(dst) do
+            if src[k] == nil then
+                local fullKey = parentPath and (parentPath .. "." .. tostring(k)) or tostring(k)
+                if not HoldsExclusion(exclusions, fullKey) then dst[k] = nil end
+            end
+        end
         for k, v in pairs(src) do
             local keyStr = tostring(k)
             local fullKey = parentPath and (parentPath .. "." .. keyStr) or keyStr
@@ -190,13 +218,34 @@ do
                         -- Merge each sub-table, preserving excluded child keys
                         if type(dst[k]) ~= "table" then dst[k] = {} end
                         local dstContainer = dst[k]
+                        for ck in pairs(dstContainer) do
+                            if v[ck] == nil
+                               and not HoldsExclusion(exclusions, fullKey .. "." .. tostring(ck)) then
+                                dstContainer[ck] = nil
+                            end
+                        end
                         for ck, cv in pairs(v) do
                             if type(cv) == "table" then
                                 if type(dstContainer[ck]) ~= "table" then dstContainer[ck] = {} end
                                 local dstSub = dstContainer[ck]
+                                local subPath = fullKey .. "." .. tostring(ck)
+                                -- Exact paths below the wildcard (override-owned keys) are
+                                -- excluded too, not only the wildcard child names.
+                                for sk in pairs(dstSub) do
+                                    if cv[sk] == nil and not childExclusions[tostring(sk)]
+                                       and not HoldsExclusion(exclusions, subPath .. "." .. tostring(sk)) then
+                                        dstSub[sk] = nil
+                                    end
+                                end
                                 for sk, sv in pairs(cv) do
-                                    if not childExclusions[tostring(sk)] then
-                                        dstSub[sk] = type(sv) == "table" and deepCopy(sv) or sv
+                                    local leafPath = subPath .. "." .. tostring(sk)
+                                    if not childExclusions[tostring(sk)] and not exclusions[leafPath] then
+                                        if type(sv) == "table" and HoldsExclusion(exclusions, leafPath) then
+                                            if type(dstSub[sk]) ~= "table" then dstSub[sk] = {} end
+                                            EllesmereUI._SelectiveOverlay(sv, dstSub[sk], exclusions, deepCopy, leafPath)
+                                        else
+                                            dstSub[sk] = type(sv) == "table" and deepCopy(sv) or sv
+                                        end
                                     end
                                 end
                             else
@@ -410,23 +459,77 @@ EllesmereUI.RegisterSyncExclusions("EllesmereUIUnitFrames", {
     "boss.frameWidth", "boss.healthHeight",
 })
 
+EllesmereUI.RegisterSyncExclusions("EllesmereUICooldownManager", {
+    "cdmBarPositions",
+    "cdmBars.bars.*.iconSize",
+    "cdmBars.bars.*.numRows",
+    "cdmBars.bars.*.anchorFirstRow",
+    "cdmBars.bars.*.rowGrowDirection",
+    "cdmBars.bars.*.spacing",
+    "cdmBars.bars.*.verticalOrientation",
+    "cdmBars.bars.*.anchorTo",
+    "cdmBars.bars.*.anchorPosition",
+    "cdmBars.bars.*.anchorOffsetX",
+    "cdmBars.bars.*.anchorOffsetY",
+    "cdmBars.bars.*.keybindOffsetX",
+    "cdmBars.bars.*.keybindOffsetY",
+    "cdmBars.bars.*.keybindAnchor",
+    -- Rotation Assist Icon: unlock position, size and keybind placement
+    "rotationAssistIcon.position",
+    "rotationAssistIcon.iconSize",
+    "rotationAssistIcon.keybindAnchor",
+    "rotationAssistIcon.keybindOffsetX",
+    "rotationAssistIcon.keybindOffsetY",
+})
 
+EllesmereUI.RegisterSyncExclusions("EllesmereUIResourceBars", {
+    "health.width", "health.height", "health.offsetX", "health.offsetY", "health.orientation",
+    "primary.width", "primary.height", "primary.offsetX", "primary.offsetY", "primary.orientation",
+    "secondary.pipWidth", "secondary.pipHeight", "secondary.pipSpacing", "secondary.pipOrientation",
+    "secondary.offsetX", "secondary.offsetY",
+    "castBar.width", "castBar.height", "castBar.anchorX", "castBar.anchorY", "castBar.unlockPos",
+    "totemBar.iconSize", "totemBar.spacing", "totemBar.unlockPos",
+    "callTotemBar.iconSize", "callTotemBar.spacing", "callTotemBar.unlockPos",
+    "general.anchorX", "general.anchorY", "general.orientation",
+})
 
+EllesmereUI.RegisterSyncExclusions("EllesmereUIAuraBuffReminders", {
+    "unlockPos",
+    "display.xOffset", "display.yOffset",
+})
 
 EllesmereUI.RegisterSyncExclusions("EllesmereUIRaidFrames", {
     "unlockPos",
 })
 
+EllesmereUI.RegisterSyncExclusions("EllesmereUIMythicTimer", {
+    "standalonePos",
+    "scale",
+    "frameWidth",
+})
 
 -- Dragon Riding HUD position (unlockPos) stays per-profile on sync, like every module.
+EllesmereUI.RegisterSyncExclusions("EllesmereUIDragonRiding", {
+    "unlockPos",
+})
 
--- QoL Secondary Stats/FPS positions and the cursor slice (GCD ring, cast circle, at
--- profile.cursor) stay per-profile on sync: exported intact, never push-overwritten.
+-- QoL Secondary Stats/FPS/Target Distance/alert positions, the cursor slice (GCD ring, cast circle, at
+-- profile.cursor) and the Battle Res, Bloodlust, Loot Roll Frame and Waypoint Arrow positions stay per-profile on
+-- sync: exported intact, never push-overwritten.
 EllesmereUI.RegisterSyncExclusions("EllesmereUIQoL", {
     "secondaryStatsPos",
     "fpsPos",
+    "targetDistancePos",
+    "alertsPos",
+    "combatAlertPos",
+    "groupDeathAlertPos",
+    "durWarnPos",
     "cursor.gcd.pos",
     "cursor.castCircle.pos",
+    "battleRes.pos",
+    "bloodlust.pos",
+    "lootRolls.pos",
+    "waypointArrow.pos",
 })
 
 -- Minimap settings nest under profile.minimap.
@@ -438,6 +541,7 @@ EllesmereUI.RegisterSyncExclusions("EllesmereUIMinimap", {
 -- Chat settings nest under profile.chat.
 EllesmereUI.RegisterSyncExclusions("EllesmereUIChat", {
     "chat.chatPosition",   -- unlock drag position
+    "chat.chatScreenPoint", -- the screen point that position is measured from
     "chat.chatWidth",      -- unlock resize-handle width
     "chat.chatHeight",     -- unlock resize-handle height
     "chat.toastPosition",  -- BNet toast unlock position
@@ -445,6 +549,12 @@ EllesmereUI.RegisterSyncExclusions("EllesmereUIChat", {
 })
 
 -- Damage Meters settings nest under profile.dm.
+EllesmereUI.RegisterSyncExclusions("EllesmereUIDamageMeters", {
+    "dm.standaloneTimerPos",  -- drag-written standalone timer position
+    "dm.windows.*.position",  -- per-window drag position
+    "dm.windows.*.width",     -- per-window drag-resize width
+    "dm.windows.*.height",    -- per-window drag-resize height
+})
 
 -- DataBars per-bar geometry lives in the top-level bars array (wildcard shape as ActionBars).
 EllesmereUI.RegisterSyncExclusions("EllesmereUIDataBars", {
@@ -456,7 +566,7 @@ EllesmereUI.RegisterSyncExclusions("EllesmereUIDataBars", {
 
 -- Bags is the one auto-synced module: without this the bank position mirrors across profiles.
 EllesmereUI.RegisterSyncExclusions("EllesmereUIBags", {
-    "bankPosition",  -- bank window shift-drag position
+    "bankPosition",  -- bank window drag position
 })
 
 -------------------------------------------------------------------------------
@@ -488,7 +598,7 @@ do
             nf:SetFrameLevel(150)
             nf:EnableMouse(true)
             local bg = nf:CreateTexture(nil, "BACKGROUND")
-            bg:SetAllPoints(); bg:SetTexture(15/255, 17/255, 22/255, 1)
+            bg:SetAllPoints(); bg:SetColorTexture(17/255, 15/255, 12/255, 1)
             nf._bg = bg
             -- Fullscreen dimmer: darkens and click-blocks everything behind
             local dim = CreateFrame("Frame", nil, overlayParent)
@@ -498,9 +608,16 @@ do
             dim:EnableMouse(true)
             dim:Hide()
             local dimTex = dim:CreateTexture(nil, "BACKGROUND")
-            dimTex:SetAllPoints(); dimTex:SetTexture(0, 0, 0, 0.55)
+            dimTex:SetAllPoints(); dimTex:SetColorTexture(0, 0, 0, 0.55)
             nf._dimmer = dim
             nf:SetScript("OnHide", function(self) self._dimmer:Hide() end)
+            -- Escape backs out like Cancel (consumes Escape only).
+            EllesmereUI.PopupTakeKeys(nf, nf)
+            nf:SetScript("OnKeyDown", function(self, key)
+                if InCombatLockdown() then return end
+                self:SetPropagateKeyboardInput(key ~= "ESCAPE")
+                if key == "ESCAPE" and self._ui then self._ui.cancelBtn:Click() end
+            end)
             EllesmereUI._syncConfirmFrame = nf
             -- Controller cursor: the dimmer and the panel block what is under
             -- them without being stops.
@@ -511,12 +628,6 @@ do
         end
         local f = EllesmereUI._syncConfirmFrame
 
-        -- Clean old children/regions (recycled frame)
-        for _, c in ipairs({f:GetChildren()}) do c:Hide(); c:SetParent(nil) end
-        for _, r in ipairs({f:GetRegions()}) do
-            if r ~= f._bg then r:Hide(); r:SetParent(EllesmereUI.RegionTrash) end
-        end
-
         local function MakeFont(parent, size, r, g, b, a)
             local fs = parent:CreateFontString(nil, "OVERLAY")
             if EllesmereUI and EllesmereUI.PrimeFontShadow then EllesmereUI.PrimeFontShadow(fs, true) end
@@ -525,81 +636,159 @@ do
             return fs
         end
 
-        if PP then EllesmereUI.MakeBorder(f, 1, 1, 1, 0.15, PP) end
-        f:ClearAllPoints()
-        f:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
-
-        local cy = -PAD
-
-        local title = MakeFont(f, 14, 1, 1, 1, 0.9)
-        title:SetPoint("TOP", f, "TOP", 0, cy)
-        title:SetText(EllesmereUI.L(opts.hadGroup and "Update Sync Group" or "Create Sync Group"))
-        cy = cy - 22 - 8
-
-        local msg = MakeFont(f, 11, 1, 1, 1, 0.6)
-        msg:SetPoint("TOP", f, "TOP", 0, cy)
-        msg:SetWidth(W - PAD * 2)
-        msg:SetJustifyH("CENTER")
-        msg:SetText(EllesmereUI.Lf("All selected profiles will keep their %1$s settings in sync: changes made on any of them carry over to the others. Choose which profile's settings the group starts from.", EllesmereUI.L(opts.displayName)))
-        cy = cy - (msg:GetStringHeight() or 42) - 14
-
-        local ddLabel = MakeFont(f, 11, 1, 1, 1, 0.5)
-        ddLabel:SetPoint("TOP", f, "TOP", 0, cy)
-        ddLabel:SetText(EllesmereUI.L("Sync settings from:"))
-        cy = cy - 16 - 6
-
-        local seedChoice = opts.defaultSeed
-        local ddValues = { _noLoc = true }  -- profile names: never translate
-        for _, name in ipairs(opts.memberOrder) do ddValues[name] = name end
-        local DD_W = 190
-        local DD_SCALE = 0.85
-        local ddVisW = math.floor(DD_W * DD_SCALE + 0.5)
-        local ddVisH = math.floor(30 * DD_SCALE + 0.5)
-        local ddHolder = CreateFrame("Frame", nil, f)
-        ddHolder:SetSize(ddVisW, ddVisH)
-        ddHolder:SetPoint("TOP", f, "TOP", 0, cy)
-        ddHolder:SetFrameLevel(f:GetFrameLevel() + 1)
-        local ddBtn = EllesmereUI.BuildDropdownControl(ddHolder, DD_W, ddHolder:GetFrameLevel() + 1,
-            ddValues, opts.memberOrder,
-            function() return seedChoice end,
-            function(v) seedChoice = v end)
-        ddBtn:SetScale(DD_SCALE)
-        ddBtn:SetPoint("TOPLEFT", ddHolder, "TOPLEFT", 0, 0)
-        -- Menu is created lazily at UIParent scale; match it to the scaled button once it exists
-        ddBtn:HookScript("OnClick", function(self)
-            if self._ddMenu and self._ddMenu:GetScale() ~= DD_SCALE then
-                self._ddMenu:SetScale(DD_SCALE)
-            end
-        end)
-        cy = cy - ddVisH - 14
-
-        if opts.hasWarning then
-            local warn = MakeFont(f, 10, 0.92, 0.3, 0.3, 1)
-            warn:SetPoint("TOP", f, "TOP", 0, cy)
-            warn:SetWidth(W - PAD * 2)
-            warn:SetJustifyH("CENTER")
-            warn:SetText(EllesmereUI.L("Position and size settings are not synced and keep each profile's own values."))
-            cy = cy - (warn:GetStringHeight() or 26) - 14
-        end
-
         local function MakeBtn(label, r, g, b, a, hr, hg, hb)
             local btn = CreateFrame("Button", nil, f)
             btn:SetSize(120, 26)
             btn:SetFrameLevel(f:GetFrameLevel() + 1)
             local bgT = btn:CreateTexture(nil, "BACKGROUND")
-            bgT:SetAllPoints(); bgT:SetTexture(r, g, b, a)
+            bgT:SetAllPoints(); bgT:SetColorTexture(r, g, b, a)
             local lbl = btn:CreateFontString(nil, "OVERLAY")
             if EllesmereUI and EllesmereUI.PrimeFontShadow then EllesmereUI.PrimeFontShadow(lbl, false) end
             lbl:SetFont(fontPath, 10, "")
             lbl:SetTextColor(1, 1, 1, 1); lbl:SetPoint("CENTER"); lbl:SetText(label)
-            btn:SetScript("OnEnter", function() bgT:SetTexture(hr, hg, hb, 1) end)
-            btn:SetScript("OnLeave", function() bgT:SetTexture(r, g, b, a) end)
+            btn:SetScript("OnEnter", function() bgT:SetColorTexture(hr, hg, hb, 1) end)
+            btn:SetScript("OnLeave", function() bgT:SetColorTexture(r, g, b, a) end)
+            -- Back to rest (each show starts un-hovered), in the font path given.
+            btn._reset = function(fp)
+                bgT:SetColorTexture(r, g, b, a)
+                lbl:SetFont(fp, 10, "")
+            end
             return btn
         end
 
-        local cancelBtn = MakeBtn(EllesmereUI.L("Cancel"), 0.18, 0.19, 0.22, 0.9, 0.25, 0.26, 0.3)
+        local DD_W = 190
+        local DD_SCALE = 0.85
+        local ddVisW = math.floor(DD_W * DD_SCALE + 0.5)
+        local ddVisH = math.floor(30 * DD_SCALE + 0.5)
+
+        -- The dropdown lists this call's members. Its values and order tables are the
+        -- same ones every call, so the built control keeps reading them.
+        local ui = f._ui
+        local ddValues = ui and ui.ddValues or { _noLoc = true }  -- profile names: never translate
+        local ddOrder = ui and ui.ddOrder or {}
+        local members = opts.memberOrder
+        local sameMembers = ui and #ddOrder == #members
+        if sameMembers then
+            for i = 1, #members do
+                if ddOrder[i] ~= members[i] then sameMembers = false; break end
+            end
+        end
+        if not sameMembers then
+            wipe(ddValues); wipe(ddOrder)
+            ddValues._noLoc = true
+            for i, name in ipairs(members) do
+                ddOrder[i] = name
+                ddValues[name] = name
+            end
+        end
+
+        -- Built once on the recycled frame; every call re-applies the font, texts,
+        -- positions and the buttons' actions.
+        if not ui then
+            ui = { ddValues = ddValues, ddOrder = ddOrder }
+            f._ui = ui
+            if PP then EllesmereUI.MakeRoundedBorder(f, 1, 1, 1, 0.15, f._bg) end
+            ui.title = MakeFont(f, 14, 1, 1, 1, 0.9)
+            ui.msg = MakeFont(f, 11, 1, 1, 1, 0.6)
+            ui.msg:SetWidth(W - PAD * 2)
+            ui.msg:SetJustifyH("CENTER")
+            ui.ddLabel = MakeFont(f, 11, 1, 1, 1, 0.5)
+
+            ui.seedChoice = opts.defaultSeed
+            local ddHolder = CreateFrame("Frame", nil, f)
+            ddHolder:SetSize(ddVisW, ddVisH)
+            ddHolder:SetFrameLevel(f:GetFrameLevel() + 1)
+            local ddBtn = EllesmereUI.BuildDropdownControl(ddHolder, DD_W, ddHolder:GetFrameLevel() + 1,
+                ddValues, ddOrder,
+                function() return ui.seedChoice end,
+                function(v) ui.seedChoice = v end)
+            ddBtn:SetScale(DD_SCALE)
+            ddBtn:SetPoint("TOPLEFT", ddHolder, "TOPLEFT", 0, 0)
+            -- Menu is created lazily at UIParent scale; match it to the scaled button once it exists
+            ddBtn:HookScript("OnClick", function(self)
+                if self._ddMenu and self._ddMenu:GetScale() ~= DD_SCALE then
+                    self._ddMenu:SetScale(DD_SCALE)
+                end
+            end)
+            ui.ddHolder, ui.ddBtn = ddHolder, ddBtn
+
+            ui.warn = MakeFont(f, 10, 0.92, 0.3, 0.3, 1)
+            ui.warn:SetWidth(W - PAD * 2)
+            ui.warn:SetJustifyH("CENTER")
+            ui.warn:SetText(EllesmereUI.L("Position and size settings are not synced and keep each profile's own values."))
+
+            ui.cancelBtn = MakeBtn(EllesmereUI.L("Cancel"), 0.172, 0.164, 0.156, 0.9, 0.231, 0.222, 0.215)
+            ui.confirmBtn = MakeBtn(EllesmereUI.L("Sync"), 0.05, 0.52, 0.39, 0.8, 0.07, 0.62, 0.49)
+
+            -- X close (standard popup chrome), backs out like Cancel.
+            local closeBtn = CreateFrame("Button", nil, f)
+            closeBtn:SetSize(16, 16)
+            closeBtn:SetPoint("TOPRIGHT", f, "TOPRIGHT", -8, -8)
+            closeBtn:SetFrameLevel(f:GetFrameLevel() + 1)
+            local closeTex = closeBtn:CreateTexture(nil, "OVERLAY")
+            closeTex:SetAllPoints()
+            closeTex:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.png")
+            closeBtn:SetAlpha(0.5)
+            closeBtn:SetScript("OnEnter", function(self) self:SetAlpha(0.9) end)
+            closeBtn:SetScript("OnLeave", function(self) self:SetAlpha(0.5) end)
+            closeBtn:SetScript("OnClick", function() ui.cancelBtn:Click() end)
+        else
+            ui.seedChoice = opts.defaultSeed
+            if sameMembers then
+                ui.ddBtn._refreshLabel()
+            else
+                -- The member list changed: the next click builds the menu from it.
+                ui.ddBtn._invalidateMenu()
+            end
+        end
+
+        f:ClearAllPoints()
+        f:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
+
+        local cy = -PAD
+
+        local title = ui.title
+        title:SetFont(fontPath, 14, "")
+        title:ClearAllPoints()
+        title:SetPoint("TOP", f, "TOP", 0, cy)
+        title:SetText(EllesmereUI.L(opts.hadGroup and "Update Sync Group" or "Create Sync Group"))
+        cy = cy - 22 - 8
+
+        local msg = ui.msg
+        msg:SetFont(fontPath, 11, "")
+        msg:ClearAllPoints()
+        msg:SetPoint("TOP", f, "TOP", 0, cy)
+        msg:SetText(EllesmereUI.Lf("All selected profiles will keep their %1$s settings in sync: changes made on any of them carry over to the others. Choose which profile's settings the group starts from.", EllesmereUI.L(opts.displayName)))
+        cy = cy - (msg:GetStringHeight() or 42) - 14
+
+        local ddLabel = ui.ddLabel
+        ddLabel:SetFont(fontPath, 11, "")
+        ddLabel:ClearAllPoints()
+        ddLabel:SetPoint("TOP", f, "TOP", 0, cy)
+        ddLabel:SetText(EllesmereUI.L("Sync settings from:"))
+        cy = cy - 16 - 6
+
+        ui.ddHolder:ClearAllPoints()
+        ui.ddHolder:SetPoint("TOP", f, "TOP", 0, cy)
+        cy = cy - ddVisH - 14
+
+        local warn = ui.warn
+        if opts.hasWarning then
+            warn:SetFont(fontPath, 10, "")
+            warn:ClearAllPoints()
+            warn:SetPoint("TOP", f, "TOP", 0, cy)
+            warn:Show()
+            cy = cy - (warn:GetStringHeight() or 26) - 14
+        else
+            warn:Hide()
+        end
+
+        local cancelBtn, confirmBtn = ui.cancelBtn, ui.confirmBtn
+        cancelBtn._reset(fontPath)
+        confirmBtn._reset(fontPath)
+        cancelBtn:ClearAllPoints()
         cancelBtn:SetPoint("TOPRIGHT", f, "TOP", -6, cy)
-        local confirmBtn = MakeBtn(EllesmereUI.L("Sync"), 0.05, 0.52, 0.39, 0.8, 0.07, 0.62, 0.49)
+        confirmBtn:ClearAllPoints()
         confirmBtn:SetPoint("TOPLEFT", f, "TOP", 6, cy)
         cy = cy - 26
 
@@ -608,6 +797,24 @@ do
         confirmBtn:SetScript("OnClick", function()
             f:Hide()
             if not EllesmereUIDB.syncedModules then EllesmereUIDB.syncedModules = {} end
+            local seedChoice = ui.seedChoice
+            -- Automatic backup of this module in every profile the seed
+            -- overwrites; members already match a seed that is a member.
+            if seedChoice then
+                local members = EllesmereUIDB.syncedModules[opts.folder]
+                if type(members) ~= "table" or not members[seedChoice] then members = {} end
+                -- Profile order first, then targets missing from it.
+                local names, seen = {}, {}
+                local function Add(n)
+                    if not seen[n] and n ~= seedChoice and not members[n] then names[#names + 1] = n end
+                    seen[n] = true
+                end
+                for _, n in ipairs(EllesmereUI.GetProfileList()) do
+                    if opts.targets[n] then Add(n) end
+                end
+                for n in pairs(opts.targets) do Add(n) end
+                EllesmereUI.ProfileBackup_TakeSync(opts.folder, names)
+            end
             EllesmereUIDB.syncedModules[opts.folder] = opts.targets
             if seedChoice then
                 EllesmereUI.SyncModuleFromProfile(opts.folder, seedChoice, opts.targets)
@@ -673,6 +880,9 @@ do
         local WARN_MODULES = {
             EllesmereUIActionBars = true,
             EllesmereUIUnitFrames = true,
+            EllesmereUICooldownManager = true,
+            EllesmereUIResourceBars = true,
+            EllesmereUIMythicTimer = true,
             EllesmereUIRaidFrames = true,
         }
         local hasWarning = WARN_MODULES[folder]
@@ -687,27 +897,51 @@ do
             _syncPopup:SetFrameLevel(200)
             _syncPopup:EnableMouse(true)
             local bg = _syncPopup:CreateTexture(nil, "BACKGROUND")
-            bg:SetAllPoints(); bg:SetTexture(15/255, 17/255, 22/255, 1)
+            bg:SetAllPoints(); bg:SetColorTexture(17/255, 15/255, 12/255, 1)
             _syncPopup._bg = bg
-            -- Controller cursor: born hidden, so the Show below runs its OnShow
-            -- (the click-away) on the first open too.
-            if EllesmereUI.PadInUse() then _syncPopup:Hide() end
+            -- Born hidden, so the Show below runs its OnShow (the click-away)
+            -- on the first open too.
+            _syncPopup:Hide()
             EllesmereUI.TrackOverlay(_syncPopup)
             EllesmereUI.PadHint(_syncPopup, "nodepass")
+            -- Click-off to close (OnUpdate poll like CC popups) while it shows; a
+            -- click on the sync icon that opened it (_anchorBtn, set per open)
+            -- toggles it instead.
+            local function ClickOff(self)
+                if IsMouseButtonDown("LeftButton") then
+                    local anchor = self._anchorBtn
+                    if not self:IsMouseOver() and not (anchor and anchor:IsMouseOver()) then
+                        self:Hide()
+                    end
+                end
+            end
+            _syncPopup:SetScript("OnShow", function(self) self:SetScript("OnUpdate", ClickOff) end)
+            _syncPopup:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
+            -- Escape closes (consumes Escape only): the keyboard is taken on each
+            -- show and let go on each hide (after the two SetScripts above, which
+            -- would drop its hooks).
+            EllesmereUI.PopupTakeKeys(_syncPopup, _syncPopup)
+            _syncPopup:SetScript("OnKeyDown", function(self, key)
+                if InCombatLockdown() then return end
+                self:SetPropagateKeyboardInput(key ~= "ESCAPE")
+                if key == "ESCAPE" then self:Hide() end
+            end)
         end
         local popup = _syncPopup
         popup._folder = folder
         popup:SetFrameLevel(200)
 
-        -- Clean old children
-        for _, c in ipairs({popup:GetChildren()}) do c:Hide(); c:SetParent(nil) end
-        for _, r in ipairs({popup:GetRegions()}) do
-            if r ~= popup._bg then r:Hide(); r:SetParent(EllesmereUI.RegionTrash) end
-        end
-
         popup:SetSize(POPUP_W, popupH)
-        if PP then
-            EllesmereUI.MakeBorder(popup, 1, 1, 1, 0.15, PP)
+        -- The popup's border, header, profile rows (pooled by position) and action
+        -- button are built once; every open re-applies their fonts, texts, colors,
+        -- positions and actions.
+        local ui = popup._ui
+        if not ui then
+            ui = { rows = {} }
+            popup._ui = ui
+            if PP then
+                EllesmereUI.MakeRoundedBorder(popup, 1, 1, 1, 0.15, popup._bg)
+            end
         end
 
         -- Position: flush right of sidebar, centered on the sync icon, clamped
@@ -741,10 +975,33 @@ do
         local cy = -PAD
 
         -- Header: sync icon (left), title (centered), close X (right)
-        local iconTex = popup:CreateTexture(nil, "ARTWORK")
-        iconTex:SetSize(19, 19)
+        if not ui.iconTex then
+            local iconTex = popup:CreateTexture(nil, "ARTWORK")
+            iconTex:SetSize(19, 19)
+            iconTex:SetTexture(MEDIA_PATH .. "icons\\linked.png")
+            ui.iconTex = iconTex
+            ui.title = MakeFont(popup, 14, 1, 1, 1, 0.9)
+            local subtitle = MakeFont(popup, 10, 1, 1, 1, 0.45)
+            subtitle:SetWidth(POPUP_W - PAD * 2)
+            subtitle:SetJustifyH("CENTER")
+            subtitle:SetText(EllesmereUI.L("Syncing allows you to auto update all profiles whenever you change settings. This can be enabled per module."))
+            ui.subtitle = subtitle
+            local closeBtn = CreateFrame("Button", nil, popup)
+            closeBtn:SetSize(16, 16)
+            -- Header right, level with the sync icon.
+            closeBtn:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -PAD, -PAD - 1)
+            local closeTex = closeBtn:CreateTexture(nil, "OVERLAY")
+            closeTex:SetAllPoints()
+            closeTex:SetTexture(MEDIA_PATH .. "icons\\eui-close.png")
+            closeBtn:SetAlpha(0.5)
+            closeBtn:SetScript("OnEnter", function(self) self:SetAlpha(0.9) end)
+            closeBtn:SetScript("OnLeave", function(self) self:SetAlpha(0.5) end)
+            closeBtn:SetScript("OnClick", function() popup:Hide() end)
+            ui.closeBtn = closeBtn
+        end
+        local iconTex = ui.iconTex
+        iconTex:ClearAllPoints()
         iconTex:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD - 1, cy + 1)
-        iconTex:SetTexture(MEDIA_PATH .. "icons\\linked.tga")
         -- Accent when this module has an active sync group, gray otherwise
         if EllesmereUI.IsModuleSynced(folder) then
             iconTex:SetVertexColor(accentColor.r, accentColor.g, accentColor.b, 1)
@@ -752,16 +1009,17 @@ do
             iconTex:SetVertexColor(0.55, 0.55, 0.55, 1)
         end
 
-        local title = MakeFont(popup, 14, 1, 1, 1, 0.9)
+        local title = ui.title
+        title:SetFont(fontPath, 14, "")
+        title:ClearAllPoints()
         title:SetPoint("TOP", popup, "TOP", 0, cy - 1)
         title:SetText(EllesmereUI.Lf("%1$s Sync", EllesmereUI.L(displayName)))
         cy = cy - HEADER_H - 7
 
-        local subtitle = MakeFont(popup, 10, 1, 1, 1, 0.45)
+        local subtitle = ui.subtitle
+        subtitle:SetFont(fontPath, 10, "")
+        subtitle:ClearAllPoints()
         subtitle:SetPoint("TOP", popup, "TOP", 0, cy)
-        subtitle:SetWidth(POPUP_W - PAD * 2)
-        subtitle:SetJustifyH("CENTER")
-        subtitle:SetText(EllesmereUI.L("Syncing allows you to auto update all profiles whenever you change settings. This can be enabled per module."))
         cy = cy - SUBTITLE_H - 14
 
         -- Toggle rows for every profile (the active one included)
@@ -769,6 +1027,9 @@ do
         local toggleState = {}
         local hadGroup = next(currentSynced) ~= nil
         local refreshSyncBtnLabel  -- defined with the button below
+        -- The pooled rows' toggles and clicks read and write this open's state.
+        popup._toggleState = toggleState
+        popup._refreshLabel = nil
 
         local accentHex = string.format("%02x%02x%02x",
             math.floor(accentColor.r * 255 + 0.5),
@@ -776,41 +1037,61 @@ do
             math.floor(accentColor.b * 255 + 0.5))
 
         local BuildToggleControl = EllesmereUI.BuildToggleControl
-        for _, profName in ipairs(allProfiles) do
-            -- Card-style row: label left, toggle right, whole row clickable
-            local row = CreateFrame("Button", nil, popup)
-            row:SetSize(POPUP_W - PAD * 2, ROW_H)
-            row:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD, cy)
-            row:SetFrameLevel(popup:GetFrameLevel() + 1)
-            local rowBg = row:CreateTexture(nil, "BACKGROUND")
-            rowBg:SetAllPoints()
-            rowBg:SetTexture(1, 1, 1, 0.05)
-
+        local rows = ui.rows
+        for i, profName in ipairs(allProfiles) do
             local isSynced = currentSynced[profName] == true
             toggleState[profName] = isSynced
 
-            local tg, _, tgSnap = BuildToggleControl(row, row:GetFrameLevel() + 1,
-                function() return toggleState[profName] end,
-                function(v)
-                    toggleState[profName] = v
-                    if refreshSyncBtnLabel then refreshSyncBtnLabel() end
-                end,
-                { sizeRatio = 0.75 })
-            tg:SetPoint("RIGHT", row, "RIGHT", -10, 0)
+            -- Card-style row: label left, toggle right, whole row clickable
+            local row = rows[i]
+            if not row then
+                row = CreateFrame("Button", nil, popup)
+                row:SetFrameLevel(popup:GetFrameLevel() + 1)
+                local rowBg = row:CreateTexture(nil, "BACKGROUND")
+                rowBg:SetAllPoints()
+                rowBg:SetColorTexture(1, 1, 1, 0.05)
+                row._bg = rowBg
+                row._profName = profName
 
-            row:SetScript("OnClick", function()
-                toggleState[profName] = not toggleState[profName]
-                tgSnap(toggleState[profName])
-                if refreshSyncBtnLabel then refreshSyncBtnLabel() end
-            end)
-            row:SetScript("OnEnter", function() rowBg:SetTexture(1, 1, 1, 0.08) end)
-            row:SetScript("OnLeave", function() rowBg:SetTexture(1, 1, 1, 0.05) end)
-            -- Toggle hover fires the row's OnLeave (child frame); keep the card lit
-            tg:HookScript("OnEnter", function() rowBg:SetTexture(1, 1, 1, 0.08) end)
-            tg:HookScript("OnLeave", function() rowBg:SetTexture(1, 1, 1, 0.05) end)
+                local tg, _, tgSnap = BuildToggleControl(row, row:GetFrameLevel() + 1,
+                    function() return popup._toggleState[row._profName] end,
+                    function(v)
+                        popup._toggleState[row._profName] = v
+                        if popup._refreshLabel then popup._refreshLabel() end
+                    end,
+                    { sizeRatio = 0.75 })
+                tg:SetPoint("RIGHT", row, "RIGHT", -10, 0)
+                row._tg, row._tgSnap = tg, tgSnap
 
-            local lblText = MakeFont(row, 12, 1, 1, 1, 0.85)
-            lblText:SetPoint("LEFT", row, "LEFT", 10, 0)
+                row:SetScript("OnClick", function(self)
+                    local state = popup._toggleState
+                    state[self._profName] = not state[self._profName]
+                    self._tgSnap()
+                    if popup._refreshLabel then popup._refreshLabel() end
+                end)
+                row:SetScript("OnEnter", function() rowBg:SetColorTexture(1, 1, 1, 0.08) end)
+                row:SetScript("OnLeave", function() rowBg:SetColorTexture(1, 1, 1, 0.05) end)
+                -- Toggle hover fires the row's OnLeave (child frame); keep the card lit
+                tg:HookScript("OnEnter", function() rowBg:SetColorTexture(1, 1, 1, 0.08) end)
+                tg:HookScript("OnLeave", function() rowBg:SetColorTexture(1, 1, 1, 0.05) end)
+
+                local lblText = MakeFont(row, 12, 1, 1, 1, 0.85)
+                lblText:SetPoint("LEFT", row, "LEFT", 10, 0)
+                row._lbl = lblText
+                rows[i] = row
+            end
+            row._profName = profName
+            row:SetSize(POPUP_W - PAD * 2, ROW_H)
+            row:ClearAllPoints()
+            row:SetPoint("TOPLEFT", popup, "TOPLEFT", PAD, cy)
+            row:SetFrameLevel(popup:GetFrameLevel() + 1)
+            row._tg:SetFrameLevel(row:GetFrameLevel() + 1)
+            row._bg:SetColorTexture(1, 1, 1, 0.05)
+            row._tgSnap()
+            row:Show()
+
+            local lblText = row._lbl
+            lblText:SetFont(fontPath, 12, "")
             if profName == active then
                 lblText:SetText(profName .. " |cff" .. accentHex .. "(active)|r")
             else
@@ -819,41 +1100,48 @@ do
 
             cy = cy - ROW_H - ROW_GAP
         end
+        for i = #allProfiles + 1, #rows do rows[i]:Hide() end
 
         cy = cy - (16 - ROW_GAP)
 
         -- Action button: full-width accent outline; label tracks the toggle state
-        local syncBtn = CreateFrame("Button", nil, popup)
+        if not ui.syncBtn then
+            local syncBtn = CreateFrame("Button", nil, popup)
+            syncBtn:SetFrameLevel(popup:GetFrameLevel() + 1)
+            local sBg = syncBtn:CreateTexture(nil, "BACKGROUND")
+            sBg:SetAllPoints()
+            local sBrd
+            if PP then
+                sBrd = EllesmereUI.MakeRoundedBorder(syncBtn, accentColor.r, accentColor.g, accentColor.b, 0.7, sBg)
+            end
+            local sLbl = syncBtn:CreateFontString(nil, "OVERLAY")
+            if EllesmereUI and EllesmereUI.PrimeFontShadow then EllesmereUI.PrimeFontShadow(sLbl, false) end
+            sLbl:SetPoint("CENTER")
+            ui.syncBtn, ui.sBg, ui.sBrd, ui.sLbl = syncBtn, sBg, sBrd, sLbl
+        end
+        local syncBtn, sBg, sBrd, sLbl = ui.syncBtn, ui.sBg, ui.sBrd, ui.sLbl
         syncBtn:SetSize(POPUP_W - PAD * 2, 30)
+        syncBtn:ClearAllPoints()
         syncBtn:SetPoint("TOP", popup, "TOP", 0, cy)
         syncBtn:SetFrameLevel(popup:GetFrameLevel() + 1)
-        local sBg = syncBtn:CreateTexture(nil, "BACKGROUND")
-        sBg:SetAllPoints()
-        local sBrd
-        if PP then
-            sBrd = EllesmereUI.MakeBorder(syncBtn, accentColor.r, accentColor.g, accentColor.b, 0.7, PP)
-        end
-        local sLbl = syncBtn:CreateFontString(nil, "OVERLAY")
-        if EllesmereUI and EllesmereUI.PrimeFontShadow then EllesmereUI.PrimeFontShadow(sLbl, false) end
         sLbl:SetFont(fontPath, 11, "")
-        sLbl:SetPoint("CENTER")
 
         -- Grayed out until the toggles actually differ from the saved group
         local function ApplyBtnState(dirty)
             syncBtn._dirty = dirty
             if dirty then
-                sBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.08)
+                sBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.08)
                 if sBrd then sBrd:SetColor(accentColor.r, accentColor.g, accentColor.b, 0.7) end
                 sLbl:SetTextColor(accentColor.r, accentColor.g, accentColor.b, 1)
             else
-                sBg:SetTexture(1, 1, 1, 0.03)
+                sBg:SetColorTexture(1, 1, 1, 0.03)
                 if sBrd then sBrd:SetColor(1, 1, 1, 0.15) end
                 sLbl:SetTextColor(1, 1, 1, 0.35)
             end
         end
         syncBtn:SetScript("OnEnter", function()
             if not syncBtn._dirty then return end
-            sBg:SetTexture(accentColor.r, accentColor.g, accentColor.b, 0.18)
+            sBg:SetColorTexture(accentColor.r, accentColor.g, accentColor.b, 0.18)
         end)
         syncBtn:SetScript("OnLeave", function()
             ApplyBtnState(syncBtn._dirty)
@@ -875,10 +1163,11 @@ do
             end
             ApplyBtnState(dirty)
         end
+        popup._refreshLabel = refreshSyncBtnLabel
         refreshSyncBtnLabel()
 
         local function RefreshSidebarSyncIcon()
-            local sidebarBtns = EllesmereUI._sidebarButtons
+            local sidebarBtns = EUI_NS.sidebarButtons
             if sidebarBtns and sidebarBtns[folder] and sidebarBtns[folder]._syncBtn then
                 local sb = sidebarBtns[folder]._syncBtn
                 if sb._refreshAlpha then sb._refreshAlpha() end
@@ -962,19 +1251,8 @@ do
             })
         end)
 
-        -- Click-off to close (OnUpdate poll like CC popups)
-        popup:SetScript("OnShow", function(self)
-            self:SetScript("OnUpdate", function(self2)
-                if IsMouseButtonDown("LeftButton") then
-                    if not self2:IsMouseOver() and not (anchorBtn and anchorBtn:IsMouseOver()) then
-                        self2:Hide()
-                    end
-                end
-            end)
-        end)
-        popup:SetScript("OnHide", function(self)
-            self:SetScript("OnUpdate", nil)
-        end)
+        -- The click-off's exception (set up at build).
+        popup._anchorBtn = anchorBtn
 
         -- Controller cursor: its cancel press clicks the sync icon, which
         -- toggles this popup off.

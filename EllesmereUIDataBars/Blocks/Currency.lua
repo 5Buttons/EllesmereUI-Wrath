@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -- Blocks\Currency.lua
 -- Currency block factory.
 
@@ -24,6 +24,20 @@ local MaybeRelayout        = K.MaybeRelayout
 local AttachTextOffset     = K.AttachTextOffset
 local BlockColorOf         = K.BlockColorOf
 local IconColorOf          = K.IconColorOf
+
+-- Relaxed Animations (K.CountPaint): the amount text, as Refresh writes it.
+local function CurrencyCountText(_, vals)
+    local q = floor(vals[1])
+    if BreakUpLargeNumbers then return BreakUpLargeNumbers(q) end
+    return tostring(q)
+end
+
+-- A change of the same currency counts the amount up or down. Only while the feature is on.
+local function CurrencyCount(inst, fs, id, qty, text)
+    local r = K.CountRec(inst, fs)
+    r.v[1], r.n = qty, (id ~= nil and qty ~= nil) and 1 or 0
+    K.CountPaint(r, id, text, CurrencyCountText)
+end
 
 -------------------------------------------------------------------------------
 --  CURRENCY (searchable-picker driven; icon + amount + owned tooltip)
@@ -74,7 +88,7 @@ ns.BlockFactories.currency = function(blockCfg, slot, content, barCtx)
         local text
         if not s.currencyId then
             -- Bar text goes straight through SetText, which does not route through the
-            -- locale like the Tip_* helpers, so translate by hand.
+            -- locale like the Tip_* helpers, so translate by hand (as the Great Vault block does for its own label).
             text = EllesmereUI.L(L["SELECT_CURRENCY"])
         elseif info then
             if BreakUpLargeNumbers then
@@ -156,6 +170,8 @@ ns.BlockFactories.currency = function(blockCfg, slot, content, barCtx)
         else
             amountText:SetTextColor(cbr, cbg, cbb, 1)
         end
+        -- Relaxed Animations (ns._motion): a change counts the amount to the one above.
+        if ns._motion then CurrencyCount(inst, amountText, s.currencyId, info and info.quantity, text) end
         MaybeRelayout(inst)
     end
 
@@ -193,7 +209,14 @@ ns.BlockFactories.currency = function(blockCfg, slot, content, barCtx)
         local qty = Num(info.quantity)
         local cap = info.maxQuantity
         if cap and cap > 0 then
-            ns.Tip_AddDouble(L["TOTAL"], qty .. " / " .. Num(cap), 0.6, 0.6, 0.6, 1, 1, 1)
+            -- useTotalEarnedForMaxQty currencies (crests) cap what you EARNED this
+            -- season, not what you hold, so the wallet total is the wrong numerator.
+            if info.useTotalEarnedForMaxQty then
+                ns.Tip_AddDouble(L["TOTAL"], qty .. " |cffaaaaaa(" .. Num(info.totalEarned) .. "/" .. Num(cap) .. ")|r",
+                    0.6, 0.6, 0.6, 1, 1, 1)
+            else
+                ns.Tip_AddDouble(L["TOTAL"], qty .. " / " .. Num(cap), 0.6, 0.6, 0.6, 1, 1, 1)
+            end
         else
             ns.Tip_AddDouble(L["TOTAL"], qty, 0.6, 0.6, 0.6, 1, 1, 1)
         end
@@ -216,6 +239,11 @@ ns.BlockFactories.currency = function(blockCfg, slot, content, barCtx)
         if mb == "LeftButton" then
             -- No currency picked yet: the Blizzard panel cannot assign one, so send the player to the picker instead of dead-ending there.
             if not D().currencyId then
+                -- The options never open in combat.
+                if InCombatLockdown() then
+                    EllesmereUI.PrintError("Cannot open options during combat.")
+                    return
+                end
                 -- Options surface is LoadOnDemand; load it so OpenBlockSettings exists.
                 if not ns.OpenBlockSettings then EllesmereUI:EnsureLoaded() end
                 if ns.OpenBlockSettings then
@@ -223,7 +251,11 @@ ns.BlockFactories.currency = function(blockCfg, slot, content, barCtx)
                 end
                 return
             end
-            ToggleCharacter("TokenFrame")
+            if C_CurrencyInfo and C_CurrencyInfo.OpenCurrencyPanel then
+                C_CurrencyInfo.OpenCurrencyPanel()
+            elseif ToggleCharacter then
+                ToggleCharacter("TokenFrame")
+            end
         end
     end)
 
