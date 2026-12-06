@@ -68,6 +68,10 @@ local ALIAS = {
     SPELL_UPDATE_ICON = { reals = { "SPELLS_CHANGED" }, xform = xNone },
     UPDATE_UI_WIDGET = { reals = {} },
     UI_SCALE_CHANGED = { reals = { "DISPLAY_SIZE_CHANGED" }, xform = xNone },
+    -- 3.3.5's vehicle bar is bonus bar 5: entering/leaving a vehicle and the
+    -- bonus bar change are the edges retail reports as this one event.
+    UPDATE_VEHICLE_ACTIONBAR = { reals = { "UNIT_ENTERED_VEHICLE", "UNIT_EXITED_VEHICLE", "UPDATE_BONUS_ACTIONBAR" }, xform = xNone },
+    ACTION_USABLE_CHANGED = { reals = { "ACTIONBAR_UPDATE_USABLE" }, xform = xNone },
 }
 
 -- Retail payloads: UNIT_SPELLCAST_* (unit, castGUID, spellID). 3.3.5 sends
@@ -177,6 +181,9 @@ local DROP = {
     WEEKLY_REWARDS_UPDATE = true, MAJOR_FACTION_RENOWN_LEVEL_CHANGED = true,
     DAMAGE_METER_COMBAT_SESSION_UPDATED = true, ADDON_RESTRICTION_STATE_CHANGED = true,
     PLAYER_IN_COMBAT_CHANGED = true, SETTINGS_LOADED = true,
+    UPDATE_EXTRA_ACTIONBAR = true, LOSS_OF_CONTROL_ADDED = true, LOSS_OF_CONTROL_UPDATE = true,
+    PLAYER_CAN_GLIDE_CHANGED = true, PLAYER_IS_GLIDING_CHANGED = true,
+    INPUT_DEVICE_INTERFACE_TRANSITION = true,
 }
 C.EVENT_ALIAS, C.EVENT_TRANSFORM, C.EVENT_SYNTH, C.EVENT_DROP = ALIAS, TRANSFORM, SYNTH, DROP
 

@@ -452,7 +452,7 @@ function EAB:OnFirstLogin()
             if not mainC:IsShown() then lift = lift + (mainC:GetHeight() or 0) + 4 end
             if lift > 0 then
                 local STACKED = { MultiBarBottomLeft = true, MultiBarBottomRight = true,
-                                  StanceBar = true, PetActionBar = true }
+                                  ShapeshiftBarFrame = true, PetActionBarFrame = true }
                 local uiS = UIParent:GetEffectiveScale()
                 for _, info in ipairs(BAR_CONFIG) do
                     local pos = self.db.profile.barPositions[info.key]

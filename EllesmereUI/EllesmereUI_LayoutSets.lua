@@ -66,7 +66,7 @@ LS.FOLDERS = { AB, UF, CDM, RB, RF, DM, MM, CH, QT }
 
 -- Every element a set may place, by its Unlock Mode key, and its module.
 local KEY_FOLDER = {
-    MainBar = AB, Bar2 = AB, Bar3 = AB, Bar4 = AB, Bar5 = AB, Bar6 = AB, Bar7 = AB, Bar8 = AB,
+    MainBar = AB, Bar2 = AB, Bar3 = AB, Bar4 = AB, Bar5 = AB,   -- 3.3.5: no Bars 6-8
     StanceBar = AB, PetBar = AB,
     player = UF, target = UF, targettarget = UF, focus = UF, pet = UF, boss = UF,
     CDM_cooldowns = CDM, CDM_utility = CDM, CDM_buffs = CDM,
@@ -84,7 +84,7 @@ local ELEMENT_OBSTACLE = { EBS_Minimap = "minimap", ECHAT_MainChat = "chat", EQT
 LS.ELEMENT_OBSTACLE = ELEMENT_OBSTACLE
 
 -- The numbered bars a set may show; every one it does not list is hidden.
-LS.NUMBERED_BARS = { "MainBar", "Bar2", "Bar3", "Bar4", "Bar5", "Bar6", "Bar7", "Bar8" }
+LS.NUMBERED_BARS = { "MainBar", "Bar2", "Bar3", "Bar4", "Bar5" }
 
 -- Distances in UI units.
 local EDGE  = 12   -- from a free screen edge

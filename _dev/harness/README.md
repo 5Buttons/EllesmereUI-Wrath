@@ -11,6 +11,20 @@ does: slash commands, clicks, events and time. It reports every Lua error,
 grouped by whose code raised it. This catches most "does it load / does it
 error / does the page build" bugs without starting the game.
 
+## Quick start
+
+```
+pip install lupa
+python run.py scenarios/example.lua -v --chat
+```
+
+The example loads `examples/HelloAddon`, opens its frame with `/hello`, then
+runs `/hello red`, which calls Retail's `Texture:SetColorTexture`. The 3.3.5a
+client has no such method, so the run ends with one error in the tested
+addon and exit code 1. Your own backport works the same way: copy or
+vendor this folder, write a scenario for your addon, run it after every
+change.
+
 ## Requirements
 
 - Python 3 with `lupa` (`pip install lupa`). It uses the `lupa.lua51` runtime.
@@ -31,7 +45,8 @@ error / does the page build" bugs without starting the game.
 | `engine/api.lua` | The Lua environment the client builds (see below), C-function stubs, hand-written API |
 | `engine/xml.lua` | XML loader: templates, `$parent`, layers, scripts, fonts, animations |
 | `engine/main.lua` | Boot order and the final report |
-| `scenarios/*.lua` | One file per test run |
+| `scenarios/*.lua` | One file per test run (`example.lua`, `framexml_only.lua`) |
+| `examples/HelloAddon` | Tiny addon the example scenario tests |
 
 Regenerate the API after a decomp update:
 `python gen_api.py <wowdecomp root>`.
@@ -64,10 +79,18 @@ Regenerate the API after a decomp update:
 - C functions return neutral answers: nothing, or 0 for `GetNum*`,
   `*Count` and `GetMax*`. The player, unit, CVar, AddOn and time functions
   are hand-written.
-- Layout is not computed. Sizes and points are stored and returned as set.
-  `GetLeft` and the other edges are rough.
+- Layout: edges (`GetLeft`, `GetCenter`, `GetRect`, ...) are resolved from
+  the points through the anchor chain, with effective scale, against a
+  UIParent of the configured size. Sizes are as set (not derived from two
+  opposite anchors), and nothing is clamped to the screen.
+- Key bindings: `SetBinding`, `GetBindingKey`, override bindings per owner
+  (`SetOverrideBinding`, `SetOverrideBindingClick` as `CLICK name:button`,
+  `ClearOverrideBindings`) and `GetBindingAction(key, true)`. Nothing is
+  saved, and no key ever presses.
 - Animations finish after their duration. Rendering, mouse hit-testing,
-  secure/taint state and combat are not modeled.
+  taint and combat are not modeled. Secure frames are: protected templates,
+  frame handles and restricted snippets run through Blizzard's own
+  RestrictedExecution/SecureHandlers code.
 
 **Reading the report:** look at "ERRORS in tested addons" first. The section
 "errors in harness" means the harness lacks something. "FrameXML errors" are
@@ -142,7 +165,7 @@ The exit code is the number of errors in the tested addons, so 0 means clean.
 1. Write a scenario per area: login only, open the options and visit every
    page, use the module.
 2. Run it after every change, next to lint and deploy:
-   `python _dev/harness/run.py _dev/harness/scenarios/<x>.lua`.
+   `python run.py scenarios/<x>.lua`.
 3. A tested-addon error is a port bug until shown otherwise. Fix it in the
    addon, not in the harness.
 4. A harness error, or a FrameXML error the addon depends on, means the
@@ -165,3 +188,11 @@ The exit code is the number of errors in the tested addons, so 0 means clean.
 - **Another client build.** Point `gen_api.py` at that build's decomp.
   Adjust the `TYPES` map and the base-library lists at the top of
   `engine/api.lua`.
+
+## Notes on sources
+
+- `api335.json` is generated from the community decompilation
+  [wowdecomp](https://discord.gg/DsZMGUD8aT) of the 3.3.5a client. It holds
+  API names, events and the client's built-in `compat.lua`.
+- No game files are included. Bring your own FrameXML dump, extracted from
+  your client's MPQs.

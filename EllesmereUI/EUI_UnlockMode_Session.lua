@@ -959,7 +959,7 @@ local function SnapshotPositions()
     local eab = EllesmereUI.Lite.GetAddon("EllesmereUIActionBars", true)
     local abBars = eab and eab.db and eab.db.profile and eab.db.profile.bars
     if abBars then
-        local abGrowKeys = { MainBar=1, Bar2=1, Bar3=1, Bar4=1, Bar5=1, Bar6=1, Bar7=1, Bar8=1 }
+        local abGrowKeys = { MainBar=1, Bar2=1, Bar3=1, Bar4=1, Bar5=1 }
         for bk, cfg in pairs(abBars) do
             if abGrowKeys[bk] then
                 snapshotGrowDirs[bk] = cfg.growDirection or false

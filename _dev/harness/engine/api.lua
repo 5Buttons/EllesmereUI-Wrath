@@ -512,7 +512,52 @@ function G.GetNetStats() return 0, 0, 20 end
 function G.GetAddOnMemoryUsage() return 1024 end
 function G.GetAddOnCPUUsage() return 0 end
 function G.GetNumShapeshiftForms() return 0 end
-function G.GetBindingKey() return nil end
+-- Key bindings: the saved set plus override bindings per owner frame (a later
+-- owner wins, like the client's override stack). Click bindings are stored as
+-- "CLICK name:button", the command the client reports for them.
+H.bindings = {}               -- key -> command
+H.overrides = {}              -- list of { owner, key -> command }
+function G.SetBinding(key, cmd)
+    if type(key) ~= "string" then error('Usage: SetBinding("KEY" [, "COMMAND"])', 2) end
+    H.bindings[key] = cmd
+    return 1
+end
+function G.GetBindingKey(cmd)
+    local keys = {}
+    for k, c in pairs(H.bindings) do if c == cmd then keys[#keys + 1] = k end end
+    table.sort(keys)
+    return unpack(keys)
+end
+local function overrideOf(owner)
+    for _, o in ipairs(H.overrides) do if o.owner == owner then return o end end
+    local o = { owner = owner, map = {} }
+    H.overrides[#H.overrides + 1] = o
+    return o
+end
+function G.SetOverrideBinding(owner, _, key, cmd)
+    if type(owner) ~= "table" or type(key) ~= "string" then
+        error('Usage: SetOverrideBinding(owner, isPriority, "KEY" [, "COMMAND"])', 2)
+    end
+    overrideOf(owner).map[key] = cmd
+end
+function G.SetOverrideBindingClick(owner, _, key, name, button)
+    if type(owner) ~= "table" or type(key) ~= "string" or type(name) ~= "string" then
+        error('Usage: SetOverrideBindingClick(owner, isPriority, "KEY", "buttonName" [, "mouseButton"])', 2)
+    end
+    overrideOf(owner).map[key] = "CLICK " .. name .. ":" .. (button or "LeftButton")
+end
+function G.ClearOverrideBindings(owner)
+    for i = #H.overrides, 1, -1 do if H.overrides[i].owner == owner then table.remove(H.overrides, i) end end
+end
+function G.GetBindingAction(key, checkOverride)
+    if checkOverride then
+        for i = #H.overrides, 1, -1 do
+            local c = H.overrides[i].map[key]
+            if c then return c end
+        end
+    end
+    return H.bindings[key] or ""
+end
 function G.GetNumMacros() return 0, 0 end
 -- Decomp (SoundInterface2_Scripts.cpp): a number or a string, else Usage:.
 function G.PlaySound(s)

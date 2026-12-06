@@ -189,15 +189,58 @@ local function edge(self, k)
     return function(s)
         local st = S[s]
         if #st.points == 0 and st.type ~= "Frame" and not st.isUIParent then return nil end
-        return k(st)
+        return k(st, s)
     end
 end
-M.GetLeft = edge(nil, function(st) return 0 end)
-M.GetBottom = edge(nil, function(st) return 0 end)
-M.GetRight = edge(nil, function(st) return st.w or 0 end)
-M.GetTop = edge(nil, function(st) return st.h or 0 end)
-function M.GetCenter(self) local st = S[self]; return (st.w or 0) / 2, (st.h or 0) / 2 end
-function M.GetRect(self) local st = S[self]; return 0, 0, st.w or 0, st.h or 0 end
+-- Anchor resolution, like the client's layout: left, right, top, bottom in the
+-- region's own scale, from its points (relative region's edges converted by
+-- the effective scale ratio, plus offsets) and its size. nil when a point's
+-- relative region cannot be placed. UIParent spans 0..w, 0..h.
+local function resolve(self, depth)
+    local st = S[self]
+    if not st then return nil end
+    if st.isUIParent then return 0, st.w or 0, st.h or 0, 0 end
+    if depth > 40 or #st.points == 0 then return nil end
+    local eff = M.GetEffectiveScale(self)
+    local xl, xr, xc, yt, yb, yc
+    for _, p in ipairs(st.points) do
+        local point, rel, relPoint, ox, oy = p[1], p[2], p[3], p[4] or 0, p[5] or 0
+        if rel == nil then rel = H.G.UIParent end
+        local rl, rr, rt, rb = resolve(rel, depth + 1)
+        if not rl then return nil end
+        local k = M.GetEffectiveScale(rel) / eff
+        local rx = relPoint:find("LEFT") and rl or relPoint:find("RIGHT") and rr or (rl + rr) / 2
+        local ry = relPoint:find("TOP") and rt or relPoint:find("BOTTOM") and rb or (rt + rb) / 2
+        rx, ry = rx * k + ox, ry * k + oy
+        if point:find("LEFT") then xl = rx elseif point:find("RIGHT") then xr = rx else xc = rx end
+        if point:find("TOP") then yt = ry elseif point:find("BOTTOM") then yb = ry else yc = ry end
+    end
+    local w, h = st.w or 0, st.h or 0
+    local l, r, t, b
+    if xl and xr then l, r = xl, xr
+    elseif xl then l, r = xl, xl + w
+    elseif xr then l, r = xr - w, xr
+    elseif xc then l, r = xc - w / 2, xc + w / 2 end
+    if yt and yb then t, b = yt, yb
+    elseif yt then t, b = yt, yt - h
+    elseif yb then t, b = yb + h, yb
+    elseif yc then t, b = yc + h / 2, yc - h / 2 end
+    if not (l and t) then return nil end
+    return l, r, t, b
+end
+H.resolveRect = resolve
+local function placed(self)
+    local l, r, t, b = resolve(self, 0)
+    if l then return l, r, t, b end
+    local st = S[self]
+    return 0, st.w or 0, st.h or 0, 0
+end
+M.GetLeft = edge(nil, function(_, s) return (placed(s)) end)
+M.GetBottom = edge(nil, function(_, s) return (select(4, placed(s))) end)
+M.GetRight = edge(nil, function(_, s) return (select(2, placed(s))) end)
+M.GetTop = edge(nil, function(_, s) return (select(3, placed(s))) end)
+function M.GetCenter(self) local l, r, t, b = placed(self); return (l + r) / 2, (t + b) / 2 end
+function M.GetRect(self) local l, r, t, b = placed(self); return l, b, r - l, t - b end
 function M.SetScale(self, s) S[self].scale = s end
 function M.GetScale(self) return S[self].scale or 1 end
 function M.GetEffectiveScale(self)

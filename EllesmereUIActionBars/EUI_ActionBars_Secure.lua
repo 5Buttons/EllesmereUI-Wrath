@@ -238,9 +238,11 @@ local function HideBlizzardBars()
             end
         end
     end
-    -- MainMenuBar/StanceBar/PetActionBar need EAB.db ready, so handled here
-    -- rather than at file load.
-    local remainingBars = { "MainMenuBar", "StanceBar", "PetActionBar" }
+    -- MainMenuBar/ShapeshiftBarFrame/PetActionBarFrame need EAB.db ready, so
+    -- handled here rather than at file load. 3.3.5: MainMenuBar also parents
+    -- BonusActionBarFrame, PossessBarFrame and the XP/rep bars, and its events
+    -- drive the VehicleMenuBar art, so unregistering it keeps that art away.
+    local remainingBars = { "MainMenuBar", "ShapeshiftBarFrame", "PetActionBarFrame" }
     for _, name in ipairs(remainingBars) do
         local bar = _G[name]
         if bar then
@@ -318,14 +320,8 @@ local function HideBlizzardBars()
             ns._eabBlizzDataBarsDropped = true
         end
     end
-    -- ActionBarParent is hidden at file load; OverrideActionBar visibility is fully
-    -- owned by Blizzard's ValidateActionBarTransition(). No RegisterAttributeDriver on
-    -- Blizzard-owned frames -- risks tainting protected state OverrideActionBar buttons
-    -- inherit. Force all Blizzard action bars "enabled" via CVars so buttons work.
-    EllesmereUI.SetCVar("SHOW_MULTI_ACTIONBAR_1", "1", "EllesmereUIActionBars")
-    EllesmereUI.SetCVar("SHOW_MULTI_ACTIONBAR_2", "1", "EllesmereUIActionBars")
-    EllesmereUI.SetCVar("SHOW_MULTI_ACTIONBAR_3", "1", "EllesmereUIActionBars")
-    EllesmereUI.SetCVar("SHOW_MULTI_ACTIONBAR_4", "1", "EllesmereUIActionBars")
+    -- 3.3.5: SHOW_MULTI_ACTIONBAR_n are Lua globals of SetActionBarToggles, not
+    -- CVars, and our own buttons need none of Blizzard's bars enabled.
 
 end
 
@@ -355,11 +351,7 @@ local BAR_SLOT_OFFSETS = {
     Bar3 = 48,      -- slots 49-60  (MultiBarBottomRight)
     Bar4 = 24,      -- slots 25-36  (MultiBarRight)
     Bar5 = 36,      -- slots 37-48  (MultiBarLeft)
-    Bar6 = 144,     -- slots 145-156 (MultiBar5)
-    Bar7 = 156,     -- slots 157-168 (MultiBar6)
-    Bar8 = 168,     -- slots 169-180 (MultiBar7)
     Bar9 = 12,      -- slots 13-24   (action page 2 -- custom bar)
-    Bar10 = 108,    -- slots 109-120 (action page 10 -- custom bar, no native frame)
 }
 
 -- Binding name prefixes per bar: MULTIACTIONBAR<N>BUTTON, where N is Blizzard's
@@ -370,26 +362,20 @@ local BINDING_MAP = {
     Bar3 = "MULTIACTIONBAR2BUTTON",
     Bar4 = "MULTIACTIONBAR3BUTTON",
     Bar5 = "MULTIACTIONBAR4BUTTON",
-    Bar6 = "MULTIACTIONBAR5BUTTON",
-    Bar7 = "MULTIACTIONBAR6BUTTON",
-    Bar8 = "MULTIACTIONBAR7BUTTON",
-    -- Bar9/Bar10 have no native binding commands; custom commands defined in
+    -- Bar9 has no native binding commands; custom commands defined in
     -- Bindings.xml route via SetOverrideBindingClick (keypress clicks our
     -- button, which reads the paged "action" attr).
     Bar9 = "EUI_BAR9_BUTTON",
-    Bar10 = "EUI_BAR10_BUTTON",
     StanceBar = "SHAPESHIFTBUTTON",
     PetBar = "BONUSACTIONBUTTON",
 }
 
--- Readable labels for the custom Bar9/Bar10 binding commands in Bindings.xml.
+-- Readable labels for the custom Bar9 binding commands in Bindings.xml.
 -- Global writes only (no file-scope locals); keybind UI reads
 -- BINDING_HEADER_<header> for the section title, BINDING_NAME_<command> per row.
-_G.BINDING_HEADER_EUI_BAR9  = "EllesmereUI Action Bar 9"
-_G.BINDING_HEADER_EUI_BAR10 = "EllesmereUI Action Bar 10"
+_G.BINDING_HEADER_EUI_BAR9  = "EllesmereUI Action Bar 6"
 for i = 1, 12 do
-    _G["BINDING_NAME_EUI_BAR9_BUTTON"  .. i] = "Action Bar 9 Button "  .. i
-    _G["BINDING_NAME_EUI_BAR10_BUTTON" .. i] = "Action Bar 10 Button " .. i
+    _G["BINDING_NAME_EUI_BAR9_BUTTON"  .. i] = "Action Bar 6 Button "  .. i
 end
 
 -- Flyout system lives in EUI_ActionBars_Flyout.lua (loaded after this file).
@@ -501,7 +487,7 @@ local function GetOrCreateButton(slot, parent, info, index, skipProtected)
 
     local btn
     if info.isStance then
-        btn = _G["StanceButton" .. index] -- reuse Blizzard buttons (own secure stance handling)
+        btn = _G["ShapeshiftButton" .. index] -- reuse Blizzard buttons (own secure stance handling)
         if btn and not skipProtected then
             btn:SetAttributeNoHandler("statehidden", nil)
             ReRegisterButtonEvents(btn, "stance")

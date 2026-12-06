@@ -23,6 +23,58 @@ return {
             H.expect(G.EllesmereUI[n] ~= nil, "parent lacks EllesmereUI." .. n)
         end
 
+        -- 3.3.5 bar set: 1-5, Bar9 (shown as Bar 6), stance, pet; no 6-8/10.
+        local abNs = H.addonByName.ellesmereuiactionbars.ns
+        local I = abNs._internals
+        for _, k in ipairs({ "MainBar", "Bar2", "Bar3", "Bar4", "Bar5", "Bar9", "StanceBar", "PetBar" }) do
+            H.expect(I.barFrames[k] ~= nil, "no bar frame " .. k)
+        end
+        for _, k in ipairs({ "Bar6", "Bar7", "Bar8", "Bar10" }) do
+            H.expect(I.barFrames[k] == nil, "retail-only bar " .. k .. " exists")
+        end
+        -- First-install capture reads the stock 3.3.5 layout.
+        local cap = H.call(I.CaptureBlizzardDefaults)
+        H.expect(cap and cap.MainBar and cap.MainBar.orientation == "horizontal"
+            and cap.MainBar.y < 0, "MainBar capture not a bottom row")
+        H.expect(cap and cap.Bar4 and cap.Bar4.orientation == "vertical", "Bar4 capture not vertical")
+        if cap and cap.MainBar then
+            H.out(("  capture MainBar x=%.0f y=%.0f  Bar4 %s"):format(cap.MainBar.x, cap.MainBar.y,
+                cap.Bar4 and cap.Bar4.orientation or "-"))
+        end
+
+        -- Keys: every action bar key clicks our button (3.3.5 native commands
+        -- would click Blizzard's hidden bonus/vehicle buttons); stance stays native.
+        G.SetBinding("1", "ACTIONBUTTON1")
+        G.SetBinding("SHIFT-1", "MULTIACTIONBAR1BUTTON1")
+        G.SetBinding("CTRL-1", "SHAPESHIFTBUTTON1")
+        H.call(G._EAB_UpdateKeybinds)
+        local function clickTarget(key)
+            return (G.GetBindingAction(key, true) or ""):match("^CLICK ([^:]+):")
+        end
+        local b1, b2 = abNs.barButtons.MainBar[1], abNs.barButtons.Bar2[1]
+        H.expect(b1 and clickTarget("1") == b1:GetName(), "key 1 does not click Action Bar 1 button 1: "
+            .. tostring(G.GetBindingAction("1", true)))
+        H.expect(b2 and clickTarget("SHIFT-1") == b2:GetName(), "SHIFT-1 does not click Action Bar 2 button 1: "
+            .. tostring(G.GetBindingAction("SHIFT-1", true)))
+        H.expect(G.GetBindingAction("CTRL-1", true) == "SHAPESHIFTBUTTON1", "stance key not native: "
+            .. tostring(G.GetBindingAction("CTRL-1", true)))
+
+        -- Range: the compat poll turns IsActionInRange changes into
+        -- ACTION_RANGE_CHECK_UPDATE (3.3.5 has no range event).
+        local seen = {}
+        local rf = G.CreateFrame("Frame")
+        rf:RegisterEvent("ACTION_RANGE_CHECK_UPDATE")
+        rf:SetScript("OnEvent", function(_, _, slot, inRange, checks) seen[#seen + 1] = { slot, inRange, checks } end)
+        local realRange = G.IsActionInRange
+        G.IsActionInRange = function(slot) if slot == 133 then return 0 end return realRange(slot) end
+        G.C_ActionBar.EnableActionRangeCheck(133, true)
+        H.run(0.5)
+        local hit = seen[#seen]
+        H.expect(hit and hit[1] == 133 and hit[2] == false and hit[3] == true,
+            "no ACTION_RANGE_CHECK_UPDATE(133, false, true) from the range poll")
+        G.C_ActionBar.EnableActionRangeCheck(133, false)
+        G.IsActionInRange = realRange
+
         -- Options: every Action Bars page
         H.phase = "options"
         H.slash("/eui")

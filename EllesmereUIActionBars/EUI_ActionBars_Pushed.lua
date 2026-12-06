@@ -476,9 +476,6 @@ do
                 MultiBarBottomRight = 5,
                 MultiBarRight       = 3,
                 MultiBarLeft        = 4,
-                MultiBar5           = 13,
-                MultiBar6           = 14,
-                MultiBar7           = 15,
             }
             hooksecurefunc("MultiActionButtonDown", function(barName, id)
                 local page = multiBarPage[barName]

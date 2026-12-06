@@ -210,6 +210,14 @@ local function UpdateKeybinds()
                     local useClick = barHasCustomPaging or (info.customPage ~= nil) or isFlyout
                     -- Action Bar 1: flip native/click in the secure page handler instead.
                     if useClick and dynOk and not isFlyout then useClick = "dyn" end
+                    -- 3.3.5: every action bar key clicks our button. The native
+                    -- ACTIONBUTTONn picks VehicleMenuBar/BonusActionBarFrame by
+                    -- IsShown, and under the hidden MainMenuBar the bonus bar's
+                    -- slide-out OnUpdate never runs, so it stays "shown" after a
+                    -- stance ends (keys fire page 6); MULTIACTIONBARn clicks
+                    -- Blizzard's hidden twins. Stance and pet keys stay native
+                    -- (CastShapeshiftForm / the reused PetActionButtons).
+                    if not info.isStance and not info.isPetBar then useClick = true end
                     k1 = k1 or false
                     k2 = k2 or false
                     if sig[n + 1] ~= k1 or sig[n + 2] ~= k2
