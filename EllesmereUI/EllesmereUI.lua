@@ -5031,15 +5031,14 @@ initFrame:SetScript("OnEvent", function(self, event)
             return
         end
         -- Close Blizzard settings first, then open ours on next frame to avoid taint
-        if SettingsPanel and SettingsPanel:IsShown() then
-            HideUIPanel(SettingsPanel)
+        if InterfaceOptionsFrame and InterfaceOptionsFrame:IsShown() then
+            HideUIPanel(InterfaceOptionsFrame)
         end
         C_Timer.After(0, function()
             if EllesmereUI then EllesmereUI:Show() end
         end)
     end)
-    local category = Settings.RegisterCanvasLayoutCategory(panel, "EllesmereUI")
-    Settings.RegisterAddOnCategory(category)
+    InterfaceOptions_AddCategory(panel)
 
     local dT, dS, dD = {}, {}, {}
     local demoConfigs = {
