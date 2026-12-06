@@ -472,6 +472,36 @@ function CSpell.GetSpellCooldown(spell)
     return { startTime = start, duration = duration, isEnabled = enabled == 1, modRate = 1, isActive = duration > 0 }
 end
 CSpell.GetSpellCharges = retNil
+
+-- Retail duration objects (start + length) for Cooldown:SetCooldownFromDurationObject.
+local Duration = {}
+Duration.__index = Duration
+function Duration:GetStartTime() return self.startTime end
+function Duration:GetTotalDuration() return self.duration end
+function Duration:GetEndTime() return self.startTime + self.duration end
+function Duration:GetElapsedDuration() return math.max(GetTime() - self.startTime, 0) end
+function Duration:GetRemainingDuration() return math.max(self.startTime + self.duration - GetTime(), 0) end
+function Duration:IsZero() return self.duration <= 0 end
+function Duration:GetModRate() return 1 end
+function Duration:SetTimeFromStart(start, duration) self.startTime, self.duration = start or 0, duration or 0 end
+-- Evaluate*: the value, or a curve evaluated at it (retail takes an optional curve).
+function Duration:EvaluateTotalDuration(curve)
+    return curve and curve:Evaluate(self.duration) or self.duration
+end
+function Duration:EvaluateRemainingDuration(curve)
+    local r = self:GetRemainingDuration()
+    return curve and curve:Evaluate(r) or r
+end
+local function NewDuration(start, duration)
+    if not start or not duration or duration <= 0 then return nil end
+    return setmetatable({ startTime = start, duration = duration }, Duration)
+end
+C.NewDuration = NewDuration
+function CSpell.GetSpellCooldownDuration(spell)
+    local name = SpellName(spell)
+    if not name then return nil end
+    return NewDuration(GetSpellCooldown(name))
+end
 function CSpell.GetSpellCastCount(spell)
     local name = SpellName(spell)
     return name and GetSpellCount and GetSpellCount(name) or 0
@@ -735,6 +765,8 @@ CAB.GetActionCooldown = function(slot)
     return { startTime = start or 0, duration = duration or 0, isEnabled = enabled == 1, modRate = 1, isActive = (duration or 0) > 0 }
 end
 CAB.GetActionCharges = retNil
+CAB.GetActionCooldownDuration = function(slot) return NewDuration(GetActionCooldown(slot)) end
+CAB.GetActionChargeDuration = retNil
 CAB.GetActionDisplayCount = function(slot) return GetActionCount(slot) end
 CAB.IsUsableAction = function(slot) return IsUsableAction(slot) end
 CAB.GetActionText = function(slot) return GetActionText(slot) end

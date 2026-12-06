@@ -286,6 +286,9 @@ end
 AddMissingOne(cd, "SetHideCountdownNumbers", function(self, hide) self.noCooldownCount = hide and true or nil end)
 AddMissingOne(cd, "SetCooldownDuration", function(self, duration) self:SetCooldown(GetTime(), duration or 0) end)
 AddMissingOne(cd, "Clear", function(self) self:SetCooldown(0, 0) end)
+AddMissingOne(cd, "SetCooldownFromDurationObject", function(self, d)
+    if d then self:SetCooldown(d.startTime, d.duration) else self:SetCooldown(0, 0) end
+end)
 AddMissingOne(cd, "Pause", noop)
 AddMissingOne(cd, "Resume", noop)
 
