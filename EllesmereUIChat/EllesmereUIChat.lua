@@ -118,9 +118,8 @@ local CHAT_DEFAULTS = {
             activeUnderlineColor = { r=0.05, g=0.82, b=0.61, a=1 },
             showFriends = true,
             showGuild = false,
-            showDurability = false,
+            showDurability = true,
             showCopy = true,
-            showPortals = true,
             showVoice = false,
             showSettings = true,
             showScroll = true,
@@ -150,7 +149,6 @@ local CHAT_DEFAULTS = {
             iconPositions = {},
             sidebarIconOrder = {
                 showCopy = 1,
-                showPortals = 2,
                 showVoice = 3,
                 showSettings = 4,
             },
@@ -1594,19 +1592,13 @@ local SIDEBAR_ICON_REFS = {
 -- still order Friends, Durability, then the middle group. Scroll is not part
 -- of the chain -- it stays pinned at the sidebar bottom.
 local SIDEBAR_CHAIN_KEYS = {
-    "showFriends", "showGuild", "showDurability", "showCopy", "showPortals", "showVoice", "showSettings",
+    "showFriends", "showGuild", "showDurability", "showCopy", "showVoice", "showSettings",
 }
--- No keystones on Forever, so no season portals (the Minimap button is never
--- built there either): the M+ Portals icon leaves the chain, which also drops
--- it from creation and from the options icon list. Every button reader guards.
-if EllesmereUI.IS_FOREVER then
-    for i = #SIDEBAR_CHAIN_KEYS, 1, -1 do
-        if SIDEBAR_CHAIN_KEYS[i] == "showPortals" then table.remove(SIDEBAR_CHAIN_KEYS, i) end
-    end
-end
+-- No keystones in 3.3.5, so no season portals: the M+ Portals icon is not
+-- part of the chain (no creation, no options row).
 local SIDEBAR_FALLBACK_ORDER = {
     showFriends = -20, showGuild = -15, showDurability = -10,
-    showCopy = 1, showPortals = 2, showVoice = 3, showSettings = 4,
+    showCopy = 1, showVoice = 3, showSettings = 4,
 }
 
 -- Chain-icon keys sorted into the user's saved order. Used by the sidebar
@@ -2693,44 +2685,6 @@ function ECHAT.ApplyIconFreeMove()
         local btn = CFD(cf1)[info.ref]
         if info.ref == "scrollBtn" and cfg.scrollButtonOnChat then btn = nil end
         if btn then ApplyIconOffset(btn, sb) end
-    end
-end
-
--- Portal flyout: EllesmereUI.CreatePortalFlyout, built on first open.
-local _portalFlyout
-
-function ECHAT.TogglePortalFlyout(anchorBtn)
-    if InCombatLockdown() then return end
-    if not _portalFlyout then
-        _portalFlyout = EUI.CreatePortalFlyout({
-            -- unitEvents: the cast events it watches only ever matter for the player.
-            name = "EUIChat", bg = { BG_R, BG_G, BG_B }, labelFont = GetFont(), unitEvents = true,
-            labelFlags = (EUI.SlugFlag("OUTLINE, SLUG")) or "OUTLINE, SLUG",
-        })
-    end
-    local flyout = _portalFlyout
-    -- Visibility, not the shown flag: leaving the house editor hides our host
-    -- out from under a flyout that is still flagged shown, and a stale flag
-    -- would eat the next click.
-    if flyout:IsVisible() then
-        flyout:Hide()
-    else
-        -- Absolute screen position: a protected frame cannot anchor to a
-        -- non-secure region.
-        local bs = anchorBtn:GetEffectiveScale()
-        local fs = flyout:GetEffectiveScale()
-        local bTop = anchorBtn:GetTop() * bs
-        local cfg = ECHAT.DB()
-        flyout:ClearAllPoints()
-        if cfg.sidebarRight then
-            local bLeft = anchorBtn:GetLeft() * bs
-            flyout:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", (bLeft - 4) / fs, (bTop + 4) / fs)
-        else
-            local bRight = anchorBtn:GetRight() * bs
-            flyout:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (bRight + 4) / fs, (bTop + 4) / fs)
-        end
-        ECHAT.HostPopup(flyout)
-        flyout:Show()
     end
 end
 
@@ -4544,7 +4498,6 @@ local function SkinChatFrame(cf)
         }
         local MIDDLE_DEFS = {
             showCopy     = { tex = "chat_copy.tga", key = "copy" },
-            showPortals  = { tex = "chat_portal.tga", size = 26, key = "portals" },
             showVoice    = { tex = "chat_voice.tga", key = "voice" },
             showSettings = { tex = "chat_settings.tga", key = "settings" },
         }
@@ -4626,14 +4579,6 @@ local function SkinChatFrame(cf)
             end
             ToggleGuildFrame()
         end)
-        end
-
-        if portalBtn then
-        portalBtn:SetScript("OnClick", function(self)
-            if InCombatLockdown() then return end
-            ECHAT.TogglePortalFlyout(self)
-        end)
-        HookIconTooltip(portalBtn, "M+ Portals")
         end
 
         if voiceBtn then
