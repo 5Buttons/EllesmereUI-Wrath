@@ -1526,7 +1526,13 @@ do
     end
 
     function EllesmereUI.ForeverCritChance()
-        local spell, ranged, melee = GetSpellCritChance(), GetRangedCritChance(), GetCritChance()
+        -- 3.3.5 requires a school: take the best of holy..arcane (2-7), like the paperdoll.
+        local spell = GetSpellCritChance(2)
+        for school = 3, 7 do
+            local c = GetSpellCritChance(school)
+            if c > spell then spell = c end
+        end
+        local ranged, melee = GetRangedCritChance(), GetCritChance()
         local pick
         pick = HighestPick(spell, ranged, melee)
         statPick.crit = pick
