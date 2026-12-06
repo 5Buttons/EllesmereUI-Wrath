@@ -842,21 +842,6 @@ function ns.EABQueueGrid(show)
         for i = 1, #list do list[i]() end
     end)
 end
-local _quickKeybindState = { open = false, closePending = false, art = {}, FinishClose = nil }
-local EAB_UpdateQuickKeybindButtons -- forward-declared for early event hooks
-
-local function ShouldQuickKeybindSurfaceBar(s)
-    if not _quickKeybindState.open or not s or s.enabled == false then
-        return false
-    end
-
-    -- Surfaces bars hidden by transient runtime rules, but explicit "Never" wins.
-    -- Hide Bar When Using Gamepad is not a Never: its verdict (EAB._padHide) is
-    -- off while this mode is open, so a controller player can bind those bars.
-    local vis = s.barVisibility or "always"
-    return not s.alwaysHidden and vis ~= "never"
-end
-
 local function FadeTo(frame, toAlpha, duration)
     duration = duration or 0.1
     local cur = _fadeAlpha[frame] or 1
@@ -2452,35 +2437,6 @@ local function WireSecurePagingButton(btn, delta)
     btn:SetAttribute("macrotext", delta > 0 and _macroNext or _macroPrev)
 end
 
-local function InitPagingQuickKeybindButton(btn, atlas)
-    if not btn then return end
-
-    if not btn.QuickKeybindHighlightTexture then
-        local tex = btn:CreateTexture(nil, "OVERLAY")
-        tex:SetAllPoints(btn)
-        tex:SetAtlas(atlas)
-        tex:SetAlpha(0.8)
-        tex:Hide()
-        btn.QuickKeybindHighlightTexture = tex
-    end
-
-    if EFD(btn).quickKeybindInit or not QuickKeybindButtonTemplateMixin then
-        return
-    end
-
-    Mixin(btn, QuickKeybindButtonTemplateMixin)
-    btn:HookScript("OnShow", btn.QuickKeybindButtonOnShow)
-    btn:HookScript("OnHide", btn.QuickKeybindButtonOnHide)
-    btn:HookScript("OnClick", btn.QuickKeybindButtonOnClick)
-    btn:HookScript("OnEnter", btn.QuickKeybindButtonOnEnter)
-    btn:HookScript("OnLeave", btn.QuickKeybindButtonOnLeave)
-    EFD(btn).quickKeybindInit = true
-    -- Do NOT call btn:QuickKeybindButtonOnShow() eagerly here. It registers
-    -- persistent EventRegistry callbacks that fire UpdateMouseWheelHandler
-    -- (and thus SetScript) on a SecureActionButtonTemplate frame on every
-    -- QKB mode change. The HookScript("OnShow") handles runtime visibility.
-end
-
 local function SetupPagingFrame()
     if _pagingFrame then return _pagingFrame end
 
@@ -2502,14 +2458,12 @@ local function SetupPagingFrame()
     upBtn:SetSize(18, 18)
     upBtn:RegisterForClicks("AnyUp", "AnyDown")
     f._upBtn = upBtn
-    InitPagingQuickKeybindButton(upBtn, "UI-HUD-ActionBar-PageUpArrow-Mouseover")
 
     -- same: own secure macrotext, not Blizzard's button
     local downBtn = CreateFrame("Button", "EABPagingDown", f, "SecureActionButtonTemplate")
     downBtn:SetSize(18, 18)
     downBtn:RegisterForClicks("AnyUp", "AnyDown")
     f._downBtn = downBtn
-    InitPagingQuickKeybindButton(downBtn, "UI-HUD-ActionBar-PageDownArrow-Mouseover")
 
     -- Update page text and handle combat visibility / vehicle state
     f:RegisterEvent("ACTIONBAR_PAGE_CHANGED")
@@ -5339,7 +5293,7 @@ local function ComputeBarLayout(key)
                 yOff = -(row * stepH + extraBeforeH)
             end
             local show = true
-            if not showEmpty and not (_gridState.shown or ShouldQuickKeybindSurfaceBar(s)) and not ButtonHasAction(btn, info.blizzBtnPrefix) then
+            if not showEmpty and not _gridState.shown and not ButtonHasAction(btn, info.blizzBtnPrefix) then
                 show = false
             end
             result[i] = { x = xOff, y = yOff, w = thisBtnW, h = thisBtnH, show = show }
@@ -6189,7 +6143,6 @@ local function LayoutBar(key)
             tostring(PPm and PPm.mult or 1),
             tostring(cfS), tostring(rfS), tostring(cnS),
             tostring(_gridState.shown),
-            ShouldQuickKeybindSurfaceBar(s) and "1" or "0",
             (EllesmereUI.IsUnlockAnchored and EllesmereUI.IsUnlockAnchored(key)) and "1" or "0",
             tostring(fbS), fillS,
         }, "|")
@@ -6393,7 +6346,7 @@ local function LayoutBar(key)
             end
             if EAB._QueueRankScan then EAB._QueueRankScan() end
 
-            if not showEmpty and not (_gridState.shown or ShouldQuickKeybindSurfaceBar(s)) and not ButtonHasAction(btn, info.blizzBtnPrefix) then
+            if not showEmpty and not _gridState.shown and not ButtonHasAction(btn, info.blizzBtnPrefix) then
                 btn:SetAlpha(0)
                 ns._eabMarkParked(btn, info)
             else
@@ -6847,85 +6800,6 @@ function ns.AB_PaintClassicButton(btn, w, h)
     fd.classicArt = true
 end
 
-_quickKeybindState.art.ApplyButtonHighlight = function(btn)
-    local tex = btn and btn.QuickKeybindHighlightTexture
-    if not tex then return end
-
-    local p = EAB and EAB.db and EAB.db.profile
-    local useCC = p and p.highlightUseClassColor
-    local customC = (p and p.highlightCustomColor) or { r = 0.973, g = 0.839, b = 0.604, a = 1 }
-    local cr, cg, cb = customC.r, customC.g, customC.b
-    if useCC then
-        local _, ct = UnitClass("player")
-        if ct then
-            local cc = RAID_CLASS_COLORS[ct]
-            if cc then
-                cr, cg, cb = cc.r, cc.g, cc.b
-            end
-        end
-    end
-
-    -- QuickKeybind manages hover/idle opacity itself. We only replace the
-    -- Blizzard atlas with EUI's square highlight art and matching color.
-    SetSquareTexture(tex, HIGHLIGHT_TEXTURES[1])
-    tex:SetVertexColor(cr, cg, cb, 1)
-end
-
-_quickKeybindState.art.RefreshButton = function(btn, show)
-    if not btn or btn:IsForbidden() then return end
-    _quickKeybindState.art.ApplyButtonHighlight(btn)
-    if show ~= nil then
-        _quickKeybindState.art.ApplyButtonHighlightAlpha(btn, show)
-    end
-end
-
-_quickKeybindState.art.InitializeButton = function(btn, show)
-    _quickKeybindState.art.RefreshButton(btn, show)
-    _quickKeybindState.art.HookButton(btn)
-end
-
-_quickKeybindState.art.HookButton = function(btn)
-    if not btn or btn:IsForbidden() or EFD(btn).quickKeybindArtHooked then return end
-    if btn.QuickKeybindHighlightTexture and btn.DoModeChange then
-        hooksecurefunc(btn, "DoModeChange", function(self, isInQuickbindMode)
-            _quickKeybindState.art.RefreshButton(self, isInQuickbindMode)
-        end)
-        EFD(btn).quickKeybindArtHooked = true
-    end
-end
-
-_quickKeybindState.art.ApplyButtonHighlightAlpha = function(btn, show)
-    local tex = btn and btn.QuickKeybindHighlightTexture
-    if not tex then return end
-
-    if show then
-        local idleAlpha = 0.5
-        if btn.IsMouseOver and btn:IsMouseOver() then
-            tex:SetAlpha(1)
-        else
-            tex:SetAlpha(idleAlpha)
-        end
-    else
-        tex:SetAlpha(1)
-    end
-end
-
-_quickKeybindState.art.ForEachSpecialButton = function(fn)
-    if not fn then return end
-    if ExtraActionButton1 then
-        fn(ExtraActionButton1)
-    end
-end
-
-_quickKeybindState.ReassertButtonsAfterCombatChange = function()
-    if not _quickKeybindState.open then return end
-    C_Timer_After(0, function()
-        if _quickKeybindState.open and EAB_UpdateQuickKeybindButtons then
-            EAB_UpdateQuickKeybindButtons(true)
-        end
-    end)
-end
-
 local function HideTexture(texture)
     if not texture then return end
     texture:SetAlpha(0)
@@ -7009,7 +6883,6 @@ local function MakeButtonSquare(btn)
     SetSquareTexture(btn.Flash, HIGHLIGHT_TEXTURES[1])
     SetSquareTexture(btn.CheckedTexture, HIGHLIGHT_TEXTURES[1])
     SetSquareTexture(btn.Border, HIGHLIGHT_TEXTURES[1])
-    _quickKeybindState.art.InitializeButton(btn)
     HideTexture(btn.FlyoutBorderShadow)
     if btn.BorderShadow then
         if EllesmereUI and EllesmereUI._hiddenParent then
@@ -7212,7 +7085,6 @@ local function UnmaskFrameTextures(frame, mask)
 end
 
 local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brdSize, zoom)
-    _quickKeybindState.art.RefreshButton(btn)
     local fd = EFD(btn)
 
     if shape == "none" or shape == "cropped" then
@@ -7243,7 +7115,6 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
             if btn.CheckedTexture then end
             if btn.NewActionTexture then end
             if btn.Flash then end
-            if btn.QuickKeybindHighlightTexture then end
             if btn.Border then end
             local nt = btn.NormalTexture or btn:GetNormalTexture()
             if nt then end
@@ -7263,7 +7134,6 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
             if btn.CheckedTexture then end
             if btn.NewActionTexture then end
             if btn.Flash then end
-            if btn.QuickKeybindHighlightTexture then end
             if btn.Border then end
             local nt = btn.NormalTexture or btn:GetNormalTexture()
             if nt then end
@@ -7379,7 +7249,6 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
         if btn.CheckedTexture then end
         if btn.NewActionTexture then end
         if btn.Flash then end
-        if btn.QuickKeybindHighlightTexture then end
         if btn.Border then end
         local nt2 = btn.NormalTexture or btn:GetNormalTexture()
         if nt2 then end
@@ -7394,7 +7263,6 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
             if btn.CheckedTexture then end
             if btn.NewActionTexture then end
             if btn.Flash then end
-            if btn.QuickKeybindHighlightTexture then end
             if btn.Border then end
             if nt2 then end
         end
@@ -7436,7 +7304,6 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
     if btn.CheckedTexture then end
     if btn.NewActionTexture then end
     if btn.Flash then end
-    if btn.QuickKeybindHighlightTexture then end
     -- Blizzard's item-quality Border uses a round atlas that does not match
     -- non-square shapes, so hide it whenever a custom shape is on.
     if btn.Border then
@@ -8349,8 +8216,7 @@ function EAB:ApplyAlwaysShowButtons(barKey)
     if info.isStance then numIcons = GetNumShapeshiftForms() or info.count end
     if numIcons < 1 then numIcons = 1 end
 
-    local quickKeybindVisible = ShouldQuickKeybindSurfaceBar(s)
-    local clickable = quickKeybindVisible or not s.clickThrough
+    local clickable = not s.clickThrough
 
     -- Default-config fast path. With Always Show Buttons ON, per-button visibility is
     -- CONSTANT (visible regardless of slot contents), so a pass that already asserted
@@ -8359,7 +8225,7 @@ function EAB:ApplyAlwaysShowButtons(barKey)
     -- The signature covers every input; settings changes alter it, drag restores wipe
     -- the stamp table, and combat passes never stamp (skipped writes heal on the next
     -- unlocked pass). Hide-empty bars always run: visibility tracks slot contents.
-    local asbSig = (showEmpty and 1 or 0) + (quickKeybindVisible and 2 or 0)
+    local asbSig = (showEmpty and 1 or 0)
         + (clickable and 4 or 0) + numIcons * 8
     local asbSt = ns._asbStamp
     if not asbSt then asbSt = {}; ns._asbStamp = asbSt end
@@ -8387,10 +8253,8 @@ function EAB:ApplyAlwaysShowButtons(barKey)
         end
     end
 
-    -- During a spell drag, we leave the controller's secure visibility path
-    -- alone. QuickKeybind still needs the normal visibility refresh so its
-    -- dedicated KEYBOUND flag can show empty slots on EAB-owned bars.
-    if _gridState.shown and not _quickKeybindState.open then return end
+    -- During a spell drag, we leave the controller's secure visibility path alone.
+    if _gridState.shown then return end
     local lastVisible = 0
     for i = 1, numIcons do
         local btn = buttons[i]
@@ -9183,7 +9047,6 @@ function EAB_VTABLE.Hover.ScheduleFadeOut(barKey, state, opts)
                 state.isHovered = true
                 return
             end
-            if _quickKeybindState.open then return end
             if opts.blockFadeOut and opts.blockFadeOut(state) then return end
             -- When showing all bars together, keep visible while any bar is hovered
             if EAB.db.profile.mouseoverShowAll and ns.AnyMouseoverBarHovered() then return end
@@ -10035,9 +9898,7 @@ function EAB._PadSync()
         EAB._padStale = nil
         EAB._padOn = EllesmereUI.PadConnected()
     end
-    -- A Quick Keybind close taken in combat keeps the bars up until its regen
-    -- FinishClose re-runs this.
-    local hide = (EAB._padOn and not _quickKeybindState.open) or false
+    local hide = EAB._padOn or false
     if hide and not EAB._padHide and InCombatLockdown() then return end
     EAB._padHide = hide
 end
@@ -10080,19 +9941,7 @@ function EAB:RefreshRuntimeVisibility()
                 vis = _visToggleOv
                 isHidden = (_visToggleOv == "never")
             end
-            if ShouldQuickKeybindSurfaceBar(s) and barFrames[key] and frame == barFrames[key] then
-                if not InCombatLockdown() then
-                    RegisterAttributeDriver(frame, "state-visibility", "show")
-                    -- Keep the cache in sync (see EAB_UpdateQuickKeybindVisibility):
-                    -- a stale cache makes QKB exit skip restoring the real driver.
-                    frame._eabLastVisStr = "show"
-                    frame:Show()
-                    SafeEnableMouseMotionOnly(frame, true)
-                end
-                -- QuickKeybind temporarily surfaces managed action bars when
-                -- runtime conditions hide them, but not when the user chose
-                -- an explicit "Never" visibility mode.
-            elseif isHidden then
+            if isHidden then
                 if not info.visibilityOnly and not InCombatLockdown() then
                     if frame._eabLastVisStr ~= "hide" then
 
@@ -10458,7 +10307,7 @@ function EAB:ApplyClickThroughForBar(barKey)
     local buttons = barButtons[barKey]
     if not buttons then return end
 
-    local enable = ShouldQuickKeybindSurfaceBar(s) or not s.clickThrough
+    local enable = not s.clickThrough
     -- When click-through is on but mouseover is enabled, keep mouse motion
     -- so OnEnter/OnLeave still fire for hover fade.
     local motionOnly = not enable and s.mouseoverEnabled
@@ -10501,7 +10350,6 @@ function EAB:UpdateHousingVisibility()
     C_Timer.After(0, function()
         self._housingVisPending = nil
         if InCombatLockdown() then return end
-        if _quickKeybindState.open then return end
         -- Check non-macro visibility options here. Secure frames still use the
         -- state driver for target/enemy conditions, but mounted-like druid
         -- forms are also handled here to cover cases [mounted] does not match.
@@ -11231,16 +11079,10 @@ function EAB:ApplyHighlightTextures()
                     local fd = ns._eabFD[btn]
                     if fd and fd.ixCast then ns._ixPaint(btn, fd) end
                 end
-                _quickKeybindState.art.RefreshButton(btn)
             end
         end
         end -- abStock
     end
-
-    -- Blizzard-owned special buttons do not flow through the standard bar
-    -- button setup, but QuickKeybind still resets their overlay atlas.
-    -- Keep their QuickKeybind highlight aligned with the EUI button art too.
-    _quickKeybindState.art.ForEachSpecialButton(_quickKeybindState.art.InitializeButton)
 end
 
 -------------------------------------------------------------------------------
@@ -13647,17 +13489,6 @@ function EAB:OnInitialize()
         EllesmereUI:ShowModule("EllesmereUIActionBars")
     end
 
-    SLASH_EABQUICKKEYBIND1 = "/kb"
-    SlashCmdList["EABQUICKKEYBIND"] = function(msg)
-        if InCombatLockdown() then return end
-        if not IsAddOnLoaded("Blizzard_QuickKeybind") then
-            LoadAddOn("Blizzard_QuickKeybind")
-        end
-        if QuickKeybindFrame then
-            QuickKeybindFrame:Show()
-        end
-    end
-
 end
 
 function EAB:OnEnable()
@@ -14192,7 +14023,6 @@ function EAB:FinishSetup()
         local flyFrame = GetEABFlyout():GetFrame()
         if flyFrame then
             flyFrame:HookScript("OnHide", function()
-                if _quickKeybindState.open then return end
                 for key, state in pairs(hoverStates) do
                     if not state.isHovered then
                         EAB_VTABLE.Hover.FadeOut(key, state)
@@ -14430,15 +14260,9 @@ function EAB:FinishSetup()
         end
         -- Restore any strata changes that couldn't be done in combat
         ResetDragState()
-        -- Quick Keybind buttons may need reassertion after combat transitions
-        _quickKeybindState.ReassertButtonsAfterCombatChange()
         -- Combat page flips can leave empower hold-release attrs stale while
         -- the routing signature is unchanged; repair once per combat drop.
         if ns._EABReassertEmpowerAttrs then ns._EABReassertEmpowerAttrs() end
-    end)
-
-    self:RegisterEvent("PLAYER_REGEN_DISABLED", function()
-        _quickKeybindState.ReassertButtonsAfterCombatChange()
     end)
 
     self:RegisterEvent("PLAYER_ENTERING_WORLD", function()
@@ -16953,8 +16777,6 @@ local function SetupExtraBars()
         end  -- not isDataBar/isBlizzardMovable
     end
 
-    _quickKeybindState.art.ForEachSpecialButton(_quickKeybindState.art.InitializeButton)
-
     -- Register extra bars with unlock mode
     if EllesmereUI and EllesmereUI.RegisterUnlockElements then
         RegisterExtraBarsWithUnlockMode()
@@ -16983,694 +16805,6 @@ extraBarFrame:SetScript("OnEvent", function(self)
     C_Timer_After(0.5, SetupExtraBars)
 end)
 
-
--------------------------------------------------------------------------------
---  QuickKeybind compatibility: modern QuickKeybind works off visible
---  buttons' `commandName` plus `DoModeChange(...)`. Blizzard's stock helpers
---  only know about their own named bar buttons, so only EAB-owned buttons
---  and the custom paging arrows need an explicit mode toggle here.
--------------------------------------------------------------------------------
-local function EAB_SetQuickKeybindEffects(btn, show)
-    if not btn or btn:IsForbidden() then return end
-    if btn.DoModeChange then
-        btn:DoModeChange(show)
-    elseif btn.QuickKeybindHighlightTexture then
-        btn.QuickKeybindHighlightTexture:SetShown(show)
-    end
-    -- Suppress/restore the secure action so spells don't fire during QKB.
-    -- Only action buttons (those with an action attr) need this.
-    if not InCombatLockdown() and btn.commandName and btn:GetAttribute("action") then
-        if show then
-            btn:SetAttribute("type", nil)
-        else
-            btn:SetAttribute("type", "action")
-        end
-    end
-    _quickKeybindState.art.ApplyButtonHighlightAlpha(btn, show)
-    if btn.UpdateMouseWheelHandler then
-        btn:UpdateMouseWheelHandler()
-    end
-end
-
-EAB_UpdateQuickKeybindButtons = function(show)
-    for _, info in ipairs(BAR_CONFIG) do
-        local buttons = barButtons[info.key]
-        if buttons then
-            for _, btn in ipairs(buttons) do
-                if btn and btn.commandName then
-                    EAB_SetQuickKeybindEffects(btn, show)
-                end
-            end
-        end
-    end
-    if _pagingFrame then
-        if _pagingFrame._upBtn then
-            EAB_SetQuickKeybindEffects(_pagingFrame._upBtn, show)
-        end
-        if _pagingFrame._downBtn then
-            EAB_SetQuickKeybindEffects(_pagingFrame._downBtn, show)
-        end
-    end
-end
-
-_quickKeybindState.macroButtons = setmetatable({}, { __mode = "k" })
-
--- Macro quick-keybind uses our OWN capture overlay instead of Blizzard's
--- QuickKeybindButtonTemplateMixin. Driving Blizzard's secure input path from
--- addon code tainted it, so any key Blizzard passes through during capture
--- -- e.g. F11 = SCREENSHOT, which it RUNs via the protected RunBinding --
--- threw ADDON_ACTION_FORBIDDEN. Capturing on a plain frame we own consumes
--- the key before Blizzard's input handler sees it, so every key (including
--- system/function keys) binds cleanly with no taint.
-
-_quickKeybindState.GetMacroBindingContext = function(command)
-    return C_KeyBindings and C_KeyBindings.GetBindingContextForAction
-        and C_KeyBindings.GetBindingContextForAction(command)
-end
-
-_quickKeybindState.SetOutput = function(text)
-    if QuickKeybindFrame and QuickKeybindFrame.SetOutputText then
-        QuickKeybindFrame:SetOutputText(text)
-    end
-end
-
-_quickKeybindState.NormalizeMacroBindInput = function(input)
-    input = GetConvertedKeyOrButton and GetConvertedKeyOrButton(input) or input
-    if IsKeyPressIgnoredForBinding and IsKeyPressIgnoredForBinding(input) then return end
-    return input
-end
-
-_quickKeybindState.SetMacroButtonTooltip = function(button)
-    if not button or not button.commandName or not QuickKeybindTooltip then return end
-    QuickKeybindTooltip:SetOwner(button, "ANCHOR_RIGHT")
-    GameTooltip_AddHighlightLine(QuickKeybindTooltip, GetBindingName(button.commandName))
-
-    local key1 = GetBindingKeyForAction(button.commandName)
-    if key1 then
-        GameTooltip_AddInstructionLine(QuickKeybindTooltip, key1)
-        GameTooltip_AddNormalLine(QuickKeybindTooltip, ESCAPE_TO_UNBIND)
-    else
-        GameTooltip_AddErrorLine(QuickKeybindTooltip, NOT_BOUND)
-        GameTooltip_AddNormalLine(QuickKeybindTooltip, PRESS_KEY_TO_BIND)
-    end
-
-    QuickKeybindTooltip:Show()
-end
-
-_quickKeybindState.BindMacroInput = function(input)
-    -- Rebinding during combat is unsafe and the rest of QKB is combat-gated, so
-    -- match that here even though our capture frame is insecure.
-    if InCombatLockdown() then return end
-    local button = _quickKeybindState.hoveredMacroButton
-    if not button then return end
-
-    _quickKeybindState.UpdateMacroButtonCommand(button)
-    local command = button.commandName
-    if not command then return end
-
-    local context = _quickKeybindState.GetMacroBindingContext(command)
-    local old1, old2 = GetBindingKey(command, nil, context)
-
-    if input == "ESCAPE" then
-        -- Full unbind: clear EVERY key bound to this macro, matching the rebind
-        -- path below (which clears both old keys before setting the new one).
-        if old1 then SetBinding(old1, nil, context) end
-        if old2 then SetBinding(old2, nil, context) end
-        _quickKeybindState.SetOutput(KEY_UNBOUND)
-        _quickKeybindState.SetMacroButtonTooltip(button)
-        return
-    end
-
-    local key = _quickKeybindState.NormalizeMacroBindInput(input)
-    if not key then return end
-
-    local newKey = CreateKeyChordStringUsingMetaKeyState and CreateKeyChordStringUsingMetaKeyState(key) or key
-    if old1 then SetBinding(old1, nil, context) end
-    if old2 then SetBinding(old2, nil, context) end
-    SetBinding(newKey, nil, context)
-
-    if SetBinding(newKey, command, context) then
-        _quickKeybindState.SetOutput(KEY_BOUND)
-    else
-        if old1 then SetBinding(old1, command, context) end
-        if old2 then SetBinding(old2, command, context) end
-    end
-
-    _quickKeybindState.SetMacroButtonTooltip(button)
-end
-
-_quickKeybindState.GetMacroBindFrame = function()
-    if _quickKeybindState.macroBindFrame then return _quickKeybindState.macroBindFrame end
-
-    -- A plain (insecure) frame we fully own -- never a secure template.
-    -- Capturing input on it consumes the keypress, so it never reaches
-    -- Blizzard's secure input path (no SetPropagateKeyboardInput, default = consume).
-    local frame = CreateFrame("Frame", nil, UIParent)
-    frame:SetFrameStrata("FULLSCREEN_DIALOG")
-    frame:SetFrameLevel(1000)
-    frame:EnableMouse(true)
-    frame:EnableKeyboard(true)
-    frame:EnableMouseWheel(true)
-    frame:Hide()
-
-    frame:SetScript("OnLeave", function(self)
-        local button = self.button
-        self.button = nil
-        _quickKeybindState.hoveredMacroButton = nil
-        self:Hide()
-        if QuickKeybindTooltip then QuickKeybindTooltip:Hide() end
-        if button then _quickKeybindState.RefreshMacroButton(button) end
-    end)
-    frame:SetScript("OnKeyDown", function(_, key)
-        _quickKeybindState.BindMacroInput(key)
-    end)
-    frame:SetScript("OnMouseUp", function(_, mouseButton)
-        if mouseButton ~= "LeftButton" and mouseButton ~= "RightButton" then
-            _quickKeybindState.BindMacroInput(mouseButton)
-        end
-    end)
-    frame:SetScript("OnMouseWheel", function(_, delta)
-        _quickKeybindState.BindMacroInput(delta > 0 and "MOUSEWHEELUP" or "MOUSEWHEELDOWN")
-    end)
-
-    _quickKeybindState.macroBindFrame = frame
-    return frame
-end
-
--- Controller: while armed over a macro, the overlay also takes Blizzard's
--- native gamepad buttons, re-decided on every arm, so buttons bind only while
--- a controller is the active input and the overlay is shown. The pad button
--- bound to the game menu unbinds the macro, as Escape does, instead of being
--- bound to it.
--- Never while the controller-cursor addon is loaded or the Gamepad interface
--- style is on: their D-pad and face buttons drive a cursor or the focus and
--- would bind here instead.
-_quickKeybindState.ArmMacroPad = function(frame)
-    local want = EllesmereUI.PadNative() and not EllesmereUI.PadCP()
-        and not EllesmereUI.PadGamepadUI()
-    if not want and not frame._padOn then return end
-    -- Binding is out of combat only (BindMacroInput), so is the switch.
-    if InCombatLockdown() then return end
-    if want and not frame._padInit then
-        frame._padInit = true
-        frame:SetScript("OnGamePadButtonDown", function(_, button)
-            -- The pointer's click buttons click, as Left/Right do on the mouse.
-            if button == GetCVar("GamePadCursorLeftClick")
-               or button == GetCVar("GamePadCursorRightClick") then
-                return
-            end
-            if GetBindingFromClick(button) == "TOGGLEGAMEMENU" then button = "ESCAPE" end
-            _quickKeybindState.BindMacroInput(button)
-        end)
-    end
-    frame._padOn = want or nil
-    frame:EnableGamePadButton(want)
-end
-
-_quickKeybindState.HideMacroBindFrame = function()
-    local frame = _quickKeybindState.macroBindFrame
-    if not frame then return end
-
-    local button = frame.button
-    frame.button = nil
-    _quickKeybindState.hoveredMacroButton = nil
-    frame:Hide()
-    if QuickKeybindTooltip then QuickKeybindTooltip:Hide() end
-    if button then _quickKeybindState.RefreshMacroButton(button, false) end
-end
-
-_quickKeybindState.UpdateMacroButtonCommand = function(button)
-    if not button or not MacroFrame or not MacroFrame.GetMacroDataIndex or not GetMacroInfo then return end
-
-    local index
-    if (button == MacroFrameSelectedMacroButton or button == MacroFrame.SelectedMacroButton)
-        and MacroFrame.GetSelectedIndex then
-        local selected = MacroFrame:GetSelectedIndex()
-        if selected then index = MacroFrame:GetMacroDataIndex(selected) end
-    elseif button.GetElementData then
-        local data = button:GetElementData()
-        if data then index = MacroFrame:GetMacroDataIndex(data) end
-    end
-
-    local name = index and GetMacroInfo(index)
-    button.commandName = name and ("MACRO " .. name) or nil
-end
-
-_quickKeybindState.RefreshMacroButton = function(button, show)
-    if not button then return end
-    _quickKeybindState.UpdateMacroButtonCommand(button)
-    if show == nil then
-        show = _quickKeybindState.open
-    end
-    EAB_SetQuickKeybindEffects(button, show and button:IsShown())
-end
-
--- On hover (in QKB mode) park the capture overlay over the macro button and arm
--- its tooltip, so the next key/mouse/wheel press binds to THIS macro.
-_quickKeybindState.SelectMacroButton = function(button)
-    if not _quickKeybindState.open then return end
-    _quickKeybindState.UpdateMacroButtonCommand(button)
-    if not button.commandName then return end
-
-    _quickKeybindState.hoveredMacroButton = button
-
-    local frame = _quickKeybindState.GetMacroBindFrame()
-    frame.button = button
-    frame:ClearAllPoints()
-    frame:SetAllPoints(button)
-    _quickKeybindState.ArmMacroPad(frame)  -- controller buttons, only while armed
-    frame:Show()
-
-    _quickKeybindState.RefreshMacroButton(button, true)
-    if button.QuickKeybindHighlightTexture then
-        button.QuickKeybindHighlightTexture:SetAlpha(1)
-    end
-    _quickKeybindState.SetMacroButtonTooltip(button)
-end
-
-_quickKeybindState.InitMacroButton = function(button)
-    if not button or EFD(button).qkbMacroHooked or not QuickKeybindButtonTemplateMixin then return end
-
-    -- No Mixin/QuickKeybindButton* method calls: those invoke Blizzard's secure input
-    -- path from addon code and taint it. Our own capture overlay (above) handles all
-    -- key/mouse/wheel input; these hooks only manage hover + visuals. Do NOT
-    -- EnableMouseWheel on the Blizzard button -- with no wheel handler it would swallow
-    -- scroll and break the macro list; the overlay owns the wheel.
-    if not button.QuickKeybindHighlightTexture then
-        local tex = button:CreateTexture(nil, "OVERLAY")
-        tex:SetAllPoints(button)
-        tex:SetBlendMode("ADD")
-        tex:SetAlpha(0.5)
-        tex:Hide()
-        button.QuickKeybindHighlightTexture = tex
-    end
-
-    button:HookScript("OnShow", function(self)
-        _quickKeybindState.RefreshMacroButton(self)
-    end)
-    button:HookScript("OnHide", function(self)
-        _quickKeybindState.RefreshMacroButton(self, false)
-    end)
-    button:HookScript("OnClick", function(self)
-        _quickKeybindState.UpdateMacroButtonCommand(self)
-        if _quickKeybindState.open then
-            _quickKeybindState.SetMacroButtonTooltip(self)
-        end
-    end)
-    button:HookScript("OnEnter", function(self)
-        _quickKeybindState.SelectMacroButton(self)
-    end)
-    button:HookScript("OnLeave", function(self)
-        -- The overlay sits over the button, so the button's OnLeave fires the
-        -- instant we park it. Ignore that case; the overlay's own OnLeave tears
-        -- down when the cursor truly leaves.
-        local frame = _quickKeybindState.macroBindFrame
-        if frame and frame:IsShown() and frame.button == self then return end
-        if _quickKeybindState.hoveredMacroButton == self then
-            _quickKeybindState.hoveredMacroButton = nil
-        end
-        if QuickKeybindTooltip then QuickKeybindTooltip:Hide() end
-        _quickKeybindState.RefreshMacroButton(self)
-    end)
-
-    local fd = EFD(button)
-    fd.qkbMacroHooked = true
-    _quickKeybindState.macroButtons[button] = true
-    _quickKeybindState.RefreshMacroButton(button)
-end
-
-_quickKeybindState.UpdateMacroButtons = function(show)
-    if show == false then
-        _quickKeybindState.HideMacroBindFrame()
-    end
-    for button in pairs(_quickKeybindState.macroButtons) do
-        _quickKeybindState.RefreshMacroButton(button, show)
-    end
-end
-
-_quickKeybindState.InitMacroFrame = function()
-    if _quickKeybindState.macroFrameHooked or not MacroFrame or not QuickKeybindButtonTemplateMixin then return end
-
-    _quickKeybindState.InitMacroButton(MacroFrameSelectedMacroButton or MacroFrame.SelectedMacroButton)
-
-    local scrollBox = MacroFrame.MacroSelector and MacroFrame.MacroSelector.ScrollBox
-    if not scrollBox or not scrollBox.ForEachFrame then return end
-
-    _quickKeybindState.macroScrollUpdate = function(frame)
-        if not frame or not frame.GetView or not frame:GetView() then return end
-        frame:ForEachFrame(_quickKeybindState.InitMacroButton)
-        _quickKeybindState.UpdateMacroButtons(_quickKeybindState.open)
-    end
-    C_Timer_After(0, function()
-        _quickKeybindState.macroScrollUpdate(scrollBox)
-    end)
-    hooksecurefunc(scrollBox, "Update", _quickKeybindState.macroScrollUpdate)
-
-    _quickKeybindState.macroFrameHooked = true
-    _quickKeybindState.UpdateMacroButtons(_quickKeybindState.open)
-end
-
-local function EAB_UpdateQuickKeybindVisibility(show)
-    if InCombatLockdown() then return end
-
-    for _, info in ipairs(BAR_CONFIG) do
-        local key = info.key
-        local s = EAB.db and EAB.db.profile and EAB.db.profile.bars and EAB.db.profile.bars[key]
-        local frame = barFrames[key]
-
-        if show and frame and ShouldQuickKeybindSurfaceBar(s) then
-            RegisterAttributeDriver(frame, "state-visibility", "show")
-            -- Keep the visibility cache in sync with the driver we just set.
-            -- Otherwise RefreshRuntimeVisibility on QKB exit sees the stale
-            -- pre-QKB string still equal to the recomputed real string and
-            -- skips re-registering, leaving conditionally-hidden bars
-            -- (notably the Pet Bar on non-pet classes) stuck on "show" until reload.
-            frame._eabLastVisStr = "show"
-            frame:Show()
-            SafeEnableMouseMotionOnly(frame, true)
-        end
-
-        local buttons = barButtons[key]
-        if buttons then
-            for _, btn in ipairs(buttons) do
-                if btn then
-                    _quickKeybindState.art.ApplyButtonHighlightAlpha(btn, show)
-                end
-            end
-        end
-
-        if not info.isStance and not info.isPetBar then
-            if buttons then
-                for _, btn in ipairs(buttons) do
-                    if btn then
-                        SetShowGridInsecure(btn, show, SHOWGRID.KEYBOUND)
-                    end
-                end
-            end
-        end
-    end
-
-    _quickKeybindState.art.ForEachSpecialButton(function(btn)
-        _quickKeybindState.art.ApplyButtonHighlightAlpha(btn, show)
-    end)
-
-    if show then
-        for _, info in ipairs(BAR_CONFIG) do
-            local key = info.key
-            local s = EAB.db and EAB.db.profile and EAB.db.profile.bars and EAB.db.profile.bars[key]
-            local frame = barFrames[key]
-            local state = hoverStates[key]
-            if frame and ShouldQuickKeybindSurfaceBar(s) and s.mouseoverEnabled then
-                StopFade(frame, 1)
-                if state then state.fadeDir = "in" end
-                if key == "MainBar" then SyncPagingAlpha(1) end
-            end
-            EAB:ApplyAlwaysShowButtons(key)
-            EAB:ApplyClickThroughForBar(key)
-        end
-    else
-        -- Pad verdict back first (the open flag is already down), so the
-        -- drivers below compile Hide Bar When Using Gamepad again.
-        EAB._PadSync()
-        EAB:ApplyCombatVisibility()
-        EAB:RefreshRuntimeVisibility()
-        for _, info in ipairs(BAR_CONFIG) do
-            EAB:ApplyAlwaysShowButtons(info.key)
-            EAB:ApplyClickThroughForBar(info.key)
-        end
-        EAB:RefreshMouseover()
-    end
-
-    if _pagingFrame then
-        LayoutPagingFrame()
-    end
-end
-
-_quickKeybindState.FinishClose = function()
-    _quickKeybindState.closePending = false
-    -- Restore action type on buttons that were suppressed during QKB mode. This handles
-    -- the deferred-close-during-combat case where SetAttribute was blocked earlier.
-    EAB_UpdateQuickKeybindButtons(false)
-    EAB_UpdateQuickKeybindVisibility(false)
-    -- Restore bar strata if HideDim couldn't (combat-deferred close)
-    if _quickKeybindState.strataCache and not InCombatLockdown() then
-        for frame, orig in pairs(_quickKeybindState.strataCache) do
-            frame:SetFrameStrata(orig)
-        end
-        _quickKeybindState.strataCache = nil
-    end
-end
-
--- One-time initialization: hook QKB scripts on all action buttons so mouse
--- binding works. ActionBarButtonTemplate provides the mixin methods but
--- Blizzard only wires OnClick/OnEnter/OnLeave on buttons it knows by name
--- (ActionButton1-12, MultiBar*, etc.); our custom EABButtons need explicit
--- hookup for mouse-button binding to communicate with QKB.
-_quickKeybindState.InitButtons = function()
-    if _quickKeybindState.buttonsInit then return end
-    if not QuickKeybindButtonTemplateMixin then return end
-    _quickKeybindState.buttonsInit = true
-    local PP = EllesmereUI and EllesmereUI.PP
-    local EG = EllesmereUI and EllesmereUI.ELLESMERE_GREEN
-    for _, info in ipairs(BAR_CONFIG) do
-        if not info.isStance and not info.isPetBar then
-            local buttons = barButtons[info.key]
-            if buttons then
-                for _, btn in ipairs(buttons) do
-                    if btn and btn.commandName then
-                        if not btn.QuickKeybindButtonOnClick then
-                            Mixin(btn, QuickKeybindButtonTemplateMixin)
-                        end
-                        local fd = EFD(btn)
-                        if not fd.qkbClickHooked and btn.QuickKeybindButtonOnClick then
-                            btn:HookScript("OnClick", btn.QuickKeybindButtonOnClick)
-                            btn:HookScript("OnEnter", btn.QuickKeybindButtonOnEnter)
-                            btn:HookScript("OnLeave", btn.QuickKeybindButtonOnLeave)
-                            -- Accent border + highlight color on hover during QKB
-                            btn:HookScript("OnEnter", function(self)
-                                if not _quickKeybindState.open then return end
-                                if not EG then return end
-                                local fd = EFD(self)
-                                if fd.borders and PP then
-                                    PP.UpdateBorder(self, nil, EG.r, EG.g, EG.b, 0.9)
-                                    fd.borderKey = nil
-                                end
-                                local hl = self.HighlightTexture
-                                if hl then hl:SetVertexColor(EG.r, EG.g, EG.b, 1) end
-                                fd.qkbHoverActive = true
-                            end)
-                            btn:HookScript("OnLeave", function(self)
-                                local fd = EFD(self)
-                                if not fd.qkbHoverActive then return end
-                                fd.qkbHoverActive = nil
-                                fd.borderKey = nil
-                                local bk = fd.barKey
-                                if bk and PP then
-                                    EAB:ApplyBordersForBar(bk)
-                                end
-                                local hl = self.HighlightTexture
-                                if hl then
-                                    local p = EAB and EAB.db and EAB.db.profile
-                                    local useCC = p and p.highlightUseClassColor
-                                    local cc = (p and p.highlightCustomColor) or { r = 0.973, g = 0.839, b = 0.604, a = 1 }
-                                    local hr, hg, hb = cc.r, cc.g, cc.b
-                                    if useCC then
-                                        local _, ct = UnitClass("player")
-                                        local c2 = ct and RAID_CLASS_COLORS[ct]
-                                        if c2 then hr, hg, hb = c2.r, c2.g, c2.b end
-                                    end
-                                    hl:SetVertexColor(hr, hg, hb, 1)
-                                end
-                                local bk = EFD(self).barKey
-                                local s = bk and EAB.db and EAB.db.profile
-                                    and EAB.db.profile.bars and EAB.db.profile.bars[bk]
-                                if s and PP then
-                                    local c = s.borderColor or { r = 0, g = 0, b = 0, a = 1 }
-                                    local cr, cg, cb, ca = c.r, c.g, c.b, c.a or 1
-                                    if s.borderClassColor then
-                                        local _, ct = UnitClass("player")
-                                        local cc = ct and RAID_CLASS_COLORS[ct]
-                                        if cc then cr, cg, cb = cc.r, cc.g, cc.b end
-                                    end
-                                    local sz, px = ResolveBorderThickness(s)
-                                    -- Solid strips: an exact size flows only for a solid bar
-                                    -- (a textured bar's exact size is its edge art, not a strip).
-                                    if px and (s.borderTexture or "solid") == "solid" then sz = px end
-                                    if sz > 0 then
-                                        PP.UpdateBorder(self, sz, cr, cg, cb, ca)
-                                    else
-                                        PP.HideBorder(self)
-                                    end
-                                end
-                            end)
-                            fd.qkbClickHooked = true
-                        end
-                    end
-                end
-            end
-        end
-    end
-end
-
--- Dim overlay: darkens the rest of the UI while Quick Keybind mode is active.
--- Action bars are raised above it so they remain visually prominent.
-_quickKeybindState.GetDimOverlay = function()
-    if _quickKeybindState.dimFrame then return _quickKeybindState.dimFrame end
-    local dim = CreateFrame("Frame", nil, UIParent)
-    dim:SetFrameStrata("HIGH")
-    dim:SetFrameLevel(0)
-    dim:SetAllPoints(UIParent)
-    dim:EnableMouse(false)
-    dim:SetMouseClickEnabled(false)
-    dim:SetMouseMotionEnabled(false)
-    local tex = dim:CreateTexture(nil, "BACKGROUND")
-    tex:SetAllPoints()
-    tex:SetTexture(0, 0, 0, 0.40)
-    dim:SetAlpha(0)
-    dim:Hide()
-    _quickKeybindState.dimFrame = dim
-    return dim
-end
-
-_quickKeybindState.ShowDim = function()
-    local dim = _quickKeybindState.GetDimOverlay()
-    dim:Show()
-    UIFrameFadeIn(dim, 0.2, dim:GetAlpha(), 1)
-    -- Raise action bar frames above the dim
-    for _, info in ipairs(BAR_CONFIG) do
-        local frame = barFrames[info.key]
-        if frame and not InCombatLockdown() then
-            if not _quickKeybindState.strataCache then
-                _quickKeybindState.strataCache = {}
-            end
-            if not _quickKeybindState.strataCache[frame] then
-                _quickKeybindState.strataCache[frame] = frame:GetFrameStrata()
-            end
-            frame:SetFrameStrata("DIALOG")
-        end
-    end
-    if _pagingFrame and not InCombatLockdown() then
-        if not _quickKeybindState.strataCache then _quickKeybindState.strataCache = {} end
-        if not _quickKeybindState.strataCache[_pagingFrame] then
-            _quickKeybindState.strataCache[_pagingFrame] = _pagingFrame:GetFrameStrata()
-        end
-        _pagingFrame:SetFrameStrata("DIALOG")
-    end
-end
-
-_quickKeybindState.HideDim = function()
-    local dim = _quickKeybindState.dimFrame
-    if not dim then return end
-    UIFrameFadeOut(dim, 0.2, dim:GetAlpha(), 0)
-    C_Timer_After(0.2, function()
-        if dim:GetAlpha() < 0.01 then dim:Hide() end
-    end)
-    -- Restore bar strata
-    if _quickKeybindState.strataCache and not InCombatLockdown() then
-        for frame, orig in pairs(_quickKeybindState.strataCache) do
-            frame:SetFrameStrata(orig)
-        end
-        _quickKeybindState.strataCache = nil
-    end
-end
-
-_quickKeybindState.Open = function()
-    if _quickKeybindState.open then return end
-    if InCombatLockdown() then return end
-    _quickKeybindState.closePending = false
-    _quickKeybindState.open = true
-    -- Bars hidden by Hide Bar When Using Gamepad come back for binding: the
-    -- open flag drops the pad verdict (EAB._PadSync), so they leave the Never
-    -- set and surface below like any other runtime-hidden bar.
-    if EAB._padHide then EAB:RefreshRuntimeVisibility() end
-    _quickKeybindState.InitButtons()
-    _quickKeybindState.InitMacroFrame()
-    EAB_UpdateQuickKeybindButtons(true)
-    _quickKeybindState.UpdateMacroButtons(true)
-    EAB_UpdateQuickKeybindVisibility(true)
-    _quickKeybindState.ShowDim()
-end
-
-local function EAB_QuickKeybindClose()
-    if not _quickKeybindState.open and not _quickKeybindState.closePending then return end
-    _quickKeybindState.HideDim()
-    if InCombatLockdown() then
-        -- Drop the visual bind overlays immediately so Bar 1 does not look
-        -- stuck in QuickKeybind mode, then defer the protected visibility
-        -- cleanup until combat ends.
-        _quickKeybindState.open = false
-        _quickKeybindState.closePending = true
-        EAB_UpdateQuickKeybindButtons(false)
-        _quickKeybindState.UpdateMacroButtons(false)
-        -- Mouseover fading is alpha-only and already operates during combat,
-        -- so restore that presentation immediately even though secure
-        -- visibility drivers still have to wait until combat ends.
-        EAB:RefreshMouseover()
-        ns.CombatQueue.Defer("QuickKeybindClose", function()
-            if _quickKeybindState.closePending then
-                _quickKeybindState.FinishClose()
-            elseif _quickKeybindState.open
-                and not (QuickKeybindFrame and QuickKeybindFrame:IsShown()) then
-                EAB_QuickKeybindClose()
-            end
-        end)
-        return
-    end
-    _quickKeybindState.open = false
-    EAB_UpdateQuickKeybindButtons(false)
-    _quickKeybindState.UpdateMacroButtons(false)
-    _quickKeybindState.FinishClose()
-end
-
--- Defer hook until QuickKeybindFrame exists (it loads after PLAYER_LOGIN).
-local _qkbHookFrame = CreateFrame("Frame")
-_qkbHookFrame:RegisterEvent("PLAYER_LOGIN")
-_qkbHookFrame:RegisterEvent("ADDON_LOADED")
-_qkbHookFrame:SetScript("OnEvent", function(self, event, addonName)
-    if event == "PLAYER_LOGIN" then
-        self:UnregisterEvent("PLAYER_LOGIN")
-        C_Timer_After(1, function()
-            local qkb = QuickKeybindFrame
-            if qkb then
-                if _pagingFrame then
-                    InitPagingQuickKeybindButton(_pagingFrame._upBtn, "UI-HUD-ActionBar-PageUpArrow-Mouseover")
-                    InitPagingQuickKeybindButton(_pagingFrame._downBtn, "UI-HUD-ActionBar-PageDownArrow-Mouseover")
-                end
-                -- Install a stable frame-owned wrapper once, then update
-                -- target callbacks each session so /reload never stacks
-                -- stale closures pointing at an old Lua chunk.
-                local qfd = EFD(qkb)
-                if not qfd.quickKeybindShowHook then
-                    qfd.quickKeybindShowHook = function(frame)
-                        local ffd = EFD(frame)
-                        if ffd.quickKeybindOnShow then
-                            ffd.quickKeybindOnShow()
-                        end
-                    end
-                    qfd.quickKeybindHideHook = function(frame)
-                        local ffd = EFD(frame)
-                        if ffd.quickKeybindOnHide then
-                            ffd.quickKeybindOnHide()
-                        end
-                    end
-                    qkb:HookScript("OnShow", qfd.quickKeybindShowHook)
-                    qkb:HookScript("OnHide", qfd.quickKeybindHideHook)
-                end
-                qfd.quickKeybindOnShow = _quickKeybindState.Open
-                qfd.quickKeybindOnHide = EAB_QuickKeybindClose
-                _quickKeybindState.InitMacroFrame()
-                if _quickKeybindState.macroFrameHooked then
-                    self:UnregisterEvent("ADDON_LOADED")
-                end
-            end
-        end)
-    elseif event == "ADDON_LOADED" and (addonName == "Blizzard_MacroUI" or addonName == "Blizzard_QuickKeybind") then
-        _quickKeybindState.InitMacroFrame()
-        if _quickKeybindState.macroFrameHooked then
-            self:UnregisterEvent("ADDON_LOADED")
-        end
-    end
-end)
 
 -------------------------------------------------------------------------------
 --  Swiftmend Brightness Fix (action bar scan): scans all EABButton slots for
