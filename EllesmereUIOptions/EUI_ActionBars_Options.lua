@@ -6170,7 +6170,7 @@ initFrame:SetScript("OnEvent", function(self)
             EAB.db:ResetProfile()
             -- Clear the per-install capture flag: the snapshot re-runs post-reload and re-reads Blizzard's bar layout.
             if EAB.db and EAB.db.sv then
-                EAB.db.sv._layout335c_EAB = nil
+                EAB.db.sv._layout335d_EAB = nil
             end
             -- No reload here: the footer Reset popup (reload = true) reloads after this returns.
         end,
