@@ -4027,7 +4027,6 @@ initFrame:SetScript("OnEvent", function(self)
                           EAB:ApplyFontsForBar(k)
                           EAB:ApplyIconBackgroundForBar(k)
                       end)
-                      EAB:RefreshProcGlows()
                       SUpdatePreview()
                       -- Full rebuild: the Border Size slot is a dropdown for a custom shape
                       -- and the pixel slider otherwise, and only a rebuild swaps it.
@@ -4078,7 +4077,6 @@ initFrame:SetScript("OnEvent", function(self)
                             EAB:ApplyBordersForBar(key)
                             EAB:ApplyFontsForBar(key)
                         end
-                        EAB:RefreshProcGlows()
                         SUpdatePreview()
                         EllesmereUI:RefreshPage()
                     end,
@@ -4123,7 +4121,6 @@ initFrame:SetScript("OnEvent", function(self)
                                 EAB:ApplyBordersForBar(key)
                                 EAB:ApplyFontsForBar(key)
                             end
-                            EAB:RefreshProcGlows()
                             SUpdatePreview()
                             EllesmereUI:RefreshPage()
                         end,
@@ -5494,85 +5491,11 @@ initFrame:SetScript("OnEvent", function(self)
 
 
     local SECTION_BAR_INTERACTIONS = "BAR INTERACTIONS"
-    local SECTION_PROC_GLOW     = "CUSTOM PROC GLOW"
 
     local interactionTypeValues = { [1] = "Light", [2] = "Medium", [3] = "Strong", [4] = "Solid Color", [5] = "Border", [6] = "None" }
     local interactionTypeOrder  = { 1, 2, 3, 4, 5, 6 }
     local pushedTypeValues, pushedTypeOrder = interactionTypeValues, interactionTypeOrder
     local highlightTypeValues, highlightTypeOrder = interactionTypeValues, interactionTypeOrder
-    -- Custom Proc Glow: shared glow controls over the proc glow keys. Shape Glow
-    -- is internal-only (forced by custom button shapes at render time).
-    local function ProcP() return EAB.db.profile end
-    local _procGlowPreview
-    local UpdateProcGlowPreview
-    local GO = EllesmereUI.GlowOptions
-    -- Custom button shapes force Shape Glow at render time (none/cropped do not).
-    local function AnyBarHasCustomShape()
-        local bars = EAB.db.profile.bars
-        if not bars then return false end
-        for _, s in pairs(bars) do
-            if s.buttonShape and s.buttonShape ~= "none" and s.buttonShape ~= "cropped" then return true end
-        end
-        return false
-    end
-    local procGlowDesc = {
-        host = "icon", excludes = { [4] = true },
-        disabled = function() return EllesmereUI.BlizzStyle.Get("actionbars") end,
-        disabledTooltip = function() return EllesmereUI.DisabledTooltip(EllesmereUI.BlizzStyle.Label("actionbars"), "disabled") end,
-        rawTooltip = true,
-        -- Custom shapes lock only the style: the forced Shape Glow still takes
-        -- the color, and bars without a custom shape keep the saved style.
-        styleDisabled = AnyBarHasCustomShape,
-        styleDisabledTooltip = "Custom shapes always use Shape Glow -- change your bar shape to None or Cropped to pick a different glow",
-        caps = { mode = true, params = true, bg = true },
-        defaultColor = { r = 1, g = 0.776, b = 0.376 },
-        isOff = function() local p = ProcP(); return p.procGlowEnabled == false or p.procGlowType == 0 end,
-        onChange = function() EAB:RefreshProcGlows(); UpdateProcGlowPreview(_procGlowPreview) end,
-        get = function(f)
-            local p = ProcP()
-            if f == "style" then return p.procGlowType or 1
-            elseif f == "mode" then
-                -- The class flag alone decides Class, so a spec override that
-                -- holds only the flag keeps applying; the mode key tells Default
-                -- from Custom. Both are read on every call (override tracing).
-                local m = p.procGlowColorMode
-                if p.procGlowUseClassColor then return "class" end
-                return (m == "default") and "default" or "custom"
-            elseif f == "color" then local c = p.procGlowColor or { r = 1, g = 0.776, b = 0.376 }; return c.r, c.g, c.b
-            end
-            return EllesmereUI.GlowOptions.FlatGet(p, "procGlow", f)
-        end,
-        set = function(f, a, b2, c2)
-            local p = ProcP()
-            if f == "style" then p.procGlowType = a; p.procGlowEnabled = (a ~= 0)
-            elseif f == "mode" then
-                -- The class flag stays in step (Bar Interactions' unified class toggle writes it too).
-                p.procGlowColorMode = a
-                p.procGlowUseClassColor = (a == "class")
-            else EllesmereUI.GlowOptions.FlatSet(p, "procGlow", f, a, b2, c2)
-            end
-        end,
-        confirm = function(v, commit)
-            local p = ProcP()
-            if ((p.procGlowType == 0) or (p.procGlowEnabled == false)) and v ~= 0 then
-                EllesmereUI:ShowConfirmPopup({
-                    title       = "Custom Proc Glow Settings",
-                    message     = "Custom proc glow may cause a slight loss in performance efficiency. Do you want to enable it?",
-                    confirmText = "Enable",
-                    cancelText  = "Cancel",
-                    onConfirm   = commit,
-                    onCancel    = function() EllesmereUI:RefreshPage() end,
-                })
-                return
-            end
-            commit()
-        end,
-    }
-    GO.RegisterSite({ id = "ab_proc", label = "Custom Proc Glow", group = "module",
-        module = "EllesmereUIActionBars", page = PAGE_ANIMATIONS, section = "CUSTOM PROC GLOW",
-        highlight = "Custom Proc Glow", desc = procGlowDesc,
-        -- Blizzard Style bars draw Blizzard's own proc glow.
-        blocked = function() return EllesmereUI.BlizzStyle.Get("actionbars") end })
 
     -----------------------------------------------------------------------
     --  Preview icon helper for animation dropdown rows: small square icon with a 1px
@@ -5710,32 +5633,6 @@ initFrame:SetScript("OnEvent", function(self)
         return 136197  -- fallback: generic spell icon
     end
 
-    UpdateProcGlowPreview = function(f)
-        if not f then return end
-        local G = EllesmereUI.Glows
-        -- The glow draws on its own child frame: on f itself it shares the
-        -- border's OVERLAY sublevel and a 1px Pixel Glow can vanish under it.
-        local ov = f._glowOv
-        if not ov then
-            ov = CreateFrame("Frame", nil, f)
-            ov:SetAllPoints(f)
-            ov:EnableMouse(false)
-            f._glowOv = ov
-        end
-        ov:SetFrameLevel(f:GetFrameLevel() + 2)
-        G.StopAllGlows(ov)
-        f:Show()
-        -- Hidden (options closed, page left): stays stopped; OnShow restarts it.
-        if not f:IsVisible() then return end
-        -- If disabled (None selected), keep the icon visible but grayed out
-        if not GO.IsCustomGlow(procGlowDesc) then
-            f:SetAlpha(0.15)
-            return
-        end
-        f:SetAlpha(1)
-        G.StartSpecGlow(ov, GO.Spec(procGlowDesc), PREVIEW_ICON_SIZE, PREVIEW_ICON_SIZE, "icon", G.PANEL_EXTRA)
-    end
-
     -- Persistent preview icon frames (survive page cache restores)
     local _pushedPreview, _highlightPreview
 
@@ -5763,19 +5660,14 @@ initFrame:SetScript("OnEvent", function(self)
             EAB:ApplyHighlightTextures()
             EAB:ApplyCooldownEdge()
             EAB:ApplyMiscTextures()
-            EAB:RefreshProcGlows()
             UpdatePushedPreview(_pushedPreview)
             UpdateHighlightPreview(_highlightPreview)
-            UpdateProcGlowPreview(_procGlowPreview)
         end
 
         local function SetUnifiedColor(r, g, b, a)
             p.pushedCustomColor = { r = r, g = g, b = b, a = a }
             p.highlightCustomColor = { r = r, g = g, b = b, a = a }
             p.cooldownEdgeColor = { r = r, g = g, b = b, a = a }
-            p.procGlowColor = { r = r, g = g, b = b }
-            -- A Default-mode proc glow would ignore the pick; it takes the unified color as before.
-            if p.procGlowColorMode == "default" then p.procGlowColorMode = "custom" end
             ApplyAllInteractionColors()
         end
 
@@ -5783,11 +5675,6 @@ initFrame:SetScript("OnEvent", function(self)
             p.pushedUseClassColor = v
             p.highlightUseClassColor = v
             p.cooldownEdgeUseClassColor = v
-            p.procGlowUseClassColor = v
-            -- Keep the mode key in step with the flag.
-            if p.procGlowColorMode == "class" or (v and p.procGlowColorMode) then
-                p.procGlowColorMode = v and "class" or "custom"
-            end
             ApplyAllInteractionColors()
             EllesmereUI:RefreshPage()
         end
@@ -5968,40 +5855,6 @@ initFrame:SetScript("OnEvent", function(self)
                   end },
             },
         })
-        y = y - h
-
-        _, h = W:Spacer(parent, y, 20);  y = y - h
-
-        -------------------------------------------------------------------
-        --  PROC GLOW EFFECT
-        -------------------------------------------------------------------
-        _, h = W:SectionHeader(parent, SECTION_PROC_GLOW, y);  y = y - h
-
-        local procSpec = GO.DropdownSpec(procGlowDesc, "Custom Proc Glow")
-        -- Row 1: Custom Proc Glow | its color swatches.
-        row, h = W:DualRow(parent, y, procSpec, { type="label", text="Glow Color" })
-        if not EllesmereUI._prebuilding then
-            local leftRgn = row._leftRegion
-            GO.AttachInline(leftRgn, procGlowDesc, row._rightRegion)
-            _procGlowPreview = CreatePreviewIcon(leftRgn)
-            -- Joins the inline chain left of the glow cog.
-            _procGlowPreview:ClearAllPoints()
-            PP.Point(_procGlowPreview, "RIGHT", leftRgn._lastInline or leftRgn._control, "LEFT", -12, 0)
-            leftRgn._lastInline = _procGlowPreview
-            if _procGlowPreview._icon then
-                local iconTex = GetNthActionButtonIcon(3)
-                _procGlowPreview._icon:SetTexture(iconTex)
-                _procGlowPreview._icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-            end
-            -- Hidden (options closed, page left or rebuilt), the preview's glow
-            -- leaves the glow driver; shown again, it restarts from the current values.
-            _procGlowPreview:SetScript("OnHide", function(self)
-                if self._glowOv then EllesmereUI.Glows.StopAllGlows(self._glowOv) end
-            end)
-            _procGlowPreview:SetScript("OnShow", UpdateProcGlowPreview)
-            UpdateProcGlowPreview(_procGlowPreview)
-            EllesmereUI.RegisterWidgetRefresh(function() UpdateProcGlowPreview(_procGlowPreview) end)
-        end
         y = y - h
 
         return math.abs(y)
