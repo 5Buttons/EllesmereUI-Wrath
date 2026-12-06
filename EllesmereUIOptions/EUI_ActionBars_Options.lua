@@ -106,7 +106,7 @@ initFrame:SetScript("OnEvent", function(self)
     end
 
     -- First button of a bar (source of default size): our EABButton, else the
-    -- native Blizzard button. nil for custom bars (Bar9/Bar10) which have no
+    -- native Blizzard button. nil for custom bars (Bar9) which have no
     -- native button -- callers default the size; avoids concatenating a nil prefix.
     local function FirstBarButton(key)
         local eb = ns.barButtons and ns.barButtons[key]
@@ -233,9 +233,6 @@ initFrame:SetScript("OnEvent", function(self)
 
     EllesmereUI:RegisterOnHide(HideEditOverlay)
 
-    -- Sync Edit Mode icon counts on panel close (numIcons may have changed).
-    EllesmereUI:RegisterOnHide(function() EAB:SyncEditModeIcons() end)
-
     ---------------------------------------------------------------------------
     --  Live Preview System
     --  Child frames are created ONCE; :Update() re-reads DB values and applies
@@ -310,7 +307,7 @@ initFrame:SetScript("OnEvent", function(self)
         local barKey  = SelectedKey()
         local barInfo = BAR_LOOKUP[barKey]
         -- Skip visibility-only / data bars (no count). Guard on count, not buttonPrefix:
-        -- custom bars (Bar9/Bar10) lack a prefix but render from EABButtons like any bar.
+        -- custom bars (Bar9) lack a prefix but render from EABButtons like any bar.
         if not barInfo or not barInfo.count then
             activePreview = nil
             return 0
@@ -1155,9 +1152,6 @@ initFrame:SetScript("OnEvent", function(self)
         Bar3     = "Bar 3",
         Bar4     = "Bar 4",
         Bar5     = "Bar 5",
-        Bar6     = "Bar 6",
-        Bar7     = "Bar 7",
-        Bar8     = "Bar 8",
         StanceBar = "Stance",
         PetBar   = "Pet",
         MicroBar = "Micro",
@@ -2130,28 +2124,6 @@ initFrame:SetScript("OnEvent", function(self)
 
         local function BgDisabled()
             return not SB().bgEnabled
-        end
-
-        -----------------------------------------------------------------------
-        --  Bar 10 / Moonkin Form caution
-        -----------------------------------------------------------------------
-        -- Action page 10 (Bar 10's slots) is also the Druid Moonkin Form bonus bar, so editing either edits both. Shown for all classes; text self-qualifies.
-        if SelectedKey() == "Bar10" then
-            local PP = EllesmereUI.PanelPP
-            local PAD = EllesmereUI.CONTENT_PAD
-            local warnW = parent:GetWidth() - PAD * 2
-            y = y - 5  -- 5px spacing above the caution
-            local warnHost = CreateFrame("Frame", nil, parent)
-            PP.Point(warnHost, "TOPLEFT", parent, "TOPLEFT", PAD, y)
-            local warnFS = EllesmereUI.MakeFont(warnHost, 14, nil, 1, 0.82, 0)
-            warnFS:SetWidth(warnW)
-            warnFS:SetWordWrap(true)
-            warnFS:SetJustifyH("CENTER")
-            warnFS:SetPoint("TOPLEFT", warnHost, "TOPLEFT", 0, 0)
-            warnFS:SetText(EllesmereUI.L("This Action Bar is also used as the Moonkin Form bar.\nChanging spells on a Druid for this bar will also change them on your Moonkin Form bar."))
-            local warnH = math.ceil(warnFS:GetStringHeight()) + 4
-            PP.Size(warnHost, warnW, warnH)
-            y = y - (warnH + 12)
         end
 
         -----------------------------------------------------------------------
@@ -4691,11 +4663,7 @@ initFrame:SetScript("OnEvent", function(self)
                         { key = "Bar3",    label = "Action Bar 3" },
                         { key = "Bar4",    label = "Action Bar 4" },
                         { key = "Bar5",    label = "Action Bar 5" },
-                        { key = "Bar6",    label = "Action Bar 6" },
-                        { key = "Bar7",    label = "Action Bar 7" },
-                        { key = "Bar8",    label = "Action Bar 8" },
-                        { key = "Bar9",    label = "Action Bar 9" },
-                        { key = "Bar10",   label = "Action Bar 10" },
+                        { key = "Bar9",    label = "Action Bar 6" },
                     }
                     for _, bl in ipairs(barList) do
                         -- Skip self (can't page a bar to itself)
@@ -5525,8 +5493,8 @@ initFrame:SetScript("OnEvent", function(self)
                     ShowEditOverlay(v)
                 end,
                 function(key)
-                    -- Bar9/Bar10 default to Hidden visibility but must stay selectable so they can be configured -- never show the disabled effect.
-                    if key == "Bar9" or key == "Bar10" then return nil end
+                    -- Bar9 default to Hidden visibility but must stay selectable so they can be configured -- never show the disabled effect.
+                    if key == "Bar9" then return nil end
                     if not IsBarEnabled(key) then return EllesmereUI.DisabledTooltip("this action bar") end
                 end
             )
@@ -5834,9 +5802,6 @@ initFrame:SetScript("OnEvent", function(self)
             { prefix = "MultiBarBottomRightButton", count = 12 },
             { prefix = "MultiBarRightButton", count = 12 },
             { prefix = "MultiBarLeftButton", count = 12 },
-            { prefix = "MultiBar5Button", count = 12 },
-            { prefix = "MultiBar6Button", count = 12 },
-            { prefix = "MultiBar7Button", count = 12 },
         }
         local found = 0
         for _, bar in ipairs(BAR_CONFIG) do
@@ -6305,7 +6270,7 @@ initFrame:SetScript("OnEvent", function(self)
             EAB.db:ResetProfile()
             -- Clear the per-install capture flag: the snapshot re-runs post-reload and re-reads Blizzard's bar layout.
             if EAB.db and EAB.db.sv then
-                EAB.db.sv._capturedOnce_EAB = nil
+                EAB.db.sv._layout335_EAB = nil
             end
             -- No reload here: the footer Reset popup (reload = true) reloads after this returns.
         end,
