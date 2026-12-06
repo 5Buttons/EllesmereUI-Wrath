@@ -276,9 +276,6 @@ local EXTRA_BARS = {
     { key = "QueueStatus", label = "Queue Status", frameName = "QueueStatusButton", visibilityOnly = true, blizzOwnedVisibility = true, noManagedVisibility = true },
     { key = "XPBar",    label = "XP Bar",         visibilityOnly = true, isDataBar = true },
     { key = "RepBar",   label = "Reputation Bar",  visibilityOnly = true, isDataBar = true },
-    { key = "FavorBar", label = "House Favor Bar", visibilityOnly = true, isDataBar = true },
-    { key = "ExtraActionButton", label = "Extra Action Button", visibilityOnly = true, isBlizzardMovable = true },
-    { key = "EncounterBar",      label = "Encounter Bar",         visibilityOnly = true, isBlizzardMovable = true },
 }
 
 -- 3.3.5: the micro buttons and bag slots are children of MainMenuBarArtFrame,
@@ -346,7 +343,7 @@ for _, info in ipairs(BAR_CONFIG) do EllesmereUI._abBarKeys[info.key] = true end
 local BAR_DROPDOWN_VALUES = {}
 local BAR_DROPDOWN_ORDER = {}
 do
-    local _DROPDOWN_EXCLUDE = { ExtraActionButton = true, EncounterBar = true, QueueStatus = true }
+    local _DROPDOWN_EXCLUDE = { QueueStatus = true }
     for _, info in ipairs(ALL_BARS) do
         if not _DROPDOWN_EXCLUDE[info.key] then
             BAR_DROPDOWN_VALUES[info.key] = info.label
@@ -718,10 +715,6 @@ for _, info in ipairs(EXTRA_BARS) do
         d.borderColor = { r = 0, g = 0, b = 0, a = 1 }
         d.borderBehind = false
     end
-end
--- House Favor bar ships opt-in: hidden until the user turns it on.
-if defaults.profile.bars.FavorBar then
-    defaults.profile.bars.FavorBar.alwaysHidden = true
 end
 
 -- Blizzard data bar override (let Blizzard control XP + Rep via Edit Mode). WoW
@@ -1899,12 +1892,7 @@ local allButtons = {}   -- [actionSlot] = button
 local buttonToBar = {}  -- [btn] = { barKey, index } for taint-safe slot resolution
 local barFrames  = {}   -- [barKey] = secure header frame
 local dataBarFrames = {} -- [barKey] = data bar frame (XP/Rep) populated later in SetupDataBars
-local blizzMovableHolders = {} -- [barKey] = holder frame for Blizzard movable frames (ExtraAction, Encounter)
 local extraBarHolders = {} -- [barKey] = holder frame for extra bars (MicroBar, BagBar)
-local BLIZZ_MOVABLE_OVERLAY = { -- Fixed overlay sizes for unlock mode movers (not the actual Blizzard frames)
-    ExtraActionButton = { w = 100, h = 100 },
-    EncounterBar      = { w = 150, h = 40 },
-}
 local barBaseSize = {}  -- [barKey] = { w, h } original button size before any shape/scale
 
 -- Action slot ranges per bar (see trailing comments). MUST match Blizzard's
@@ -9173,7 +9161,7 @@ function EAB:RefreshMouseover(onlyHoverGated)
         local key = info.key
         local s = self.db.profile.bars[key]
         if s and (not onlyHoverGated or (s.mouseoverEnabled and s.visibilityMatch == "any")) then
-            local frame = barFrames[key] or (info.isDataBar and dataBarFrames[key]) or (info.isBlizzardMovable and blizzMovableHolders[key]) or (extraBarHolders[key]) or (info.visibilityOnly and _G[info.frameName])
+            local frame = barFrames[key] or (info.isDataBar and dataBarFrames[key]) or (extraBarHolders[key]) or (info.visibilityOnly and _G[info.frameName])
             if frame then
                 -- For extra bars (MicroBar, BagBar), fade the Blizzard frame directly
                 -- since that's what AttachExtraBarHoverHooks targets.
@@ -9668,8 +9656,6 @@ function EAB:ApplyExtraBarVisibility()
                     local frame
                     if EAB_VTABLE.ExtraBars.IsManagedNonSecureBar(info) then
                         frame = EAB_VTABLE.ExtraBars.GetManagedNonSecureFrame(info)
-                    elseif info.isBlizzardMovable then
-                        frame = blizzMovableHolders[key]
                     else
                         frame = _G[info.frameName]
                     end
@@ -9708,7 +9694,7 @@ function EAB:ApplyCombatVisibility()
         local key = info.key
         local s = self.db.profile.bars[key]
         if s then
-            local frame = barFrames[key] or (info.isDataBar and dataBarFrames[key]) or (info.isBlizzardMovable and blizzMovableHolders[key]) or (extraBarHolders[key]) or (info.visibilityOnly and _G[info.frameName])
+            local frame = barFrames[key] or (info.isDataBar and dataBarFrames[key]) or (extraBarHolders[key]) or (info.visibilityOnly and _G[info.frameName])
             if frame and not info.visibilityOnly then
                 local newStr
                 if s.alwaysHidden then
@@ -9929,7 +9915,7 @@ function EAB:RefreshRuntimeVisibility()
         elseif EAB_VTABLE.ExtraBars.IsManagedNonSecureBar(info) then
             EAB_VTABLE.ExtraBars.ApplyManagedNonSecureVisibility(info)
         else
-        local frame = barFrames[key] or (info.isDataBar and dataBarFrames[key]) or (info.isBlizzardMovable and blizzMovableHolders[key]) or (extraBarHolders[key]) or (info.visibilityOnly and _G[info.frameName])
+        local frame = barFrames[key] or (info.isDataBar and dataBarFrames[key]) or (extraBarHolders[key]) or (info.visibilityOnly and _G[info.frameName])
         if frame then
             local vis = s.barVisibility or "always"
             local isHidden = (vis == "never") or s.alwaysHidden
@@ -10408,7 +10394,7 @@ function EAB:UpdateHousingVisibility()
                 if EAB_VTABLE.ExtraBars.IsManagedNonSecureBar(info) then
                     EAB_VTABLE.ExtraBars.ApplyManagedNonSecureVisibility(info)
                 else
-                    local frame = barFrames[key] or (info.isDataBar and dataBarFrames[key]) or (info.isBlizzardMovable and blizzMovableHolders[key]) or (extraBarHolders[key]) or (info.visibilityOnly and _G[info.frameName])
+                    local frame = barFrames[key] or (info.isDataBar and dataBarFrames[key]) or (extraBarHolders[key]) or (info.visibilityOnly and _G[info.frameName])
                 if frame then
                     -- Secure action bar frames use the state driver for
                     -- target/enemy options (mounted-like forms handled in
@@ -13143,76 +13129,6 @@ local function RegisterWithUnlockMode()
         })
     end
 
-    -- Blizzard movable frames (Extra Action Button, Encounter Bar)
-    local blizzOrder = orderBase + #BAR_CONFIG
-    for _, info in ipairs(EXTRA_BARS) do
-        if info.isBlizzardMovable then
-            blizzOrder = blizzOrder + 1
-            local bk = info.key
-            elements[#elements + 1] = MK({
-                key   = bk,
-                label = info.label,
-                group = "Action Bars",
-                order = blizzOrder,
-                noResize = true,
-                getFrame = function() return blizzMovableHolders[bk] end,
-                getSize = function()
-                    local ov = BLIZZ_MOVABLE_OVERLAY[bk]
-                    if ov then return ov.w, ov.h end
-                    return 50, 50
-                end,
-                savePos = function(_, point, relPoint, x, y)
-                    if point and x and y then
-                        EAB.db.profile.barPositions[bk] = {
-                            point = point, relPoint = relPoint or point, x = x, y = y,
-                        }
-                    end
-                    if not EllesmereUI._unlockActive then
-                        local holder = blizzMovableHolders[bk]
-                        if holder and point and x and y and not InCombatLockdown() then
-                            holder:ClearAllPoints()
-                            holder:SetPoint(point, UIParent, relPoint or point, x, y)
-                        end
-                    end
-                end,
-                loadPos = function()
-                    local pos = EAB.db.profile.barPositions[bk]
-                    if not pos then return nil end
-                    local pt = pos.point
-                    return { point = pt, relPoint = pos.relPoint or pt, x = pos.x, y = pos.y }
-                end,
-                clearPos = function()
-                    EAB.db.profile.barPositions[bk] = nil
-                end,
-                applyPos = function()
-                    local pos = EAB.db.profile.barPositions[bk]
-                    local holder = blizzMovableHolders[bk]
-                    if not holder or InCombatLockdown() then return end
-                    holder:ClearAllPoints()
-                    if pos then
-                        local pt = pos.point
-                        local px, py = pos.x, pos.y
-                        local PPa = EllesmereUI and EllesmereUI.PP
-                        if PPa and px and py then
-                            local es = holder:GetEffectiveScale()
-                            local isCenterAnchor = (pt == "CENTER")
-                                and (pos.relPoint == "CENTER" or pos.relPoint == nil)
-                            if isCenterAnchor and PPa.SnapCenterForDim then
-                                px = PPa.SnapCenterForDim(px, holder:GetWidth() or 0, es)
-                                py = PPa.SnapCenterForDim(py, holder:GetHeight() or 0, es)
-                            elseif PPa.SnapForES then
-                                px = PPa.SnapForES(px, es)
-                                py = PPa.SnapForES(py, es)
-                            end
-                        end
-                        holder:SetPoint(pt, UIParent, pos.relPoint or pt, px, py)
-                    else
-                        holder:SetPoint("CENTER", UIParent, "CENTER", 0, -200)
-                    end
-                end,
-            })
-        end
-    end
 
 
     EllesmereUI:RegisterUnlockElements(elements, "EllesmereUIActionBars")
@@ -14134,7 +14050,6 @@ function EAB:FinishSetup()
             else
             local frame = barFrames[key]
                 or (info.isDataBar and dataBarFrames[key])
-                or (info.isBlizzardMovable and blizzMovableHolders[key])
                 or extraBarHolders[key]
                 or (info.visibilityOnly and _G[info.frameName])
             -- For extra bars, alpha is managed on the Blizzard frame directly
@@ -15019,7 +14934,7 @@ end
 
 -- Accent-mode bars repaint live when the user changes the accent color.
 EllesmereUI.RegAccent({ type = "callback", fn = function()
-    for _, bk in ipairs({ "XPBar", "RepBar", "FavorBar" }) do
+    for _, bk in ipairs({ "XPBar", "RepBar" }) do
         local f = dataBarFrames[bk]
         if f and f._updateFunc then f._updateFunc() end
     end
@@ -15543,160 +15458,6 @@ local function CreateRepBar()
 end
 
 -------------------------------------------------------------------------------
---  House Favor Bar: Blizzard's "Show as Experience Bar" favor watch renders
---  through StatusTrackingBarManager, which the custom data bars replace --
---  this bar is the house-favor equivalent. The favor API is asynchronous:
---  GetPlayerOwnedHouses() -> PLAYER_HOUSE_LIST_UPDATED (house list) ->
---  GetCurrentHouseLevelFavor(guid) -> HOUSE_LEVEL_FAVOR_UPDATED (level +
---  favor payload); GetHouseLevelFavorForLevel(n) is the only sync read.
--------------------------------------------------------------------------------
--- Block-scoped + ns export: the file-scope local budget is nearly at the
--- Lua 5.1 200 cap. WoW Forever has no housing: there the block never runs,
--- so no bar is built, nothing registers and ns._CreateFavorBar stays nil.
-if not EllesmereUI.IS_FOREVER then
-local favorState  -- { level, displayLevel, favor, needed } from the last payload
-local favorEv, favorArmed
-local ArmFavorEvents  -- forward: mutual recursion with UpdateFavorBar
-
--- No favor requests or repaints inside an active keystone or a raid instance.
-local function FavorBlocked()
-    if C_ChallengeMode and C_ChallengeMode.IsChallengeModeActive
-        and C_ChallengeMode.IsChallengeModeActive() then
-        return true
-    end
-    local inInst, instType = IsInInstance()
-    return (inInst and instType == "raid") and true or false
-end
-
--- Zero cost while hidden: events stay unregistered unless the bar can actually show.
-local function FavorWanted()
-    if not (C_Housing and C_Housing.GetPlayerOwnedHouses) then return false end
-    local p = EAB.db and EAB.db.profile
-    if not p or p.useBlizzardDataBars then return false end
-    local s = p.bars and p.bars.FavorBar
-    return (s and not s.alwaysHidden) and true or false
-end
-
-local function UpdateFavorBar()
-    if ArmFavorEvents then ArmFavorEvents() end
-    local frame, s = EAB_VTABLE.ExtraBars.BeginManagedDataBarUpdate("FavorBar")
-    if not frame then return end
-
-    local bar = frame._bar
-    local text = frame._text
-
-    -- No house / no data yet / max house level (no next-level requirement).
-    local st = favorState
-    if not st or not st.needed or st.needed <= 0 then
-        EAB_VTABLE.ExtraBars.ApplyManagedNonSecurePresentation(BAR_LOOKUP["FavorBar"], frame, s, false, true)
-        return
-    end
-
-    local current = st.favor or 0
-    if current > st.needed then current = st.needed end
-    bar:SetMinMaxValues(0, st.needed)
-    bar:SetValue(current)
-    bar:SetStatusBarColor(ns.ResolveDataBarColor(s, DATA_BAR_COLORS.favor.r, DATA_BAR_COLORS.favor.g, DATA_BAR_COLORS.favor.b))
-
-    local pct = (current / st.needed) * 100
-    text:SetText(format(EllesmereUI.L("House Level %d: %d / %d"), st.displayLevel or 1, current, st.needed))
-
-    -- Auto-size text if bar is too narrow
-    local barW = frame:GetWidth()
-    if text:GetStringWidth() > barW - 4 then
-        text:SetText(format("%.0f%%", pct))
-    end
-
-    EAB_VTABLE.ExtraBars.FinishManagedDataBarUpdate("FavorBar", frame, s)
-end
-
-local function OnFavorEvent(_, event, arg1)
-    if FavorBlocked() then return end
-    if not (C_Housing and C_Housing.GetPlayerOwnedHouses) then return end
-    if event == "PLAYER_ENTERING_WORLD" then
-        C_Housing.GetPlayerOwnedHouses()
-    elseif event == "PLAYER_HOUSE_LIST_UPDATED" then
-        local info = type(arg1) == "table" and arg1[1]
-        local guid = info and info.houseGUID
-        if guid and C_Housing.GetCurrentHouseLevelFavor then
-            C_Housing.GetCurrentHouseLevelFavor(guid)
-        else
-            favorState = nil
-            UpdateFavorBar()
-        end
-    elseif event == "HOUSE_LEVEL_FAVOR_UPDATED" then
-        if type(arg1) == "table" and arg1.houseLevel ~= nil then
-            local level = arg1.houseLevel or 0
-            local needed = C_Housing.GetHouseLevelFavorForLevel
-                and C_Housing.GetHouseLevelFavorForLevel(level + 1)
-            favorState = {
-                level = level,
-                displayLevel = level + 1,
-                favor = arg1.houseFavor or 0,
-                needed = needed or 0,
-            }
-        else
-            favorState = nil
-        end
-        UpdateFavorBar()
-    end
-end
-
-ArmFavorEvents = function()
-    local want = FavorWanted()
-    if want and not favorArmed then
-        favorArmed = true
-        if not favorEv then
-            favorEv = ns.TakeShell()
-            favorEv:SetScript("OnEvent", OnFavorEvent)
-        end
-        favorEv:RegisterEvent("PLAYER_ENTERING_WORLD")
-        favorEv:RegisterEvent("PLAYER_HOUSE_LIST_UPDATED")
-        favorEv:RegisterEvent("HOUSE_LEVEL_FAVOR_UPDATED")
-        -- Kick the async chain now; if inside blocked content the next
-        -- world-enter re-kicks instead.
-        if not FavorBlocked() then
-            C_Housing.GetPlayerOwnedHouses()
-        end
-    elseif not want and favorArmed then
-        favorArmed = false
-        if favorEv then favorEv:UnregisterAllEvents() end
-    end
-end
-
-local function CreateFavorBar()
-    local holder = CreateDataBarFrame("FavorBar", UpdateFavorBar)
-    holder:SetPoint("TOP", UIParent, "TOP", 0, -68)
-
-    -- Tooltip (suppressed under Click Through, as on the XP bar)
-    holder:EnableMouse(true)
-    holder:SetScript("OnEnter", function(self)
-        local cfg = EAB and EAB.db and EAB.db.profile and EAB.db.profile.bars and EAB.db.profile.bars["FavorBar"]
-        if cfg and cfg.clickThrough then return end
-        local st = favorState
-        if not st or not st.needed or st.needed <= 0 then return end
-        GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
-        GameTooltip:ClearLines()
-        GameTooltip:AddLine(EllesmereUI.L("House Favor"), 1, 1, 1)
-        GameTooltip:AddDoubleLine(EllesmereUI.L("House Level"), tostring(st.displayLevel or 1), 1, 1, 1, 1, 1, 1)
-        local current = math.min(st.favor or 0, st.needed)
-        local pct = (current / st.needed) * 100
-        GameTooltip:AddDoubleLine(EllesmereUI.L("Favor"), format("%s / %s (%.1f%%)", BreakUpLargeNumbers(current), BreakUpLargeNumbers(st.needed), pct), 1, 1, 1, 1, 1, 1)
-        GameTooltip:AddDoubleLine(EllesmereUI.L("Remaining"), BreakUpLargeNumbers(st.needed - current), 1, 1, 1, 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    holder:SetScript("OnLeave", function(self) if GameTooltip:IsOwned(self) then GameTooltip:Hide() end end)
-
-    -- Event registration is handled by ArmFavorEvents (via UpdateFavorBar):
-    -- nothing is registered while the bar is hidden.
-    ApplyDataBarLayout("FavorBar")
-    UpdateFavorBar()
-end
-
-ns._CreateFavorBar = CreateFavorBar
-end -- not IS_FOREVER
-
--------------------------------------------------------------------------------
 --  Register Data Bars with Unlock Mode: same pattern as action bars and
 --  Blizzard movable frames -- savePosition/loadPosition/applyPosition/
 --  clearPosition callbacks.
@@ -15798,8 +15559,6 @@ local function RegisterDataBarsWithUnlockMode()
                             frame:SetPoint("TOP", UIParent, "TOP", 0, -100)
                         elseif bk == "RepBar" then
                             frame:SetPoint("TOP", UIParent, "TOP", 0, -84)
-                        elseif bk == "FavorBar" then
-                            frame:SetPoint("TOP", UIParent, "TOP", 0, -68)
                         end
                     end
                 end,
@@ -15812,7 +15571,6 @@ end
 function EAB_VTABLE.ExtraBars.CreateManagedDataBarFrames()
     CreateXPBar()
     CreateRepBar()
-    if ns._CreateFavorBar then ns._CreateFavorBar() end
 end
 
 function EAB_VTABLE.ExtraBars.InitializeDataBarHoverState()
@@ -15893,442 +15651,6 @@ local function SetupDataBars()
 
     -- Phase 5: apply the current runtime visibility state and keep it in sync.
     EAB_VTABLE.ExtraBars.EnsureManagedDataBarRuntimeState()
-end
-
--------------------------------------------------------------------------------
---  Blizzard Movable Frames (Extra Action Button, Encounter Bar): creates
---  non-secure holder frames, reparents Blizzard frames into them, and
---  disables Blizzard's layout management so we can reposition freely.
---  Overlay sizes are hardcoded (don't affect actual Blizzard frame rendering).
--------------------------------------------------------------------------------
-local _blizzMovablePendingOOC = {} -- deferred reparents for when combat ends
-
--- Silence a frame's layout participation and mouse interaction permanently.
--- Does NOT nil OnShow/OnHide -- those drive child frame visibility.
--- Only kills the OnUpdate repositioning loop and layout system membership.
-local function DisableLayoutFrame(f)
-    if not f then return end
-    f.ignoreInLayout = true
-    f.ignoreFramePositionManager = true
-    f.IsLayoutFrame = nil
-    if f.SetIsLayoutFrame then pcall(f.SetIsLayoutFrame, f, false) end
-    f:SetScript("OnUpdate", nil)
-    f.OnUpdate = nil
-    f:EnableMouse(false)
-end
-
-local function SetupBlizzardMovableFrame(barKey)
-    local holder = CreateFrame("Frame", "EllesmereEAB_" .. barKey, UIParent)
-    holder:SetClampedToScreen(true)
-    holder:EnableMouse(false)
-    blizzMovableHolders[barKey] = holder
-
-    local ov = BLIZZ_MOVABLE_OVERLAY[barKey]
-    holder:SetSize(ov and ov.w or 50, ov and ov.h or 50)
-
-    -- Identify which Blizzard frames to manage for this bar key.
-    -- extraFrames = all frames that get reparented into the holder.
-    local primaryFrame   -- the frame we read position from before reparenting
-    local extraFrames = {}
-
-    if barKey == "ExtraActionButton" then
-        -- ExtraAbilityContainer is the layout container Blizzard's Edit Mode
-        -- positions. It parents ExtraActionBarFrame and ZoneAbilityFrame.
-        -- We take ownership of the whole container.
-        if ExtraAbilityContainer then
-            primaryFrame = ExtraAbilityContainer
-            extraFrames[#extraFrames + 1] = ExtraAbilityContainer
-        end
-        -- ExtraActionBarFrame mouse is disabled in the container setup below.
-    elseif barKey == "EncounterBar" then
-        -- PlayerPowerBarAlt is the classic encounter power bar.
-        -- UIWidgetPowerBarContainerFrame is used by newer mechanics.
-        if PlayerPowerBarAlt then
-            primaryFrame = PlayerPowerBarAlt
-            extraFrames[#extraFrames + 1] = PlayerPowerBarAlt
-        end
-        if UIWidgetPowerBarContainerFrame then
-            if not primaryFrame then primaryFrame = UIWidgetPowerBarContainerFrame end
-            extraFrames[#extraFrames + 1] = UIWidgetPowerBarContainerFrame
-        end
-    end
-
-    if #extraFrames == 0 then
-        holder:Hide()
-        return
-    end
-
-    -- Restore saved position BEFORE reparenting so we can still read the
-    -- original Blizzard-placed position if no save exists yet.
-    local pos = EAB.db.profile.barPositions[barKey]
-    if pos and pos.point then
-        holder:ClearAllPoints()
-        holder:SetPoint(pos.point, UIParent, pos.relPoint or pos.point, pos.x, pos.y)
-    else
-        -- Try to capture Blizzard's current Edit Mode position immediately.
-        -- If the frame has no valid bounds yet, defer via OnUpdate.
-        local src = primaryFrame
-        local function TryCapturePosition(self)
-            local bL, bT = src:GetLeft(), src:GetTop()
-            local bR, bB = src:GetRight(), src:GetBottom()
-            if bL and bT and bR and bB and (bR - bL) > 1 then
-                local bS = src:GetEffectiveScale()
-                local uS = UIParent:GetEffectiveScale()
-                local uiW, uiH = UIParent:GetSize()
-                local cx = (bL + bR) * 0.5 * bS / uS - uiW / 2
-                local cy = (bT + bB) * 0.5 * bS / uS - uiH / 2
-                EAB.db.profile.barPositions[barKey] = { point = "CENTER", relPoint = "CENTER", x = cx, y = cy }
-                holder:ClearAllPoints()
-                holder:SetPoint("CENTER", UIParent, "CENTER", cx, cy)
-                if self then self:SetScript("OnUpdate", nil) end
-                return true
-            end
-            return false
-        end
-        if not TryCapturePosition(nil) then
-            holder:ClearAllPoints()
-            holder:SetPoint("CENTER", UIParent, "CENTER", 0, -200)
-            local attempts = 0
-            local captureFrame = CreateFrame("Frame")
-            captureFrame:SetScript("OnUpdate", function(self)
-                attempts = attempts + 1
-                if TryCapturePosition(self) or attempts > 300 then
-                    self:SetScript("OnUpdate", nil)
-                end
-            end)
-        end
-    end
-
-    -- Reparent all managed frames into the holder, centered.
-    -- Safe to call multiple times; guards against combat lockdown.
-    local function ReparentIntoHolder()
-        if InCombatLockdown() then
-            _blizzMovablePendingOOC[barKey] = true
-            return
-        end
-        for _, f in ipairs(extraFrames) do
-            f.ignoreInLayout = true
-            f.ignoreFramePositionManager = true
-            if f.SetIsLayoutFrame then pcall(f.SetIsLayoutFrame, f, false) end
-            f:SetParent(holder)
-            f:ClearAllPoints()
-            f:SetPoint("CENTER", holder, "CENTER", 0, 0)
-        end
-    end
-
-    -- Extra Action Button: disable the container's layout-driven repositioning and
-    -- reparent it into our holder. Keep OnShow/OnHide nil'd on the container so
-    -- Blizzard's layout code cannot fire, but leave the child frames
-    -- (ExtraActionBarFrame, ZoneAbilityFrame) untouched so they show and hide normally.
-    if barKey == "ExtraActionButton" and ExtraAbilityContainer then
-        -- Hide the Edit Mode selection overlay so it doesn't appear in
-        -- Blizzard's Edit Mode (we own this frame's position via unlock).
-        local eacSel = ExtraAbilityContainer.Selection
-        if eacSel then
-            eacSel:SetAlpha(0)
-            eacSel:EnableMouse(false)
-            if not EllesmereUI._GetFFD(eacSel).showHooked then
-                EllesmereUI._GetFFD(eacSel).showHooked = true
-                hooksecurefunc(eacSel, "Show", function(self)
-                    self:SetAlpha(0)
-                    self:EnableMouse(false)
-                end)
-            end
-        end
-
-        -- Disable mouse on ExtraActionBarFrame so it cannot absorb clicks
-        -- when no extra action bar is active.
-        if ExtraActionBarFrame and not InCombatLockdown() and ExtraActionBarFrame:IsMouseEnabled() then
-            ExtraActionBarFrame:EnableMouse(false)
-        end
-
-        -- Nil container OnShow/OnHide so Blizzard's layout code
-        -- (UpdateManagedFramePositions) cannot fire when the container shows.
-        ExtraAbilityContainer:SetScript("OnShow", nil)
-        ExtraAbilityContainer:SetScript("OnHide", nil)
-
-        -- Refresh ExtraActionButton1's keybind text and cooldown swipe. The
-        -- broadcaster kill at load prevents Blizzard's UPDATE_BINDINGS and cooldown
-        -- updates from reaching this button, so we drive both here. UpdateAction runs
-        -- first; the keybind is set after so Blizzard's own UpdateHotkeys (which hides
-        -- the key when GetBindingKey is momentarily nil) can't clobber our text.
-        -- Unlike the cooldown -- which recovers via the ACTIONBAR_UPDATE_COOLDOWN
-        -- dispatcher -- the keybind has no such fallback, so every path that can
-        -- reveal the button refreshes it.
-        local function RefreshExtraActionButton()
-            local eab1 = ExtraActionButton1
-            if not eab1 then return end
-            -- Cooldown-only refresh below; avoids passing secret cooldown values through a tainted call.
-            local hk = eab1.HotKey
-            if hk then
-                local key1 = GetBindingKey("EXTRAACTIONBUTTON1")
-                if key1 then
-                    hk:SetText(FormatHotkeyText(key1))
-                    hk:Show()
-                end
-            end
-            ForceCooldownPaint(eab1)
-            -- Re-evaluate the broadcaster need now: this container Show/AddFrame
-            -- refresh is a reliable delve-entry signal (the button's own OnShow
-            -- doesn't fire then), and RefreshBroadcaster reads the button's
-            -- actual visibility to decide.
-            if ns.RefreshBroadcaster then
-                ns.RefreshBroadcaster()
-            end
-        end
-
-        -- Hook AddFrame so newly added ability buttons stay clickable, and
-        -- refresh the extra action button. When the container is already shown
-        -- (e.g. a zone ability is active) and the extra action button then
-        -- becomes active, that fires AddFrame but not the container's Show hook,
-        -- so this is the only refresh signal for that path. Deferred one frame so
-        -- Blizzard has finished assigning the button's action before we read it.
-        if ExtraAbilityContainer.AddFrame then
-            hooksecurefunc(ExtraAbilityContainer, "AddFrame", function(_, frame)
-                if frame and frame.EnableMouse and not InCombatLockdown() then
-                    frame:EnableMouse(true)
-                end
-                C_Timer_After(0, RefreshExtraActionButton)
-            end)
-        end
-
-        -- Reposition the container into our holder.
-        local function RepositionExtraContainer()
-            if InCombatLockdown() then return end
-            local container = ExtraAbilityContainer
-            container:SetParent(holder)
-            if container.ClearAllPointsBase then
-                container:ClearAllPointsBase()
-                container:SetPointBase("CENTER", holder)
-            else
-                container:ClearAllPoints()
-                container:SetPoint("CENTER", holder)
-            end
-        end
-        RepositionExtraContainer()
-
-        -- Re-reparent when Edit Mode tries to reposition the container.
-        if ExtraAbilityContainer.ApplySystemAnchor then
-            hooksecurefunc(ExtraAbilityContainer, "ApplySystemAnchor", function()
-                local _, relFrame = ExtraAbilityContainer:GetPoint()
-                if relFrame ~= holder then
-                    RepositionExtraContainer()
-                end
-                -- Do NOT write to UIParentBottomManagedFrameContainer.showingFrames
-                -- here. Writing into that Blizzard-owned table from this insecure hook
-                -- taints the managed-frame-position system; a later in-combat layout
-                -- pass (e.g. leaving a queued/follower instance while in combat) then
-                -- blocks the protected ClearAllPoints on the managed containers
-                -- (ADDON_ACTION_BLOCKED naming this addon). ExtraAbilityContainer
-                -- already carries ignoreFramePositionManager and ignoreInLayout, so
-                -- Blizzard excludes it from layout without us touching showingFrames.
-            end)
-        end
-
-        -- Re-reparent after Blizzard's OnShow repositions the container.
-        -- (We nil'd the script, but hooksecurefunc still fires on Show.)
-        hooksecurefunc(ExtraAbilityContainer, "Show", function()
-            if ExtraAbilityContainer:GetParent() ~= holder then
-                RepositionExtraContainer()
-            end
-            RefreshExtraActionButton()
-        end)
-
-        -- Quick-reload catch-up: if the button is already showing, its
-        -- Show/AddFrame fired before this deferred setup registered the
-        -- hooks above, so we missed them. Refresh now so the keybind isn't
-        -- left blank until the next show -- the cooldown recovers on its own
-        -- via the dispatcher, the keybind has no such fallback.
-        if ExtraActionButton1 and ExtraActionButton1:IsShown() then
-            RefreshExtraActionButton()
-        end
-    end
-
-    -- Encounter Bar: reparent into holder, mark as user-placed so Blizzard's position
-    -- manager leaves it alone, and hook setup functions to re-reparent. SetPoint hooks
-    -- intercept any Blizzard repositioning (EditMode, layout passes, encounter setup)
-    -- and force the frame back to the holder.
-    if barKey == "EncounterBar" then
-        -- Hook SetPoint on encounter frames: if anything positions them away
-        -- from our holder, force them back. The hook fires after the
-        -- original SetPoint so the second call (ours) sees relativeTo ==
-        -- holder and exits cleanly with no recursion.
-        local function HookEncounterSetPoint(frame)
-            hooksecurefunc(frame, "SetPoint", function(self, _, relativeTo)
-                if relativeTo ~= holder then
-                    self:ClearAllPoints()
-                    self:SetPoint("CENTER", holder, "CENTER", 0, 0)
-                end
-            end)
-        end
-
-        local ppb = PlayerPowerBarAlt
-        if ppb then
-            ppb:SetMovable(true)
-            ppb:SetUserPlaced(true)
-            ppb:SetDontSavePosition(true)
-
-            ppb:ClearAllPoints()
-            ppb:SetParent(holder)
-            ppb:SetPoint("CENTER", holder)
-
-            HookEncounterSetPoint(ppb)
-
-            if type(ppb.SetupPlayerPowerBarPosition) == "function" then
-                hooksecurefunc(ppb, "SetupPlayerPowerBarPosition", function(bar)
-                    if bar:GetParent() ~= holder then
-                        ReparentIntoHolder()
-                    end
-                end)
-            end
-
-            if type(UnitPowerBarAlt_SetUp) == "function" then
-                hooksecurefunc("UnitPowerBarAlt_SetUp", function(bar)
-                    if bar.isPlayerBar and bar:GetParent() ~= holder then
-                        ReparentIntoHolder()
-                    end
-                end)
-            end
-
-            ppb:HookScript("OnSizeChanged", function(self)
-                local w, h = self:GetSize()
-                if w > 1 and h > 1 then holder:SetSize(w, h) end
-            end)
-        end
-
-        local uwb = UIWidgetPowerBarContainerFrame
-        if uwb then
-            DisableLayoutFrame(uwb)
-            -- Kill the container's Layout method so Blizzard's widget
-            -- system can't reposition it when children are added/removed.
-            if uwb.Layout then uwb.Layout = function() end end
-            if uwb.MarkDirty then uwb.MarkDirty = function() end end
-            HookEncounterSetPoint(uwb)
-            uwb:HookScript("OnSizeChanged", function(self)
-                local w, h = self:GetSize()
-                if w > 1 and h > 1 then
-                    local hw, hh = holder:GetSize()
-                    holder:SetSize(max(hw, w), max(hh, h))
-                end
-            end)
-        end
-
-        -- Re-anchor on Show: Blizzard may reposition encounter frames while hidden
-        -- (zone change, encounter setup), and our SetPoint hook only catches explicit
-        -- SetPoint calls, not inherited position from a pre-show layout pass.
-        for _, f in ipairs(extraFrames) do
-            f:HookScript("OnShow", function(self)
-                if self:GetParent() ~= holder then
-                    ReparentIntoHolder()
-                else
-                    self:ClearAllPoints()
-                    self:SetPoint("CENTER", holder, "CENTER", 0, 0)
-                end
-            end)
-        end
-    end
-
-    -- Initial reparent.
-    ReparentIntoHolder()
-
-    -- Hook SetParent on every managed frame so we re-reparent immediately if
-    -- Blizzard or another addon steals the frame back.
-    for _, f in ipairs(extraFrames) do
-        hooksecurefunc(f, "SetParent", function(self, newParent)
-            if newParent ~= holder then
-                ReparentIntoHolder()
-            end
-        end)
-    end
-
-    -- Apply visibility settings
-    local s = EAB.db.profile.bars[barKey]
-    if s and s.alwaysHidden then holder:Hide() end
-
-    return holder
-end
-
--- Deferred reparent handler: fires when combat ends.
-local _blizzMovableCombatFrame = CreateFrame("Frame")
-_blizzMovableCombatFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
-_blizzMovableCombatFrame:SetScript("OnEvent", function()
-    if InCombatLockdown() then return end
-    for barKey in pairs(_blizzMovablePendingOOC) do
-        local holder = blizzMovableHolders[barKey] or extraBarHolders[barKey]
-        if not holder then
-            for _, info in ipairs(EXTRA_BARS) do
-                if info.key == barKey then
-                    holder = extraBarHolders[barKey]
-                    break
-                end
-            end
-        end
-        if barKey == "ExtraActionButton" and holder and ExtraAbilityContainer then
-            ExtraAbilityContainer.ignoreInLayout = true
-            ExtraAbilityContainer.ignoreFramePositionManager = true
-            if ExtraAbilityContainer.SetIsLayoutFrame then
-                pcall(ExtraAbilityContainer.SetIsLayoutFrame, ExtraAbilityContainer, false)
-            end
-            ExtraAbilityContainer:SetParent(holder)
-            ExtraAbilityContainer:ClearAllPoints()
-            ExtraAbilityContainer:SetPoint("CENTER", holder, "CENTER", 0, 0)
-        elseif barKey == "EncounterBar" and holder then
-            for _, f in ipairs({ PlayerPowerBarAlt, UIWidgetPowerBarContainerFrame }) do
-                if f then
-                    f.ignoreInLayout = true
-                    f.ignoreFramePositionManager = true
-                    if f.SetIsLayoutFrame then pcall(f.SetIsLayoutFrame, f, false) end
-                    f:SetParent(holder)
-                    f:ClearAllPoints()
-                    f:SetPoint("CENTER", holder, "CENTER", 0, 0)
-                end
-            end
-        elseif holder then
-            for _, info in ipairs(EXTRA_BARS) do
-                if info.key == barKey and info.frameName then
-                    local f = _G[info.frameName]
-                    if f then
-                        f.ignoreInLayout = true
-                        if f.SetIsLayoutFrame then pcall(f.SetIsLayoutFrame, f, false) end
-                        f:SetParent(holder)
-                        f:ClearAllPoints()
-                        f:SetPoint("CENTER", holder, "CENTER", 0, 0)
-                    end
-                    break
-                end
-            end
-        end
-    end
-    wipe(_blizzMovablePendingOOC)
-
-    -- Re-disable mouse on ExtraActionBarFrame after combat ends.
-    -- Blizzard's secure code re-enables mouse on protected frames during combat.
-    if ExtraActionBarFrame and ExtraActionBarFrame:IsMouseEnabled() then
-        ExtraActionBarFrame:EnableMouse(false)
-    end
-end)
-
-
--- Revert UserPlaced on logout so Blizzard doesn't persist our stale position.
-local _blizzMovableLogoutFrame = CreateFrame("Frame")
-_blizzMovableLogoutFrame:RegisterEvent("PLAYER_LOGOUT")
-_blizzMovableLogoutFrame:SetScript("OnEvent", function()
-    if PlayerPowerBarAlt and PlayerPowerBarAlt:IsMovable() then
-        PlayerPowerBarAlt:SetUserPlaced(false)
-    end
-end)
-
-local function SetupBlizzardMovableFrames()
-    for _, info in ipairs(EXTRA_BARS) do
-        if info.isBlizzardMovable then
-            -- EncounterBar: position fully owned by Blizzard Edit Mode.
-            if info.key == "EncounterBar" then
-                -- no-op: let Blizzard own position entirely
-            else
-                SetupBlizzardMovableFrame(info.key)
-            end
-        end
-    end
 end
 
 -------------------------------------------------------------------------------
@@ -16753,9 +16075,6 @@ end
 -------------------------------------------------------------------------------
 local function SetupExtraBars()
     if not EAB.db then return end
-
-    -- Setup Blizzard movable frames (Extra Action Button, Encounter Bar)
-    SetupBlizzardMovableFrames()
 
     -- Setup extra bar holders (MicroBar, BagBar) for visibility/mouseover
     SetupExtraBarHolders()

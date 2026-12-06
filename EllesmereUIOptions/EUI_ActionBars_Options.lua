@@ -122,9 +122,9 @@ initFrame:SetScript("OnEvent", function(self)
     local barLabels = {}
     local barOrder  = {}
     for _, key in ipairs(BAR_DROPDOWN_ORDER) do
-        -- Micro/Bag/XP/Rep/Favor live on the "Menu, Bags & XP Bars" tab, not
+        -- Micro/Bag/XP/Rep live on the "Menu, Bags & XP Bars" tab, not
         -- the Bar Display bar selector.
-        if key ~= "MicroBar" and key ~= "BagBar" and key ~= "XPBar" and key ~= "RepBar" and key ~= "FavorBar" then
+        if key ~= "MicroBar" and key ~= "BagBar" and key ~= "XPBar" and key ~= "RepBar" then
             barLabels[key] = BAR_DROPDOWN_VALUES[key]
             barOrder[#barOrder + 1] = key
         end
@@ -1158,7 +1158,6 @@ initFrame:SetScript("OnEvent", function(self)
         BagBar   = "Bags",
         XPBar    = "XP",
         RepBar   = "Rep",
-        FavorBar = "Favor",
     }
 
     -- Spec Overrides capture: label captured entries with the selected bar's element (e.g. "Action Bars > Bar 1 > ...").
@@ -1526,9 +1525,7 @@ initFrame:SetScript("OnEvent", function(self)
 
         local orientValues = { HORIZONTAL = "Horizontal", VERTICAL = "Vertical" }
         local orientOrder  = { "HORIZONTAL", "VERTICAL" }
-        -- The data bars this client builds (WoW Forever has no House Favor bar).
-        local DATA_BAR_KEYS = EllesmereUI.IS_FOREVER and { "XPBar", "RepBar" }
-            or { "XPBar", "RepBar", "FavorBar" }
+        local DATA_BAR_KEYS = { "XPBar", "RepBar" }
 
         _, h = W:DualRow(parent, y,
             { type="toggle", text="Use Blizzard's XP/Rep Bars",
@@ -1579,10 +1576,8 @@ initFrame:SetScript("OnEvent", function(self)
                   return EAB.db.profile.bars["XPBar"] and EAB.db.profile.bars["XPBar"].orientation or "HORIZONTAL"
               end,
               setValue=function(v)
-                  -- Every stored data bar takes the orientation, the House Favor
-                  -- bar included where it is not built, so the three bars keep
-                  -- one shared value in a profile carried to another client.
-                  for _, k in ipairs({"XPBar", "RepBar", "FavorBar"}) do
+                  -- Both data bars share one orientation.
+                  for _, k in ipairs(DATA_BAR_KEYS) do
                       if EAB.db.profile.bars[k] then
                           EAB.db.profile.bars[k].orientation = v
                           if ns.ApplyDataBarLayout then ns.ApplyDataBarLayout(k) end
@@ -1619,7 +1614,6 @@ initFrame:SetScript("OnEvent", function(self)
         local REACTIVE_PREVIEW = {
             XPBar    = { 0.60, 0.40, 0.85 },
             RepBar   = { 0.30, 0.70, 0.25 },
-            FavorBar = { 0.85, 0.64, 0.22 },
         }
         local function RefreshDataBar(bk)
             local f = ns.dataBarFrames and ns.dataBarFrames[bk]
@@ -1632,7 +1626,7 @@ initFrame:SetScript("OnEvent", function(self)
         -- a style pick seeds; the size link carries the size and the colour. Both
         -- turn the target's Custom Border on, so a target never holds values it
         -- does not draw.
-        local DATA_BAR_LABELS = { XPBar = "XP Bar", RepBar = "Reputation Bar", FavorBar = "House Favor Bar" }
+        local DATA_BAR_LABELS = { XPBar = "XP Bar", RepBar = "Reputation Bar" }
         local function DataBarTextured(s)
             local t = s.borderTexture or "solid"
             return t ~= "" and t ~= "solid"
@@ -2052,10 +2046,6 @@ initFrame:SetScript("OnEvent", function(self)
 
         _, h = W:Spacer(parent, y, 12);  y = y - h
         BuildDataBarSection("RepBar", "REPUTATION BAR", "Rep Bar Visibility")
-        if not EllesmereUI.IS_FOREVER then
-        _, h = W:Spacer(parent, y, 12);  y = y - h
-        BuildDataBarSection("FavorBar", "HOUSE FAVOR BAR", "Favor Bar Visibility")
-        end -- not IS_FOREVER
 
         return math.abs(y)
     end

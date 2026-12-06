@@ -147,11 +147,9 @@ local function TileActionBars(parent, y, W, tile)
     if ns then
         _, h = W:DualRow(parent, y, ModuleOutlineCfg(tile.folder, tile.display),
             dataBarCfg("XP Bar Text Size", "XPBar"));  y = y - h
-        -- WoW Forever has no House Favor bar: its slot is blank there.
         _, h = W:DualRow(parent, y,
             dataBarCfg("Reputation Bar Text Size", "RepBar"),
-            EllesmereUI.IS_FOREVER and BLANK()
-                or dataBarCfg("House Favor Bar Text Size", "FavorBar"));  y = y - h
+            BLANK());  y = y - h
         y = LinkRow(parent, y, "Keybind, Macro, Charges & Cooldown Text (per bar)",
             tile.folder, "Bar Display", "TEXT", "Keybind Text Size")
     else
