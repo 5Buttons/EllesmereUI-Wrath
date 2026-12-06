@@ -91,6 +91,9 @@ return {
     player = { name = "Tester", class = "Mage", classFile = "MAGE", classId = 8, level = 80 },
     cvars  = { uiScale = "0.8" },
     stubs  = { GetMoney = function() return 100 end },  -- override any C function
+    auras  = { player = { { name = "Arcane Intellect", icon = "Interface/Icons/Spell_Holy_MagicalSentry",
+               duration = 3600, remaining = 3000, caster = "player", spellId = 42995 } } },
+               -- UnitAura/UnitBuff/UnitDebuff; harmful = true for debuffs; H.auras is live
     locale = "enUS",
     loginEvents = nil,                          -- default: SPELLS_CHANGED, PLAYER_LOGIN, PLAYER_ENTERING_WORLD, ...
     run = function(H)                           -- runs after login, outside the game env
