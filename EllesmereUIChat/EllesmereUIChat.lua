@@ -6108,6 +6108,14 @@ initFrame:SetScript("OnEvent", function(self)
         local f = _G[frameName]
         if f then f:SetAlpha(0); f:EnableMouse(false) end
     end
+    -- 3.3.5's Battle.net friends button sits on the chat frame; the sidebar's
+    -- friends button replaces it. Blizzard re-shows it with the chat, so it is
+    -- held hidden.
+    local fmb = _G.FriendsMicroButton
+    if fmb then
+        fmb:Hide()
+        hooksecurefunc(fmb, "Show", fmb.Hide)
+    end
 
     ---------------------------------------------------------------------------
     --  15. Chat Bubbles (EllesmereUIChat_Bubbles.lua)
