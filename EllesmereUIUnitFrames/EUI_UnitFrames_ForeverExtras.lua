@@ -23,14 +23,16 @@ I.dbSetters[#I.dbSetters + 1] = function(v) db = v end
 function ns.UF_RefreshPetHappiness(h)
     local happiness = C_PetInfo.GetPetHappiness()
     local _, isHunterPet = HasPetUI()
-    local atlas = isHunterPet and ((happiness == 1 and "UI-PetMad")
-        or (happiness == 2 and "UI-PetNeutral")
-        or (happiness == 3 and "UI-PetHappiness")) or nil
-    if atlas then
+    -- 3.3.5: the three moods share one texture (as on PetFrameHappiness).
+    local left = isHunterPet and ((happiness == 1 and 0.375)
+        or (happiness == 2 and 0.1875)
+        or (happiness == 3 and 0)) or nil
+    if left then
         -- Paint only a real mood change (the texture is set nowhere else).
-        if h._atlas ~= atlas then
-            h._atlas = atlas
-            h._tex:SetAtlas(atlas)
+        if h._atlas ~= left then
+            h._atlas = left
+            h._tex:SetTexture("Interface\\PetPaperDollFrame\\UI-PetHappiness")
+            h._tex:SetTexCoord(left, left + 0.1875, 0, 0.359375)
         end
         h:Show()
     else
@@ -263,21 +265,15 @@ end
 function ns.UF_PetHappinessOnEnter(self)
     ns.UF_HoverReveal(frames.pet)
     if PetHappyUnseen(self) then return end
-    local happiness, dmg, loyalty = C_PetInfo.GetPetHappiness()
+    -- WotLK has no pet loyalty: state, damage share and diet.
+    local happiness, dmg = C_PetInfo.GetPetHappiness()
     local text = (happiness == 1 and PET_HAPPINESS1) or (happiness == 2 and PET_HAPPINESS2)
         or (happiness == 3 and PET_HAPPINESS3)
     if not text then return end
     if dmg then text = text .. "\n" .. PET_DAMAGE_PERCENTAGE:format(dmg) end
-    local loyaltyName = C_PetInfo.GetPetLoyalty()
-    if loyaltyName and loyaltyName ~= "" then text = text .. "\n" .. loyaltyName end
-    if loyalty and loyalty < 0 then
-        text = text .. "\n" .. LOSING_LOYALTY
-    elseif loyalty and loyalty > 0 then
-        text = text .. "\n" .. GAINING_LOYALTY
-    end
     local diet = C_PetInfo.GetPetFoodTypes()
     if diet and #diet > 0 then
-        text = text .. "\n" .. PET_DIET_TEMPLATE:format(table.concat(diet, PET_FOOD_DELIMIT))
+        text = text .. "\n" .. PET_DIET_TEMPLATE:format(table.concat(diet, ", "))
     end
     text = text .. "\n" .. EllesmereUI.COLOR_CODES.DIM .. EllesmereUI.L("Left-click to feed your pet.") .. "|r"
     EllesmereUI.ShowWidgetTooltip(self, text)

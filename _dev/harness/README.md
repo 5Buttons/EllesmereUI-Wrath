@@ -94,6 +94,10 @@ return {
     auras  = { player = { { name = "Arcane Intellect", icon = "Interface/Icons/Spell_Holy_MagicalSentry",
                duration = 3600, remaining = 3000, caster = "player", spellId = 42995 } } },
                -- UnitAura/UnitBuff/UnitDebuff; harmful = true for debuffs; H.auras is live
+    units  = { target = { name = "Kobold", level = 80, canAttack = true, reaction = 2,
+                          health = 6000, healthMax = 12000, cast = { name = "Fireball", duration = 3 } } },
+               -- Unit* APIs incl. UnitCastingInfo/UnitChannelInfo; "player" comes from `player`;
+               -- H.units is live: set H.units.target at run time, then fire PLAYER_TARGET_CHANGED
     locale = "enUS",
     loginEvents = nil,                          -- default: SPELLS_CHANGED, PLAYER_LOGIN, PLAYER_ENTERING_WORLD, ...
     run = function(H)                           -- runs after login, outside the game env
@@ -109,6 +113,7 @@ return {
 
 Scenario helpers:
 - `H.G`: the game globals.
+- `H.units`, `H.auras`: live unit and aura tables (see `units`, `auras`).
 - `H.addonByName.<lowercase>.ns`: an addon's private namespace.
 - `H.state[w]`: a widget's internal state (text, points, handlers).
 - `H.slash(line)`

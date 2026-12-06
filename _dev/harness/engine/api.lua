@@ -245,8 +245,31 @@ local player = {
     guid = "0x0000000000000001",
 }
 H.player = player
-local function isPlayer(u) return u == "player" or u == player.name end
-local function unitExists(u) return isPlayer(u) end
+-- Units: H.units[token] = { name=, class=, classFile=, level=, health=, healthMax=,
+-- power=, powerMax=, powerType=, isPlayer=, reaction=, canAttack=, dead=,
+-- classification=, cast=, channel= } (scenario: cfg.units, or set H.units.target
+-- at run time and fire PLAYER_TARGET_CHANGED). cast/channel = { name=, icon=,
+-- duration=, elapsed=, castID=, notInterruptible=, tradeskill= } (seconds,
+-- relative to the moment it is set). "player" is built from cfg.player.
+H.units = cfg.units or {}
+local playerUnit = H.units.player or {}
+H.units.player = playerUnit
+for k, v in pairs({ name = player.name, realm = player.realm, class = player.class, classFile = player.classFile,
+    classId = player.classId, race = player.race, raceFile = player.raceFile, level = player.level,
+    guid = player.guid, faction = player.faction, isPlayer = true, reaction = 5 }) do
+    if playerUnit[k] == nil then playerUnit[k] = v end
+end
+local function unitOf(u)
+    if type(u) ~= "string" then return nil end
+    local t = u:lower()
+    if t == "playertarget" then t = "target" end
+    local x = H.units[t]
+    if x then return x end
+    for _, v in pairs(H.units) do if v.name == u then return v end end
+end
+local function isPlayer(u) return unitOf(u) == playerUnit end
+local function unitExists(u) return unitOf(u) ~= nil end
+H.unitOf = unitOf
 function G.CreateFrame(t, name, parent, template)
     if type(t) ~= "string" then error("Usage: CreateFrame(\"frameType\" [, \"name\"] [, parent] [, \"template\"])", 2) end
     local canon
@@ -264,26 +287,99 @@ end
 function G.GetBuildInfo() return "3.3.5", "12340", "Jun 24 2010", 30300 end
 function G.GetLocale() return cfg.locale or "enUS" end
 function G.GetRealmName() return player.realm end
-function G.UnitName(u) if unitExists(u) then return player.name, nil end end
-function G.UnitClass(u) if unitExists(u) then return player.class, player.classFile, player.classId end end
-function G.UnitClassBase(u) if unitExists(u) then return player.classFile, player.classId end end
-function G.UnitRace(u) if unitExists(u) then return player.race, player.raceFile end end
-function G.UnitLevel(u) if unitExists(u) then return player.level end return 0 end
-function G.UnitGUID(u) if unitExists(u) then return player.guid end end
+local POWER_TOKENS = { [0] = "MANA", "RAGE", "FOCUS", "ENERGY", "HAPPINESS", "RUNES", "RUNIC_POWER" }
+local function uf(u, k, dflt)
+    local x = unitOf(u)
+    if not x then return nil end
+    local v = x[k]
+    if v == nil then return dflt end
+    return v
+end
+function G.UnitName(u) local x = unitOf(u); if x then return x.name or "Unknown", x.server end end
+function G.UnitClass(u) local x = unitOf(u); if x then return x.class or "Warrior", x.classFile or "WARRIOR", x.classId or 1 end end
+function G.UnitClassBase(u) local x = unitOf(u); if x then return x.classFile or "WARRIOR", x.classId or 1 end end
+function G.UnitRace(u) local x = unitOf(u); if x and x.isPlayer then return x.race or "Orc", x.raceFile or "Orc" end end
+function G.UnitLevel(u) return uf(u, "level", 80) or 0 end
+function G.UnitGUID(u)
+    local x = unitOf(u)
+    if not x then return nil end
+    if not x.guid then
+        H._guidSeq = (H._guidSeq or 1) + 1
+        x.guid = ("0x%016X"):format(x.isPlayer and H._guidSeq or (0xF130000000000000 + H._guidSeq))
+    end
+    return x.guid
+end
 function G.UnitExists(u) return unitExists(u) and 1 or nil end
-function G.UnitIsUnit(a, b) return (unitExists(a) and unitExists(b)) and 1 or nil end
-function G.UnitFactionGroup(u) if unitExists(u) then return player.faction, player.faction end end
-function G.UnitHealth(u) return unitExists(u) and 10000 or 0 end
-function G.UnitHealthMax(u) return unitExists(u) and 10000 or 0 end
-function G.UnitPower(u) return unitExists(u) and 100 or 0 end
-function G.UnitPowerMax(u) return unitExists(u) and 100 or 0 end
+function G.UnitIsUnit(a, b) local x = unitOf(a); return (x and x == unitOf(b)) and 1 or nil end
+function G.UnitFactionGroup(u) local f = uf(u, "faction", player.faction); if f then return f, f end end
+function G.UnitHealth(u) if uf(u, "dead") then return 0 end return uf(u, "health", 10000) or 0 end
+function G.UnitHealthMax(u) return uf(u, "healthMax", 10000) or 0 end
+function G.UnitPowerType(u)
+    if not unitExists(u) then return 0, "MANA" end
+    local t = uf(u, "powerType", 1)
+    return t, POWER_TOKENS[t] or "MANA"
+end
+function G.UnitPower(u, t)
+    if t and t ~= uf(u, "powerType", 1) then return 0 end
+    return uf(u, "power", 100) or 0
+end
+function G.UnitPowerMax(u, t)
+    if t and t ~= uf(u, "powerType", 1) then return 0 end
+    return uf(u, "powerMax", 100) or 0
+end
 function G.UnitMana(u) return G.UnitPower(u) end
 function G.UnitManaMax(u) return G.UnitPowerMax(u) end
-function G.UnitPowerType(u) if unitExists(u) then return 1, "RAGE" end return 0, "MANA" end
-function G.UnitIsDeadOrGhost() return nil end
+function G.UnitIsDeadOrGhost(u) return uf(u, "dead") and 1 or nil end
+function G.UnitIsDead(u) return uf(u, "dead") and 1 or nil end
+function G.UnitIsGhost(u) return nil end
 function G.UnitIsConnected(u) return unitExists(u) and 1 or nil end
-function G.UnitAffectingCombat() return nil end
-function G.UnitSex(u) return 2 end
+function G.UnitIsVisible(u) return unitExists(u) and 1 or nil end
+function G.UnitAffectingCombat(u) return uf(u, "combat") and 1 or nil end
+function G.UnitSex(u) return uf(u, "sex", 2) end
+function G.UnitIsPlayer(u) return uf(u, "isPlayer") and 1 or nil end
+function G.UnitPlayerControlled(u) return (uf(u, "isPlayer") or uf(u, "controlled")) and 1 or nil end
+function G.UnitReaction(a, b)
+    local x = isPlayer(a) and unitOf(b) or unitOf(a)
+    return x and (x.reaction or 5) or nil
+end
+function G.UnitCanAttack(a, b)
+    local x = isPlayer(a) and unitOf(b) or unitOf(a)
+    return (x and x.canAttack) and 1 or nil
+end
+function G.UnitCanAssist(a, b)
+    local x = isPlayer(a) and unitOf(b) or unitOf(a)
+    return (x and not x.canAttack) and 1 or nil
+end
+function G.UnitIsEnemy(a, b) return G.UnitCanAttack(a, b) end
+function G.UnitIsFriend(a, b) return G.UnitCanAssist(a, b) end
+function G.UnitClassification(u) return uf(u, "classification", "normal") end
+function G.UnitCreatureType(u) return uf(u, "creatureType", uf(u, "isPlayer") and "Humanoid" or "Beast") end
+function G.UnitIsTapped(u) return nil end
+function G.UnitIsTappedByPlayer(u) return nil end
+-- Casts: name, rank, text, icon, startMS, endMS, isTradeSkill, castID, notInterruptible
+-- (channel: no castID). The clock starts when the scenario sets the cast.
+local function castTimes(c)
+    if not c._start then c._start = H.now - (c.elapsed or 0) end
+    local d = c.duration or 2
+    if H.now > c._start + d then return nil end
+    return c._start * 1000, (c._start + d) * 1000
+end
+function G.UnitCastingInfo(u)
+    local c = uf(u, "cast")
+    if not c then return nil end
+    local s0, e0 = castTimes(c)
+    if not s0 then return nil end
+    return c.name, c.rank or "", c.text or c.name, c.icon or "Interface\\Icons\\Spell_Shadow_ShadowBolt",
+        s0, e0, c.tradeskill and 1 or nil, c.castID or 1, c.notInterruptible and 1 or nil
+end
+function G.UnitChannelInfo(u)
+    local c = uf(u, "channel")
+    if not c then return nil end
+    local s0, e0 = castTimes(c)
+    if not s0 then return nil end
+    return c.name, c.rank or "", c.text or "Channeling", c.icon or "Interface\\Icons\\Spell_Shadow_DrainLife",
+        s0, e0, c.tradeskill and 1 or nil, c.notInterruptible and 1 or nil
+end
 -- Auras: H.auras[unit] = { { name=, icon=, count=, debuffType=, duration=, remaining=,
 -- caster=, spellId=, harmful=, stealable=, rank= }, ... } (scenario: cfg.auras).
 -- Returns as ScriptEvents_Scripts.cpp PushUnitAura: name, rank, icon, count,

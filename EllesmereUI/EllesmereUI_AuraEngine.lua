@@ -594,6 +594,8 @@ function Container:AddAuraGroup(key, filter, opts)
     return g
 end
 
+function Container:HasAuraGroup(key) return self._groups[key] ~= nil end
+
 function Container:AddAuraSlot(key, filter, opts)
     opts = opts or {}
     local s = {

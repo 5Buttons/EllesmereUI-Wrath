@@ -198,7 +198,7 @@ end
 -- gV = grow), except PAB has no separate wrap dropdown. Horizontal growth keeps
 -- growthH as the primary axis and growthV hardcoded Down (rows wrap downward).
 local function ToGrowthH(dirStr, wrapStr)
-    local FlowDir = AnchorUtil and AnchorUtil.FlowDirection
+    local FlowDir = EllesmereUI.AuraKit.FlowDirection
     if not FlowDir then return nil end
     if dirStr == "CENTER_VERTICAL" then return FlowDir.Right end
     if dirStr == "UP" or dirStr == "DOWN" then
@@ -213,7 +213,7 @@ end
 -- CENTER_VERTICAL's columns to grow Up out of its fixed "TOP" anchor, and stacked
 -- CENTER_HORIZONTAL's rows upward, from a setting whose cog those modes never show.
 local function ToGrowthV(dirStr, wrapStr)
-    local FlowDir = AnchorUtil and AnchorUtil.FlowDirection
+    local FlowDir = EllesmereUI.AuraKit.FlowDirection
     if not FlowDir then return nil end
     if dirStr == "UP" then return FlowDir.Up end
     if dirStr == "DOWN" then return FlowDir.Down end
@@ -500,10 +500,10 @@ end
 -- with no opt-in of their own.
 local function BuildEnchantSpec(cfg, pad, rowGap, maxSlots)
     local layout = BuildGroupLayout(cfg, pad, rowGap)
-    local placement = CustomAuraContainerItemEnchantmentPlacement
+    local placement = EllesmereUI.AuraKit.EnchantPlacement
     if placement then layout.placement = placement.BeforeAuraGroups end
-    local sortMethods = AuraContainerItemEnchantmentSortMethod
-    local sortDirs = AuraContainerSortDirection
+    local sortMethods = EllesmereUI.AuraKit.EnchantSortMethod
+    local sortDirs = EllesmereUI.AuraKit.SortDirection
     return {
         style = STYLE_BUFFS,
         -- Marks the cell as a weapon enchant for the style pass (Blizzard
@@ -529,20 +529,18 @@ end
 local BuffAuraMax, SyncEnchantEvents
 do
     -- Inventory slots behind AuraContainerItemEnchantmentSlot, in the same order.
-    local ENCH_INV_SLOTS = { INVSLOT_MAINHAND or 16, INVSLOT_OFFHAND or 17, INVSLOT_RANGED or 18 }
+    local ENCH_INV_SLOTS = { INVSLOT_MAINHAND or 16, INVSLOT_OFFHAND or 17 }
 
     -- Weapon enchants showing right now. Only duration-bearing ones render
     -- (hidePermanent in BuildEnchantSpec), so an empty or permanently enchanted
     -- slot costs nothing. Equipment state, not aura data: these returns carry no
     -- secret flags, in restricted combat either.
     local function ActiveEnchantCount(slots)
-        local api = C_PaperDollInfo and C_PaperDollInfo.GetTemporaryEnchantmentInfo
-        if not api then return 0 end
+        -- 3.3.5: main hand and off hand, one temporary enchant each.
+        local hasMH, mhExp, _, hasOH, ohExp = GetWeaponEnchantInfo()
         local n = 0
-        for i = 1, math.min(slots or 0, #ENCH_INV_SLOTS) do
-            local info = api(ENCH_INV_SLOTS[i])
-            if info and info.hasExpirationTime then n = n + 1 end
-        end
+        if (slots or 0) >= 1 and hasMH and (mhExp or 0) > 0 then n = n + 1 end
+        if (slots or 0) >= 2 and hasOH and (ohExp or 0) > 0 then n = n + 1 end
         return n
     end
     -- Unit Frames widens the player buff row by the same cells.
@@ -577,8 +575,8 @@ do
                 end)
             end
             lastEnchCount = ActiveEnchantCount(#ENCH_INV_SLOTS)
-            enchEventFrame:RegisterEvent("WEAPON_ENCHANT_CHANGED")
-            enchEventFrame:RegisterEvent("WEAPON_SLOT_CHANGED")
+            -- 3.3.5: weapon enchants and swaps arrive as UNIT_INVENTORY_CHANGED.
+            enchEventFrame:RegisterEvent("UNIT_INVENTORY_CHANGED")
         elseif enchEventFrame then
             enchEventFrame:UnregisterAllEvents()
             lastEnchCount = nil

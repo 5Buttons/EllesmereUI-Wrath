@@ -40,7 +40,6 @@ EUI_PlayerAuraBars_Filters.lua
 EUI_PlayerAuraBars_CustomBars.lua
 EUI_PlayerAuraBars_Preview.lua
 EUI_PlayerAuraBars_Lifecycle.lua
-EUI_UnitFrames_ForeverImbues.lua
 EUI_UnitFrames_AuraContainers.lua
 
 # Options

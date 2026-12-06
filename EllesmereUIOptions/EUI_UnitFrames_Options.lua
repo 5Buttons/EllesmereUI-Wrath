@@ -3319,7 +3319,7 @@ initFrame:SetScript("OnEvent", function(self)
 
     -- Rebuild preview when spec changes (class resource pips may appear/disappear)
     local ufOptSpecFrame = CreateFrame("Frame")
-    ufOptSpecFrame:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
+    ufOptSpecFrame:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
     ufOptSpecFrame:SetScript("OnEvent", function(_, _, unit)
         if unit ~= "player" then return end
         -- Only invalidate + rebuild when the panel is actually open. Invalidating while

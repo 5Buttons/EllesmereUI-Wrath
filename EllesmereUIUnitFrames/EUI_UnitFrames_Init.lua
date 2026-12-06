@@ -1853,7 +1853,7 @@ local function InitializeFrames()
 
     local spacing = ns.UF_BossSpacing()
     local bossStackDir = db.profile.boss and db.profile.boss.bossStackDirection or "down"
-    for i = 1, 5 do
+    for i = 1, MAX_BOSS_FRAMES do   -- 3.3.5: boss1-4
         local bossUnit = "boss" .. i
         local bossFrame = ns.Engine.SpawnUnitFrame(bossUnit, "EllesmereUIUnitFrames_Boss" .. i)
         StyleBossFrame(bossFrame, bossUnit)
@@ -2479,7 +2479,6 @@ local function InitializeFrames()
     ---------------------------------------------------------------------------
     if not frames._portraitArtUpdater then
         frames._portraitArtUpdater = CreateFrame("Frame")
-        frames._portraitArtUpdater:RegisterEvent("PORTRAITS_UPDATED")
     end
     frames._portraitArtUpdater:SetScript("OnEvent", function()
         for _, frame in pairs(frames) do

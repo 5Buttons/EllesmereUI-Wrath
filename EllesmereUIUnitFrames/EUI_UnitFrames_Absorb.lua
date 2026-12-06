@@ -794,7 +794,8 @@ function ns.UF_PaintMaxHp(frame, unit)
     local ab = hpe and hpe.damageAbsorb
     local bar = ab and ab._maxHp
     if not (bar and ab._maxHpOn) then return end
-    local pct = GetUnitTotalModifiedMaxHealthPercent(unit)
+    -- 3.3.5 has no max-health reduction API: nothing to draw.
+    local pct = GetUnitTotalModifiedMaxHealthPercent and GetUnitTotalModifiedMaxHealthPercent(unit) or 0
     if pct > 0 then
         bar:SetValue(math.min(pct, 1))
         bar:Show()

@@ -487,7 +487,26 @@ function M.SetAttribute(self, k, v)
     S[self].attrs[k] = v
     H.fire(self, "OnAttributeChanged", k, v)
 end
-function M.GetAttribute(self, k) return S[self].attrs[k] end
+-- GetAttribute(prefix, name, suffix): CSimpleFrame_Scripts.cpp Script_GetAttribute
+-- tries prefix..name..suffix, *name..suffix, prefix..name*, *name*, name.
+function M.GetAttribute(self, ...)
+    local a = S[self].attrs
+    if select("#", ...) == 3 and type(select(2, ...)) == "string" then
+        local prefix, name, suffix = ...
+        prefix, suffix = tostring(prefix or ""), tostring(suffix or "")
+        for _, key in ipairs({ prefix .. name .. suffix, "*" .. name .. suffix,
+                               prefix .. name .. "*", "*" .. name .. "*", name }) do
+            local v = a[key]
+            if v ~= nil then return v end
+        end
+        return nil
+    end
+    local k = ...
+    if type(k) ~= "string" and type(k) ~= "number" then
+        error(("Usage: %s:GetAttribute(\"name\")"):format(self.GetName and self:GetName() or "<unnamed>"), 2)
+    end
+    return a[k]
+end
 
 -- Font objects (CreateFont)
 function M.SetFontObjectGeneric() end

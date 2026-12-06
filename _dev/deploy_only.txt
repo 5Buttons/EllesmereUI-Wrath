@@ -3,3 +3,4 @@
 EllesmereUI
 EllesmereUIOptions
 EllesmereUILocales
+EllesmereUIUnitFrames

@@ -918,46 +918,14 @@ local function UpdateUnitFrameKickTick(castbar)
         HideUnitFrameKickTick(castbar)
         return
     end
-    if not (C_Spell and C_Spell.GetSpellCooldownDuration) then
-        HideUnitFrameKickTick(castbar)
-        return
-    end
     local kickProtected = GetCastbarUninterruptible(castbar)
     castbar._kickProtected = kickProtected
     local isChannel = castbar.channeling and true or false
-    local isEmpowered = false
-    if not (UnitCastingDuration and ownerUnit) then
-        HideUnitFrameKickTick(castbar)
-        return
-    end
-    local castDuration
-    if isChannel then
-        if UnitEmpoweredChannelDuration then
-            castDuration = UnitEmpoweredChannelDuration(ownerUnit, true)
-            if castDuration then isEmpowered = true end
-        end
-        if not castDuration and UnitChannelDuration then
-            castDuration = UnitChannelDuration(ownerUnit)
-        end
-    else
-        castDuration = UnitCastingDuration(ownerUnit)
-    end
-    if not castDuration then
-        -- Transient read miss during an ongoing cast: skip, do NOT hide (a Hide/re-Show
-        -- cycle on every SPELL_UPDATE_COOLDOWN would blink the tick during rotation).
-        -- Cast end is handled by the cast-stop path.
-        return
-    end
-    -- Cache cast identity so the light per-event refresh re-pins bar values from it
-    -- without re-deriving channel/empower or re-minting fill geometry.
+    -- The cast driver keeps the cast's start/end clock (seconds).
+    local totalDur = (castbar.endTime or 0) - (castbar.startTime or 0)
+    local kickRem = EllesmereUI.KickCooldownRemaining()
+    if totalDur <= 0 or not kickRem then return end
     castbar._kickIsChannel = isChannel
-    castbar._kickIsEmpowered = isEmpowered
-    local totalDur = castDuration:GetTotalDuration()
-    local interruptCD = C_Spell.GetSpellCooldownDuration(GetActiveKickSpell())
-    if not interruptCD then
-        -- Transient read miss (see above): skip, do not hide.
-        return
-    end
     local barW = castbar:GetWidth()
     local barH = castbar:GetHeight()
     if not barW or barW <= 0 then
@@ -968,20 +936,18 @@ local function UpdateUnitFrameKickTick(castbar)
     castbar.kickPositioner:SetMinMaxValues(0, totalDur)
     castbar.kickMarker:SetMinMaxValues(0, totalDur)
     castbar.kickMarker:SetSize(barW, barH)
-    castbar.kickPositioner:SetValue(castDuration:GetElapsedDuration())
-    castbar.kickMarker:SetValue(interruptCD:GetRemainingDuration())
+    castbar.kickPositioner:SetValue(math.max(GetTime() - castbar.startTime, 0))
+    castbar.kickMarker:SetValue(kickRem)
     castbar.kickTick:SetTexture(1, 1, 1, 1)
     -- Time runs right to left for a draining channel; Reverse Fill mirrors the
     -- bar, so there a cast runs right to left and a channel left to right.
-    local timeRunsLeft = (isChannel and not isEmpowered) ~= (castbar:GetReverseFill() and true or false)
+    local timeRunsLeft = isChannel ~= (castbar:GetReverseFill() and true or false)
     if timeRunsLeft then
         castbar.kickPositioner:SetFillStyle(Enum.StatusBarFillStyle.Reverse)
         castbar.kickMarker:SetFillStyle(Enum.StatusBarFillStyle.Reverse)
         -- LOAD-BEARING: SetFillStyle resets the inner fill to snap-ON and the global
         -- hook does not re-fire on a cached bar. Re-disable snap so the summed
         -- elapsed+remaining edge stays an exact float.
-        local pt = castbar.kickPositioner:GetStatusBarTexture()
-        local mt = castbar.kickMarker:GetStatusBarTexture()
         castbar.kickMarker:ClearAllPoints()
         castbar.kickTick:ClearAllPoints()
         castbar.kickMarker:SetPoint("RIGHT", castbar.kickPositioner:GetStatusBarTexture(), "LEFT")
@@ -1002,8 +968,6 @@ local function UpdateUnitFrameKickTick(castbar)
         castbar.kickMarker:SetFillStyle(Enum.StatusBarFillStyle.Standard)
         -- LOAD-BEARING: re-disable snap on the re-minted fill textures (see the
         -- reverse branch) so the tick stays stationary across every re-pin.
-        local pt = castbar.kickPositioner:GetStatusBarTexture()
-        local mt = castbar.kickMarker:GetStatusBarTexture()
         castbar.kickMarker:ClearAllPoints()
         castbar.kickTick:ClearAllPoints()
         castbar.kickMarker:SetPoint("LEFT", castbar.kickPositioner:GetStatusBarTexture(), "RIGHT")
@@ -1030,34 +994,20 @@ local function UpdateUnitFrameKickTick(castbar)
     castbar.kickReadyFill:SetVertexColor(mc.r, mc.g, mc.b, 1)
     castbar.kickTick:SetShown(tickOn)
     castbar.kickReadyFill:SetShown(midOn)
-    if interruptCD.IsZero and C_CurveUtil and C_CurveUtil.EvaluateColorValueFromBoolean then
-        local interruptible = C_CurveUtil.EvaluateColorValueFromBoolean(kickProtected, 0, 1)
-        local kickReady = interruptCD:IsZero()
-        local alpha = C_CurveUtil.EvaluateColorValueFromBoolean(kickReady, 0, interruptible)
-        castbar.kickTick:SetAlpha(alpha)
-        castbar.kickReadyFill:SetAlpha(alpha)
-    else
-        castbar.kickTick:SetAlpha(0)
-        castbar.kickReadyFill:SetAlpha(0)
-    end
+    -- Shown while the interrupt is still cooling down on an interruptible cast.
+    local alpha = (not kickProtected and kickRem > 0) and 1 or 0
+    castbar.kickTick:SetAlpha(alpha)
+    castbar.kickReadyFill:SetAlpha(alpha)
     if castbar._kickTicker then castbar._kickTicker:Cancel() end
     castbar._kickTicker = C_Timer.NewTicker(0.1, function()
-        if not castbar:IsShown() or not ownerUnit then
+        if not castbar:IsShown() or not ownerUnit or not GetActiveKickSpell() then
             HideUnitFrameKickTick(castbar)
             return
         end
-        if not GetActiveKickSpell() then
-            HideUnitFrameKickTick(castbar)
-            return
-        end
-        local icd = C_Spell.GetSpellCooldownDuration(GetActiveKickSpell())
-        if icd and icd.IsZero and C_CurveUtil and C_CurveUtil.EvaluateColorValueFromBoolean then
-            local interruptible = C_CurveUtil.EvaluateColorValueFromBoolean(castbar._kickProtected, 0, 1)
-            local kickReady = icd:IsZero()
-            local alpha = C_CurveUtil.EvaluateColorValueFromBoolean(kickReady, 0, interruptible)
-            castbar.kickTick:SetAlpha(alpha)
-            castbar.kickReadyFill:SetAlpha(alpha)
-        end
+        local rem = EllesmereUI.KickCooldownRemaining() or 0
+        local a = (not castbar._kickProtected and rem > 0) and 1 or 0
+        castbar.kickTick:SetAlpha(a)
+        castbar.kickReadyFill:SetAlpha(a)
     end)
 end
 
@@ -1067,40 +1017,17 @@ end
 -- keep the tick stationary; NEVER re-pin one without the other.
 local function RefreshUnitFrameKickTick(castbar)
     if not castbar or not castbar.kickPositioner then return end
-    if not GetActiveKickSpell() or not (C_Spell and C_Spell.GetSpellCooldownDuration) then
+    local kickRem = GetActiveKickSpell() and EllesmereUI.KickCooldownRemaining()
+    if not kickRem then
         HideUnitFrameKickTick(castbar)
         return
     end
-    local interruptCD = C_Spell.GetSpellCooldownDuration(GetActiveKickSpell())
-    if not interruptCD then
-        -- Transient read miss during an ongoing cast: skip, do not hide.
-        return
-    end
-    local ownerUnit = castbar.__owner and castbar.__owner._euiUnit
-    if not (UnitCastingDuration and ownerUnit) then return end
-    local castDuration
-    if castbar._kickIsChannel then
-        if castbar._kickIsEmpowered and UnitEmpoweredChannelDuration then
-            castDuration = UnitEmpoweredChannelDuration(ownerUnit, true)
-        end
-        if not castDuration and UnitChannelDuration then
-            castDuration = UnitChannelDuration(ownerUnit)
-        end
-    else
-        castDuration = UnitCastingDuration(ownerUnit)
-    end
-    if not castDuration then
-        -- Transient read miss (see above): skip, do not hide.
-        return
-    end
-    castbar.kickPositioner:SetValue(castDuration:GetElapsedDuration())
-    castbar.kickMarker:SetValue(interruptCD:GetRemainingDuration())
-    if interruptCD.IsZero and C_CurveUtil and C_CurveUtil.EvaluateColorValueFromBoolean then
-        local interruptible = C_CurveUtil.EvaluateColorValueFromBoolean(castbar._kickProtected, 0, 1)
-        local alpha = C_CurveUtil.EvaluateColorValueFromBoolean(interruptCD:IsZero(), 0, interruptible)
-        castbar.kickTick:SetAlpha(alpha)
-        castbar.kickReadyFill:SetAlpha(alpha)
-    end
+    if not (castbar.startTime and castbar.endTime) then return end
+    castbar.kickPositioner:SetValue(math.max(GetTime() - castbar.startTime, 0))
+    castbar.kickMarker:SetValue(kickRem)
+    local alpha = (not castbar._kickProtected and kickRem > 0) and 1 or 0
+    castbar.kickTick:SetAlpha(alpha)
+    castbar.kickReadyFill:SetAlpha(alpha)
 end
 
 ns._castingCastbars = {}
@@ -1664,17 +1591,12 @@ local function SetupShowOnCastBar(frame, unit)
         if self.Target then
             local spellTarget, spellTargetClass
             local ownerUnit = self.__owner and self.__owner._euiUnit
-            -- Channels are excluded: UnitSpellTargetName tracks the last CAST
-            -- and keeps returning the previous hard-cast's target for the
-            -- whole channel (field-verified stale), and no channel-target API
-            -- exists -- so channels show no target name rather than a wrong
-            -- one. Empowered casts read correctly and keep theirs.
-            if ownerUnit and not self.channeling
-               and UnitShouldDisplaySpellTargetName and UnitShouldDisplaySpellTargetName(ownerUnit) then
-                local rawTarget = UnitSpellTargetName and UnitSpellTargetName(ownerUnit)
-                if rawTarget then
-                    spellTarget = rawTarget
-                    spellTargetClass = UnitSpellTargetClass and UnitSpellTargetClass(ownerUnit)
+            -- 3.3.5 has no spell-target API: show the caster's current target.
+            if ownerUnit then
+                local tu = ownerUnit .. "target"
+                spellTarget = UnitName(tu)
+                if spellTarget and UnitIsPlayer(tu) then
+                    spellTargetClass = select(2, UnitClass(tu))
                 end
             end
             local hasTarget = spellTarget and true or false
@@ -1771,42 +1693,6 @@ local function SetupShowOnCastBar(frame, unit)
     castbar.PostCastStop = dismissCastBar
     castbar.PostChannelStop = dismissCastBar
     castbar.PostCastFail = dismissCastBar
-
-    -- Guard against nil stages from UnitEmpoweredStagePercentages during
-    -- empower casts where stage data isn't available yet.
-    castbar.UpdatePips = function(element, stages)
-        if not stages then return end
-        local isHoriz = element:GetOrientation() == "HORIZONTAL"
-        local elementSize = isHoriz and element:GetWidth() or element:GetHeight()
-        -- The stages run with the fill: from the far end on a Reverse Fill bar.
-        local fromEnd = element:GetReverseFill() and true or false
-        local edge = isHoriz and (fromEnd and "RIGHT" or "LEFT") or (fromEnd and "TOP" or "BOTTOM")
-        local sign = fromEnd and -1 or 1
-        local lastOffset = 0
-        for stage, stageSection in next, stages do
-            local offset = lastOffset + (elementSize * stageSection)
-            lastOffset = offset
-            local pip = element.Pips[stage]
-            if not pip then
-                pip = (element.CreatePip or function(e)
-                    return CreateFrame("Frame", nil, e, "CastingBarFrameStagePipTemplate")
-                end)(element, stage)
-                element.Pips[stage] = pip
-                -- A rounded bar (Corner Radius) takes the new pip into its body.
-                if element._rnd and element._rnd.on then ns.UF_RoundCastBody(element) end
-            end
-            pip:ClearAllPoints()
-            if isHoriz then
-                pip:SetPoint("CENTER", element, edge, sign * offset, 0)
-            else
-                pip:SetPoint("CENTER", element, edge, 0, sign * offset)
-            end
-            pip:Show()
-        end
-        for i = #stages + 1, #element.Pips do
-            element.Pips[i]:Hide()
-        end
-    end
 
     -- Catch-all: hide the icon AND background whenever the castbar hides for any
     -- reason (oUF holdTime expiry, target/focus switch, etc.) so neither gets stuck.

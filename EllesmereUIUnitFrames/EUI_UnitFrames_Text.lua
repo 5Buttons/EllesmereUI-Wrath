@@ -30,7 +30,7 @@ EllesmereUI.Motion.setters[#EllesmereUI.Motion.setters + 1] = function(v) M = v 
 --  parent's color chokepoint can reach it.
 -------------------------------------------------------------------------------
 do
-    local CreateColor = _G.CreateColor
+    local CreateColor = CreateColor
     local colors = {
         health       = CreateColor(49 / 255, 207 / 255, 37 / 255),
         disconnected = CreateColor(0.6, 0.6, 0.6),
