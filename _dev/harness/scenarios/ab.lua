@@ -146,6 +146,32 @@ return {
         local pet1 = abNs.barButtons.PetBar and abNs.barButtons.PetBar[1]
         H.expect(pet1 and EFD(pet1.cooldown).cdText, "pet button has no countdown")
 
+        -- Showgrid in combat: a spell picked up reveals parked empty slots via
+        -- ActionButton1's counter (3.3.5: +-1 per ACTIONBAR_SHOW/HIDEGRID).
+        abNs.EAB.db.profile.bars.Bar2.alwaysShowButtons = false
+        H.call(abNs.EAB.ApplyAlwaysShowButtons, abNs.EAB, "Bar2")
+        H.run(0.5)
+        local parked
+        for _, b in ipairs(abNs.barButtons.Bar2 or {}) do
+            if not G.HasAction(b:GetAttribute("action") or 0) and not b:IsShown() then parked = b break end
+        end
+        H.out("  parked empty slot: " .. tostring(parked and parked:GetName()))
+        if parked then
+            H.fireEvent("PLAYER_REGEN_DISABLED")
+            H.fireEvent("ACTIONBAR_SHOWGRID")
+            H.run(0.1)
+            H.expect(G.ActionButton1:GetAttribute("showgrid") == 1, "ActionButton1 showgrid not counted: "
+                .. tostring(G.ActionButton1:GetAttribute("showgrid")))
+            H.expect(parked:IsShown(), "combat pickup did not reveal the empty slot")
+            H.fireEvent("ACTIONBAR_HIDEGRID")
+            H.run(0.1)
+            H.expect(not parked:IsShown(), "combat drop did not hide the empty slot again")
+            H.fireEvent("PLAYER_REGEN_ENABLED")
+            H.run(0.3)
+        end
+        abNs.EAB.db.profile.bars.Bar2.alwaysShowButtons = true
+        H.call(abNs.EAB.ApplyAlwaysShowButtons, abNs.EAB, "Bar2")
+
         -- Sheet glows (GCD, Modern, Classic): no FlipBook type on 3.3.5; the
         -- bundled sheets play through a SetTexCoord stepper on a plain Animation.
         local Glows = G.EllesmereUI.Glows
