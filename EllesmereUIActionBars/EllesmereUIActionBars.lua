@@ -493,6 +493,8 @@ local defaults = {
         highlightBorderMatchBar = false,
         castHighlightBorder = false,
         showCastHighlight = true,
+        -- Countdown text on cooldowns (ns.AttachCountdown; 3.3.5 draws none).
+        showCooldownNumbers = true,
         desaturateOnCooldown = false,
         -- 100 = disabled (zero cost); below 100 dims the icon to that opacity
         -- while on a real cooldown, same detection as Desaturate on Cooldown.
@@ -1670,23 +1672,8 @@ local function GetOrCreateButton(slot, parent, info, index, skipProtected)
         -- cooldown args and blocking SetAttribute in combat.
         btn:UnregisterEvent("ACTIONBAR_SLOT_CHANGED")
         btn:UnregisterEvent("ACTIONBAR_UPDATE_COOLDOWN")
-        -- Desaturate-on-CD / on-CD alpha: re-evaluate the icon the moment the main
-        -- cooldown display completes, since writes are static between events (a charge
-        -- spell's recharge-end at 0 charges IS the main cooldown, exactly this edge) --
-        -- without it the icon only recovers at the next cooldown event. Re-evaluates
-        -- from live data so a GCD completing on a banked-charge spell is a no-op.
-        -- HookScript, never SetScript (template's charge/LoC handling may own the
-        -- slot); guarded because bar rebuilds reuse these frames and HookScript stacks.
-        -- 3.3.5 cooldowns have no OnCooldownDone script (HasScript guards it).
-        if btn.cooldown and btn.cooldown:HasScript("OnCooldownDone") and not EFD(btn).cdDoneHooked then
-            EFD(btn).cdDoneHooked = true
-            btn.cooldown:HookScript("OnCooldownDone", function(cd)
-                local b = cd:GetParent()
-                if EAB._RefreshCooldownVisuals then
-                    EAB._RefreshCooldownVisuals(b)
-                end
-            end)
-        end
+        -- Countdown numbers + cooldown-done edge (3.3.5 has neither).
+        if btn.cooldown then ns.AttachCountdown(btn.cooldown) end
         -- Hovering runs Blizzard's secure Update() (ForceButtonRefresh),
         -- resetting desaturation with no edge for the visuals memo to catch
         -- -- an on-CD icon flashed back to color until the next real cooldown
@@ -6814,7 +6801,7 @@ function EAB_VTABLE.CooldownFonts.ApplyToFrame(cdFrame, fontPath, cdSize, cdOX, 
         return true
     end
 
-    local regions = { cdFrame:GetRegions() }
+    local regions = cdfd.cdText and { cdfd.cdText } or { cdFrame:GetRegions() }
     for ri = 1, #regions do
         local region = regions[ri]
         if region and region.GetObjectType and region:GetObjectType() == "FontString" then
@@ -9809,6 +9796,98 @@ end
 -- Hook to re-apply edge settings whenever Blizzard resets a cooldown.
 
 -- Per-button hooks avoid tainting the secure execution path.
+-------------------------------------------------------------------------------
+--  Cooldown Countdown (3.3.5): the client draws no numbers on Cooldown frames
+--  and has no OnCooldownDone. Each button cooldown gets a text on an overlay
+--  frame above the swipe; one shared 10 Hz ticker walks the running ones,
+--  writes the text (when "Show Cooldown Numbers" is on) and fires the done
+--  edge that repaints desaturate / on-cooldown alpha. Styled by the existing
+--  Cooldown Numbers font settings (CooldownFonts.ApplyToFrame finds cdText).
+-------------------------------------------------------------------------------
+do
+    local running = {}      -- [cdFrame] = end time
+    local ticker
+    local acc = 0
+    local MIN_TEXT = 2      -- GCD swipes get no number, as on retail
+    local ceil = math.ceil
+
+    function ns.CooldownNumbersOn()
+        local p = EAB.db and EAB.db.profile
+        return not (p and p.showCooldownNumbers == false)
+    end
+
+    local function Format(rem)
+        if rem >= 86400 then return ceil(rem / 86400) .. "d" end
+        if rem >= 3600 then return ceil(rem / 3600) .. "h" end
+        if rem >= 60 then return ceil(rem / 60) .. "m" end
+        return tostring(ceil(rem))
+    end
+
+    local function Finish(cd)
+        running[cd] = nil
+        local fs = EFD(cd).cdText
+        if fs then fs:SetText("") end
+        local b = cd:GetParent()
+        if b and EAB._RefreshCooldownVisuals then EAB._RefreshCooldownVisuals(b) end
+    end
+
+    local function Tick(self, elapsed)
+        acc = acc + elapsed
+        if acc < 0.1 then return end
+        acc = 0
+        local now, on = GetTime(), ns.CooldownNumbersOn()
+        for cd, endAt in pairs(running) do
+            local rem = endAt - now
+            if rem <= 0 then
+                Finish(cd)
+            else
+                local cfd = EFD(cd)
+                local fs = cfd.cdText
+                if fs then
+                    local txt = (on and cfd.cdShowText and not cd.noCooldownCount)
+                        and Format(rem) or ""
+                    if cfd.cdLastText ~= txt then
+                        cfd.cdLastText = txt
+                        fs:SetText(txt)
+                    end
+                end
+            end
+        end
+        if next(running) == nil then self:Hide() end
+    end
+
+    local function OnSetCooldown(cd, start, duration)
+        start, duration = tonumber(start) or 0, tonumber(duration) or 0
+        local cfd = EFD(cd)
+        if duration <= 0 or start <= 0 then
+            if running[cd] then Finish(cd) end
+            return
+        end
+        running[cd] = start + duration
+        cfd.cdShowText = duration >= MIN_TEXT
+        cfd.cdLastText = nil
+        if not ticker then
+            ticker = CreateFrame("Frame")
+            ticker:SetScript("OnUpdate", Tick)
+        end
+        acc = 1   -- paint on the next frame
+        ticker:Show()
+    end
+
+    function ns.AttachCountdown(cd)
+        local cfd = EFD(cd)
+        if cfd.cdText then return end
+        local holder = CreateFrame("Frame", nil, cd)
+        holder:SetAllPoints(cd)
+        holder:SetFrameLevel(cd:GetFrameLevel() + 2)
+        local fs = holder:CreateFontString(nil, "OVERLAY")
+        fs:SetFont(FONT_PATH or STANDARD_TEXT_FONT, 12, "OUTLINE")
+        fs:SetPoint("CENTER", cd, "CENTER", 0, 0)
+        cfd.cdText = fs
+        hooksecurefunc(cd, "SetCooldown", OnSetCooldown)
+    end
+end
+
 local _cdEdge = {
     hooked = false,
     pending = {},       -- reusable { [cdFrame] = btn, ... }
@@ -9872,8 +9951,7 @@ local function HookButtonCooldownEdge(btn)
             -- path queues the patch itself (the next SetCooldown after the CVar flips
             -- lands here with numbersOn true). Deliberately AFTER the stamp test,
             -- so the steady state exits above without paying for the CVar read.
-            local numbersOn = GetCVarBool("countdownForCooldowns")
-            if numbersOn then
+            if ns.CooldownNumbersOn() then
                 EAB_VTABLE.CooldownFonts.pending[btn] = true
                 if not EAB_VTABLE.CooldownFonts.timerScheduled then
                     EAB_VTABLE.CooldownFonts.timerScheduled = true
