@@ -792,15 +792,11 @@ initFrame:SetScript("OnEvent", function(self)
                 PP.Point(kbBtn, "RIGHT", ddBtn, "LEFT", -KB_GAP, 0)
                 kbBtn:SetFrameLevel(hdr:GetFrameLevel() + 5)
                 EllesmereUI.MakeStyledButton(kbBtn, "", 13, EllesmereUI.RD_DD_COLOURS, function()
-                    if InCombatLockdown() then return end
-                    if not IsAddOnLoaded("Blizzard_QuickKeybind") then
-                        LoadAddOn("Blizzard_QuickKeybind")
-                    end
-                    if QuickKeybindFrame then
-                        EllesmereUI.HideWidgetTooltip()
-                        EllesmereUI:Toggle()
-                        QuickKeybindFrame:Show()
-                    end
+                    -- 3.3.5a: Blizzard's Key Bindings window (no Quick Keybind Mode).
+                    if InCombatLockdown() or not EllesmereUI.OpenKeyBindings then return end
+                    EllesmereUI.HideWidgetTooltip()
+                    EllesmereUI:Toggle()
+                    EllesmereUI.OpenKeyBindings()
                 end)
                 local kbIcon = kbBtn:CreateTexture(nil, "ARTWORK")
                 kbIcon:SetSize(24, 24)
@@ -809,7 +805,7 @@ initFrame:SetScript("OnEvent", function(self)
                 kbIcon:SetAlpha(EllesmereUI.DD_TXT_A)
                 kbBtn:HookScript("OnEnter", function(self)
                     kbIcon:SetAlpha(EllesmereUI.DD_TXT_HA)
-                    EllesmereUI.ShowWidgetTooltip(self, "Quick Keybind Mode (/kb)")
+                    EllesmereUI.ShowWidgetTooltip(self, "Key Bindings (/kb)")
                 end)
                 kbBtn:HookScript("OnLeave", function()
                     kbIcon:SetAlpha(EllesmereUI.DD_TXT_A)

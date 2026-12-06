@@ -75,6 +75,12 @@ return {
         H.expect(G.GetBindingAction("CTRL-1", true) == "SHAPESHIFTBUTTON1", "stance key not native: "
             .. tostring(G.GetBindingAction("CTRL-1", true)))
 
+        -- /kb: no Quick Keybind Mode on 3.3.5; it opens Blizzard's Key Bindings.
+        H.slash("/kb")
+        H.run(0.2)
+        H.expect(G.KeyBindingFrame and G.KeyBindingFrame:IsShown(), "/kb did not open KeyBindingFrame")
+        if G.KeyBindingFrame then G.HideUIPanel(G.KeyBindingFrame) end
+
         -- Range: the compat poll turns IsActionInRange changes into
         -- ACTION_RANGE_CHECK_UPDATE (3.3.5 has no range event).
         local seen = {}
