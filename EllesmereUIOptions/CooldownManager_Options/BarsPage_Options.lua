@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  CooldownManager_Options\BarsPage_Options.lua
 --  Cooldown Manager options: the CDM Bars page (BuildCDMBarsPage). Definitions
@@ -755,7 +755,7 @@ local function BuildCDMBarsPage(pageName, parent, yOffset)
                     delIcon:SetSize(ICON_SZ, ICON_SZ)
                     delIcon:SetPoint("CENTER", delBtn, "CENTER", 0, 0)
                     if delIcon.SetSnapToPixelGrid then delIcon:SetSnapToPixelGrid(false); delIcon:SetTexelSnappingBias(0) end
-                    delIcon:SetTexture(MEDIA .. "icons\\eui-close.png")
+                    delIcon:SetTexture(MEDIA .. "icons\\eui-close.tga")
                     delBtn:SetAlpha(0.75)
 
                     editBtn = CreateFrame("Button", nil, item)
@@ -766,7 +766,7 @@ local function BuildCDMBarsPage(pageName, parent, yOffset)
                     edIcon:SetSize(ICON_SZ, ICON_SZ)
                     edIcon:SetPoint("CENTER", editBtn, "CENTER", 0, 0)
                     if edIcon.SetSnapToPixelGrid then edIcon:SetSnapToPixelGrid(false); edIcon:SetTexelSnappingBias(0) end
-                    edIcon:SetTexture(MEDIA .. "icons\\eui-edit.png")
+                    edIcon:SetTexture(MEDIA .. "icons\\eui-edit.tga")
                     editBtn:SetAlpha(0.75)
 
                     iLbl:SetPoint("RIGHT", editBtn, "LEFT", -4, 0)

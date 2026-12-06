@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_Bags_Header.lua
 --
@@ -142,7 +142,7 @@ local function CreateHeader()
     sort:SetPoint("RIGHT", search, "LEFT", -13, 0)
     sort.icon = sort:CreateTexture(nil, "OVERLAY")
     sort.icon:SetAllPoints()
-    sort.icon:SetTexture("Interface\\AddOns\\EllesmereUIBags\\Media\\clean-up.png")
+    sort.icon:SetTexture("Interface\\AddOns\\EllesmereUIBags\\Media\\clean-up.tga")
     sort.icon:SetAlpha(0.9)
 
     if forever then
@@ -1027,7 +1027,7 @@ local function CreateHeader()
     close:SetPoint("RIGHT", -9, 0)
     close.icon = close:CreateTexture(nil, "OVERLAY")
     close.icon:SetAllPoints()
-    close.icon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.png")
+    close.icon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.tga")
     close.icon:SetAlpha(0.7)
     close:SetScript("OnEnter", function() close.icon:SetAlpha(0.9) end)
     close:SetScript("OnLeave", function() close.icon:SetAlpha(0.7) end)

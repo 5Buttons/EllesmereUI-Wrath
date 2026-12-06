@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUIQoL_WaypointArrow.lua
 --  Waypoint Arrow: a movable arrow, in the style you pick, turned toward what
@@ -25,11 +25,11 @@ local PI, TWO_PI = math.pi, 2 * math.pi
 -- the game's own tracked-target arrow. The options list them in STYLE_ORDER.
 local ARROW_DIR = "Interface\\AddOns\\EllesmereUIQoL\\Media\\Arrows\\"
 local STYLES = {
-    dart     = { label = "Dart",     file = "dart.png" },
-    arrow    = { label = "Arrow",    file = "arrow.png" },
-    swept    = { label = "Swept",    file = "swept.png" },
-    bold     = { label = "Bold",     file = "bold.png" },
-    slim     = { label = "Slim",     file = "slim.png" },
+    dart     = { label = "Dart",     file = "dart.tga" },
+    arrow    = { label = "Arrow",    file = "arrow.tga" },
+    swept    = { label = "Swept",    file = "swept.tga" },
+    bold     = { label = "Bold",     file = "bold.tga" },
+    slim     = { label = "Slim",     file = "slim.tga" },
     blizzard = { label = "Blizzard", atlas = "Navigation-Tracked-Arrow" },
 }
 local STYLE_ORDER = { "dart", "arrow", "swept", "bold", "slim", "blizzard" }

@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_UICore.lua
 --  Always-resident UI primitives consumed by BOTH runtime code (bags, meters,
@@ -864,7 +864,7 @@ end
 --  while lockdown is active. One menu is open at a time: ContextMenuOwner()
 --  returns its anchor, CloseContextMenu() closes it.
 -------------------------------------------------------------------------------
-local CTX_ARROW = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow.png"
+local CTX_ARROW = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow.tga"
 -- Row metrics and dressing per look. Each look keeps its own panels: the
 -- popup-menu border replaces a panel's own border for good.
 local CTX_LOOKS = {
@@ -1222,7 +1222,7 @@ local function CtxRemove(row)
         rm:SetFrameLevel(row:GetFrameLevel() + 2)
         rm.icon = rm:CreateTexture(nil, "OVERLAY")
         rm.icon:SetAllPoints()
-        rm.icon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.png")
+        rm.icon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.tga")
         rm.icon:SetAlpha(0.45)
         -- the row stays lit under its x, and the menu closing takes the x's tip with it
         rm:SetScript("OnEnter", function(self)

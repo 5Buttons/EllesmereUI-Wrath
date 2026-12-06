@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_Bags_Shared.lua
 --
@@ -278,7 +278,7 @@ function ns.SetSlotBackgroundTexture(tex, interactive)
             return
         end
     end
-    tex:SetTexture("Interface\\AddOns\\EllesmereUIBags\\Media\\icon-bg.png")
+    tex:SetTexture("Interface\\AddOns\\EllesmereUIBags\\Media\\icon-bg.tga")
 end
 
 -- Tint over an empty slot's backdrop. Keep painted regions weakly so a
@@ -388,7 +388,7 @@ function ns.SkinItemButton(btn, opts)
     if ht then ht:ClearAllPoints(); ht:SetAllPoints(btn) end
     if pt then
         pt:SetAtlas(nil)
-        pt:SetTexture("Interface\\AddOns\\EllesmereUIBags\\Media\\highlight-3.png")
+        pt:SetTexture("Interface\\AddOns\\EllesmereUIBags\\Media\\highlight-3.tga")
         pt:SetTexCoord(0, 1, 0, 1)
         pt:ClearAllPoints(); pt:SetAllPoints(btn)
         pt:SetVertexColor(0.973, 0.839, 0.604, 1)
@@ -470,7 +470,7 @@ do
         btn:SetSize(12, 12)
         btn._icon = btn:CreateTexture(nil, "OVERLAY")
         btn._icon:SetAllPoints()
-        btn._icon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-left.png")
+        btn._icon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-left.tga")
         btn._icon:SetAlpha(0.4)
         btn._tip = tip
         btn:SetScript("OnEnter", ArrowOnEnter)
@@ -693,8 +693,8 @@ end
 --  shared controller signal; mouse/keyboard players never build any of it.
 -------------------------------------------------------------------------------
 do
-    local ARROW_UP   = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-up3.png"
-    local ARROW_DOWN = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.png"
+    local ARROW_UP   = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-up3.tga"
+    local ARROW_DOWN = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.tga"
 
     local function MakeStep(parent, size, icon, onClick)
         local b = CreateFrame("Button", nil, parent)
@@ -975,7 +975,7 @@ do
             close:SetPoint("TOPRIGHT", close:GetParent(), "TOPRIGHT", -9, -9)
             close.icon = close:CreateTexture(nil, "OVERLAY")
             close.icon:SetAllPoints()
-            close.icon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.png")
+            close.icon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.tga")
             close.icon:SetAlpha(0.7)
             close:SetScript("OnEnter", function() close.icon:SetAlpha(0.9) end)
             close:SetScript("OnLeave", function() close.icon:SetAlpha(0.7) end)

@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 --------------------------------------------------------------------------------
 --  EllesmereUI_TextTags.lua
 --  Custom text templates ("[hp:abr] | [hp:pct]%"): shared tag schema, parser,
@@ -483,8 +483,8 @@ end
 --  opens it and the Spec Overrides accessor, shared by every module offering
 --  Custom text. Called only from options pages.
 -------------------------------------------------------------------------------
-local EDIT_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-edit.png"
-local CLOSE_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.png"
+local EDIT_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-edit.tga"
+local CLOSE_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.tga"
 TextTags.EDIT_ICON = EDIT_ICON
 
 --- The template popup. o: cat (the module's catalog), get() / set(text) (the stored

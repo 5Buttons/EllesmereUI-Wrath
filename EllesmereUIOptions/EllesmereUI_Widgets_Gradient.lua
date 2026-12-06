@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_Widgets_Gradient.lua
 --  The gradient swatch and the gradient picker: one swatch that shows a
@@ -271,8 +271,8 @@ local DIR_VALUES = { HORIZONTAL = "Horizontal", VERTICAL = "Vertical" }
 local DIR_ORDER = { "HORIZONTAL", "VERTICAL" }
 -- Glyphs: swap, and the direction the ramp runs (start to end).
 local ICONS = EllesmereUI.MEDIA_PATH .. "icons/"
-local ICON_SWAP = ICONS .. "sync.png"
-local ICON_DIR = { HORIZONTAL = ICONS .. "eui-arrow-right.png", VERTICAL = ICONS .. "eui-arrow-up3.png" }
+local ICON_SWAP = ICONS .. "sync.tga"
+local ICON_DIR = { HORIZONTAL = ICONS .. "eui-arrow-right.tga", VERTICAL = ICONS .. "eui-arrow-up3.tga" }
 
 -- Two colors every paint reuses: SetGradient reads them as it is called.
 local paintFrom, paintTo = CreateColor(1, 1, 1, 1), CreateColor(1, 1, 1, 1)

@@ -1,4 +1,4 @@
-## Interface: 120000, 120001, 120005, 120007, 120100, 120105, 120107, 16001
+## Interface: 30300
 ## Title: |cff0cd29fEllesmereUI|r Options
 ## Category: |cff0cd29fEllesmere|rUI
 ## Group: EllesmereUI
@@ -7,7 +7,6 @@
 ## Version: 10.0.7
 ## Dependencies: EllesmereUI
 ## LoadOnDemand: 1
-## IconTexture: Interface\AddOns\EllesmereUI\media\eg-logo.tga
 
 # Frame pool first (page reuse: the widget factory and the page builders create
 # through it), then the widget factory: everything below builds pages with it.

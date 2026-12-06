@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_UnlockMode_Session.lua
 --  Unlock Mode session: top banner HUD, save / revert, spec overrides,
@@ -27,15 +27,15 @@ local SortMoverFrameLevels, ShowBlizzOwnedOverlays, HideBlizzOwnedOverlays, Crea
 --  pixel-perfect at native resolution, flush with top of screen. Grid + magnet
 --  toggle icons overlaid on top. Slides down during the SHACKLE animation phase.
 -------------------------------------------------------------------------------
-local GRID_ICON       = "Interface\\AddOns\\EllesmereUI\\media\\icons\\grid.png"
-local MAGNET_ICON     = "Interface\\AddOns\\EllesmereUI\\media\\icons\\magnet.png"
-local FLASHLIGHT_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\flashlight.png"
-local HOVER_ICON      = "Interface\\AddOns\\EllesmereUI\\media\\icons\\hover.png"
-local DARK_OVERLAY_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\dark-overlay.png"
-local COORD_ICON      = "Interface\\AddOns\\EllesmereUI\\media\\icons\\coordinates.png"
-local INFO_ICON       = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-info.png"
+local GRID_ICON       = "Interface\\AddOns\\EllesmereUI\\media\\icons\\grid.tga"
+local MAGNET_ICON     = "Interface\\AddOns\\EllesmereUI\\media\\icons\\magnet.tga"
+local FLASHLIGHT_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\flashlight.tga"
+local HOVER_ICON      = "Interface\\AddOns\\EllesmereUI\\media\\icons\\hover.tga"
+local DARK_OVERLAY_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\dark-overlay.tga"
+local COORD_ICON      = "Interface\\AddOns\\EllesmereUI\\media\\icons\\coordinates.tga"
+local INFO_ICON       = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-info.tga"
 local INFO_ICON_SZ    = 20
-local BANNER_TEX      = "Interface\\AddOns\\EllesmereUI\\media\\eui-unlocked-banner-2.png"
+local BANNER_TEX      = "Interface\\AddOns\\EllesmereUI\\media\\eui-unlocked-banner-2.tga"
 
 local HUD_ON_ALPHA  = 0.60
 local HUD_OFF_ALPHA = 0.30
@@ -2231,20 +2231,20 @@ function ns.OpenUnlockMode()
         local ov = EllesmereUI._specialUnlockGroup and "-override" or ""
         if UM.hudFrame and UM.hudFrame._bannerTex then
             UM.hudFrame._bannerTex:SetTexture(
-                "Interface\\AddOns\\EllesmereUI\\media\\eui-unlocked-banner-2" .. ov .. ".png")
+                "Interface\\AddOns\\EllesmereUI\\media\\eui-unlocked-banner-2" .. ov .. ".tga")
         end
         if UM.openAnimFrame then
             if UM.openAnimFrame._outer then
                 UM.openAnimFrame._outer:SetTexture(
-                    "Interface\\AddOns\\EllesmereUI\\media\\eui-unlocked-outer-2" .. ov .. ".png")
+                    "Interface\\AddOns\\EllesmereUI\\media\\eui-unlocked-outer-2" .. ov .. ".tga")
             end
             if UM.openAnimFrame._inner then
                 UM.openAnimFrame._inner:SetTexture(
-                    "Interface\\AddOns\\EllesmereUI\\media\\eui-unlocked-inner-2" .. ov .. ".png")
+                    "Interface\\AddOns\\EllesmereUI\\media\\eui-unlocked-inner-2" .. ov .. ".tga")
             end
             if UM.openAnimFrame._top then
                 UM.openAnimFrame._top:SetTexture(
-                    "Interface\\AddOns\\EllesmereUI\\media\\eui-unlocked-top-2" .. ov .. ".png")
+                    "Interface\\AddOns\\EllesmereUI\\media\\eui-unlocked-top-2" .. ov .. ".tga")
             end
         end
     end

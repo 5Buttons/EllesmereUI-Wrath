@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_VideoGuides.lua
 --
@@ -573,7 +573,7 @@ local function AttachTip(region, tipId, opts)
     -- keeps the tint live when the accent color changes (dedupes by obj).
     local icon = tip:CreateTexture(nil, "ARTWORK")
     icon:SetAllPoints()
-    icon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\play.png")
+    icon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\play.tga")
     local EG = EllesmereUI.ELLESMERE_GREEN
     if EG then
         icon:SetVertexColor(EG.r, EG.g, EG.b, 1)
@@ -1155,7 +1155,7 @@ do
             -- below EllesmereUI's own rows in a mini settings panel.
             local tile = Box(50, 50, -104, 0, EG.r, EG.g, EG.b, 0.85)
             local cog = tile:CreateTexture(nil, "ARTWORK")
-            cog:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\cogs.png")
+            cog:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\cogs.tga")
             cog:SetVertexColor(1, 1, 1, 0.85)
             PPx.Size(cog, 26, 26)
             PPx.Point(cog, "CENTER", tile, "CENTER", 0, 0)

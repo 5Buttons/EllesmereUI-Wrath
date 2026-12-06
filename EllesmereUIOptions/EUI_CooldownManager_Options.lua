@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUICooldownManager_Options.lua
 --  Registers CDM Effects module with EllesmereUI
@@ -964,7 +964,7 @@ initFrame:SetScript("OnEvent", function(self)
             local infoIco = info:CreateTexture(nil, "OVERLAY")
             infoIco:SetAllPoints()
             if infoIco.SetSnapToPixelGrid then infoIco:SetSnapToPixelGrid(false); infoIco:SetTexelSnappingBias(0) end
-            infoIco:SetTexture([[Interface\AddOns\EllesmereUI\media\icons\eui-info.png]])
+            infoIco:SetTexture([[Interface\AddOns\EllesmereUI\media\icons\eui-info.tga]])
             infoIco:SetVertexColor(1, 1, 1, 0.45)
             info:SetScript("OnEnter", function(self)
                 infoIco:SetVertexColor(1, 1, 1, 0.9)

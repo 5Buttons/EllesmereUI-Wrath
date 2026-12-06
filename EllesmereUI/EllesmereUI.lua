@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI.lua  -  Custom Options Panel, shared across the whole EUI suite.
 --  Scaffold: background, sidebar, header, content area, controls.
@@ -53,16 +53,16 @@ local THEME_ORDER = { "EllesmereUI", "EllesmereUI Original", "EllesmereUI Foreve
 EllesmereUI.DEFAULT_THEME = (EUI_CLIENT_FOREVER == true) and "EllesmereUI Forever" or "EllesmereUI"
 -- Background file paths per theme (relative to MEDIA_PATH, in backgrounds/ subfolder)
 local THEME_BG_FILES = {
-    ["EllesmereUI"]   = "backgrounds\\eui-bg-new.png",
-    ["EllesmereUI Original"] = "backgrounds\\eui-bg-old.png",
-    ["EllesmereUI Forever"] = "backgrounds\\eui-bg-forever-compressed.png",
-    ["Horde"]         = "backgrounds\\eui-bg-horde-compressed.png",
-    ["Alliance"]      = "backgrounds\\eui-bg-alliance-compressed.png",
-    ["Midnight"]      = "backgrounds\\eui-bg-midnight-compressed.png",
-    ["Dark"]          = "backgrounds\\eui-bg-dark-compressed.png",
-    ["Pixels"]        = "backgrounds\\eui-bg-pixels-compressed.png",
-    ["Class Colored"] = "backgrounds\\eui-bg-old.png",
-    ["Custom Color"]  = "backgrounds\\eui-bg-old.png",
+    ["EllesmereUI"]   = "backgrounds\\eui-bg-new.tga",
+    ["EllesmereUI Original"] = "backgrounds\\eui-bg-old.tga",
+    ["EllesmereUI Forever"] = "backgrounds\\eui-bg-forever-compressed.tga",
+    ["Horde"]         = "backgrounds\\eui-bg-horde-compressed.tga",
+    ["Alliance"]      = "backgrounds\\eui-bg-alliance-compressed.tga",
+    ["Midnight"]      = "backgrounds\\eui-bg-midnight-compressed.tga",
+    ["Dark"]          = "backgrounds\\eui-bg-dark-compressed.tga",
+    ["Pixels"]        = "backgrounds\\eui-bg-pixels-compressed.tga",
+    ["Class Colored"] = "backgrounds\\eui-bg-old.tga",
+    ["Custom Color"]  = "backgrounds\\eui-bg-old.tga",
 }
 -- Theme art kept out of the file-load VRAM preload below (fields: the main chunk
 -- sits at its local cap). It loads on its first pick (the crossfade starts the new
@@ -74,7 +74,7 @@ EllesmereUI._THEME_BG_LAZY = { ["Pixels"] = true }
 -- offset; w, h = size, all in canvas units). Drawn above the theme art and tinted
 -- with the live UI accent; built on the theme's first apply (CreateMainFrame).
 EllesmereUI.THEME_ACCENT_OVERLAYS = {
-    ["Pixels"] = { file = "backgrounds\\eui-bg-pixels-accent.png", x = 102, y = 127, w = 1295, h = 110 },
+    ["Pixels"] = { file = "backgrounds\\eui-bg-pixels-accent.tga", x = 102, y = 127, w = 1295, h = 110 },
 }
 -- The close box painted into each theme art file, in canvas units: x, y, w, h =
 -- tight rect around its border; bx, by, bw, bh = outer rect of the border line
@@ -86,28 +86,28 @@ EllesmereUI.THEME_ACCENT_OVERLAYS = {
 -- rb = the logo badge ring color. The collapse button and the collapsed mini
 -- window rebuild their boxes and badge from these rects of the art on screen.
 EllesmereUI.THEME_CLOSE_BOX = {
-    ["backgrounds\\eui-bg-new.png"] = { x = 1346, y = 114, w = 43, h = 41, gx = 1368, gy = 134,
+    ["backgrounds\\eui-bg-new.tga"] = { x = 1346, y = 114, w = 43, h = 41, gx = 1368, gy = 134,
         bx = 1348, by = 116, bw = 40, bh = 38, bd = 3,
         r = 0.894, g = 0.788, b = 0.617, sh = 0.5, ex = 119, ey = 110, rr = 0.417, rg = 0.311, rb = 0.231 },
-    ["backgrounds\\eui-bg-forever-compressed.png"] = { x = 1346, y = 114, w = 43, h = 41, gx = 1368, gy = 134,
+    ["backgrounds\\eui-bg-forever-compressed.tga"] = { x = 1346, y = 114, w = 43, h = 41, gx = 1368, gy = 134,
         bx = 1348, by = 116, bw = 40, bh = 38, bd = 3,
         r = 0.894, g = 0.788, b = 0.617, sh = 0.5, ex = 122, ey = 109, rr = 0.417, rg = 0.311, rb = 0.231 },
-    ["backgrounds\\eui-bg-old.png"] = { x = 1347, y = 117, w = 40, h = 39, gx = 1367, gy = 136,
+    ["backgrounds\\eui-bg-old.tga"] = { x = 1347, y = 117, w = 40, h = 39, gx = 1367, gy = 136,
         bx = 1348, by = 118, bw = 38, bh = 37, bd = 2,
         r = 0.685, g = 0.719, b = 0.715, sh = 0.5, ex = 118, ey = 110, rr = 0.324, rg = 0.345, rb = 0.363 },
-    ["backgrounds\\eui-bg-midnight-compressed.png"] = { x = 1347, y = 117, w = 40, h = 39, gx = 1367, gy = 136,
+    ["backgrounds\\eui-bg-midnight-compressed.tga"] = { x = 1347, y = 117, w = 40, h = 39, gx = 1367, gy = 136,
         bx = 1348, by = 118, bw = 38, bh = 37, bd = 2,
         r = 0.738, g = 0.617, b = 0.834, sh = 0.5, ex = 118, ey = 110, rr = 0.335, rg = 0.296, rb = 0.440 },
-    ["backgrounds\\eui-bg-dark-compressed.png"] = { x = 1347, y = 117, w = 40, h = 39, gx = 1367, gy = 136,
+    ["backgrounds\\eui-bg-dark-compressed.tga"] = { x = 1347, y = 117, w = 40, h = 39, gx = 1367, gy = 136,
         bx = 1348, by = 118, bw = 38, bh = 37, bd = 2,
         r = 0.502, g = 0.502, b = 0.502, sh = 0.5, ex = 118, ey = 110, rr = 0.258, rg = 0.258, rb = 0.258 },
-    ["backgrounds\\eui-bg-horde-compressed.png"] = { x = 1348, y = 116, w = 39, h = 40, gx = 1367, gy = 135,
+    ["backgrounds\\eui-bg-horde-compressed.tga"] = { x = 1348, y = 116, w = 39, h = 40, gx = 1367, gy = 135,
         bx = 1349, by = 117, bw = 37, bh = 38, bd = 2, gs = 20,
         r = 0.467, g = 0.357, b = 0.323, sh = 0, ex = 118, ey = 110, rr = 0.354, rg = 0.225, rb = 0.182 },
-    ["backgrounds\\eui-bg-alliance-compressed.png"] = { x = 1345, y = 115, w = 43, h = 43, gx = 1367, gy = 136,
+    ["backgrounds\\eui-bg-alliance-compressed.tga"] = { x = 1345, y = 115, w = 43, h = 43, gx = 1367, gy = 136,
         bx = 1347, by = 117, bw = 39, bh = 39, bd = 2, gs = 18,
         r = 1, g = 1, b = 1, sh = 0.5, ex = 118, ey = 110, rr = 0.323, rg = 0.377, rb = 0.483 },
-    ["backgrounds\\eui-bg-pixels-compressed.png"] = { x = 1344, y = 115, w = 43, h = 42, gx = 1366, gy = 136,
+    ["backgrounds\\eui-bg-pixels-compressed.tga"] = { x = 1344, y = 115, w = 43, h = 42, gx = 1366, gy = 136,
         bx = 1346, by = 117, bw = 39, bh = 38, bd = 3, gs = 18,
         r = 0.604, g = 0.608, b = 0.604, sh = 0.9, acc = 0.70, ex = 105, ey = 110, rr = 0.371, rg = 0.363, rb = 0.374 },
 }
@@ -137,7 +137,7 @@ do
         end
     end
     local baseTex = preload:CreateTexture()
-    baseTex:SetTexture(mp .. "backgrounds\\eui-bg.png")
+    baseTex:SetTexture(mp .. "backgrounds\\eui-bg.tga")
     baseTex:SetAllPoints()
     -- The saved theme is known only once SavedVariables load, so the PLAYER_LOGIN
     -- theme block calls this (once): a lazy theme's own player then opens the
@@ -295,19 +295,19 @@ local MEDIA_PATH = "Interface\\AddOns\\EllesmereUI\\media\\"
 local _, playerClass = UnitClass("player")
 
 local CLASS_ART_MAP = {
-    DEATHKNIGHT  = "dk.png",
-    DEMONHUNTER  = "dh.png",
-    DRUID        = "druid.png",
-    EVOKER       = "evoker.png",
-    HUNTER       = "hunter.png",
-    MAGE         = "mage.png",
-    MONK         = "monk.png",
-    PALADIN      = "paladin.png",
-    PRIEST       = "priest.png",
-    ROGUE        = "rogue.png",
-    SHAMAN       = "shaman.png",
-    WARLOCK      = "warlock.png",
-    WARRIOR      = "warrior.png",
+    DEATHKNIGHT  = "dk.tga",
+    DEMONHUNTER  = "dh.tga",
+    DRUID        = "druid.tga",
+    EVOKER       = "evoker.tga",
+    HUNTER       = "hunter.tga",
+    MAGE         = "mage.tga",
+    MONK         = "monk.tga",
+    PALADIN      = "paladin.tga",
+    PRIEST       = "priest.tga",
+    ROGUE        = "rogue.tga",
+    SHAMAN       = "shaman.tga",
+    WARLOCK      = "warlock.tga",
+    WARRIOR      = "warrior.tga",
 }
 
 -- Official WoW class colors (from RAID_CLASS_COLORS)
@@ -920,7 +920,7 @@ function EllesmereUI.SetDeleteIcon(tex)
     if ok then
         tex:SetAtlas("common-icon-delete")
     else
-        tex:SetTexture(EllesmereUI.ICONS_PATH .. "common-icon-delete.png")
+        tex:SetTexture(EllesmereUI.ICONS_PATH .. "common-icon-delete.tga")
     end
 end
 
@@ -1171,7 +1171,7 @@ local function MakeDropdownArrow(parent, xPad, ppOverride)
     local pp = ppOverride or PP
     local arrow = parent:CreateTexture(nil, "ARTWORK")
     pp.DisablePixelSnap(arrow)
-    arrow:SetTexture(ICONS_PATH .. "eui-arrow.png")
+    arrow:SetTexture(ICONS_PATH .. "eui-arrow.tga")
     local pad = (xPad or 12) + 5
     local sz = 26
     pp.Point(arrow, "TOPRIGHT", parent, "RIGHT", -(pad - sz/2), sz/2)
@@ -1572,14 +1572,14 @@ EllesmereUI.CS              = CS
 -- Shared icon paths
 -- The settings cog (the inline cog's default, owner 2026-11-05); Unlock Mode's
 -- mover cog keeps the cogwheel art.
-EllesmereUI.COGS_ICON       = MEDIA_PATH .. "icons\\settings.png"
-EllesmereUI.UNDO_ICON       = MEDIA_PATH .. "icons\\undo.png"
-EllesmereUI.RESIZE_ICON     = MEDIA_PATH .. "icons\\eui-resize-5.png"
-EllesmereUI.DIRECTIONS_ICON = MEDIA_PATH .. "icons\\eui-directions.png"
-EllesmereUI.SYNC_ICON       = MEDIA_PATH .. "icons\\sync.png"
-EllesmereUI.EYE_VISIBLE_ICON   = MEDIA_PATH .. "icons\\eui-visible.png"
-EllesmereUI.EYE_INVISIBLE_ICON = MEDIA_PATH .. "icons\\eui-invisible.png"
-EllesmereUI.UNLOCK_ICON     = MEDIA_PATH .. "icons\\unlockmode.png"
+EllesmereUI.COGS_ICON       = MEDIA_PATH .. "icons\\settings.tga"
+EllesmereUI.UNDO_ICON       = MEDIA_PATH .. "icons\\undo.tga"
+EllesmereUI.RESIZE_ICON     = MEDIA_PATH .. "icons\\eui-resize-5.tga"
+EllesmereUI.DIRECTIONS_ICON = MEDIA_PATH .. "icons\\eui-directions.tga"
+EllesmereUI.SYNC_ICON       = MEDIA_PATH .. "icons\\sync.tga"
+EllesmereUI.EYE_VISIBLE_ICON   = MEDIA_PATH .. "icons\\eui-visible.tga"
+EllesmereUI.EYE_INVISIBLE_ICON = MEDIA_PATH .. "icons\\eui-invisible.tga"
+EllesmereUI.UNLOCK_ICON     = MEDIA_PATH .. "icons\\unlockmode.tga"
 
 -- Shared chat/tooltip color escapes. Leave codes inside L()/Lf() literals alone:
 -- that text is the translation key.
@@ -1750,15 +1750,15 @@ end
 -- before appending the SharedMedia tail; never mutate these.
 EllesmereUI.ABSORB_STYLE_TEX = {
     striped         = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped3.tga",
-    stripedReversed = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-5-reversed.png",
-    stripedThick    = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-thick.png",
-    stripedThickR   = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-thick-r.png",
+    stripedReversed = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-5-reversed.tga",
+    stripedThick    = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-thick.tga",
+    stripedThickR   = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-thick-r.tga",
     clean           = "Interface\\Buttons\\WHITE8X8",
     blizzard        = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\blizzard.tga",
-    largeOutlinedStripes  = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-habsorb-left.png",
-    largeOutlinedStripesR = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-habsorb-right.png",
-    largeStripes          = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-absorb-left.png",
-    largeStripesR         = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-absorb-right.png",
+    largeOutlinedStripes  = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-habsorb-left.tga",
+    largeOutlinedStripesR = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-habsorb-right.tga",
+    largeStripes          = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-absorb-left.tga",
+    largeStripesR         = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-absorb-right.tga",
     pixelsShield          = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\pixels-shield.tga",
     pixelsShieldEdge      = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\pixels-shield-edge.tga",
     pixelsShieldFill      = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\pixels-shield-fill.tga",
@@ -1794,7 +1794,7 @@ EllesmereUI.HEAL_ABSORB_STYLE_ORDER = { "none", "striped", "stripedReversed", "s
 -- Plain Striped tiles here, unlike on the absorbs; the pre-colored heal absorb
 -- styles draw untinted. Sets the fill's texture, tint, opacity and layer and
 -- returns it; the caller owns the fill rotation, any mask and the backing.
-EllesmereUI.MAX_HEALTH_STRIPES_TEX = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-maxhp.png"
+EllesmereUI.MAX_HEALTH_STRIPES_TEX = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-maxhp.tga"
 EllesmereUI.MAX_HEALTH_COLOR = { r = 0.7, g = 0.1, b = 0.1 }
 do
     local UNTINTED = { healBlizzModern = true, largeOutlinedStripes = true, largeOutlinedStripesR = true }
@@ -2660,7 +2660,7 @@ do
     local SHAMAN_ASTRAL_RECALL = 556
     local DALARAN_HS = 253629
     local DALARAN_HS_FALLBACK = 140192
-    local HOUSING_ICON = MEDIA_PATH .. "icons\\housing-teleport.png"
+    local HOUSING_ICON = MEDIA_PATH .. "icons\\housing-teleport.tga"
 
     -- Get the correct icon for a toy (not the base "learn" item icon)
     local function ToyIcon(id)
@@ -2961,8 +2961,8 @@ function EllesmereUI.AttachSmoothScrollbar(sf, opts)
             end)
             -- The controller cursor cannot aim a page click: its stops are the arrows.
             EllesmereUI.PadHint(strip, "nodeignore")
-            PadArrow("TOP", "eui-arrow-up3.png", -step)
-            PadArrow("BOTTOM", "eui-arrow-down3.png", step)
+            PadArrow("TOP", "eui-arrow-up3.tga", -step)
+            PadArrow("BOTTOM", "eui-arrow-down3.tga", step)
             -- The thumb stays grabbable over the arrows; at either end it only
             -- covers the arrow that cannot scroll further.
             thumb:SetFrameLevel(track:GetFrameLevel() + 2)

@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 if EllesmereUI and EllesmereUI.IS_FOREVER then return end -- no dungeon teleports on WoW Forever: no popup, no secure button, no events; the LFG Reminder options section is not built there and every reader of the _G._EUI_*TeleportPrompt hooks nil-guards
 -------------------------------------------------------------------------------
 --  EllesmereUIQoL_TeleportPrompt.lua
@@ -133,7 +133,7 @@ BuildPopup = function()
 
     local bg = popup:CreateTexture(nil, "BACKGROUND", nil, 0)
     bg:SetAllPoints()
-    bg:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\modern_blizz.png")
+    bg:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\modern_blizz.tga")
     bg:SetTexCoord(0.25, 1, 0, 0.75)
     local overlay = popup:CreateTexture(nil, "BACKGROUND", nil, 1)
     overlay:SetAllPoints()
@@ -169,7 +169,7 @@ BuildPopup = function()
     xBtn:SetPoint("RIGHT", hdrBg, "RIGHT", -8, 0)
     local xTex = xBtn:CreateTexture(nil, "ARTWORK")
     xTex:SetAllPoints()
-    xTex:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.png")
+    xTex:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.tga")
     xTex:SetAlpha(ICON_ALPHA)
     xBtn:SetScript("OnEnter", function() xTex:SetAlpha(1) end)
     xBtn:SetScript("OnLeave", function() xTex:SetAlpha(ICON_ALPHA) end)

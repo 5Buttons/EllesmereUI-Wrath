@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_Bags_Select.lua
 --
@@ -517,7 +517,7 @@ local function BuildButtons()
     -- Our own coin art (the item badge and the Junk category keep the game's
     -- coin). It sits inside a thin margin: drawn 24 px, the coin fills the button
     junk.icon = junk:CreateTexture(nil, "OVERLAY")
-    junk.icon:SetTexture("Interface\\AddOns\\EllesmereUIBags\\Media\\gold.png")
+    junk.icon:SetTexture("Interface\\AddOns\\EllesmereUIBags\\Media\\gold.tga")
     junk.icon:SetSize(24, 24)
     junk.icon:SetPoint("CENTER")
     junk.icon:SetAlpha(0.9)

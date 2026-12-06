@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_ResetUninstall_Options.lua -- Global Settings > Reset Settings and
 --  Global Settings > Uninstall (owner 2026-11-29: moved out of the General
@@ -300,10 +300,10 @@ local function UninstallArt(host)
     local EG = EllesmereUI.ELLESMERE_GREEN
     local TILE_W, TILE_H, GAP, MID_Y = 124, 56, 14, 54
     local tiles = {
-        { icon = ICONS .. "undo.png", w = 24, h = 24, c = BLUE },
-        { icon = ICONS .. "power.png", w = 28, h = 28, c = WARN },
+        { icon = ICONS .. "undo.tga", w = 24, h = 24, c = BLUE },
+        { icon = ICONS .. "power.tga", w = 28, h = 28, c = WARN },
         -- The profiles glyph is wider than tall (52 x 37).
-        { icon = ICONS .. "sidebar\\profiles-on.png", w = 32, h = 23, c = EG },
+        { icon = ICONS .. "sidebar\\profiles-on.tga", w = 32, h = 23, c = EG },
     }
     for i, t in ipairs(tiles) do
         local mid = i == 2
@@ -340,7 +340,7 @@ function _G._EUI_BuildResetSettingsPage(pageName, parent, yOffset)
     local W = EllesmereUI.Widgets
     local _, h
     local y = BuildHero(parent, yOffset, {
-        art      = IconArt(ICONS .. "sync.png", 34, WARN),
+        art      = IconArt(ICONS .. "sync.tga", 34, WARN),
         eyebrow  = EllesmereUI.L("RESET SETTINGS"),
         title    = EllesmereUI.L("Start Fresh"),
         desc     = EllesmereUI.L("Reset everything at once, or click a module below to reset only that one. Every reset asks you to confirm first, then reloads the UI."),
@@ -360,7 +360,7 @@ function _G._EUI_BuildResetSettingsPage(pageName, parent, yOffset)
             for j = i, math.min(i + COLS - 1, #entries) do
                 local e = entries[j]
                 cards[#cards + 1] = {
-                    icon = ICONS .. "sync.png", title = e.name,
+                    icon = ICONS .. "sync.tga", title = e.name,
                     desc = e.mixed and MIXED_LINE or SCOPE_LINE[e.scope] or SCOPE_LINE.profile,
                     onClick = function() EllesmereUI._ConfirmModuleReset(e.key, e.name) end,
                 }

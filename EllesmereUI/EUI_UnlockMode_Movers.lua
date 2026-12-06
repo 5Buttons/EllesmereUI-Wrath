@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_UnlockMode_Movers.lua
 --  CreateMover: the draggable mover built for each registered element.
@@ -2874,10 +2874,10 @@ local function CreateMover(barKey)
     --  Cog is flush with mover's top-right corner.
     ---------------------------------------------------------------------------
     local ICON_PATH = "Interface\\AddOns\\EllesmereUI\\media\\icons\\"
-    local ARROW_ICON  = ICON_PATH .. "eui-arrow.png"
-    local ARROW_RIGHT_ICON = ICON_PATH .. "right-arrow.png"
+    local ARROW_ICON  = ICON_PATH .. "eui-arrow.tga"
+    local ARROW_RIGHT_ICON = ICON_PATH .. "right-arrow.tga"
     -- The cogwheel art (EllesmereUI.COGS_ICON is the settings panel's cog).
-    local COGS_ICON   = ICON_PATH .. "cogs-3.png"
+    local COGS_ICON   = ICON_PATH .. "cogs-3.tga"
     local ACT_SZ = 22       -- cog button size
     local ACT_PAD = 3       -- gap between cog and dropdown
     local DD_W = 150        -- dropdown width
@@ -4386,7 +4386,7 @@ local function CreateMover(barKey)
                 and EllesmereUI._OverrideAnchorGroups
                 and EllesmereUI._OverrideAnchorGroups() or nil
             if ovGroups then
-                local OV_ARROW = "Interface\\AddOns\\EllesmereUI\\media\\icons\\right-arrow.png"
+                local OV_ARROW = "Interface\\AddOns\\EllesmereUI\\media\\icons\\right-arrow.tga"
                 local ovOpenSub  -- only one override subnav open at a time
 
                 local function OvSubRow(sub, rsY, text, onClick)

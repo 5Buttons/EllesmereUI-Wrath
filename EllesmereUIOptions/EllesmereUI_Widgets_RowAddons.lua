@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_Widgets_RowAddons.lua
 --  Row add-ons: inline toggle, cog and button, the row-label and button
@@ -894,7 +894,7 @@ end
 --  open/close behaviour and closes when its button hides. A pick writes its
 --  caption into a hidden stand-in, never over the label or the button's text.
 -------------------------------------------------------------------------------
-local ROW_MENU_ARROW = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.png"
+local ROW_MENU_ARROW = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.tga"
 -- WireDropdownScripts paints a dropdown button's border and background; these
 -- buttons keep their own look.
 local NO_PAINT = { SetColor = function() end, SetColorTexture = function() end }
@@ -1042,8 +1042,8 @@ end
 --  reveal the collapsed rows. With Relaxed Animations on, the change plays as a fold of the page (FoldClick
 --  below, EllesmereUI._PageFold in EllesmereUI_Panel.lua); the rebuilt page is still the final state.
 -------------------------------------------------------------------------------
-local LESS_COMMON_ARROW_DOWN = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.png"
-local LESS_COMMON_ARROW_UP   = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-up3.png"
+local LESS_COMMON_ARROW_DOWN = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.tga"
+local LESS_COMMON_ARROW_UP   = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-up3.tga"
 
 -- Relaxed Animations (the page fold, EllesmereUI._PageFold in EllesmereUI_Panel.lua):
 -- while the feature is on (EllesmereUI._widgetInternals._motion), each section's

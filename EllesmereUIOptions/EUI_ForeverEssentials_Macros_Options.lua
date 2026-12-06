@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 if not (EllesmereUI and EllesmereUI.IS_FOREVER) then return end -- Forever Essentials loads on WoW Forever only
 -------------------------------------------------------------------------------
 --  EUI_ForeverEssentials_Macros_Options.lua
@@ -458,10 +458,10 @@ local function LineHeader(body, y, ctx, i, l)
         lines[i], lines[j] = lines[j], lines[i]
         ctx.onChange(true)
     end
-    local down = Glyph(rgn, 18, "eui-arrow-down3.png", function() Move(1) end, EllesmereUI.L("Move down"))
+    local down = Glyph(rgn, 18, "eui-arrow-down3.tga", function() Move(1) end, EllesmereUI.L("Move down"))
     down:SetPoint("RIGHT", del, "LEFT", -14, 0)
     down:SetEnabled(i < #lines)
-    local up = Glyph(rgn, 18, "eui-arrow-up3.png", function() Move(-1) end, EllesmereUI.L("Move up"))
+    local up = Glyph(rgn, 18, "eui-arrow-up3.tga", function() Move(-1) end, EllesmereUI.L("Move up"))
     up:SetPoint("RIGHT", down, "LEFT", -2, 0)
     up:SetEnabled(i > 1)
     label:SetPoint("RIGHT", up, "LEFT", -12, 0)

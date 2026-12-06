@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 local ns = EllesmereUI._ModuleNS["EllesmereUIUnitFrames"]
 if not ns then return end
 
@@ -160,7 +160,7 @@ function ns.UFO_BuildTextSlots(W, parent, y, opts)
     textValues.none = "Remove"
     textValues._menuOpts = {
         icon = function(key)
-            if key == "none" then return "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.png" end
+            if key == "none" then return "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.tga" end
         end,
         iconSize = function() return 12 end,
         iconClearScroll = true,

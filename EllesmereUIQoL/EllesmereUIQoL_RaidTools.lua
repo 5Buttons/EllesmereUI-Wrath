@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUIQoL_RaidTools.lua -- Raid control panels (QoL: Raid Tools page)
 --
@@ -142,7 +142,7 @@ ns.PULL_DEFAULTS = PULL_DEFAULTS
 --  a sibling child addon the user may not have enabled, and QoL must not
 --  depend on it.
 -------------------------------------------------------------------------------
-local SKIN_BG_TEX  = "Interface\\AddOns\\EllesmereUI\\media\\modern_blizz.png"
+local SKIN_BG_TEX  = "Interface\\AddOns\\EllesmereUI\\media\\modern_blizz.tga"
 -- Cover-fit crop window into the art (same numbers as the WSkin engine).
 local BG_ASPECT = 561 / 433
 local BASE_L, BASE_R, BASE_T, BASE_B = 0.25, 1, 0, 0.75
@@ -217,7 +217,7 @@ local function SkinButtonChrome(b)
 end
 
 -- The collapsed-state button IS this image: no chrome, no border, no inset.
-local COLLAPSED_ICON_TEX = "Interface\\AddOns\\EllesmereUI\\media\\icons\\raid-tools.png"
+local COLLAPSED_ICON_TEX = "Interface\\AddOns\\EllesmereUI\\media\\icons\\raid-tools.tga"
 
 -- Canonical section list. Build order, stack order, DB key set, window titles
 -- and unlock-mover labels all derive from this one table.

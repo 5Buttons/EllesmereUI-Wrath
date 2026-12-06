@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_GlobalSearch.lua
 --  Unified fuzzy search across every registered EllesmereUI sub-addon's
@@ -17,7 +17,7 @@ ns = ns.__euiCoreNS or ns  -- standalone builds: the core's own table (Ellesmere
 
 -- Breadcrumb separator: the house right-arrow glyph rendered inline in the
 -- sub text (module -> page), sized to sit with the 10pt breadcrumb font.
-local BREADCRUMB_ARROW = " |TInterface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-right.png:12:12|t "
+local BREADCRUMB_ARROW = " |TInterface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-right.tga:12:12|t "
 
 -- Display name of a registered module. Plugin modules read as
 -- "Section > Module" so results name the plugin they belong to.

@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_SpecOverrides_Popups.lua
 --
@@ -625,7 +625,7 @@ local function BuildCardRow(parent, y, opts)
             local ico = ed:CreateTexture(nil, "OVERLAY")
             ico:SetAllPoints()
             if ico.SetSnapToPixelGrid then ico:SetSnapToPixelGrid(false); ico:SetTexelSnappingBias(0) end
-            ico:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-edit.png")
+            ico:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-edit.tga")
             ed:SetScript("OnEnter", function(self)
                 self:SetAlpha(1)
                 EllesmereUI.ShowWidgetTooltip(self, L("Edit Override Group"))
@@ -659,7 +659,7 @@ local function BuildCardRow(parent, y, opts)
             local ico = ub:CreateTexture(nil, "OVERLAY")
             ico:SetAllPoints()
             if ico.SetSnapToPixelGrid then ico:SetSnapToPixelGrid(false); ico:SetTexelSnappingBias(0) end
-            ico:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-unlocked-small.png")
+            ico:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-unlocked-small.tga")
             row._ub = ub
         end
         ub:ClearAllPoints()

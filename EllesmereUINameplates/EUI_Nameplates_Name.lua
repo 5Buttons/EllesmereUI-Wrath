@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_Nameplates_Name.lua
 --
@@ -294,9 +294,9 @@ local QT_TYPE_ART = {
         item    = { "Interface\\Icons\\INV_Misc_Bag_08", 0 },
     },
     eui = {
-        monster = { "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-skull.png", 0.125 },
-        item    = { "Interface\\AddOns\\EllesmereUI\\media\\micromenu\\menu-bags.png", 0 },
-        generic = { "Interface\\AddOns\\EllesmereUI\\media\\micromenu\\menu-quests.png", 0 },
+        monster = { "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-skull.tga", 0.125 },
+        item    = { "Interface\\AddOns\\EllesmereUI\\media\\micromenu\\menu-bags.tga", 0 },
+        generic = { "Interface\\AddOns\\EllesmereUI\\media\\micromenu\\menu-quests.tga", 0 },
     },
 }
 function ns.NP_QuestTypeIconArt(tex, art, style)
@@ -909,8 +909,8 @@ function NameplateFrame:ApplyTarget()
             EnsureArrows(self)
             local sc = p.targetArrowScale or 1.0
             local st = ns.ResolveTargetArrowStyle(p)
-            self.leftArrow:SetTexture(ns.TARGET_ARROW_DIR .. st.l .. ".png")
-            self.rightArrow:SetTexture(ns.TARGET_ARROW_DIR .. st.r .. ".png")
+            self.leftArrow:SetTexture(ns.TARGET_ARROW_DIR .. st.l .. ".tga")
+            self.rightArrow:SetTexture(ns.TARGET_ARROW_DIR .. st.r .. ".tga")
             local acr, acg, acb = ns.GetTargetArrowColor(p)
             self.leftArrow:SetVertexColor(acr, acg, acb)
             self.rightArrow:SetVertexColor(acr, acg, acb)

@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  Nameplates_Options\NameplatePreview_Options.lua
 --  Nameplates options: the enemy nameplate preview in the content header of
@@ -257,7 +257,7 @@ local function BuildNameplatePreview(parent, parentW, mode)
     -- Constants matching the real addon exactly
     local CAST_H = 17
     local BORDER_CORNER = 6
-    local BORDER_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\border-colorless.png"
+    local BORDER_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\border-colorless.tga"
 
     -- Container sized in Update()
     local pf = CreateFrame("Frame", nil, parent)
@@ -415,7 +415,7 @@ local function BuildNameplatePreview(parent, parentW, mode)
 
     -- Bar texture applied directly via SetStatusBarTexture (no overlay); updated in the preview refresh below.
 
-    local BORDER_TEX_SIMPLE = "Interface\\AddOns\\EllesmereUINameplates\\Media\\border-simple.png"
+    local BORDER_TEX_SIMPLE = "Interface\\AddOns\\EllesmereUINameplates\\Media\\border-simple.tga"
 
     -- Wrapper frame around the health bar: a plain Frame (not StatusBar) so the image border parented to it never interacts with StatusBar internals; sized to match the health bar exactly.
     local healthWrapper = CreateFrame("Frame", nil, pf)
@@ -485,10 +485,10 @@ local function BuildNameplatePreview(parent, parentW, mode)
     local solidR = MkSolidEdge(); solidR:SetWidth(1); PP.Point(solidR, "TOPRIGHT", healthWrapper, "TOPRIGHT", 0, 0); PP.Point(solidR, "BOTTOMRIGHT", healthWrapper, "BOTTOMRIGHT", 0, 0)
     local _solidEdges = { solidT, solidB, solidL, solidR }
 
-    -- 9-slice soft glow frame for the Target Effect / Hover Effect glow; matches the real nameplate glow (background.png, ADD blend, blue tint), packed into one table to stay under Lua's 60-upvalue limit.
+    -- 9-slice soft glow frame for the Target Effect / Hover Effect glow; matches the real nameplate glow (background.tga, ADD blend, blue tint), packed into one table to stay under Lua's 60-upvalue limit.
     local previewGlow = {}
     do
-        local GLOW_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\background.png"
+        local GLOW_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\background.tga"
         local GM = 0.48  -- margin
         local GC = 12    -- corner size
         previewGlow.extend = 6
@@ -613,8 +613,8 @@ local function BuildNameplatePreview(parent, parentW, mode)
         return r, g, b
     end
 
-    -- Raid marker: custom marker.png image, position/size from settings
-    local MARKER_PATH = "Interface\\AddOns\\EllesmereUI\\media\\marker.png"
+    -- Raid marker: custom marker.tga image, position/size from settings
+    local MARKER_PATH = "Interface\\AddOns\\EllesmereUI\\media\\marker.tga"
     local raidFrame = CreateFrame("Frame", nil, health)
     -- +12 keeps the marker above name/health text (healthTextFrame is health+11), matching the live plate.
     raidFrame:SetFrameLevel(health:GetFrameLevel() + 12)
@@ -626,12 +626,12 @@ local function BuildNameplatePreview(parent, parentW, mode)
     local ARROW_PATH = "Interface\\AddOns\\" .. ADDON_NAME .. "\\Media\\Arrows\\"
     local arrows = {}
     arrows.left = pf:CreateTexture(nil, "OVERLAY")
-    arrows.left:SetTexture(ARROW_PATH .. "arrow_left.png")
+    arrows.left:SetTexture(ARROW_PATH .. "arrow_left.tga")
     arrows.left:SetSize(11, 16)
     arrows.left:SetPoint("RIGHT", health, "LEFT", -8, 0)
     arrows.left:Hide()
     arrows.right = pf:CreateTexture(nil, "OVERLAY")
-    arrows.right:SetTexture(ARROW_PATH .. "arrow_right.png")
+    arrows.right:SetTexture(ARROW_PATH .. "arrow_right.tga")
     arrows.right:SetSize(11, 16)
     arrows.right:SetPoint("LEFT", health, "RIGHT", 8, 0)
     arrows.right:Hide()
@@ -639,7 +639,7 @@ local function BuildNameplatePreview(parent, parentW, mode)
 
     -- Classification icon (elite dragon) shown when transient toggle is on
     local classIcon = pf:CreateTexture(nil, "OVERLAY")
-    classIcon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\elite-rare-indicator.png")
+    classIcon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\elite-rare-indicator.tga")
     classIcon:SetSize(24, 24)
     classIcon:Hide()
     -- Quest Indicator sample: the quest icon, an element of its own beside the elite
@@ -1024,8 +1024,8 @@ local function BuildNameplatePreview(parent, parentW, mode)
     CP.offArrow = pf:CreateTexture(nil, "OVERLAY")
     CP.offArrow:SetVertexColor(1, 0.82, 0.30)
     CP.offArrow:Hide()
-    CP.ARROW_UP   = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-up3.png"
-    CP.ARROW_DOWN = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.png"
+    CP.ARROW_UP   = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-up3.tga"
+    CP.ARROW_DOWN = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.tga"
 
     -- Preview-only: clamp the class-resource pips to the plate's own edges so a
     -- large Y offset can't drag the header or push pips out of frame.
@@ -1503,8 +1503,8 @@ local function BuildNameplatePreview(parent, parentW, mode)
         local arrowH = math.floor(16 * arrowScale + 0.5)
         if showArrows then
             local _acr, _acg, _acb = ns.GetTargetArrowColor(DB())
-            pf._arrows.left:SetTexture(ns.TARGET_ARROW_DIR .. arrowSt.l .. ".png")
-            pf._arrows.right:SetTexture(ns.TARGET_ARROW_DIR .. arrowSt.r .. ".png")
+            pf._arrows.left:SetTexture(ns.TARGET_ARROW_DIR .. arrowSt.l .. ".tga")
+            pf._arrows.right:SetTexture(ns.TARGET_ARROW_DIR .. arrowSt.r .. ".tga")
             pf._arrows.left:SetVertexColor(_acr, _acg, _acb)
             pf._arrows.right:SetVertexColor(_acr, _acg, _acb)
             pf._arrows.left:SetSize(arrowW, arrowH)

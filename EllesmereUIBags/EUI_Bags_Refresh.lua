@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_Bags_Refresh.lua
 --
@@ -246,9 +246,9 @@ do
 -- the lock beside it), plus the handlers this block adds: one table keeps the
 -- chunk's local count low.
 local GR = {
-    RESIZE = "Interface\\AddOns\\EllesmereUI\\media\\icons\\resize_element.png",
-    LOCKED = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-lock-locked.png",
-    UNLOCKED = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-lock-unlocked.png",
+    RESIZE = "Interface\\AddOns\\EllesmereUI\\media\\icons\\resize_element.tga",
+    LOCKED = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-lock-locked.tga",
+    UNLOCKED = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-lock-unlocked.tga",
     A = 0.4, HOVER = 0.8, LOCK_INSET = 18, GRIP_INSET = 36,
 }
 

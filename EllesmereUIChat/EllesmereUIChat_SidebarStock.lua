@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUIChat_SidebarStock.lua
 --
@@ -37,7 +37,7 @@ local GOLD_R, GOLD_G, GOLD_B = 1, 0.82, 0
 local function PNG(name)
     return { file = MEDIA .. name, w = 18, h = 18, gold = true }
 end
-local COMMUNITIES_GLYPH = PNG("chat_communities.png")
+local COMMUNITIES_GLYPH = PNG("chat_communities.tga")
 -- A kit entry: the base button's fields, then the entry's own.
 local function Entry(base, t)
     t = t or {}
@@ -83,15 +83,15 @@ ECHAT.SB_KITS = {
         col = { dx = 1, top = -7, bot = 10 }, gap = 4, backdrop = true, voiceState = true, flash = "fade",
         friends    = Entry(QJ),
         guild      = Entry(PLATE, { count = "below", glyph = {
-                        { atlas = "friends-icon-tab-guildmates", w = 17, h = 17 }, PNG("chat_guild.png") } }),
+                        { atlas = "friends-icon-tab-guildmates", w = 17, h = 17 }, PNG("chat_guild.tga") } }),
         communities = Entry(PLATE, { count = "below", glyph = { COMMUNITIES_GLYPH } }),
-        durability = Entry(PLATE, { count = "below", alert = true, glyph = { PNG("chat_durability.png") } }),
-        copy       = Entry(PLATE, { glyph = { PNG("chat_copy.png") } }),
-        portals    = Entry(PLATE, { glyph = { PNG("chat_portal.png") } }),
+        durability = Entry(PLATE, { count = "below", alert = true, glyph = { PNG("chat_durability.tga") } }),
+        copy       = Entry(PLATE, { glyph = { PNG("chat_copy.tga") } }),
+        portals    = Entry(PLATE, { glyph = { PNG("chat_portal.tga") } }),
         voice      = Entry(PLATE, { glyph = { { atlas = "chatframe-button-icon-voicechat", w = 15, h = 15 } } }),
         chatmenu   = Entry(BUBBLE),
         settings   = { w = 27, h = 27, padT = 1, padB = 1, gear = true,
-                       alt = Entry(PLATE, { glyph = { PNG("chat_settings.png") } }) },
+                       alt = Entry(PLATE, { glyph = { PNG("chat_settings.tga") } }) },
         scroll = {
             sidebar = { w = 32, h = 32,
                         n = { file = "Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up" },
@@ -108,21 +108,21 @@ ECHAT.SB_KITS = {
     classic = {
         col = { dx = 1, top = -4, bot = 4 }, gap = 4, flash = "blink",
         friends    = Entry(QJ),
-        guild      = Entry(BEVEL, { count = "below", glyph = { PNG("chat_guild.png") } }),
+        guild      = Entry(BEVEL, { count = "below", glyph = { PNG("chat_guild.tga") } }),
         communities = Entry(BEVEL, { count = "below", glyph = { COMMUNITIES_GLYPH } }),
-        durability = Entry(BEVEL, { count = "below", alert = true, glyph = { PNG("chat_durability.png") } }),
+        durability = Entry(BEVEL, { count = "below", alert = true, glyph = { PNG("chat_durability.tga") } }),
         copy       = Entry(BEVEL, { glyph = {
                         { file = "Interface\\Buttons\\UI-GuildButton-PublicNote-Up", probe = true,
                           tc = { 0.125, 0.875, 0.0625, 0.9375 }, w = 12, h = 14 },
-                        PNG("chat_copy.png") } }),
-        portals    = Entry(BEVEL, { glyph = { PNG("chat_portal.png") } }),
+                        PNG("chat_copy.tga") } }),
+        portals    = Entry(BEVEL, { glyph = { PNG("chat_portal.tga") } }),
         voice      = Entry(BEVEL, { glyph = {
                         { file = "Interface\\Common\\VoiceChat-Speaker",
                           tc = { 0, 0.59375, 0.15625, 0.90625 }, w = 11, h = 14 } } }),
         chatmenu   = Entry(BUBBLE),
         -- The bubble is the chat menu's: while Chat Menu is built, our cog on
         -- the bevel instead.
-        settings   = Entry(BUBBLE, { withChatMenu = Entry(BEVEL, { glyph = { PNG("chat_settings.png") } }) }),
+        settings   = Entry(BUBBLE, { withChatMenu = Entry(BEVEL, { glyph = { PNG("chat_settings.tga") } }) }),
         scroll = {
             sidebar = { w = 32, h = 32,
                         n = { file = "Interface\\ChatFrame\\UI-ChatIcon-ScrollEnd-Up", probe = true,

@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -- Blocks\MicroMenu.lua
 -- Micro menu block factory and Blizzard micro menu hider.
 
@@ -238,7 +238,7 @@ local function ApplyMicroIcon(icon, key, blizzard, force)
         FitBlizzardMicroIcon(icon, key)
     elseif not art then
         local def = mmButtonDefsByKey[key]
-        icon:SetTexture(def.icon or (MM_MEDIA .. (MM_ICON_FILE[key] or key) .. ".png"))
+        icon:SetTexture(def.icon or (MM_MEDIA .. (MM_ICON_FILE[key] or key) .. ".tga"))
         icon:SetTexCoord(0, 1, 0, 1)
     end
     return true
@@ -281,7 +281,7 @@ if EllesmereUI.IS_FOREVER then
             -- Full icon path: the shared micromenu art holds glyphs this strip's own set lacks,
             -- so Talents does not repeat the Achievements glyph right beside it.
             local talent = { key = 'talent', binding = 'TOGGLETALENTS', label = TALENTS or 'Talents', onWhenUnset = true,
-                icon = MM_MEDIA .. "menu-vault.png" }
+                icon = MM_MEDIA .. "menu-vault.tga" }
             tinsert(mmButtonDefs, i + 1, talent)
             tinsert(mmButtonOrder, i + 1, 'talent')
             mmButtonDefsByKey.talent = talent
@@ -297,7 +297,7 @@ if EllesmereUI.IS_FOREVER then
     MM_ICON_FILE.legacy = "menu-legacy"
     local extras = {
         { key = 'profession', binding = 'TOGGLEPROFESSIONBOOK', label = PROFESSIONS_BUTTON or 'Professions',
-          icon = MM_MEDIA .. "menu-professions.png" },
+          icon = MM_MEDIA .. "menu-professions.tga" },
         { key = 'legacy', binding = 'TOGGLELEGACYSYSTEM', label = LEGACY_BUTTON or 'Legacy' },
     }
     for i, def in ipairs(mmButtonDefs) do

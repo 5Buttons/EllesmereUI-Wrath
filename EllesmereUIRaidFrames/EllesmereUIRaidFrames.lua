@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUIRaidFrames.lua
 --  Custom raid frames built on SecureGroupHeaderTemplate.
@@ -146,17 +146,17 @@ local CreateFrame           = CreateFrame
 
 -- Absorb shield textures (must match UnitFrames exactly)
 local ABSORB_STYLE_TEX = {
-    striped         = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-5.png",
-    stripedReversed = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-5-reversed.png",
-    stripedThick    = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-thick.png",
-    stripedThickR   = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-thick-r.png",
+    striped         = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-5.tga",
+    stripedReversed = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-5-reversed.tga",
+    stripedThick    = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-thick.tga",
+    stripedThickR   = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-thick-r.tga",
     clean           = "Interface\\Buttons\\WHITE8X8",
     blizzard        = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\blizzard.tga",
-    healBlizzModern = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\louis-absorb.png",
-    largeOutlinedStripes  = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-habsorb-left.png",
-    largeOutlinedStripesR = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-habsorb-right.png",
-    largeStripes          = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-absorb-left.png",
-    largeStripesR         = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-absorb-right.png",
+    healBlizzModern = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\louis-absorb.tga",
+    largeOutlinedStripes  = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-habsorb-left.tga",
+    largeOutlinedStripesR = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-habsorb-right.tga",
+    largeStripes          = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-absorb-left.tga",
+    largeStripesR         = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-absorb-right.tga",
     pixelsShield          = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\pixels-shield.tga",
     pixelsShieldEdge      = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\pixels-shield-edge.tga",
     pixelsShieldFill      = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\pixels-shield-fill.tga",
@@ -174,9 +174,9 @@ local ROLE_MEDIA = "Interface\\AddOns\\EllesmereUIRaidFrames\\Media\\"
 local ROLE_ICON_STYLES = {
     modern = {
         _isTexture = true,
-        TANK    = ROLE_MEDIA .. "tank-modern.png",
-        HEALER  = ROLE_MEDIA .. "healer-modern.png",
-        DAMAGER = ROLE_MEDIA .. "dps-modern.png",
+        TANK    = ROLE_MEDIA .. "tank-modern.tga",
+        HEALER  = ROLE_MEDIA .. "healer-modern.tga",
+        DAMAGER = ROLE_MEDIA .. "dps-modern.tga",
     },
     modernCircle = {
         TANK    = "UI-LFG-RoleIcon-Tank",
@@ -205,9 +205,9 @@ local ROLE_ICON_STYLES = {
     },
     blizzLight = {
         _isTexture = true,
-        TANK    = ROLE_MEDIA .. "tank.png",
-        HEALER  = ROLE_MEDIA .. "healer.png",
-        DAMAGER = ROLE_MEDIA .. "dps.png",
+        TANK    = ROLE_MEDIA .. "tank.tga",
+        HEALER  = ROLE_MEDIA .. "healer.tga",
+        DAMAGER = ROLE_MEDIA .. "dps.tga",
     },
     pixels = {
         _isTexture = true,

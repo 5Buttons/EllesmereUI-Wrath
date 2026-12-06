@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_BlizzardSkin_Options.lua
 -------------------------------------------------------------------------------
@@ -3146,8 +3146,8 @@ initFrame:SetScript("OnEvent", function(self)
     --  and nav deep-links keep working. Expand state is session-only; clicking
     --  a header rebuilds the page with that card open or closed.
     ---------------------------------------------------------------------------
-    local WS_ARROW_DOWN = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.png"
-    local WS_ARROW_UP   = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-up3.png"
+    local WS_ARROW_DOWN = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.tga"
+    local WS_ARROW_UP   = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-up3.tga"
     local WS_CARD_INSET = 0    -- card edges align with the DualRow content width
     local WS_HEADER_H   = 54
     local WS_CARD_GAP   = 14
@@ -4531,7 +4531,7 @@ initFrame:SetScript("OnEvent", function(self)
                 local EG = EllesmereUI.ELLESMERE_GREEN
                 return EllesmereUI.Lf("Want to move Blizzard's windows around? %s to drag any window.",
                     EllesmereUI.HexColor(EG.r, EG.g, EG.b) .. EllesmereUI.L("Enable Shifter") .. "|r")
-            end, { banner = true, icon = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-info.png", size = 13,
+            end, { banner = true, icon = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-info.tga", size = 13,
                 onClick = function()
                     EllesmereUI:NavigateToElementSettings("EllesmereUIQoL", "Shifter", "SHIFTER", nil, "Enable Shifter")
                 end })

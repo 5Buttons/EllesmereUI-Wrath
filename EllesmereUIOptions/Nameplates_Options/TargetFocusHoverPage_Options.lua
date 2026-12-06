@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  Nameplates_Options\TargetFocusHoverPage_Options.lua
 --  Nameplates options: the Target, Focus & Hover page
@@ -105,7 +105,7 @@ local function BuildTargetFocusHoverPage(pageName, parent, yOffset)
         icon = function(key)
             local st = ns.TARGET_ARROW_STYLES[key]
             if not st then return nil end  -- "none" has no preview
-            return ns.TARGET_ARROW_DIR .. st.l .. ".png"
+            return ns.TARGET_ARROW_DIR .. st.l .. ".tga"
         end,
         iconWidth = function(key)
             local st = ns.TARGET_ARROW_STYLES[key]
@@ -434,7 +434,7 @@ local function BuildTargetFocusHoverPage(pageName, parent, yOffset)
             background = function(key)
                 if not key or key == "none" or key == "---" then return nil end
                 if ns.OVERLAY_STRIPE_KEYS and ns.OVERLAY_STRIPE_KEYS[key] then
-                    return "Interface\\AddOns\\EllesmereUINameplates\\Media\\" .. key .. ".png"
+                    return "Interface\\AddOns\\EllesmereUINameplates\\Media\\" .. key .. ".tga"
                 end
                 return ns.healthBarTextures and ns.healthBarTextures[key]
             end,
@@ -1044,7 +1044,7 @@ local function BuildTargetFocusHoverPage(pageName, parent, yOffset)
             background = function(key)
                 if not key or key == "none" or key == "---" then return nil end
                 if ns.OVERLAY_STRIPE_KEYS and ns.OVERLAY_STRIPE_KEYS[key] then
-                    return "Interface\\AddOns\\EllesmereUINameplates\\Media\\" .. key .. ".png"
+                    return "Interface\\AddOns\\EllesmereUINameplates\\Media\\" .. key .. ".tga"
                 end
                 return ns.healthBarTextures and ns.healthBarTextures[key]
             end,

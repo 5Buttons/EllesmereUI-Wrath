@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 
 
 
@@ -712,7 +712,7 @@ initFrame:SetScript("OnEvent", function(self)
 
 
     local ICONS = "Interface\\AddOns\\EllesmereUI\\media\\icons\\"
-    local ICON_OPEN, ICON_HISTORY = ICONS .. "play.png", ICONS .. "undo.png"
+    local ICON_OPEN, ICON_HISTORY = ICONS .. "play.tga", ICONS .. "undo.tga"
 
 
 
@@ -1067,7 +1067,7 @@ initFrame:SetScript("OnEvent", function(self)
             clearButton:SetFrameLevel(block:GetFrameLevel() + 5)
             local clearIcon = clearButton:CreateTexture(nil, "OVERLAY")
             clearIcon:SetAllPoints()
-            clearIcon:SetTexture(ICONS .. "eui-close.png")
+            clearIcon:SetTexture(ICONS .. "eui-close.tga")
             clearButton:SetAlpha(0.6)
             clearButton:Hide()
             clearButton:SetScript("OnEnter", function(self)

@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_UnitFrames_Init.lua
 --
@@ -1233,7 +1233,7 @@ local function InitializeFrames()
                 combat:SetVertexColor(1, 1, 1, 1)
             else
                 if style == "class" then
-                    combat:SetTexture(COMBAT_MEDIA .. "combat-indicator-class-custom.png")
+                    combat:SetTexture(COMBAT_MEDIA .. "combat-indicator-class-custom.tga")
                     local coords = classToken and CLASS_FULL_COORDS[classToken]
                     if coords then
                         combat:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
@@ -1241,7 +1241,7 @@ local function InitializeFrames()
                         combat:SetTexCoord(0, 1, 0, 1)
                     end
                 else
-                    combat:SetTexture(COMBAT_MEDIA .. "combat-indicator-custom.png")
+                    combat:SetTexture(COMBAT_MEDIA .. "combat-indicator-custom.tga")
                     combat:SetTexCoord(0, 1, 0, 1)
                 end
 

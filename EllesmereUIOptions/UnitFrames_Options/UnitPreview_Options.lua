@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  UnitFrames_Options\UnitPreview_Options.lua
 --  Unit Frames options: the unit frame preview in the page header
@@ -1431,13 +1431,13 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
     if unitKey == "player" or unitKey == "target" or unitKey == "focus" then
         local PREV_ABS_TEX = {
             striped         = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped3.tga",
-            stripedReversed = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-5-reversed.png",
+            stripedReversed = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-5-reversed.tga",
             clean           = "Interface\\Buttons\\WHITE8X8",
             blizzard        = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\blizzard.tga",
-            largeOutlinedStripes  = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-habsorb-left.png",
-            largeOutlinedStripesR = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-habsorb-right.png",
-            largeStripes          = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-absorb-left.png",
-            largeStripesR         = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-absorb-right.png",
+            largeOutlinedStripes  = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-habsorb-left.tga",
+            largeOutlinedStripesR = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-habsorb-right.tga",
+            largeStripes          = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-absorb-left.tga",
+            largeStripesR         = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-absorb-right.tga",
         }
         -- Clip container: absorb fills anchor off the health fill's current-HP
         -- edge at full frame width, so a high preview fill overruns the bar.
@@ -3458,13 +3458,13 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
             if (not _healWillShow) and absS and absS ~= "none" then
                 local _paTex = {
                     striped         = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped3.tga",
-                    stripedReversed = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-5-reversed.png",
+                    stripedReversed = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\striped-5-reversed.tga",
                     clean           = "Interface\\Buttons\\WHITE8X8",
                     blizzard        = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\blizzard.tga",
-                    largeOutlinedStripes  = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-habsorb-left.png",
-                    largeOutlinedStripesR = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-habsorb-right.png",
-                    largeStripes          = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-absorb-left.png",
-                    largeStripesR         = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-absorb-right.png",
+                    largeOutlinedStripes  = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-habsorb-left.tga",
+                    largeOutlinedStripesR = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-habsorb-right.tga",
+                    largeStripes          = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-absorb-left.tga",
+                    largeStripesR         = "Interface\\AddOns\\EllesmereUI\\media\\textures\\shields\\large-absorb-right.tga",
                 }
                 local _paAlpha = { striped = 0.8, stripedReversed = 0.8, clean = (s.absorbCleanAlpha or 30) / 100, blizzard = 0.8 }
                 -- Effective opacity/color: mirrors GetAbsorbOpacity in EUI_UnitFrames_Absorb.lua
@@ -4439,12 +4439,12 @@ function ns.UFO_BuildUnitPreview(parent, unitKey, side)
                     combatInd:SetVertexColor(1, 1, 1, 1)
                 else
                     if ciStyle == "class" then
-                        combatInd:SetTexture(COMBAT_MEDIA_P .. "combat-indicator-class-custom.png")
+                        combatInd:SetTexture(COMBAT_MEDIA_P .. "combat-indicator-class-custom.tga")
                         local crd = CLASS_FULL_COORDS[classToken]
                         if crd then combatInd:SetTexCoord(crd[1], crd[2], crd[3], crd[4])
                         else combatInd:SetTexCoord(0, 1, 0, 1) end
                     else
-                        combatInd:SetTexture(COMBAT_MEDIA_P .. "combat-indicator-custom.png")
+                        combatInd:SetTexture(COMBAT_MEDIA_P .. "combat-indicator-custom.tga")
                         combatInd:SetTexCoord(0, 1, 0, 1)
                     end
                     if ciColor == "classcolor" then

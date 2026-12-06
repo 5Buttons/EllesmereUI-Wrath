@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUIBags_OfflineView.lua
 --  offline bank views (data from EllesmereUIBags_Offline.lua):
@@ -186,7 +186,7 @@ local function CreatePickerButton(v, header)
         icon:SetDesaturated(true)
         icon:SetSize(15 * scale, 13 * scale)
     else
-        icon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-person.png")
+        icon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-person.tga")
         icon:SetSize(14 * scale, 14 * scale)
     end
     if forever then icon:SetVertexColor(1, 0.86, 0.63) end

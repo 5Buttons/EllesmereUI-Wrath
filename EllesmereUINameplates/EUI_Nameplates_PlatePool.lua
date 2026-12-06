@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_Nameplates_PlatePool.lua
 --
@@ -480,7 +480,7 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
     plate.castShieldFrame:Hide()
     plate.castShield = plate.castShieldFrame:CreateTexture(nil, "OVERLAY")
     plate.castShield:SetAllPoints()
-    plate.castShield:SetTexture("Interface\\AddOns\\EllesmereUINameplates\\Media\\shield.png")
+    plate.castShield:SetTexture("Interface\\AddOns\\EllesmereUINameplates\\Media\\shield.tga")
     plate.castBarOverlay = plate.cast:CreateTexture(nil, "ARTWORK", nil, 2)
     plate.castBarOverlay:SetAllPoints(plate.cast:GetStatusBarTexture())
     plate.castBarOverlay:SetTexture("Interface\\Buttons\\WHITE8x8")

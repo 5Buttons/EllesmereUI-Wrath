@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -- Shared opt-in shield glow. Callers own settings, event registration and visibility.
 local PP = EllesmereUI.PP
 local Glow = {}

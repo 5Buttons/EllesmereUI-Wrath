@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_SpecOverrides_Session.lua
 --
@@ -1063,7 +1063,7 @@ end
 -- Background glow overlay shown while Editing-as. Aligned 1:1 with the options
 -- panel background layers (both fill EllesmereUIFrame edge to edge), one frame
 -- level above them and below all content frames.
-local EDIT_GLOW_TEXTURE = "Interface\\AddOns\\EllesmereUI\\media\\backgrounds\\eui-glow-override.png"
+local EDIT_GLOW_TEXTURE = "Interface\\AddOns\\EllesmereUI\\media\\backgrounds\\eui-glow-override.tga"
 local editOverlay
 local editOverlayTexture = EDIT_GLOW_TEXTURE
 

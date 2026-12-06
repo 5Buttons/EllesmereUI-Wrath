@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_Chat_Skin.lua
 --
@@ -341,7 +341,7 @@ local function SkinChatFrame(cf)
         end
 
         local function CreateFriendsIcon()
-            friendsBtn = MakeSidebarIcon(sidebar, MEDIA .. "chat_friends.png", nil, nil, nil, "friends")
+            friendsBtn = MakeSidebarIcon(sidebar, MEDIA .. "chat_friends.tga", nil, nil, nil, "friends")
             friendsBtn:SetSize(26, 26)
             ChainAnchor(friendsBtn)
 
@@ -404,7 +404,7 @@ local function SkinChatFrame(cf)
         end
 
         local function CreateGuildIcon()
-            guildBtn = MakeSidebarIcon(sidebar, MEDIA .. "chat_guild.png", nil, nil, nil, "guild")
+            guildBtn = MakeSidebarIcon(sidebar, MEDIA .. "chat_guild.tga", nil, nil, nil, "guild")
             guildBtn:SetSize(26, 26)
             ChainAnchor(guildBtn)
 
@@ -457,7 +457,7 @@ local function SkinChatFrame(cf)
         -- the Communities window on click.
         local function CreateCommunitiesIcon()
             local COMM = EllesmereUI.Communities
-            communitiesBtn = MakeSidebarIcon(sidebar, MEDIA .. "chat_communities.png", nil, nil, nil, "communities")
+            communitiesBtn = MakeSidebarIcon(sidebar, MEDIA .. "chat_communities.tga", nil, nil, nil, "communities")
             communitiesBtn:SetSize(26, 26)
             ChainAnchor(communitiesBtn)
 
@@ -559,7 +559,7 @@ local function SkinChatFrame(cf)
         end
 
         local function CreateDurabilityIcon()
-            durabilityBtn = MakeSidebarIcon(sidebar, MEDIA .. "chat_durability.png", nil, nil, nil, "durability")
+            durabilityBtn = MakeSidebarIcon(sidebar, MEDIA .. "chat_durability.tga", nil, nil, nil, "durability")
             ChainAnchor(durabilityBtn)
 
             if ECHAT.SB_KIT then
@@ -634,11 +634,11 @@ local function SkinChatFrame(cf)
             showDurability = { show = showDurability, create = CreateDurabilityIcon },
         }
         local MIDDLE_DEFS = {
-            showCopy     = { tex = "chat_copy.png", key = "copy" },
-            showPortals  = { tex = "chat_portal.png", size = 26, key = "portals" },
-            showVoice    = { tex = "chat_voice.png", key = "voice" },
+            showCopy     = { tex = "chat_copy.tga", key = "copy" },
+            showPortals  = { tex = "chat_portal.tga", size = 26, key = "portals" },
+            showVoice    = { tex = "chat_voice.tga", key = "voice" },
             showChatMenu = { path = ECHAT.CHAT_MENU_GLYPH, key = "chatmenu" },
-            showSettings = { tex = "chat_settings.png", key = "settings" },
+            showSettings = { tex = "chat_settings.tga", key = "settings" },
         }
         local middleBtns = {}
         local chainOrder = ECHAT.ResolveSidebarIconOrder()
@@ -668,7 +668,7 @@ local function SkinChatFrame(cf)
         settingsBtn = middleBtns["showSettings"]
 
         -- Scroll is pinned to the sidebar bottom, outside the chain.
-        local scrollBtn = MakeSidebarIcon(sidebar, MEDIA .. "chat_scroll2.png", nil, nil, nil, "scroll")
+        local scrollBtn = MakeSidebarIcon(sidebar, MEDIA .. "chat_scroll2.tga", nil, nil, nil, "scroll")
         scrollBtn:SetSize(22, 22)
         scrollBtn:ClearAllPoints()
         -- Stock column: its bottom-button slot, flush with the column's foot.
@@ -929,7 +929,7 @@ local function SkinChatFrame(cf)
                 for ri = 1, #regions do
                     local region = regions[ri]
                     if region and region:GetObjectType() == "Texture" then
-                        region:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\resize_element.png")
+                        region:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\resize_element.tga")
                         region:SetDesaturated(true)
                         region:SetVertexColor(1, 1, 1)
                         region:SetAllPoints()

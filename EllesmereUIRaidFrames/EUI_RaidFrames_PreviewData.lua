@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_RaidFrames_PreviewData.lua
 --
@@ -1079,10 +1079,10 @@ local function ApplyPreviewData(f, index, roles, classTokens)
             f._raidMarker:SetSize(rmSz, rmSz)
             -- Use custom marker PNGs
             if indicator == "marker1" then
-                f._raidMarker:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\marker.png")
+                f._raidMarker:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\marker.tga")
                 f._raidMarker:SetTexCoord(0, 1, 0, 1)
             else
-                f._raidMarker:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\marker2.png")
+                f._raidMarker:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\marker2.tga")
                 f._raidMarker:SetTexCoord(0, 1, 0, 1)
             end
             -- Anchor based on marker position setting
@@ -1377,12 +1377,12 @@ local function ApplyPreviewData(f, index, roles, classTokens)
                 f._combatIcon:SetVertexColor(1, 1, 1, 1)
             else
                 if style == "class" then
-                    f._combatIcon:SetTexture(MEDIA .. "combat-indicator-class-custom.png")
+                    f._combatIcon:SetTexture(MEDIA .. "combat-indicator-class-custom.tga")
                     local coords = classToken and ns._COMBAT_CLASS_COORDS[classToken]
                     if coords then f._combatIcon:SetTexCoord(coords[1], coords[2], coords[3], coords[4])
                     else f._combatIcon:SetTexCoord(0, 1, 0, 1) end
                 else
-                    f._combatIcon:SetTexture(MEDIA .. "combat-indicator-custom.png")
+                    f._combatIcon:SetTexture(MEDIA .. "combat-indicator-custom.tga")
                     f._combatIcon:SetTexCoord(0, 1, 0, 1)
                 end
                 local colorMode = s.combatIndicatorColor or "custom"

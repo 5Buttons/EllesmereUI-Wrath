@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_SpecOverrides.lua
 --
@@ -253,15 +253,15 @@ end
 local GLYPH_SPRITE  = "Interface\\AddOns\\EllesmereUI\\media\\icons\\class-full\\glyph.tga"
 local MODERN_SPRITE = "Interface\\AddOns\\EllesmereUI\\media\\icons\\class-full\\modern.tga"
 -- Generic multi-spec group icon (standalone image, not a sprite)
-local MULTISPEC_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\class-full\\multispec.png"
+local MULTISPEC_ICON = "Interface\\AddOns\\EllesmereUI\\media\\icons\\class-full\\multispec.tga"
 local CLASS_COORDS = EllesmereUI.CLASS_ICON_SPRITE_COORDS
 local CLASS_ORDER = EllesmereUI.CLASS_TOKEN_ORDER
 -- Modern role icons (shipped with RaidFrames; loaded by path, no addon dep)
 local ROLE_MEDIA = "Interface\\AddOns\\EllesmereUIRaidFrames\\Media\\"
 local ROLE_ICONS = {
-    TANK    = ROLE_MEDIA .. "tank-modern.png",
-    HEALER  = ROLE_MEDIA .. "healer-modern.png",
-    DAMAGER = ROLE_MEDIA .. "dps-modern.png",
+    TANK    = ROLE_MEDIA .. "tank-modern.tga",
+    HEALER  = ROLE_MEDIA .. "healer-modern.tga",
+    DAMAGER = ROLE_MEDIA .. "dps-modern.tga",
 }
 local ROLE_ORDER = { "TANK", "HEALER", "DAMAGER" }
 

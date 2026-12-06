@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_RaidFrames_Options.lua
 --  Registers the Raid Frames module with EllesmereUI options panel.
@@ -845,16 +845,16 @@ initFrame:SetScript("OnEvent", function(self)
         ["none"]            = "None",
         ["striped"]         = "Striped",
         ["stripedReversed"] = "Striped Reversed",
-        ["stripedThick"]    = "Striped Thick",           -- striped-thick.png
-        ["stripedThickR"]   = "Striped Thick Reversed",  -- striped-thick-r.png
+        ["stripedThick"]    = "Striped Thick",           -- striped-thick.tga
+        ["stripedThickR"]   = "Striped Thick Reversed",  -- striped-thick-r.tga
         ["clean"]           = "Clean (Flat)",
         ["blizzard"]        = "Classic WoW",          -- DB key stays "blizzard"; label only
         ["blizzardModern"]  = "Default Blizz Frames", -- compound: solid base + tiled stripes (shield only)
-        ["healBlizzModern"] = "Default Blizz Frames", -- heal-absorb only: louis-absorb.png texture
-        ["largeOutlinedStripes"]  = "Large Outlined Stripes",  -- heal-absorb only: large-habsorb-left.png
-        ["largeOutlinedStripesR"] = "Large Outlined Stripes R", -- heal-absorb only: large-habsorb-right.png
-        ["largeStripes"]          = "Large Stripes",            -- large-absorb-left.png
-        ["largeStripesR"]         = "Large Stripes R",          -- large-absorb-right.png
+        ["healBlizzModern"] = "Default Blizz Frames", -- heal-absorb only: louis-absorb.tga texture
+        ["largeOutlinedStripes"]  = "Large Outlined Stripes",  -- heal-absorb only: large-habsorb-left.tga
+        ["largeOutlinedStripesR"] = "Large Outlined Stripes R", -- heal-absorb only: large-habsorb-right.tga
+        ["largeStripes"]          = "Large Stripes",            -- large-absorb-left.tga
+        ["largeStripesR"]         = "Large Stripes R",          -- large-absorb-right.tga
         ["maxHealthStripes"]      = "Max Health Stripes",       -- reduced max-health overlay
         -- The native raid fill (the shared-media copy dedupes against it).
         ["blizzardRaid"]          = "Blizzard Raid Bar",

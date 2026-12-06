@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_Widgets_Color.lua
 --  Color widgets: HSV helpers, the color picker popup, the color swatches
@@ -220,7 +220,7 @@ local function BuildColorPickerPopup()
     local closeIcon = closeBtn:CreateTexture(nil, "ARTWORK")
     closeIcon:SetPoint("TOPLEFT", 7, -7)
     closeIcon:SetPoint("BOTTOMRIGHT", -7, 7)
-    closeIcon:SetTexture(MEDIA_PATH .. "icons/eui-close.png")
+    closeIcon:SetTexture(MEDIA_PATH .. "icons/eui-close.tga")
     closeIcon:SetAlpha(0.40)
     closeIcon:SetSnapToPixelGrid(false)
     closeIcon:SetTexelSnappingBias(0)

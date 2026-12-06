@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_ActionBars_ButtonArt.lua
 --
@@ -1171,7 +1171,7 @@ local function ApplyShapeToButton(btn, shape, brdOn, brdR, brdG, brdB, brdA, brd
     local shapeEdgeScale = SHAPE_EDGE_SCALES[shape] or 0.60
     local useCircular = (shape ~= "square" and shape ~= "csquare")
     do
-        local edgeTex = "Interface\\AddOns\\EllesmereUIActionBars\\Media\\edge.png"
+        local edgeTex = "Interface\\AddOns\\EllesmereUIActionBars\\Media\\edge.tga"
         local p = EAB.db and EAB.db.profile
         local cr, cg, cb, ca = 0.973, 0.839, 0.604, 1
         if p then

@@ -1,4 +1,4 @@
-## Interface: 120000, 120001, 120005, 120007, 120100, 120105, 120107, 16001
+## Interface: 30300
 ## Title: |cff0cd29fEllesmereUI|r Locales
 ## Category: |cff0cd29fEllesmere|rUI
 ## Group: EllesmereUI
@@ -7,7 +7,6 @@
 ## Version: 10.0.7
 ## Dependencies: EllesmereUI
 ## LoadOnDemand: 1
-## IconTexture: Interface\AddOns\EllesmereUI\media\eg-logo.tga
 
 # Community translation files (one per locale; only the active one builds
 # entries, plus esES under esMX as its per-key fallback). Loaded by
@@ -20,43 +19,33 @@
 # picks a translation. So a non-English client parses its own file (and its
 # pair) only. To add a language: create <code>.lua here and add its line
 # below with the same tag. See CONTRIBUTING_TRANSLATIONS.md in the parent addon.
-deDE.lua [AllowLoadTextLocale deDE, enUS]
-esES.lua [AllowLoadTextLocale esES, esMX, enUS]
-esMX.lua [AllowLoadTextLocale esMX, enUS]
-frFR.lua [AllowLoadTextLocale frFR, enUS]
-itIT.lua [AllowLoadTextLocale itIT, enUS]
-koKR.lua [AllowLoadTextLocale koKR, enUS]
-ptBR.lua [AllowLoadTextLocale ptBR, enUS]
-ruRU.lua [AllowLoadTextLocale ruRU, enUS]
-zhCN.lua [AllowLoadTextLocale zhCN, zhTW, enUS]
-zhTW.lua [AllowLoadTextLocale zhTW, zhCN, enUS]
+deDE.lua
+esES.lua
+esMX.lua
+frFR.lua
+itIT.lua
+koKR.lua
+ptBR.lua
+ruRU.lua
+zhCN.lua
+zhTW.lua
 
 # A module's own translations (<code>_<Module>.lua): the same tag as its
 # language's line; each returns at its top unless that module will load this
 # session (EllesmereUI.LocaleModuleLoads), so players who keep it off hold none
 # of its strings. SLC = Simple Loot Council.
-deDE_SLC.lua [AllowLoadTextLocale deDE, enUS]
-ptBR_SLC.lua [AllowLoadTextLocale ptBR, enUS]
-esES_SLC.lua [AllowLoadTextLocale esES, esMX, enUS]
-esMX_SLC.lua [AllowLoadTextLocale esMX, enUS]
-frFR_SLC.lua [AllowLoadTextLocale frFR, enUS]
-itIT_SLC.lua [AllowLoadTextLocale itIT, enUS]
-koKR_SLC.lua [AllowLoadTextLocale koKR, enUS]
-ruRU_SLC.lua [AllowLoadTextLocale ruRU, enUS]
-zhCN_SLC.lua [AllowLoadTextLocale zhCN, zhTW, enUS]
-zhTW_SLC.lua [AllowLoadTextLocale zhTW, zhCN, enUS]
 
 # Game names (<code>_GameNames.lua): world object names as the game shows them,
 # read by that game client's language only, whatever EUI Options Language. The
 # module that reads them (Forever Essentials) lists the same files in its own
 # TOC, so this addon is not loaded for them; these lines serve a load of this
 # addon for its translations and EllesmereUI.LoadGameNames' fallback.
-deDE_GameNames.lua [AllowLoadTextLocale deDE]
-esES_GameNames.lua [AllowLoadTextLocale esES]
-esMX_GameNames.lua [AllowLoadTextLocale esMX]
-frFR_GameNames.lua [AllowLoadTextLocale frFR]
-koKR_GameNames.lua [AllowLoadTextLocale koKR]
-ptBR_GameNames.lua [AllowLoadTextLocale ptBR]
-ruRU_GameNames.lua [AllowLoadTextLocale ruRU]
-zhCN_GameNames.lua [AllowLoadTextLocale zhCN]
-zhTW_GameNames.lua [AllowLoadTextLocale zhTW]
+deDE_GameNames.lua
+esES_GameNames.lua
+esMX_GameNames.lua
+frFR_GameNames.lua
+koKR_GameNames.lua
+ptBR_GameNames.lua
+ruRU_GameNames.lua
+zhCN_GameNames.lua
+zhTW_GameNames.lua

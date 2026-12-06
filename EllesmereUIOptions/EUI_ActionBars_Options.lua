@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_ActionBar_Options.lua
 --  Registers the Action Bars module. All get/set calls go to EAB.db.profile.
@@ -814,7 +814,7 @@ initFrame:SetScript("OnEvent", function(self)
                 kbIcon:SetSize(24, 24)
                 kbIcon:SetPoint("CENTER")
                 if kbIcon.SetSnapToPixelGrid then kbIcon:SetSnapToPixelGrid(false); kbIcon:SetTexelSnappingBias(0) end
-                kbIcon:SetTexture(EllesmereUI.MEDIA_PATH .. "icons\\eui-keyboard.png")
+                kbIcon:SetTexture(EllesmereUI.MEDIA_PATH .. "icons\\eui-keyboard.tga")
                 kbIcon:SetAlpha(EllesmereUI.DD_TXT_A)
                 kbBtn:HookScript("OnEnter", function(self)
                     kbIcon:SetAlpha(EllesmereUI.DD_TXT_HA)

@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_Quickdraw_Options.lua  --  Settings page for the Quickdraw
 -------------------------------------------------------------------------------
@@ -1431,7 +1431,7 @@ initFrame:SetScript("OnEvent", function(self)
         local bAr = menu.back:CreateTexture(nil, "OVERLAY")
         bAr:SetSize(12, 12)
         bAr:SetPoint("LEFT", menu.back, "LEFT", 8, 0)
-        bAr:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-left.png")
+        bAr:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-left.tga")
         bAr:SetVertexColor(tR, tG, tB, tA)
         if bAr.SetSnapToPixelGrid then bAr:SetSnapToPixelGrid(false); bAr:SetTexelSnappingBias(0) end
         local bTx = EllesmereUI.MakeFont(menu.back, 11, nil, tR, tG, tB, tA)
@@ -2666,7 +2666,7 @@ initFrame:SetScript("OnEvent", function(self)
                 local xIcon = xBtn:CreateTexture(nil, "OVERLAY")
                 xIcon:SetAllPoints()
                 if xIcon.SetSnapToPixelGrid then xIcon:SetSnapToPixelGrid(false); xIcon:SetTexelSnappingBias(0) end
-                xIcon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.png")
+                xIcon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close.tga")
                 xBtn:SetAlpha(0.4)
                 itm._xBtn = xBtn
 
@@ -2677,7 +2677,7 @@ initFrame:SetScript("OnEvent", function(self)
                 local editIcon = editBtn:CreateTexture(nil, "OVERLAY")
                 editIcon:SetAllPoints()
                 if editIcon.SetSnapToPixelGrid then editIcon:SetSnapToPixelGrid(false); editIcon:SetTexelSnappingBias(0) end
-                editIcon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-edit.png")
+                editIcon:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-edit.tga")
                 editBtn:SetAlpha(0.4)
                 itm._editBtn = editBtn
 

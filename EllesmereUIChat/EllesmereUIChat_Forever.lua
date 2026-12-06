@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUIChat_Forever.lua
 --
@@ -386,18 +386,18 @@ if EUI.IS_FOREVER and Entry and ECHAT.SB_KITS then
         col = { dx = -FV.GAP, top = 0, bot = 0 }, colW = 34, gap = 8, voiceState = true, flash = "fade",
         tint = TAN, countColor = TAN, countY = 5,
         friends    = Entry(FSQ, { count = "inside", glyph = {
-                        A("socialqueuing-icon-group", 20, 17, 5), P("chat_friends.png", 5) } }),
+                        A("socialqueuing-icon-group", 20, 17, 5), P("chat_friends.tga", 5) } }),
         guild      = Entry(FSQ, { count = "below", glyph = {
-                        A("friends-icon-tab-guildmates", 17, 17), P("chat_guild.png") } }),
-        communities = Entry(FSQ, { count = "below", glyph = { P("chat_communities.png") } }),
-        durability = Entry(FSQ, { count = "inside", alert = true, glyph = { P("chat_durability.png", 5) },
+                        A("friends-icon-tab-guildmates", 17, 17), P("chat_guild.tga") } }),
+        communities = Entry(FSQ, { count = "below", glyph = { P("chat_communities.tga") } }),
+        durability = Entry(FSQ, { count = "inside", alert = true, glyph = { P("chat_durability.tga", 5) },
                         alertColors = { [0] = { TAN[1], TAN[2], TAN[3], 1 },
                                         { 1, 0.5, 0.1, 1 }, { 0.93, 0.07, 0.07, 1 } } }),
-        copy       = Entry(FSQ, { glyph = { P("chat_copy.png") } }),
-        portals    = Entry(FSQ, { glyph = { P("chat_portal.png") } }),
+        copy       = Entry(FSQ, { glyph = { P("chat_copy.tga") } }),
+        portals    = Entry(FSQ, { glyph = { P("chat_portal.tga") } }),
         voice      = Entry(FSQ, { glyph = { A("chatframe-button-icon-voicechat", 20, 20) } }),
         chatmenu   = Entry(FSQ, { glyph = { { file = ECHAT.CHAT_MENU_GLYPH, w = 18, h = 18 } } }),
-        settings   = Entry(FSQ, { glyph = { P("chat_settings.png") } }),
+        settings   = Entry(FSQ, { glyph = { P("chat_settings.tga") } }),
         scroll = {
             sidebar = { w = 34, h = 34, plate = true,
                         glyph = { A("minimal-scrollbar-arrow-returntobottom", 17, 15) },

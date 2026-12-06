@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_Widgets_PageParts.lua
 --  Shared page parts: unlock placeholder, max duration and sound dropdown
@@ -748,8 +748,8 @@ function EllesmereUI.BuildAccentLink(parent, text, onClick, opts)
     return link
 end
 
-local MC_ARROW_DOWN = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.png"
-local MC_ARROW_UP   = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-up3.png"
+local MC_ARROW_DOWN = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.tga"
+local MC_ARROW_UP   = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-up3.tga"
 local MC_HEADER_H   = 54
 local MC_CARD_GAP   = 14
 
@@ -1190,7 +1190,7 @@ function EllesmereUI.BuildManagerTile(parentFrame, y, opts)
         if not opts.editSnap and editTex.SetSnapToPixelGrid then
             editTex:SetSnapToPixelGrid(false); editTex:SetTexelSnappingBias(0)
         end
-        editTex:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-edit.png")
+        editTex:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-edit.tga")
         editBtn:SetAlpha(0.5)
         local tip = opts.editTooltip
         editBtn:SetScript("OnEnter", function(self)

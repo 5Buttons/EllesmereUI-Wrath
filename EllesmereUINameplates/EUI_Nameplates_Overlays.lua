@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_Nameplates_Overlays.lua
 --
@@ -29,7 +29,7 @@ I.profileSetters[#I.profileSetters + 1] = function(v) p = v end
 --  Lazy-creation helpers for target-only/focus-only UI objects: needed on 1 plate at a time,
 --  so building them on every pooled plate wastes memory. Each Ensure* is idempotent.
 -------------------------------------------------------------------------------
-local GLOW_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\background.png"
+local GLOW_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\background.tga"
 local GLOW_MARGIN = 0.48
 local GLOW_CORNER = 12
 local GLOW_EXTEND = 6
@@ -208,7 +208,7 @@ function ns.EnsureLowHpGlow(plate)
     local function MkTex()
         local t = f:CreateTexture(nil, "BACKGROUND")
         -- Dedicated art (not the shared target-glow texture) so brightness can be tuned without touching the target glow.
-        t:SetTexture("Interface\\AddOns\\EllesmereUINameplates\\Media\\execute-glow.png")
+        t:SetTexture("Interface\\AddOns\\EllesmereUINameplates\\Media\\execute-glow.tga")
         t:SetVertexColor(0, 0, 0, 1)  -- black = invisible under ADD blend until the first health eval
         t:SetBlendMode("ADD")
         texs[#texs + 1] = t
@@ -270,7 +270,7 @@ function ns.EnsureNearAggroGlow(plate)
     plate.naGlowFrame = f
     local function MkTex()
         local t = f:CreateTexture(nil, "BACKGROUND")
-        t:SetTexture("Interface\\AddOns\\EllesmereUINameplates\\Media\\execute-glow.png")
+        t:SetTexture("Interface\\AddOns\\EllesmereUINameplates\\Media\\execute-glow.tga")
         t:SetVertexColor(1, 0, 0, 1)  -- static execute red, full alpha
         t:SetBlendMode("ADD")
         return t
@@ -377,9 +377,9 @@ local function EnsureArrows(plate)
             arrowParent = holder
         end
     plate.leftArrow = arrowParent:CreateTexture(nil, "OVERLAY")
-    plate.leftArrow:SetTexture(ns.TARGET_ARROW_DIR .. st.l .. ".png")
+    plate.leftArrow:SetTexture(ns.TARGET_ARROW_DIR .. st.l .. ".tga")
     plate.rightArrow = arrowParent:CreateTexture(nil, "OVERLAY")
-    plate.rightArrow:SetTexture(ns.TARGET_ARROW_DIR .. st.r .. ".png")
+    plate.rightArrow:SetTexture(ns.TARGET_ARROW_DIR .. st.r .. ".tga")
     PP.Size(plate.leftArrow, aw, ah)
     plate.leftArrow:Hide()
     PP.Size(plate.rightArrow, aw, ah)
@@ -395,7 +395,7 @@ ns.OVERLAY_STRIPE_KEYS = {
 function ns.ResolveOverlayTexPath(key)
     if not key or key == "none" then return nil end
     if ns.OVERLAY_STRIPE_KEYS[key] then
-        return "Interface\\AddOns\\EllesmereUINameplates\\Media\\" .. key .. ".png"
+        return "Interface\\AddOns\\EllesmereUINameplates\\Media\\" .. key .. ".tga"
     end
     if EllesmereUI.ResolveTexturePath then
         return EllesmereUI.ResolveTexturePath(ns.healthBarTextures, key, "Interface\\Buttons\\WHITE8x8")
@@ -459,7 +459,7 @@ local function EnsureFocusOverlay(plate)
     if plate.focusClipFill then return end
     local overlayAlpha = (p and p.focusOverlayAlpha) or defaults.focusOverlayAlpha
     local overlayColor = (p and p.focusOverlayColor) or defaults.focusOverlayColor
-    local STRIPE_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\striped-v2.png"
+    local STRIPE_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\striped-v2.tga"
     local fillTex = plate.health:GetStatusBarTexture()
     plate.focusClipFill = CreateFrame("Frame", nil, plate.health)
     plate.focusClipFill:SetClipsChildren(true)
@@ -750,7 +750,7 @@ ns.EnsureHoverOverlay = function(plate)
     if plate.hoverClipFill then return end
     local overlayAlpha = (p and p.hoverAlpha) or defaults.hoverAlpha
     local overlayColor = (p and p.hoverColor) or defaults.hoverColor
-    local STRIPE_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\striped-v2.png"
+    local STRIPE_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\striped-v2.tga"
     local fillTex = plate.health:GetStatusBarTexture()
     plate.hoverClipFill = CreateFrame("Frame", nil, plate.health)
     plate.hoverClipFill:SetClipsChildren(true)
@@ -791,7 +791,7 @@ ns.EnsureTargetOverlay = function(plate)
     if plate.targetClipFill then return end
     local overlayAlpha = (p and p.targetOverlayAlpha) or defaults.targetOverlayAlpha
     local overlayColor = (p and p.targetOverlayColor) or defaults.targetOverlayColor
-    local STRIPE_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\striped-v2.png"
+    local STRIPE_TEX = "Interface\\AddOns\\EllesmereUINameplates\\Media\\striped-v2.tga"
     local fillTex = plate.health:GetStatusBarTexture()
     plate.targetClipFill = CreateFrame("Frame", nil, plate.health)
     plate.targetClipFill:SetClipsChildren(true)

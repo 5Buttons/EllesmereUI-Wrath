@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 if EllesmereUI.IS_FOREVER then return end -- one spec per class on WoW Forever, nothing to switch: no factory, no loadout hook (the main file drops the block from BLOCK_TYPES too)
 -- Blocks\Spec.lua
 -- Specialization block factory (spec, loot spec, loadout popups).
@@ -73,7 +73,7 @@ ns.BlockFactories.spec = function(blockCfg, slot, content, barCtx)
     local SPEC_MEDIA = MEDIA .. "spec\\"
     local _specFitBuf1 = { "" }
     local _specFitBuf2 = { "" }
-    -- One PNG per spec in media\spec\, named <class>-<spec>.png, listed here in SPEC
+    -- One PNG per spec in media\spec\, named <class>-<spec>.tga, listed here in SPEC
     -- INDEX order per class (GetSpecializationInfo order is fixed) -- no spec-ID table; new specs just append.
     local SPEC_ICON_FILES = {
         WARRIOR     = { "warrior-arms", "warrior-fury", "warrior-prot" },
@@ -274,7 +274,7 @@ ns.BlockFactories.spec = function(blockCfg, slot, content, barCtx)
                 end
                 -- FULL re-assert every build: the pool resetter hides and strips regions on release, so creation-only setup does not survive.
                 btn._arrow:SetSize(10, 10)
-                btn._arrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-right.png")
+                btn._arrow:SetTexture("Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-right.tga")
                 btn._arrow:ClearAllPoints()
                 btn._arrow:SetPoint("RIGHT", btn, "RIGHT", -2, 0)
                 btn._arrow:SetVertexColor(ar, ag, ab, 0.9)
@@ -582,7 +582,7 @@ ns.BlockFactories.spec = function(blockCfg, slot, content, barCtx)
                 specIcon:SetTexture(spec.icon)
                 K.CropStockIcon(specIcon)
             elseif file then
-                specIcon:SetTexture(SPEC_MEDIA .. file .. ".png")
+                specIcon:SetTexture(SPEC_MEDIA .. file .. ".tga")
                 specIcon:SetTexCoord(0, 1, 0, 1)
             end
         end
