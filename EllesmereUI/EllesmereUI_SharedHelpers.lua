@@ -1579,7 +1579,7 @@ do
             m:SetFont(font, size or cur, flags)
         end
         m:SetText(str)
-        return m:GetUnboundedStringWidth() or 0
+        return m:GetStringWidth() or 0
     end
     EllesmereUI.MeasureCastText = Measure
 

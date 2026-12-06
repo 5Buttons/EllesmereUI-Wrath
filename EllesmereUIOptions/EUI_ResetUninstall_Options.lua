@@ -232,7 +232,7 @@ local function BuildHero(parent, y, spec)
             fs:SetJustifyH("LEFT")
             fs:SetWordWrap(true)
             fs:SetText(b.text)
-            widest = math.max(widest, math.ceil(fs:GetUnboundedStringWidth()))
+            widest = math.max(widest, math.ceil(fs:GetStringWidth()))
             lines[i] = fs
         end
         local textW = math.min(widest, w - 80)

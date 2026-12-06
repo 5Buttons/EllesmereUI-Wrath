@@ -256,15 +256,43 @@ end
 DefMissing("BreakUpLargeNumbers", BreakUpLargeNumbers)
 DefMissing("FormatLargeNumber", BreakUpLargeNumbers)
 
-local function AbbreviateNumbers(value)
-    value = value or 0
-    local a, s = abs(value), nil
-    if a >= 1e9 then s = format("%.1fB", value / 1e9)
-    elseif a >= 1e6 then s = format("%.1fM", value / 1e6)
-    elseif a >= 1e3 then s = format("%.1fK", value / 1e3)
-    else return tostring(floor(value)) end
-    return (s:gsub("%.0([BMK])$", "%1"))
+-- Retail (11.x) AbbreviateNumbers(value [, options]): options.config (from
+-- CreateAbbreviateConfig) or options.breakpointData is a list of tiers
+-- { breakpoint, abbreviation, significandDivisor, fractionDivisor,
+-- abbreviationIsGlobal }, largest first. The first tier at or below |value|
+-- shows floor(|value| / significandDivisor) / fractionDivisor, trailing zeros
+-- dropped. Without options: K/M/B with one decimal.
+local DEFAULT_TIERS = {
+    { breakpoint = 1e9, abbreviation = "B", significandDivisor = 1e8, fractionDivisor = 10 },
+    { breakpoint = 1e6, abbreviation = "M", significandDivisor = 1e5, fractionDivisor = 10 },
+    { breakpoint = 1e3, abbreviation = "K", significandDivisor = 100, fractionDivisor = 10 },
+    { breakpoint = 1,   abbreviation = "",  significandDivisor = 1,   fractionDivisor = 1 },
+}
+local function AbbreviateNumbers(value, options)
+    value = tonumber(value) or 0
+    local tiers = options and (options.config and options.config.tiers or options.breakpointData) or DEFAULT_TIERS
+    local a = abs(value)
+    for i = 1, #tiers do
+        local t = tiers[i]
+        if a >= (t.breakpoint or 0) then
+            local fd = t.fractionDivisor or 1
+            local n = floor(a / (t.significandDivisor or 1)) / fd
+            local digits = fd > 1 and floor(math.log10(fd) + 0.5) or 0
+            local s = format("%." .. digits .. "f", n)
+            if digits > 0 then s = s:gsub("0+$", ""):gsub("%.$", "") end
+            local abbr = t.abbreviation or ""
+            if t.abbreviationIsGlobal then abbr = _G[abbr] or abbr end
+            return (value < 0 and "-" or "") .. s .. abbr
+        end
+    end
+    return tostring(floor(value))
 end
+DefMissing("CreateAbbreviateConfig", function(tiers)
+    local copy = {}
+    for i = 1, #tiers do copy[i] = tiers[i] end
+    table.sort(copy, function(x, y) return (x.breakpoint or 0) > (y.breakpoint or 0) end)
+    return { tiers = copy }
+end)
 DefMissing("AbbreviateNumbers", AbbreviateNumbers)
 DefMissing("AbbreviateLargeNumbers", AbbreviateNumbers)
 

@@ -1215,15 +1215,6 @@ EllesmereUI._WHATSNEW_PATCHES = {
                 nav     = { module = "EllesmereUIForeverEssentials", page = "General", section = "FISHING", highlight = "Fishing Key" },
             },
             {
-                -- The condition picker of a conditional group, from the Overrides tab of Profiles & Presets in its
-                -- Conditional Overrides mode (both clients).
-                module = "General",
-                title  = "Raid Group Condition",
-                desc   = "Conditional Overrides can now apply while you are in a raid group, in the open world or inside a dungeon; the Raid condition is now named Raid (instance)",
-                nav    = { module = "_EUIProfiles", page = "Overrides",
-                           preSelect = function() EllesmereUI._overridesTabMode = "cond" end },
-            },
-            {
                 -- Distance is a value of the Sort Quests dropdown, TRACKING on the Quest Tracker page (WoW Forever's
                 -- custom tracker only).
                 module  = "Quest Tracker",
@@ -2534,39 +2525,7 @@ initFrame:SetScript("OnEvent", function(self)
     })
 
     -- Profiles & Presets: its own sidebar module, reusing the profiles page builder; the profiles-root lifecycle rides the shared
-    -- CleanupProfilesRoot hooks below (keyed to PROFILES_KEY). Second tab: the Overrides management list (built by EUI_SpecOverrides_ListPage.lua).
-    --
-    -- ONE tab, TWO pages: "Spec Overrides" and "Conditional Overrides" stay completely separate page builders with their own stores, prune
-    -- passes and row logic. The tab strip shows one "Overrides" entry and a centered segmented toggle picks the builder (the same control
-    -- Raid Frames uses for Simple Setup / Custom Buff Display). The mode is runtime-only, defaulting to the spec list.
-    local PAGE_OVERRIDES = "Overrides"
-
-    -- Builds the centered mode toggle, returning the vertical space used. Plain local closure on purpose: no widget row, no capture config, no saved state.
-    -- The shared segmented control draws it, so it looks like every other segment switch.
-    local function BuildOverridesModeToggle(parent, y)
-        -- Wider than the Raid Frames pair (162): "Conditional Overrides" is a longer label than "Custom Buff Display" and must not clip.
-        local BTN_W, BTN_H = 180, 31
-        local seg = EllesmereUI.BuildSegmentedControl({
-            parent     = parent,
-            keys       = { "spec", "cond" },
-            labels     = { spec = "Spec Overrides", cond = "Conditional Overrides" },
-            width      = BTN_W * 2,
-            square     = true,
-            height     = BTN_H,
-            undo       = false,
-            getChecked = function(key) return (EllesmereUI._overridesTabMode or "spec") == key end,
-            onToggle   = function(key)
-                if (EllesmereUI._overridesTabMode or "spec") == key then return end
-                EllesmereUI._overridesTabMode = key
-                -- Forced: the two builders render entirely different rows.
-                EllesmereUI:RefreshPage(true)
-            end,
-        })
-        seg:SetPoint("TOP", parent, "TOP", 0, y - 14)
-        seg:SetFrameLevel(parent:GetFrameLevel() + 1)
-        -- 14 above + 15 below the buttons.
-        return BTN_H + 29
-    end
+    -- CleanupProfilesRoot hooks below (keyed to PROFILES_KEY).
 
     -- FULL EXPORT tab: a warning and one button, with its own exporter (EllesmereUI.ExportFullAccountData) sharing NO code path with the
     -- Profiles tab's export flow, so nothing here changes a normal profile string.
@@ -2633,35 +2592,17 @@ initFrame:SetScript("OnEvent", function(self)
         return -y + 40
     end
 
-    -- Runs the toggle, then the selected mode's builder. Builders return total content height measured from the ORIGINAL page top (they
-    -- accumulate from the startY handed in), so the toggle's space is already included.
-    local function BuildOverridesPage(parent, yOffset)
-        local y = yOffset - BuildOverridesModeToggle(parent, yOffset)
-        if (EllesmereUI._overridesTabMode or "spec") == "cond" then
-        end
-        return 200
-    end
     -- PAGE_PRESETS is a NAVIGATION tab only: the in-game browser is retired, so the tab shows the presets-website popup over the normal Profiles page.
     -- The tab builds the profiles page and flips it to the presets subpage via the pending flag consumed at the end of _G._EUI_BuildProfilesPage.
     EllesmereUI:RegisterModule(PROFILES_KEY, {
         title       = "Profiles & Presets",
         description = "Import, export, and switch EllesmereUI profiles and presets.",
-        pages       = { PAGE_PROFILES, PAGE_PRESETS, PAGE_OVERRIDES, PAGE_FULLEXPORT },
+        pages       = { PAGE_PROFILES, PAGE_PRESETS, PAGE_FULLEXPORT },
         buildPage   = function(pageName, parent, yOffset)
             -- _G._EUI_BuildProfilesPage bypasses `parent` and builds onto the live shared _scrollFrame, and first checks the active profile against the
             -- current spec -- it can call SwitchProfile/RefreshAllAddons and pop a "Reload Required" confirmation. None of that is safe from a
             -- hidden indexing pass, so skip PAGE_PROFILES; it indexes on the player's first visit.
-            if EllesmereUI._prebuilding then
-                if pageName == PAGE_OVERRIDES then
-                    -- Index the spec list only: the conditional builder is not part of the hidden pre-build pass, and the toggle is chrome.
-                    return 200
-                end
-                return
-            end
-            if pageName == PAGE_OVERRIDES then
-                CleanupProfilesRoot()
-                return BuildOverridesPage(parent, yOffset)
-            end
+            if EllesmereUI._prebuilding then return end
             if pageName == PAGE_FULLEXPORT then
                 CleanupProfilesRoot()
                 return BuildFullExportPage(parent, yOffset)
@@ -2679,15 +2620,6 @@ initFrame:SetScript("OnEvent", function(self)
                 -- The Profiles page builds onto the SHARED profiles root, which outlives page switches, so a cached Full Export page would show
                 -- profiles content layered over it. The page itself is static, so cleanup is enough -- no rebuild.
                 CleanupProfilesRoot()
-            elseif pageName == PAGE_OVERRIDES then
-                CleanupProfilesRoot()
-                -- The override list changes while the page is cached; rebuild.
-                C_Timer.After(0, function()
-                    if EllesmereUI:GetActiveModule() == PROFILES_KEY
-                       and EllesmereUI:GetActivePage() == pageName then
-                        EllesmereUI:RefreshPage(true)
-                    end
-                end)
             elseif pageName == PAGE_PRESETS then
                 -- Retired browser: the tab shows the website popup over the
                 -- normal Profiles view. An active API import session wins --
