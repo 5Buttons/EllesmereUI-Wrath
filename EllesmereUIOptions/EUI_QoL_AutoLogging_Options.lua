@@ -8,35 +8,19 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 if not EllesmereUI._ModuleNS["EllesmereUIQoL"] then return end  -- module disabled: no options page
 
 local TRIGGER_DEFAULTS = {
-    logMythic   = true,
-    logHeroic   = true,
     logNormal   = true,
-    logLFR      = true,
     log5pp      = true,
+    logDungeon  = false,
     logArena    = true,
-    logScenario = false,
     delaystop   = true,
 }
 
 local TRIGGER_ITEMS = {
-    { key = "logMythic",   label = "Mythic Raid" },
-    { key = "logHeroic",   label = "Heroic Raid" },
-    { key = "logNormal",   label = "Normal Raid" },
-    { key = "logLFR",      label = "LFR" },
-    { key = "log5pp",      label = "Mythic+ Dungeons" },
-    { key = "logArena",    label = "Arena" },
-    { key = "logScenario", label = "Scenarios" },
+    { key = "logNormal",  label = "Raids" },
+    { key = "log5pp",     label = "Heroic Dungeons" },
+    { key = "logDungeon", label = "Normal Dungeons" },
+    { key = "logArena",   label = "Arena" },
 }
--- WoW Forever: every raid instance logs on the Raids trigger (the Normal Raid
--- key and its default) and every dungeon on the Dungeons trigger (a key only
--- that client offers, off until the player turns it on). The retail
--- difficulty, Mythic+, arena and scenario rows have nothing to match there.
-if EllesmereUI.IS_FOREVER then
-    TRIGGER_ITEMS = {
-        { key = "logNormal",  label = "Raids" },
-        { key = "logDungeon", label = "Dungeons" },
-    }
-end
 
 local function Cfg()
     if not EllesmereUIDB then return {} end
@@ -69,7 +53,7 @@ local function BuildAutoLoggingPage(pageName, parent, yOffset)
           text    = "Enable Auto Logging",
           tooltip = "Automatically starts and stops combat logging when entering or leaving a loggable instance.",
           getValue = function() return Cfg().enabled == true end,
-          -- DependentSetValue: the Warcraft Recorder row below is hidden
+          -- DependentSetValue: the Delay Logging Stop row below is hidden
           -- while auto logging is off; the flip forces the full rebuild.
           setValue = EllesmereUI.DependentSetValue(
               function() return Cfg().enabled == true end,
@@ -119,12 +103,12 @@ local function BuildAutoLoggingPage(pageName, parent, yOffset)
         EllesmereUI.RegisterWidgetRefresh(UpdateTrigDisabled)
     end
 
-    -- Warcraft Recorder row: HIDDEN entirely while Auto Logging is off.
+    -- Delay Logging Stop row: HIDDEN entirely while Auto Logging is off.
     if Cfg().enabled == true then
     _, h = W:DualRow(parent, y,
         { type    = "toggle",
-          text    = "Warcraft Recorder Compatibility",
-          tooltip = "Delays stopping combat logging by 30 seconds after leaving an instance. Recommended for Warcraft Recorder compatibility.",
+          text    = "Delay Logging Stop",
+          tooltip = "Keeps combat logging on for 30 seconds after leaving an instance.",
           getValue = function()
               local v = Cfg().delaystop
               if v == nil then return TRIGGER_DEFAULTS.delaystop end
