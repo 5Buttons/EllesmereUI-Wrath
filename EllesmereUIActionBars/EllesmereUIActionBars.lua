@@ -585,9 +585,6 @@ for _, info in ipairs(BAR_CONFIG) do
         combatHideEnabled = false,
         barVisibility = "always",
         dragShow = false,
-        -- Hide Bar When Using Gamepad: off by default; inert until a
-        -- controller is connected with gamepad support enabled.
-        gamepadHideBar = false,
         visHideHousing = false,
         visOnlyInstances = false,
         visHideMounted = false,
@@ -616,7 +613,6 @@ for _, info in ipairs(BAR_CONFIG) do
         paging = {},
         -- Auto-paging opt-outs (MainBar only; see BuildPagingConditions).
         disableFormPaging = false,
-        disableSkyridingPaging = false,
         bgEnabled = false,
         bgColor = { r = 0, g = 0, b = 0, a = 0.5 },
         bgBorderColor = { r = 0, g = 0, b = 0, a = 1 },
@@ -2263,16 +2259,16 @@ EAB_VTABLE.PAGING_STATES = {
     },
 }
 
--- Auto-paging opt-outs for MainBar. Returns noForm, noSky: suppress implicit bonusbar
--- swaps for forms/stealth/stance (bonusbar 1-4) and skyriding (bonusbar 5). Does NOT
+-- Auto-paging opt-out for MainBar. Returns noForm: suppress implicit bonusbar
+-- swaps for forms/stealth/stance (bonusbar 1-4). Does NOT
 -- cover vehicle/override/possess -- those replace abilities outright, so suppressing
 -- them would leave no way to use the vehicle. Only ever true for MainBar, the only bar
 -- the engine drives off bonusbar and the only one with these toggles.
 function EAB_VTABLE.GetAutoPagingOptOuts(barKey)
-    if barKey ~= "MainBar" then return false, false end
+    if barKey ~= "MainBar" then return false end
     local bs = EAB and EAB.db and EAB.db.profile and EAB.db.profile.bars.MainBar
-    if not bs then return false, false end
-    return bs.disableFormPaging and true or false, bs.disableSkyridingPaging and true or false
+    if not bs then return false end
+    return bs.disableFormPaging and true or false
 end
 
 function EAB_VTABLE.BuildPagingConditions(barKey, pagingConfig, defaultPage)
@@ -3328,11 +3324,10 @@ end
 --  -- the exact spike the mouseover fix removed. (On ns: 200-local cap.)
 -------------------------------------------------------------------------------
 ns._eabBarDormant = {}
--- HARD dormancy: bars whose visibility mode is "Never" (or disabled, or hidden by
--- Hide Bar When Using Gamepad) cannot become visible through ANY runtime condition --
--- no driver state, no combat edge. The only reveal paths are a settings write, the
--- Toggle Action Bar runtime override, a controller disconnect or Quick Keybind mode
--- opening (out of combat only); all four funnel through RefreshRuntimeVisibility,
+-- HARD dormancy: bars whose visibility mode is "Never" (or disabled) cannot become
+-- visible through ANY runtime condition -- no driver state, no combat edge. The only
+-- reveal paths are a settings write or the Toggle Action Bar runtime override (out
+-- of combat only); both funnel through RefreshRuntimeVisibility,
 -- which recomputes this map. While a bar is in this map EVERY per-event walk skips it,
 -- content classes included: the reveal reconcile below repaints each button from live
 -- state on the show edge, so correct-on-reveal holds at zero background cost.
@@ -3352,10 +3347,7 @@ ns.IsNeverBar = function(info)
     if info.isStance or info.isPetBar or info.visibilityOnly then return false end
     local bars = EAB.db and EAB.db.profile and EAB.db.profile.bars
     local s = bars and bars[info.key]
-    -- Hide Bar When Using Gamepad joins the set while a controller is connected
-    -- (EAB._padHide only turns on out of combat, see EAB._PadSync).
-    local never = s and (s.alwaysHidden or s.enabled == false
-        or (EAB._padHide and s.gamepadHideBar == true)) or false
+    local never = s and (s.alwaysHidden or s.enabled == false) or false
     -- Toggle override wins both ways: hiding an Always bar hard-disables its UI
     -- work; showing a Never bar wakes it. Action bindings stay live.
     local override = EAB._visOverride and EAB._visOverride[info.key]
@@ -9231,11 +9223,6 @@ end
 EAB.VIS_EDGES = { softTarget = true }
 
 local function BuildVisibilityString(info, s, visOverride)
-    -- Hide Bar When Using Gamepad compiles to the constant a Never bar gets, so
-    -- every writer that builds a bar's driver here agrees (combat-gated sites,
-    -- regen healers, housing/soft-target/pet rebuilds). An explicit override
-    -- (toggle keybind, drag, spellbook) still wins, as it does over Never.
-    if EAB._padHide and not visOverride and s.gamepadHideBar == true then return "hide" end
     local key = info.key
     local vis = visOverride or s.barVisibility or "always"
     -- An applied Visibility override replaces the whole setting, the shared option
@@ -9826,74 +9813,11 @@ ns._eabBuildSkippedBars = function()
     return built
 end
 
--------------------------------------------------------------------------------
---  Hide Bar When Using Gamepad (per bar, s.gamepadHideBar, default off; set
---  on the Global Settings Gamepad page).
---  "Using" means CONNECTED (EllesmereUI.PadConnected: gamepad support is on
---  and a controller is present), never the last-input device, so a touch of
---  the mouse cannot flicker a bar back. A hidden bar is hidden the way Never
---  hides it: its driver compiles to "hide" (BuildVisibilityString) and it
---  joins the Never set (ns.IsNeverBar). Two cached verdicts: EAB._padOn is the
---  device verdict, EAB._padHide the one every bar reader uses (_padOn, except
---  while Quick Keybind mode is open, which brings these bars back for binding).
---  Both only turn ON out of combat: the secure drivers cannot follow in
---  combat, and a still-visible bar in the Never set would skip its content
---  walks for the rest of the fight. EAB fields, not locals: 200-local cap.
--------------------------------------------------------------------------------
--- Device edges arrive through EllesmereUI.WatchPad, one call per burst; a
--- repaint only when the verdict flips.
-function EAB._PadFlush(on)
-    if on == EAB._padOn then return end
-    if InCombatLockdown() then
-        -- Keep the old verdict; the PLAYER_REGEN_ENABLED ApplyAll re-reads it.
-        EAB._padStale = true
-        ns._eabApplyDeferred = true
-        return
-    end
-    EAB._padOn = on
-    EAB:RefreshRuntimeVisibility()
-end
-
--- Watches the device edges while any bar has the toggle on (unwatched they
--- cost nothing) and re-reads the devices on the watch edge and after an edge
--- that landed in combat. Runs ahead of the Never map and the drivers, so every
--- settings path (options, profile swap, spec override) re-arms here, and once
--- from FinishSetup before its pre-lockdown driver pass. Quick Keybind mode's
--- open and close edges re-run it through RefreshRuntimeVisibility.
-function EAB._PadSync()
-    local bars = EAB.db.profile.bars
-    local any = false
-    for i = 1, #BAR_CONFIG do
-        local s = bars[BAR_CONFIG[i].key]
-        if s and s.gamepadHideBar == true then any = true break end
-    end
-    if any ~= (EAB._padArmed == true) then
-        EAB._padArmed = any
-        if any then
-            EllesmereUI.WatchPad(EAB, EAB._PadFlush)
-        else
-            EllesmereUI.UnwatchPad(EAB)
-        end
-        EAB._padStale = any or nil
-    end
-    if not any then
-        EAB._padOn = false
-    elseif EAB._padStale and not InCombatLockdown() then
-        EAB._padStale = nil
-        EAB._padOn = EllesmereUI.PadConnected()
-    end
-    local hide = EAB._padOn or false
-    if hide and not EAB._padHide and InCombatLockdown() then return end
-    EAB._padHide = hide
-end
-
 function EAB:RefreshRuntimeVisibility()
     -- Secure driver/mouse writes below are per-site combat-gated; a run
     -- during combat leaves those writes unapplied, and the REGEN_ENABLED
     -- ApplyAll (gated on this flag) is the healer.
     if InCombatLockdown() then ns._eabApplyDeferred = true end
-    -- Controller verdict first: the Never map and every driver below read it.
-    EAB._PadSync()
     -- Every settings path that can change a bar's Never/disabled status runs
     -- through here (this is where drivers re-derive), so this is the single
     -- recompute site for the hard-dormancy map the event walks gate on.
@@ -10025,8 +9949,6 @@ local MYSLOT_VIS_FIELDS = {
     -- The Match Mode scalar is its own store key outside visibilityModes; a
     -- surviving "any" makes the compiler build from the emptied set.
     "visibilityMatch",
-    -- Hide Bar When Using Gamepad would keep the bar hidden like Never.
-    "gamepadHideBar",
 }
 -- The option LANES (target/enemy/mounted macro lanes AND the Lua-only
 -- instance/housing/skyriding/resting/VEHICLE lanes) are enumerated by the
@@ -10099,7 +10021,6 @@ function EAB:SetMyslotForceShow(on)
                     for _, f in ipairs(optKeys) do s[f] = nil end
                 end
                 s.alwaysHidden = false
-                s.gamepadHideBar = false
                 s.mouseoverEnabled = false
                 -- Force FULL opacity, never the bar's real resting value: a
                 -- hidden-until-hover bar rests at mouseoverAlpha 0 (and the
@@ -10192,10 +10113,7 @@ function EAB:ToggleVisKey(key)
             local saved = s.barVisibility or "always"
             if saved == "always" or saved == "never" then
                 participants[#participants + 1] = info.key
-                -- A controller-hidden bar counts as hidden (as Never does), so
-                -- the first press shows it.
-                local eff = (self._visOverride and self._visOverride[info.key])
-                    or ((self._padHide and s.gamepadHideBar == true) and "never") or saved
+                local eff = (self._visOverride and self._visOverride[info.key]) or saved
                 if eff == "always" then anyShown = true end
             end
         end
@@ -11945,13 +11863,13 @@ local function UpdateKeybinds()
             -- Auto-paging opt-outs need the click route for the mirror-image
             -- reason: bonusbar stays a native engine concept whether or not
             -- we page off it, so ACTIONBUTTONn still resolves to the
-            -- form/skyriding slot after we deliberately STOP the icon from
+            -- form slot after we deliberately STOP the icon from
             -- following it. Left native, a stealthed keypress casts the
             -- page-7 ability the button no longer shows (the show-one/
             -- fire-another split GetClassPagingConditions warns about). Cost:
             -- press-and-hold repeat on MainBar while the opt-out is on.
             if info.key == "MainBar" and bs
-               and (bs.disableFormPaging or bs.disableSkyridingPaging) then
+               and bs.disableFormPaging then
                 barHasCustomPaging = true
             end
             for i, btn in ipairs(btns) do
@@ -12553,8 +12471,7 @@ function EAB._UpdateSpellbookNeverBars(resync)
         for _, info in ipairs(BAR_CONFIG) do
             local s = EAB.db.profile.bars[info.key]
             if s and s.spellbookShow and s.enabled ~= false
-               and ((s.barVisibility or "always") ~= "always" or s.alwaysHidden
-                    or (EAB._padHide and s.gamepadHideBar == true))
+               and ((s.barVisibility or "always") ~= "always" or s.alwaysHidden)
                and not (EAB._visOverride and EAB._visOverride[info.key]) then
                 EAB._visOverride = EAB._visOverride or {}
                 EAB._visOverride[info.key] = "always"
@@ -12869,7 +12786,7 @@ local function RegisterWithUnlockMode()
                 -- a saved-Always bar toggled off does not.
                 local ov = EAB._visOverride and EAB._visOverride[info.key]
                 if ov then return ov == "never" end
-                return s.alwaysHidden or (EAB._padHide and s.gamepadHideBar == true)
+                return s.alwaysHidden
             end,
             getFrame = function() return barFrames[info.key] end,
             getSize = function()
@@ -13758,8 +13675,7 @@ function EAB:FinishSetup()
                 if not info.isStance and not info.isPetBar then
                     local s = EAB.db.profile.bars[info.key]
                     local frame = barFrames[info.key]
-                    if s and frame and not s.alwaysHidden
-                       and not (EAB._padHide and s.gamepadHideBar == true) then
+                    if s and frame and not s.alwaysHidden then
                         local vis = s.barVisibility or "always"
                         -- Any visibility option at all counts: a bar the player cannot
                         -- see is a bar they cannot drop a spell onto, so surfacing one
@@ -14663,13 +14579,11 @@ function EAB:FinishSetup()
             local petFrame = barFrames["PetBar"]
             local petS = self.db.profile.bars["PetBar"]
             -- Not while a runtime rule owns the driver (a surfacing override from
-            -- the toggle keybind or the spellbook, or Hide Bar When Using
-            -- Gamepad): RefreshRuntimeVisibility registered that string (an
+            -- the toggle keybind or the spellbook): RefreshRuntimeVisibility registered that string (an
             -- override keeps the [pet] term), and a plain rebuild here would
             -- stomp it on the reveal's own reconcile pass.
             if petInfo and petFrame and petS and not petS.alwaysHidden
-               and not (self._visOverride and self._visOverride.PetBar)
-               and not (self._padHide and petS.gamepadHideBar == true) then
+               and not (self._visOverride and self._visOverride.PetBar) then
                 RegisterAttributeDriver(petFrame, "state-visibility", BuildVisibilityString(petInfo, petS))
             end
         end
@@ -14808,10 +14722,6 @@ function EAB:FinishSetup()
     -- _eabLastVisStr cache skips unchanged re-registrations, so the later ApplyAll
     -- pass is a no-op for these. Extra bars (built on a later timer) are nil-skipped
     -- here, exactly as on a normal login.
-    -- Controller verdict first (Hide Bar When Using Gamepad): on a combat
-    -- reload this is the last out-of-combat moment, and the first
-    -- RefreshRuntimeVisibility only lands after lockdown is back.
-    self._PadSync()
     self:ApplyCombatVisibility()
     self:UpdateVehicleBarWatch()
 

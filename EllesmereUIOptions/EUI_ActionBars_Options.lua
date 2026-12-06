@@ -4685,10 +4685,7 @@ initFrame:SetScript("OnEvent", function(self)
                               getValue=function() return SGet("disableFormPaging") or false end,
                               setValue=function(v) SetAutoPageOptOut("disableFormPaging", v) end,
                               tooltip="Keep Action Bar 1 on its current page when you shapeshift, stealth, or change stance, instead of swapping to that form's bar.\n\nKeybinds follow what the bar shows, so the key always casts the icon you see. Press-and-hold repeat casting is turned off on Action Bar 1 while this is enabled." },
-                            { type="toggle", text="Disable Skyriding Paging",
-                              getValue=function() return SGet("disableSkyridingPaging") or false end,
-                              setValue=function(v) SetAutoPageOptOut("disableSkyridingPaging", v) end,
-                              tooltip="Keep Action Bar 1 on its current page while skyriding, instead of swapping to the skyriding bar.\n\nYour skyriding abilities live on that bar, so put them on another bar before enabling this. Press-and-hold repeat casting is turned off on Action Bar 1 while this is enabled." });  y = y - h
+                            { type="spacer" });  y = y - h
                     end
 
                     local pagingArrowsWidget
