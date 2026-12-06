@@ -974,16 +974,16 @@ local function BarDims(n, rows, s, pad)
 end
 LS.BarDims = BarDims
 
--- The raid container's base (4 group) footprint and the party container.
+-- The raid container's base (5 group, 3.3.5 25-man) footprint and the party container.
 function LS.RaidFootprint(fw, fh, unitGrowth, groupGrowth, cs, gs)
     cs, gs = cs or -1, gs or -1
     local vUnit = unitGrowth == "DOWN" or unitGrowth == "UP"
     local gw, gh
     if vUnit then gw, gh = fw, 5 * fh + 4 * cs else gw, gh = 5 * fw + 4 * cs, fh end
     if groupGrowth == "DOWN" or groupGrowth == "UP" then
-        return gw, 4 * gh + 3 * gs
+        return gw, 5 * gh + 4 * gs
     end
-    return 4 * gw + 3 * gs, gh
+    return 5 * gw + 4 * gs, gh
 end
 function LS.PartyFootprint(fw, fh, horizontal, cs)
     cs = cs or -1
@@ -1175,7 +1175,7 @@ end
 -- 2026-12-01). The group frames there grow down in rows of five, and the
 -- rows a big raid needs can run onto Blizzard's bottom row or off the screen
 -- (WoW Forever's 40 player raids). Each Raid & Party Frames size tier whose
--- groups the rows cannot hold (25: five groups, 30: six, 40: eight) runs
+-- groups the rows cannot hold (30: six groups, 40: eight; 25 is the base) runs
 -- eight columns of five instead, centered under the bar (Center Groups),
 -- from just under what hangs below the elements beside the bar (the frames'
 -- cast bars and debuffs), in frames as large as the set's own (fw0, fh0) but
@@ -1184,11 +1184,11 @@ end
 -- BIG_MIN_H tall (a small screen), the block starts at the bar instead, held
 -- in between the frames beside it, if that gives taller frames. The rows
 -- keep every size they hold. Returns nil (the rows hold every size, or no
--- raid placed), else { tiers = { [25] = true, ... }, w, h, oy }: the frame
+-- raid placed), else { tiers = { [30] = true, ... }, w, h, oy }: the frame
 -- size and the tier's top below the base box's top (Raid & Party Frames'
 -- tier offsetY). The module's group and cell spacing is -1 (borders
 -- overlap), as LS.RaidFootprint has it.
-local BIG_TIERS = { { 25, 5 }, { 30, 6 }, { 40, 8 } }
+local BIG_TIERS = { { 30, 6 }, { 40, 8 } }  -- 3.3.5: 25 is the base box
 local BIG_MIN_H = 24
 function LS.BigRaidTiers(set, res, fw0, fh0, W)
     local rf = set.bigRaid and res and res.el and res.el.RF_RaidFrames

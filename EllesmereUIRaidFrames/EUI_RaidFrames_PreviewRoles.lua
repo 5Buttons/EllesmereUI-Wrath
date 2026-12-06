@@ -27,13 +27,13 @@ local previewClassTokens = I.previewClassTokens
 local db
 RF.dbSetters[#RF.dbSetters + 1] = function(v) db = v end
 
--- Preview role assignments: 2 tanks, 4 healers, 14 DPS.
+-- Preview role assignments: 2 tanks, 6 healers, 17 DPS (a WotLK 25).
 -- Player (slot 1) uses their real role and counts toward the total.
-local previewRoles = {}  -- [1..20] = "TANK"/"HEALER"/"DAMAGER"
+local previewRoles = {}  -- [1..ns.RF_PREVIEW_N] = "TANK"/"HEALER"/"DAMAGER"
 
 local function BuildPreviewRoles()
     -- Clear numeric role assignments but preserve random state (underscore keys)
-    for i = 1, 20 do previewRoles[i] = nil end
+    for i = 1, ns.RF_PREVIEW_N do previewRoles[i] = nil end
     wipe(previewClassTokens)
 
     -- Effective role: the player's spec wins over a stale assigned role
@@ -45,7 +45,7 @@ local function BuildPreviewRoles()
     local _, pct = UnitClass("player")
     previewClassTokens[1] = pct or "WARRIOR"
 
-    -- EUI LEGENDS: slots 2-20 come from the permanent named roster (event
+    -- EUI LEGENDS: slots 2-25 come from the permanent named roster (event
     -- winners + team) -- fixed name/class/role triples instead of the old
     -- round-robin class pools. ns._pvNames rides along through the sort.
     --
@@ -74,7 +74,7 @@ local function BuildPreviewRoles()
     end
     ns._pvNames = ns._pvNames or {}
     ns._pvNames[1] = nil  -- slot 1 = the player's real name
-    for i = 2, 20 do
+    for i = 2, ns.RF_PREVIEW_N do
         local e = ns._PV_ROSTER[i - 1]
         local role, class = e.role, e.class
         local reroll = previewRoles._hpalPick[i - 1]
@@ -101,7 +101,7 @@ local function BuildPreviewRoles()
     previewRoles._playerSlot = 1  -- default: player is slot 1
 
     if sortMode == "ROLE" or showSelfFirst or prioritizeClass then
-        for g = 0, 3 do
+        for g = 0, ns.RF_PREVIEW_N / 5 - 1 do
             local base = g * 5
             -- Build sortable list for this group
             local group = {}
@@ -201,7 +201,7 @@ local function BuildPreviewRoles()
 
         -- Pick a random tank for the aggro indicator
         local tanks = {}
-        for i = 1, 20 do
+        for i = 1, ns.RF_PREVIEW_N do
             if previewRoles[i] == "TANK" then tanks[#tanks + 1] = i end
         end
         previewRoles._threatIndex = tanks[math.random(#tanks)] or 1

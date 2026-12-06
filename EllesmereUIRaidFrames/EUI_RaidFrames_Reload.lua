@@ -456,7 +456,7 @@ ns._RFIsGridFlow = function(g)
 end
 
 -- Groups per column (DOWNRIGHT) or per row (RIGHTDOWN) before the grid wraps.
--- Defaults to 2, so a 20-man raid lands on the classic 2x2 block.
+-- Defaults to 2 (retail's 20-man 2x2 block; the 3.3.5 base box has five groups).
 ns._RF_GRID_DEFAULT = 2
 
 -- Effective grid line length: the size tier override's own groupGridSize when it
@@ -699,40 +699,39 @@ ns._RFTierTopLeft = function(tw, th, unitGrowth, groupGrowth, ox, oy, centered)
 end
 
 -- Resolve the active size tier bucket and its override table, cascading
--- toward 20 (10 falls back to 15, 30 falls back to 25). The single copy of
--- the cascade -- _GetRaidSizeFrameDimensions, ReloadFrames and
--- _ApplyTierOffset all route through here. Returns tier, override; the
--- override is nil for the base 20 tier or when none is defined.
+-- toward the base 25 (3.3.5: WotLK raids are 10 and 25; 10 falls back to 15,
+-- 15 to 20, 40 to 30). The single copy of the cascade --
+-- _GetRaidSizeFrameDimensions, ReloadFrames and _ApplyTierOffset all route
+-- through here. Returns tier, override; the override is nil for the base 25
+-- tier or when none is defined.
+ns.RF_BASE_TIER = 25
 ns._RFResolveTierOverride = function(numMembers)
     local overrides = db.profile.raidSizeOverrides
-    if not overrides or not numMembers or numMembers <= 0 then return 20, nil end
+    if not overrides or not numMembers or numMembers <= 0 then return 25, nil end
     -- User-tunable switch boundaries (per-tier cog sliders): the LOWER tiers
     -- store the highest count they COVER (sizeCap), the UPPER tiers the
-    -- count they ENGAGE at (sizeMin). Absent keys reproduce the classic
-    -- cascade exactly (10/15/20, 25 engaging at 21, 30 at 26, 40 at 31), so
-    -- profiles that never touch the sliders resolve byte-identically.
-    local o10, o15, o25, o30, o40 = overrides[10], overrides[15], overrides[25], overrides[30], overrides[40]
+    -- count they ENGAGE at (sizeMin). Absent keys give 10/15/20 (covering
+    -- up to 10, 15, 20), 25 base up to 25, 30 engaging at 26, 40 at 31.
+    local o10, o15, o20, o30, o40 = overrides[10], overrides[15], overrides[20], overrides[30], overrides[40]
     local b10 = (o10 and o10.sizeCap) or 10
     local b15 = (o15 and o15.sizeCap) or 15
-    local b25 = (o25 and o25.sizeMin) or 21
+    local b20 = (o20 and o20.sizeCap) or 20
     local b30 = (o30 and o30.sizeMin) or 26
     local b40 = (o40 and o40.sizeMin) or 31
     local tier
     if numMembers <= b10 then    tier = 10
     elseif numMembers <= b15 then tier = 15
-    elseif numMembers < b25 then tier = 20
+    elseif numMembers <= b20 then tier = 20
     elseif numMembers < b30 then tier = 25
     elseif numMembers < b40 then tier = 30
     else                         tier = 40
     end
-    if tier == 20 then return 20, nil end
-    local ov
-    if tier < 20 then
-        ov = overrides[tier] or (tier == 10 and overrides[15]) or nil
-    else
-        ov = overrides[tier]
-        if not ov and tier == 30 then ov = overrides[25] end
-        if not ov and tier == 40 then ov = overrides[30] or overrides[25] end
+    if tier == 25 then return 25, nil end
+    local ov = overrides[tier]
+    if not ov then
+        if tier == 10 then ov = overrides[15] or overrides[20]
+        elseif tier == 15 then ov = overrides[20]
+        elseif tier == 40 then ov = overrides[30] end
     end
     return tier, ov or nil
 end

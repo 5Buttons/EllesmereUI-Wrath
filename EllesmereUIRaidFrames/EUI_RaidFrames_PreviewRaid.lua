@@ -112,7 +112,7 @@ local function RefreshPreview()
     -- grid flow = wraps every ns._RFGridSize groups), same helper the live
     -- layout places real groups through.
     local gridN = ns._RFGridSize(nil, s)
-    local gSlots, minGX, maxGY = ns._RFGroupFlow(groupGrowth, groupW, groupH, gs, 4, nil, gridN)
+    local gSlots, minGX, maxGY = ns._RFGroupFlow(groupGrowth, groupW, groupH, gs, MOVER_GROUPS, nil, gridN)
 
     -- Unit step within a group
     local uStepX, uStepY = 0, 0
@@ -173,7 +173,7 @@ local function RefreshPreview()
     -- Hide all preview frames first
     for _, f in ipairs(previewFrames) do f:Hide() end
 
-    -- The 20-player preview keeps subgroup identities while moving each
+    -- The raid preview keeps subgroup identities while moving each
     -- group's five frames to its visual slot.
     local groupOrder = s.customGroupOrder and not s.mergeGroups
         and ns._RFValidatedGroupOrder(s.groupOrder)
@@ -182,16 +182,16 @@ local function RefreshPreview()
         previewSlotByGroup = {}
         local previewSlot = 0
         for _, group in ipairs(groupOrder) do
-            if group <= 4 then
+            if group <= MOVER_GROUPS then
                 previewSlotByGroup[group] = previewSlot
                 previewSlot = previewSlot + 1
             end
         end
     end
 
-    -- Place 20 preview frames: 4 groups x 5 units
+    -- Place the preview frames: MOVER_GROUPS groups x 5 units
     local frameIdx = 0
-    for g = 0, 3 do
+    for g = 0, MOVER_GROUPS - 1 do
         local displaySlot = previewSlotByGroup and previewSlotByGroup[g + 1] or g
         local gx = gSlots[displaySlot][1] - minGX
         local gy = gSlots[displaySlot][2] - maxGY

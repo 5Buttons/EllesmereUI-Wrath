@@ -1412,14 +1412,14 @@ ns._previewInitialized = false
 local function InitPreviewHealthValues()
     if ns._previewInitialized then return end
     ns._previewInitialized = true
-    for i = 1, 20 do
+    for i = 1, ns.RF_PREVIEW_N do
         previewHealthValues[i] = 40 + math.random(60)
         previewPowerValues[i] = 50 + math.random(50)
         ns.previewAbsorbValues[i] = 0
         ns.previewHealAbsorbValues[i] = 0
     end
     -- Assign shields: at least 1 per group of 5, plus a few random extras
-    for g = 0, 3 do
+    for g = 0, ns.RF_PREVIEW_N / 5 - 1 do
         -- Guaranteed 1 per group
         local slot = g * 5 + math.random(5)
         ns.previewAbsorbValues[slot] = 5 + math.random(25)
@@ -1433,7 +1433,7 @@ local function InitPreviewHealthValues()
     end
     -- Assign heal absorbs: 2 random slots
     local haPool = {}
-    for i = 2, 20 do haPool[#haPool + 1] = i end
+    for i = 2, ns.RF_PREVIEW_N do haPool[#haPool + 1] = i end
     for i = #haPool, 2, -1 do
         local j = math.random(i)
         haPool[i], haPool[j] = haPool[j], haPool[i]
@@ -1443,9 +1443,9 @@ local function InitPreviewHealthValues()
 
     -- Assign heal prediction: 2 random slots (non-full-health frames)
     ns.previewHealPredValues = {}
-    for i = 1, 20 do ns.previewHealPredValues[i] = 0 end
+    for i = 1, ns.RF_PREVIEW_N do ns.previewHealPredValues[i] = 0 end
     local hpPool = {}
-    for i = 1, 20 do
+    for i = 1, ns.RF_PREVIEW_N do
         if previewHealthValues[i] < 95 then hpPool[#hpPool + 1] = i end
     end
     for i = #hpPool, 2, -1 do
@@ -1457,9 +1457,9 @@ local function InitPreviewHealthValues()
 
     -- Reduced max health: 2 random slots with 10-25% health loss
     ns.previewReducedMaxHealth = {}
-    for i = 1, 20 do ns.previewReducedMaxHealth[i] = 0 end
+    for i = 1, ns.RF_PREVIEW_N do ns.previewReducedMaxHealth[i] = 0 end
     local rmhPool = {}
-    for i = 2, 20 do rmhPool[#rmhPool + 1] = i end
+    for i = 2, ns.RF_PREVIEW_N do rmhPool[#rmhPool + 1] = i end
     for i = #rmhPool, 2, -1 do
         local j = math.random(i)
         rmhPool[i], rmhPool[j] = rmhPool[j], rmhPool[i]

@@ -206,7 +206,9 @@ end
 --  fills a row of that many before the next row starts below, instead of one
 --  continuous run.
 -------------------------------------------------------------------------------
-local MOVER_GROUPS = 4
+-- 3.3.5: the base box holds a 25-player raid (WotLK 10/25), five groups.
+local MOVER_GROUPS = 5
+ns.RF_PREVIEW_N = MOVER_GROUPS * 5  -- raid preview frames
 
 -- The separated layout's group slot origins, refilled by every pass
 -- (ns._RFGroupFlow's out table).

@@ -634,17 +634,17 @@ local function BuildMainPage(pageName, parent, yOffset)
     EllesmereUI.BuildSectionUnlockJump(hdr, { key = "RF_RaidFrames" })
 
     _, h = W:DualRow(parent, y,
-        { type="slider", text="20 Man Frame Width", min=40, max=300, step=1,
+        { type="slider", text="25 Man Frame Width", min=40, max=300, step=1,
           getValue=function() return SVal("frameWidth", 72) end,
           setValue=function(v) SSet("frameWidth", v) end },
-        { type="slider", text="20 Man Frame Height", min=20, max=150, step=1,
+        { type="slider", text="25 Man Frame Height", min=20, max=150, step=1,
           getValue=function() return SVal("frameHeight", 46) end,
           setValue=function(v) SSet("frameHeight", v) end });  y = y - h
 
     -- One row per defined custom raid size.
     do
-        local CUSTOM_TIERS = { 10, 15, 25, 30, 40 }
-        local TIER_LABELS = { [10] = "10 Man", [15] = "15 Man", [25] = "25 Man", [30] = "30 Man", [40] = "40 Man" }
+        local CUSTOM_TIERS = { 10, 15, 20, 30, 40 }
+        local TIER_LABELS = { [10] = "10 Man", [15] = "15 Man", [20] = "20 Man", [30] = "30 Man", [40] = "40 Man" }
         local overrides = db.profile.raidSizeOverrides
         local EYE_VISIBLE   = EllesmereUI.EYE_VISIBLE_ICON
         local EYE_INVISIBLE = EllesmereUI.EYE_INVISIBLE_ICON
@@ -833,9 +833,8 @@ local function BuildMainPage(pageName, parent, yOffset)
                     local TIER_BOUNDS = {
                         [10] = { key = "sizeCap", label = "Covers Up To", def = 10, min = 5,  max = 14 },
                         [15] = { key = "sizeCap", label = "Covers Up To", def = 15, min = 11, max = 19 },
-                        [25] = { key = "sizeMin", label = "Switch At", def = 21, min = 21, max = 30,
-                                 tip = "Group size where this replaces the 20 Man layout." },
-                        [30] = { key = "sizeMin", label = "Switch At", def = 26, min = 22, max = 40,
+                        [20] = { key = "sizeCap", label = "Covers Up To", def = 20, min = 16, max = 24 },
+                        [30] = { key = "sizeMin", label = "Switch At", def = 26, min = 26, max = 40,
                                  tip = "Group size where this replaces the 25 Man layout." },
                         [40] = { key = "sizeMin", label = "Switch At", def = 31, min = 31, max = 40,
                                  tip = "Group size where this replaces the 30 Man layout." },
@@ -981,7 +980,7 @@ local function BuildMainPage(pageName, parent, yOffset)
                       local tier = tonumber(v)
                       if not tier then return end
                       local ovs = ns._EnsureRaidSizeOverrides()
-                      -- Seed from the current 20 man size.
+                      -- Seed from the current 25 man size.
                       ovs[tier] = {
                           width = db.profile.frameWidth or 125,
                           height = db.profile.frameHeight or 60,

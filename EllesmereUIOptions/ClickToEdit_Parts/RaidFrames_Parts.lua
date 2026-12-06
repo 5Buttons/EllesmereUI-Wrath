@@ -105,9 +105,9 @@ end
 --  Elements and their links: each frame opens its own size row
 -------------------------------------------------------------------------------
 -- The raid size tier the raid frames take now: its own size row (the options
--- build it as the tier's label and " Frame Width"), else the 20 Man row.
-local TIERS = { 10, 15, 25, 30, 40 }
-local TIER_ROWS = { [10] = "10 Man Frame Width", [15] = "15 Man Frame Width", [25] = "25 Man Frame Width",
+-- build it as the tier's label and " Frame Width"), else the 25 Man row.
+local TIERS = { 10, 15, 20, 30, 40 }
+local TIER_ROWS = { [10] = "10 Man Frame Width", [15] = "15 Man Frame Width", [20] = "20 Man Frame Width",
     [30] = "30 Man Frame Width", [40] = "40 Man Frame Width" }
 local function RaidSizeRow()
     local ov = NS._activeTierOverride
@@ -117,7 +117,7 @@ local function RaidSizeRow()
             if ovs[TIERS[i]] == ov then return TIER_ROWS[TIERS[i]] end
         end
     end
-    return "20 Man Frame Width"
+    return "25 Man Frame Width"
 end
 local function RaidSizeNav() return FOLDER, PAGE_RAID, "FRAME SIZES", RaidSizeRow() end
 
