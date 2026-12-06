@@ -25,12 +25,9 @@ end
 -------------------------------------------------------------------------------
 --  Visual Settings  (edit these to adjust the look -- values only, no tables)
 -------------------------------------------------------------------------------
--- Accent color -- canonical default: #0CD29D teal. The Forever client opens
--- on #DCA77F (soft bronze) instead; a chosen accent always wins over this.
+-- Accent color -- default: #0CD29D teal. 3.3.5 port: the house teal, not
+-- Forever's bronze, although the port runs on the Forever branches.
 local DEFAULT_ACCENT_R, DEFAULT_ACCENT_G, DEFAULT_ACCENT_B = 12/255, 210/255, 157/255
-if EUI_CLIENT_FOREVER == true then
-    DEFAULT_ACCENT_R, DEFAULT_ACCENT_G, DEFAULT_ACCENT_B = 220/255, 167/255, 127/255
-end
 
 -- Theme presets: { accentR, accentG, accentB, bgFile }
 -- bgFile is relative to MEDIA_PATH (resolved later after MEDIA_PATH is defined)
@@ -48,9 +45,9 @@ local THEME_PRESETS = {
     ["Custom Color"]   = nil,  -- user-chosen via color picker
 }
 local THEME_ORDER = { "EllesmereUI", "EllesmereUI Original", "EllesmereUI Forever", "Horde", "Alliance", "Faction (Auto)", "Midnight", "Dark", "Pixels", "Class Colored", "Custom Color" }
--- The theme in force when none was chosen: the Forever client opens on its own
--- backdrop, every other client on the house one. A chosen theme always wins.
-EllesmereUI.DEFAULT_THEME = (EUI_CLIENT_FOREVER == true) and "EllesmereUI Forever" or "EllesmereUI"
+-- The theme in force when none was chosen (3.3.5 port: the house one, not
+-- Forever's bronze). A chosen theme always wins.
+EllesmereUI.DEFAULT_THEME = "EllesmereUI"
 -- Background file paths per theme (relative to MEDIA_PATH, in backgrounds/ subfolder)
 local THEME_BG_FILES = {
     ["EllesmereUI"]   = "backgrounds\\eui-bg-new.tga",
