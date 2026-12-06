@@ -129,41 +129,9 @@ local BTN_UNPARK_FILLED = [[
         end
 ]]
 
--- Clear ActionButton1's showgrid (all: every bit, else only bit 1) inside the
--- controller, so the value stays secure for Blizzard's next read of it (an
--- attribute written by addon code would taint Blizzard's pickup handler).
--- Out of combat only; a combat call waits for combat to end.
-local CVAR_GRID_REASON = ACTION_BUTTON_SHOW_GRID_REASON_CVAR or 1
-local function ClearMonitorGrid(all)
-    local ab1 = ActionButton1
-    if not ab1 then return end
-    if InCombatLockdown() then
-        ns.CombatQueue.Defer(all and "EABMonitorGridAll" or "EABMonitorGrid", function() ClearMonitorGrid(all) end)
-        return
-    end
-    local cur = ab1:GetAttribute("showgrid") or 0
-    if cur == 0 or (not all and cur % 2 == 0) then return end
-    ActionButtonController:SetFrameRef("eab-ab1", ab1)
-    ActionButtonController:Execute(all and [[
-        self:GetFrameRef("eab-ab1"):SetAttribute("showgrid", 0)
-    ]] or [[
-        local b = self:GetFrameRef("eab-ab1")
-        local cur = b:GetAttribute("showgrid") or 0
-        if cur % 2 == 1 then b:SetAttribute("showgrid", cur - 1) end
-    ]])
-end
-
--- Showgrid monitor: when Blizzard changes ActionButton1's showgrid
--- (a spell, item or action picked up, in combat too), propagate to all our
--- buttons. Blizzard writes it only when the whole value flips
--- (BaseActionButtonMixin:SetShowGrid compares GetShowGrid(), any bit, with the
--- new state), and Edit Mode keeps bit 1 (its CVAR reason) set while Action Bar
--- 1's Always Show Buttons is on (UpdateSystemSettingAlwaysShowButtons): with
--- it on no pickup ever wrote the attribute, and no empty slot showed for a
--- spell or item picked up in combat (website bug #586). ActionButton1 is
--- hidden for good, so the bit draws nothing: it is cleared after every Edit
--- Mode write, and the whole value once at setup.
--- Edges only (the last value seen is kept in _eabMonLast). A grid-on edge
+-- Showgrid monitor: when Blizzard changes ActionButton1's showgrid (a spell,
+-- item or action picked up, in combat too), propagate to all our buttons.
+-- Edges only (the last state seen is kept in _eabMonOn). A grid-on edge
 -- reveals only in combat: out of combat the settled Lua path (OnGridChange)
 -- does it, and every pickup / place pair of a scripted bag sort (hundreds per
 -- frame) would otherwise run the broadcast over every button. A grid-off edge
@@ -173,29 +141,26 @@ end
 -- themselves, ends hidden too.
 local function InitShowGridMonitor()
     if not ActionButton1 then return end
+    -- 3.3.5: ActionButton1 lost its events with the stock bar (QuietlyHide-
+    -- BlizzButton). Only the grid pair comes back: Blizzard's secure handler
+    -- (ActionButton_ShowGrid/HideGrid) counts "showgrid" up and down on every
+    -- pickup and drop, in combat too, and statehidden keeps the button unseen.
+    ActionButton1:RegisterEvent("ACTIONBAR_SHOWGRID")
+    ActionButton1:RegisterEvent("ACTIONBAR_HIDEGRID")
+    -- 3.3.5 "showgrid" is that counter, not retail's reason bitmask: any
+    -- value from 1 is a drag in progress, mapped to our GAME_EVENT reason.
     ActionButtonController:WrapScript(ActionButton1, "OnAttributeChanged", [[
         if name ~= "showgrid" then return end
-        local v = value or 0
-        local last = _eabMonLast or 0
-        _eabMonLast = v
+        local on = (value or 0) >= 1
+        if on == (_eabMonOn or false) then return end
+        _eabMonOn = on
         local combat = PlayerInCombat()
-        for r = 2, 4, 2 do
-            local on = v % (r * 2) >= r
-            if on ~= (last % (r * 2) >= r) then
-                if not on then
-                    control:RunAttribute("SetShowGrid", false, r, combat)
-                elseif combat then
-                    control:RunAttribute("SetShowGrid", true, r)
-                end
-            end
+        if not on then
+            control:RunAttribute("SetShowGrid", false, 2, combat)
+        elseif combat then
+            control:RunAttribute("SetShowGrid", true, 2)
         end
     ]])
-    if type(ActionButton1.SetShowGrid) == "function" then
-        hooksecurefunc(ActionButton1, "SetShowGrid", function(_, show, reason)
-            if show and reason == CVAR_GRID_REASON then ClearMonitorGrid(false) end
-        end)
-    end
-    ClearMonitorGrid(true)
 end
 
 -- The controller's own transient bits (2, 4) come back off only through the
