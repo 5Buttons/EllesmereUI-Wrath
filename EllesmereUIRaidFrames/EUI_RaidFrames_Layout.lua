@@ -372,7 +372,7 @@ ns._LayoutGroupsImpl = function()
             -- Sort By = FrameSort own it the same way.
             ns._flatGfStr = gfStr
             local selfOwnsHeader = (s.showSelfFirst or s.showSelfLast
-                or (s.prioritizeClass == true and s.sortMode == "ROLE")
+                or s.sortMode == "ROLE"  -- 3.3.5: Role sort is a nameList
                 or s.sortMode == "FRAMESORT") and IsInRaid()
             if not selfOwnsHeader and ns._flatHeader:GetAttribute("groupFilter") ~= gfStr then
                 ns._flatHeader:SetAttribute("groupFilter", gfStr)

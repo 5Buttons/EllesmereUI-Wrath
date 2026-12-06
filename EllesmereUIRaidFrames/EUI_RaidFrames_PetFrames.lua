@@ -261,7 +261,7 @@ PF.ApplyRange = function(b)
         return
     end
     local s = FB.Source(b)
-    b:SetAlphaFromBoolean(UnitInRange(unit), ca, (s.oorAlpha or 0.4) * ca)
+    b:SetAlpha(ns._RFInRange(unit) and ca or (s.oorAlpha or 0.4) * ca)
 end
 
 -- fn(b, unit) on every pet button on screen: the header's, and beside the party frames the Beside
