@@ -117,7 +117,7 @@ return {
         H.phase = "party updates"
         H.units.party2.health = 1500
         H.fireEvent("UNIT_HEALTH", "party2")
-        H.auras.party1 = { { name = "Frost Fever", icon = "Interface\Icons\Spell_DeathKnight_FrostFever",
+        H.auras.party1 = { { name = "Frost Fever", icon = "Interface\\Icons\\Spell_DeathKnight_FrostFever",
             duration = 15, remaining = 10, caster = "target", harmful = true, debuffType = "Disease" } }
         H.fireEvent("UNIT_AURA", "party1")
         H.fireEvent("READY_CHECK", "Thrall", 30)
@@ -209,6 +209,23 @@ return {
             end
         end
         H.expect(pages > 0, "no Raid Frames option pages")
+
+        -- Retail atlases -> 3.3.5 art (Compat_Widgets ATLAS table)
+        H.phase = "atlas"
+        local t = G.UIParent:CreateTexture()
+        t:SetAtlas("UI-LFG-RoleIcon-Healer-Micro-GroupFinder")
+        H.out("atlas healer -> " .. tostring(t:GetTexture()))
+        H.expect(tostring(t:GetTexture()):find("PORTRAITROLES"), "role atlas not mapped")
+        t:SetAtlas("RaidFrame-Icon-DebuffMagic")
+        H.expect(tostring(t:GetTexture()):find("DispelMagic"), "dispel atlas not mapped")
+        -- WotLK buff presets: Renew (139) follows every rank up to 48068
+        local renew = G.EllesmereUI.BUFF_PRESETS.spells.coreheals[139]
+        local hasTop = false
+        for _, a in ipairs(renew and renew.alts or {}) do if a == 48068 then hasTop = true end end
+        H.out("Renew alts: " .. #(renew and renew.alts or {}))
+        H.expect(hasTop, "Renew preset lacks rank 14 (48068)")
+        t:SetAtlas("No-Such-Atlas")
+        H.expect(t:GetTexture() == nil, "unknown atlas left old art: " .. tostring(t:GetTexture()))
         H.slash("/eui")
         H.run(1)
     end,

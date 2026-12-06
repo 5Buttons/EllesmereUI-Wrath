@@ -603,7 +603,26 @@ function CSpell.IsSpellUsable(spell)
 end
 function CSpell.IsSpellHarmful(spell) local n = SpellName(spell); return n and IsHarmfulSpell(n) and true or false end
 function CSpell.IsSpellHelpful(spell) local n = SpellName(spell); return n and IsHelpfulSpell(n) and true or false end
-CSpell.IsSpellPassive = retFalse
+-- 3.3.5 knows "passive" only per spellbook slot (IsPassiveSpell(index, book)):
+-- id -> passive from one scan of the player's book, redone after SPELLS_CHANGED.
+local passiveByID
+do
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("SPELLS_CHANGED")
+    f:SetScript("OnEvent", function() passiveByID = nil end)
+end
+function CSpell.IsSpellPassive(spell)
+    if not passiveByID then
+        passiveByID = {}
+        local _, _, offset, num = GetSpellTabInfo(GetNumSpellTabs())
+        for i = 1, (offset or 0) + (num or 0) do
+            local id = SpellIDFromLink(GetSpellLink(i, BOOKTYPE_SPELL))
+            if id then passiveByID[id] = IsPassiveSpell(i, BOOKTYPE_SPELL) and true or false end
+        end
+    end
+    local id = type(spell) == "number" and spell or SpellIDFromLink(GetSpellLink(spell))
+    return id ~= nil and passiveByID[id] == true
+end
 CSpell.IsSpellImportant = retFalse
 CSpell.IsPressHoldReleaseSpell = retFalse
 CSpell.IsAutoAttackSpell = function(spell) return spell == 6603 end
@@ -1151,11 +1170,30 @@ DefMissing("CALENDAR_FULLDATE_MONTH_NAMES", { FULLDATE_MONTH_JANUARY, FULLDATE_M
     FULLDATE_MONTH_MARCH, FULLDATE_MONTH_APRIL, FULLDATE_MONTH_MAY, FULLDATE_MONTH_JUNE,
     FULLDATE_MONTH_JULY, FULLDATE_MONTH_AUGUST, FULLDATE_MONTH_SEPTEMBER,
     FULLDATE_MONTH_OCTOBER, FULLDATE_MONTH_NOVEMBER, FULLDATE_MONTH_DECEMBER })
--- 3.3.5 PlaySound takes sound names; retail SOUNDKIT ids mapped to the closest one.
-DefMissing("SOUNDKIT", {
+-- 3.3.5 PlaySound takes a sound name or a SoundEntries id (decomp:
+-- SoundInterface2_Scripts.cpp); anything else raises Usage:. Our SOUNDKIT
+-- always wins inside the env (a shim's global SOUNDKIT, e.g. ClassicAPI's,
+-- lacks keys we use, and nil would raise), names from 3.3.5 FrameXML; other
+-- keys fall back to the global table.
+Def("SOUNDKIT", setmetatable({
     IG_BACKPACK_OPEN = "igBackPackOpen", IG_BACKPACK_CLOSE = "igBackPackClose",
     UI_BAG_SORTING_01 = "igBackPackCoinSelect", TELL_MESSAGE = "TellMessage",
-})
+    IG_CREATURE_AGGRO_SELECT = "igCreatureAggroSelect", IG_CHARACTER_NPC_SELECT = "igCharacterNPCSelect",
+    IG_CREATURE_NEUTRAL_SELECT = "igCreatureNeutralSelect",
+    INTERFACE_SOUND_LOST_TARGET_UNIT = "INTERFACESOUND_LOSTTARGETUNIT",
+    IG_MAINMENU_OPTION = "igMainMenuOption", IG_MAINMENU_OPEN = "igMainMenuOpen",
+    IG_MAINMENU_CLOSE = "igMainMenuClose", IG_MAINMENU_OPTION_CHECKBOX_ON = "igMainMenuOptionCheckBoxOn",
+    IG_MAINMENU_OPTION_CHECKBOX_OFF = "igMainMenuOptionCheckBoxOff",
+}, { __index = function(_, k) local g = rawget(_G, "SOUNDKIT"); return type(g) == "table" and g[k] or nil end }))
+-- PlaySound(kit[, channel, ...]): retail extras dropped, nil ignored, a file
+-- path (retail PlaySound(path) callers) goes to PlaySoundFile.
+local nativePlaySound, nativePlaySoundFile = PlaySound, PlaySoundFile
+Def("PlaySound", function(kit)
+    if type(kit) == "number" then return nativePlaySound(kit) end
+    if type(kit) ~= "string" or kit == "" then return end
+    if kit:find("[\\/]") then return nativePlaySoundFile(kit) end
+    return nativePlaySound(kit)
+end)
 -- No new-item glow on 3.3.5.
 Stub("C_NewItems", "ClearAll", noop)
 Stub("C_NewItems", "IsNewItem", retFalse)

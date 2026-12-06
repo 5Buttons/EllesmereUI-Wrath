@@ -94,6 +94,16 @@ return {
         H.fireEvent("PLAYER_FOCUS_CHANGED")
         H.run(0.5)
 
+        -- Target lost (plays the lost-target sound: PlaySound must get a name or id)
+        H.phase = "target cleared"
+        local oldTarget, oldTT = H.units.target, H.units.targettarget
+        H.units.target, H.units.targettarget = nil, nil
+        H.fireEvent("PLAYER_TARGET_CHANGED")
+        H.run(0.5)
+        H.units.target, H.units.targettarget = oldTarget, oldTT
+        H.fireEvent("PLAYER_TARGET_CHANGED")
+        H.run(0.5)
+
         -- Boss
         H.phase = "boss"
         H.units.boss1 = { name = "Lord Marrowgar", level = -1, classification = "worldboss", reaction = 2,

@@ -512,8 +512,14 @@ function G.GetAddOnCPUUsage() return 0 end
 function G.GetNumShapeshiftForms() return 0 end
 function G.GetBindingKey() return nil end
 function G.GetNumMacros() return 0, 0 end
-function G.PlaySound() end
-function G.PlaySoundFile() end
+-- Decomp (SoundInterface2_Scripts.cpp): a number or a string, else Usage:.
+function G.PlaySound(s)
+    if type(s) ~= "number" and type(s) ~= "string" then error('Usage: PlaySound("sound")', 2) end
+end
+function G.PlaySoundFile(s)
+    if type(s) ~= "number" and type(s) ~= "string" then error('Usage: PlaySoundFile("soundfile")', 2) end
+    return 1
+end
 function G.RequestTimePlayed() end
 
 -- CVars

@@ -305,6 +305,51 @@ AddMissingOne(cd, "Resume", noop)
 --------------------------------------------------------------------------------
 -- Retail atlases are not in the 3.3.5 client archives.
 AddMissingOne(texMT, "SetAtlas", function(self) self:SetTexture(nil) end)
+
+-- Atlas name -> 3.3.5 file + texcoords for the retail atlases we draw. A
+-- post-hook (whoever owns SetAtlas: ours above or a shim like ClassicAPI's)
+-- paints the 3.3.5 art; a name neither knows is blanked, never left showing
+-- the texture's previous art.
+local ROLES    = "Interface\\LFGFrame\\UI-LFG-ICON-ROLES"
+local PORTRAIT = "Interface\\LFGFrame\\UI-LFG-ICON-PORTRAITROLES"
+local R = 67 / 256  -- UI-LFG-ICON-ROLES grid (FrameXML GetTexCoordsForRole)
+local BIG   = { TANK = { 0, R, R, 2 * R }, HEALER = { R, 2 * R, 0, R }, DPS = { R, 2 * R, R, 2 * R } }
+local SMALL = { TANK = { 0, 19/64, 22/64, 41/64 }, HEALER = { 20/64, 39/64, 1/64, 20/64 }, DPS = { 20/64, 39/64, 22/64, 41/64 } }
+local function Icon(name) return { "Interface\\Icons\\" .. name, 0.08, 0.92, 0.08, 0.92 } end
+local ATLAS = {
+    ["RaidFrame-Icon-DebuffMagic"]   = Icon("Spell_Holy_DispelMagic"),
+    ["RaidFrame-Icon-DebuffCurse"]   = Icon("Spell_Holy_RemoveCurse"),
+    ["RaidFrame-Icon-DebuffDisease"] = Icon("Spell_Holy_NullifyDisease"),
+    ["RaidFrame-Icon-DebuffPoison"]  = Icon("Spell_Nature_NullifyPoison"),
+    ["RaidFrame-Icon-DebuffBleed"]   = Icon("Ability_Gouge"),
+    ["RaidFrame-Icon-Rez"]           = Icon("Spell_Holy_Resurrection"),
+}
+for _, role in ipairs({ "TANK", "HEALER", "DPS" }) do
+    local cap = role == "DPS" and "DPS" or (role:sub(1, 1) .. role:sub(2):lower())
+    local low = role == "DPS" and "dps" or role:lower()
+    local b, s = BIG[role], SMALL[role]
+    ATLAS["UI-LFG-RoleIcon-" .. cap]                     = { ROLES, b[1], b[2], b[3], b[4] }
+    ATLAS["UI-LFG-RoleIcon-" .. cap .. "-Background"]    = { ROLES, b[1], b[2], b[3], b[4] }
+    ATLAS["UI-LFG-RoleIcon-" .. cap .. "-Micro-GroupFinder"] = { PORTRAIT, s[1], s[2], s[3], s[4] }
+    ATLAS["roleicon-tiny-" .. low]                       = { PORTRAIT, s[1], s[2], s[3], s[4] }
+    ATLAS["GM-icon-role-" .. low]                        = { PORTRAIT, s[1], s[2], s[3], s[4] }
+end
+C.ATLAS_335 = ATLAS
+
+if type(texMT.SetAtlas) == "function" then
+    hooksecurefunc(texMT, "SetAtlas", function(self, name)
+        local e = name and ATLAS[name]
+        if e then
+            self:SetTexture(e[1])
+            self:SetTexCoord(e[2], e[3], e[4], e[5])
+            return
+        end
+        local CT = _G.C_Texture
+        if not (CT and CT.GetAtlasInfo and CT.GetAtlasInfo(name)) then
+            self:SetTexture(nil)
+        end
+    end)
+end
 AddMissingOne(texMT, "GetAtlas", retNil)
 AddMissingOne(texMT, "SetMask", noop)
 AddMissingOne(texMT, "GetNumMaskTextures", function() return 0 end)
