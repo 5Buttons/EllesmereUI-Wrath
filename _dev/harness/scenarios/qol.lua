@@ -38,5 +38,40 @@ return {
         H.expect(pages > 0, "no QoL option pages")
         H.slash("/eui")
         H.run(1)
+
+        -- Loot Roll Frame: a 3.3.5 roll (12 returns, Disenchant allowed)
+        H.phase = "loot rolls"
+        local LR = EUI._LootRolls
+        local cfg = LR.Cfg()
+        local wasOn = cfg.enabled
+        cfg.enabled = true
+        H.call(LR.Apply)
+        H.expect(not G.UIParent:IsEventRegistered("START_LOOT_ROLL"), "UIParent still opens the roll popups")
+        local rolled
+        G.GetLootRollItemInfo = function(id)
+            if id ~= 7 then return end
+            return "Interface\\Icons\\INV_Sword_04", "Test Blade", 1, 3, nil, 1, 1, 1, 0, 0, 0, 0
+        end
+        local link = "|cff0070dd|Hitem:2000:0:0:0:0:0:0:0:80|h[Test Blade]|h|r"
+        G.GetLootRollItemLink = function(id) return id == 7 and link or nil end
+        G.GetLootRollTimeLeft = function(id) return id == 7 and 50000 or 0 end
+        G.RollOnLoot = function(_, t) rolled = t end
+        H.fireEvent("START_LOOT_ROLL", 7, 60000)
+        H.run(0.5)
+        local rows = H.addonByName.ellesmereuiqol.ns.LR_Rows
+        local r = rows[1]
+        H.expect(r ~= nil, "no row for the roll")
+        if r then
+            local _, hi = r.bar:GetMinMaxValues()
+            H.expect(hi == 60 and r.bar:GetValue() > 49 and r.bar:GetValue() <= 50,
+                ("bar %s/%s, expected ~50/60"):format(tostring(r.bar:GetValue()), tostring(hi)))
+            local de = r.buttons.disenchant
+            H.expect(de and de:IsShown() and de:IsEnabled() == 1, "Disenchant button missing or disabled")
+            H.call(de and de:GetScript("OnClick"), de, "LeftButton")
+            H.expect(rolled == 3, "Disenchant rolled " .. tostring(rolled))
+        end
+        H.fireEvent("CANCEL_LOOT_ROLL", 7)
+        H.run(0.5)
+        cfg.enabled = wasOn
     end,
 }

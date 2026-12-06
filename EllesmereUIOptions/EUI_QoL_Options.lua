@@ -2154,10 +2154,8 @@ initFrame:SetScript("OnEvent", function(self)
               end }
         );  y = y - h
 
-        -- Auto Open Containers (right)
-        local autoOpenContainerRow
-        autoOpenContainerRow, h = W:DualRow(parent, y,
-            { type="label", text="" },
+        -- Auto Open Containers (left)
+        _, h = W:DualRow(parent, y,
             { type="toggle", text="Auto Open Containers",
               tooltip="Containers from the mailbox open after you close it.",
               getValue=function()
@@ -2170,46 +2168,9 @@ initFrame:SetScript("OnEvent", function(self)
                   if EllesmereUI._applyAutoOpenContainers then
                       EllesmereUI._applyAutoOpenContainers()
                   end
-                  EllesmereUI:RefreshPage()
-              end }
+              end },
+            { type="label", text="" }
         );  y = y - h
-
-        -- Cog on Auto Open Containers (right region)
-        do
-            local rightRgn = autoOpenContainerRow._rightRegion
-            local function autoOpenContainerOff()
-                return not (EllesmereUIDB and EllesmereUIDB.autoOpenContainers == true)
-            end
-
-            EllesmereUI.BuildInlineCog(rightRgn, {
-                title = "Auto Open Containers Settings",
-                rows = {
-                    { type="toggle", label="Exclude Warbound Containers",
-                      get=function()
-                          if not EllesmereUIDB then return true end
-                          return EllesmereUIDB.autoOpenContainersExcludeWarbound ~= false
-                      end,
-                      set=function(v)
-                          if not EllesmereUIDB then EllesmereUIDB = {} end
-                          EllesmereUIDB.autoOpenContainersExcludeWarbound = v
-                      end },
-                    { type="toggle", label="Hold Capped Artisan Payouts",
-                      tooltip="Keeps Payouts closed while Shard of Dundun is capped.",
-                      get=function()
-                          return EllesmereUIDB
-                              and EllesmereUIDB.autoOpenContainersHoldCappedArtisanPayouts == true
-                      end,
-                      set=function(v)
-                          if not EllesmereUIDB then EllesmereUIDB = {} end
-                          EllesmereUIDB.autoOpenContainersHoldCappedArtisanPayouts = v
-                          if EllesmereUI._applyAutoOpenContainers then
-                              EllesmereUI._applyAutoOpenContainers()
-                          end
-                      end },
-                },
-                gap = 9, disabled = autoOpenContainerOff, disabledTooltip = "Auto Open Containers",
-            })
-        end
 
         -- Bonus Roll Confirmation. Not offered on WoW Forever: no bonus rolls
         -- there, so the row is not built and the runtime block does not exist.
@@ -2316,8 +2277,6 @@ initFrame:SetScript("OnEvent", function(self)
                 EllesmereUIDB.autoOpenContainers = false
                 EllesmereUIDB.bonusRollConfirmation = false
                 EllesmereUIDB.bonusRollOnly = true
-                EllesmereUIDB.autoOpenContainersExcludeWarbound = true
-                EllesmereUIDB.autoOpenContainersHoldCappedArtisanPayouts = false
                 EllesmereUIDB.autoRepairGuild = false
                 -- Low Durability Warning settings (its on/off switch is in the
                 -- Global Settings reset).

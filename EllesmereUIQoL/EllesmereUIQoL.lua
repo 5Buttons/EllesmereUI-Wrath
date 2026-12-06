@@ -166,18 +166,6 @@ qolFrame:SetScript("OnEvent", function(self)
         local function IsEnabled()
             return EllesmereUIDB and EllesmereUIDB.autoOpenContainers == true
         end
-        -- This payout can award this capped currency; hold only the known pair.
-        local ARTISAN_PAYOUT_ITEM_ID = 246585
-        local SHARD_OF_DUNDUN_CURRENCY_ID = 3376
-        local function ShouldHoldCappedArtisanPayout(itemID)
-            if itemID ~= ARTISAN_PAYOUT_ITEM_ID
-                or not (EllesmereUIDB
-                    and EllesmereUIDB.autoOpenContainersHoldCappedArtisanPayouts == true) then
-                return false
-            end
-            return C_CurrencyInfo and C_CurrencyInfo.PlayerHasMaxQuantity
-                and C_CurrencyInfo.PlayerHasMaxQuantity(SHARD_OF_DUNDUN_CURRENCY_ID) or false
-        end
         -- An open merchant turns UseContainerItem into a SELL, so auto-open pauses
         -- while any merchant frame is shown, or bought containers get vendored /
         -- non-openables throw an error. Re-checked per open; re-runs on MERCHANT_CLOSED.
@@ -201,65 +189,21 @@ qolFrame:SetScript("OnEvent", function(self)
             return (IsAt(PIT.Banker) or (PIT.CharacterBanker and IsAt(PIT.CharacterBanker))
                 or IsAt(PIT.AccountBanker)) and true or false
         end
-        -- "Exclude Warbound Containers": checks the item's own bind type
-        -- instead of asking the bank if it would accept a deposit right now --
-        -- that answer needs a live bank session and defaults to "no" outdoors,
-        -- which let warbound items open anyway. Bind type works anywhere.
-        local WARBOUND_BIND_TYPES = {
-            [Enum.ItemBind.ToWoWAccount] = true,
-            [Enum.ItemBind.ToBnetAccount] = true,
-            [Enum.ItemBind.ToBnetAccountUntilEquipped] = true,
-        }
-        local function IsWarboundExcluded(bag, slot)
-            -- Default ON (unset behaves as enabled, matching the options UI's
-            -- checked-by-default display); only explicit false disables it -- `not value` would wrongly let nil skip the exclusion.
-            if not EllesmereUIDB or EllesmereUIDB.autoOpenContainersExcludeWarbound == false then return false end
-            if not (C_Container and C_Container.GetContainerItemInfo and C_Item and C_Item.GetItemInfo) then return false end
-            local info = C_Container.GetContainerItemInfo(bag, slot)
-            if not (info and info.itemID) then return false end
-            local _, _, _, _, _, _, _, _, _, _, _, _, _, bindType = C_Item.GetItemInfo(info.itemID)
-            -- Item data not cached yet: fail CLOSED (skip this pass; the scan
-            -- re-checks once the data lands) so a warbound container is never
-            -- opened just because its bind type was not known yet.
-            if not bindType then return true end
-            if WARBOUND_BIND_TYPES[bindType] == true then return true end
-            -- Some warbound containers report OnAcquire and carry an account-bind flag instead.
-            if C_Item.IsItemBindToAccount and C_Item.IsItemBindToAccount(info.hyperlink or info.itemID) then return true end
-            -- Warbound Until Equipped containers report bindType == OnEquip, same as
-            -- an ordinary BoE item (no dedicated GetItemInfo enum value -- see
-            -- EUI_Bags.SetBindTypeText's "WuE items report bindType == OnEquip"), so
-            -- ToBnetAccountUntilEquipped above never actually matches one. The item's
-            -- own bound-until-equip flag is the only reliable signal.
-            if bindType == Enum.ItemBind.OnEquip and ItemLocation and C_Item.IsBoundToAccountUntilEquip then
-                local loc = ItemLocation:CreateFromBagAndSlot(bag, slot)
-                if loc and C_Item.DoesItemExist(loc) then
-                    return C_Item.IsBoundToAccountUntilEquip(loc) == true
-                end
-            end
-            return false
-        end
         local SLOTS_PER_FRAME = 3  -- check 3 slots per OnUpdate tick
 
+        -- 3.3.5: GetContainerItemInfo's sixth return is the item's own
+        -- "lootable" flag (clams, lockboxes, gift bags), set once the item's
+        -- data is in. A miss before that is not cached, so new loot is
+        -- rechecked on the next scan.
         local function IsOpenableByID(itemID, bag, slot)
             local cached = _openableCache[itemID]
             if cached ~= nil then return cached end
-            local tip = C_TooltipInfo and C_TooltipInfo.GetBagItem and C_TooltipInfo.GetBagItem(bag, slot)
-            if tip and tip.lines then
-                for _, line in ipairs(tip.lines) do
-                    if line and line.leftText and line.leftText == ITEM_OPENABLE then
-                        _openableCache[itemID] = true
-                        return true
-                    end
-                end
+            local _, _, _, _, _, lootable = GetContainerItemInfo(bag, slot)
+            if lootable then
+                _openableCache[itemID] = true
+                return true
             end
-            -- A brand-new item's data can still be loading server-side when
-            -- this first check runs, so an empty tooltip here doesn't mean
-            -- "not openable" -- it can just mean "not loaded yet". Only cache
-            -- the negative once the item's data is actually in, so a real
-            -- negative sticks but an early miss gets rechecked on the next scan.
-            if C_Item and C_Item.IsItemDataCachedByID and not C_Item.IsItemDataCachedByID(itemID) then
-                return false
-            end
+            if not GetItemInfo(itemID) then return false end
             _openableCache[itemID] = false
             return false
         end
@@ -321,12 +265,6 @@ qolFrame:SetScript("OnEvent", function(self)
                 -- Loot window tracking (see _lootOpen).
                 containerFrame:RegisterEvent("LOOT_OPENED")
                 containerFrame:RegisterEvent("LOOT_CLOSED")
-                if EllesmereUIDB.autoOpenContainersHoldCappedArtisanPayouts == true
-                    and C_CurrencyInfo and C_CurrencyInfo.PlayerHasMaxQuantity then
-                    containerFrame:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
-                else
-                    containerFrame:UnregisterEvent("CURRENCY_DISPLAY_UPDATE")
-                end
                 -- Resume opens deferred while casting, else the deferral stalls until the next bag update.
                 containerFrame:RegisterUnitEvent("UNIT_SPELLCAST_SUCCEEDED", "player")
                 containerFrame:RegisterUnitEvent("UNIT_SPELLCAST_STOP", "player")
@@ -349,7 +287,6 @@ qolFrame:SetScript("OnEvent", function(self)
                 end
                 containerFrame:UnregisterEvent("LOOT_OPENED")
                 containerFrame:UnregisterEvent("LOOT_CLOSED")
-                containerFrame:UnregisterEvent("CURRENCY_DISPLAY_UPDATE")
                 containerFrame:UnregisterEvent("UNIT_SPELLCAST_SUCCEEDED")
                 containerFrame:UnregisterEvent("UNIT_SPELLCAST_STOP")
                 containerFrame:UnregisterEvent("UNIT_SPELLCAST_CHANNEL_STOP")
@@ -450,10 +387,6 @@ qolFrame:SetScript("OnEvent", function(self)
                 local info = C_Container.GetContainerItemInfo(item.bag, item.slot)
                 -- Never act on a slot mid-action (_openInProgress, or Blizzard's isLocked): reusing a still-resolving container strands it.
                 if info and info.itemID and not info.isLocked and not _openInProgress[key] then
-                    if IsWarboundExcluded(item.bag, item.slot)
-                        or ShouldHoldCappedArtisanPayout(info.itemID) then
-                        return step(idx + 1)
-                    end
                     if _openableCache[info.itemID] and not _failedItems[info.itemID] then
                         local prevID = info.itemID
                         local prevCount = info.stackCount or 1
@@ -559,12 +492,6 @@ qolFrame:SetScript("OnEvent", function(self)
             end
             if event == "BAG_UPDATE_DELAYED" then
                 RequestScan()
-                return
-            end
-            if event == "CURRENCY_DISPLAY_UPDATE" then
-                if not ShouldHoldCappedArtisanPayout(ARTISAN_PAYOUT_ITEM_ID) then
-                    RequestScan()
-                end
                 return
             end
             if event == "UNIT_SPELLCAST_SUCCEEDED" or event == "UNIT_SPELLCAST_STOP"

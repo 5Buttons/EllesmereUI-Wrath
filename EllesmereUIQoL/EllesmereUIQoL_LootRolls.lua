@@ -3,17 +3,15 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --  EllesmereUIQoL_LootRolls.lua
 --  Loot Roll Frame: one compact list in place of Blizzard's group loot roll
 --  popups, a row per roll with the item's icon, level and name, its Need,
---  Greed or Transmog and Pass buttons, and a bar for the time left.
+--  Greed, Disenchant and Pass buttons, and a bar for the time left.
 --
---  Blizzard opens its popups from START_LOOT_ROLL through its game event
---  router. While the list is on, that one route is closed
---  (GameEvent.UnregisterInternalEvent), so no popup is ever built and
---  GroupLootContainer, a frame of the bottom managed column that also holds
---  the Bonus Roll prompt, is never touched. Opening the route again from here
---  would run Blizzard's popup code under our taint, so turning the list off
---  takes a reload; until then the list keeps showing rolls.
+--  3.3.5: UIParent opens Blizzard's GroupLootFrame popups on START_LOOT_ROLL.
+--  While the list is on, UIParent no longer gets that event, so no popup is
+--  ever shown. Turning the list off takes a reload; until then the list keeps
+--  showing rolls.
 --
---  The bars are engine timers (SetTimerDuration): no Lua per frame. A row
+--  The bars run on a small OnUpdate per live row (3.3.5 has no engine
+--  timer bars). A row
 --  closes on CANCEL_LOOT_ROLL, when you roll, or, for a roll that asks to
 --  confirm (bind on pickup), when you confirm it; Hide Row decides whether
 --  it then leaves at once or waits for the roll to end (below). A roll
@@ -110,8 +108,6 @@ local BUTTON_GAP = 4
 local MIN_BUTTON = 10  -- the roll buttons sit above the bar, at least this tall
 local TICK = 0.25      -- time-left text refresh, only while live rows show it
 local SAMPLE_SECONDS = 90  -- a sample's time left is its bar fill of this
-local IMMEDIATE = Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.Immediate or 0
-local REMAINING = Enum.StatusBarTimerDirection and Enum.StatusBarTimerDirection.RemainingTime or 1
 local FLAT = "Interface\\Buttons\\WHITE8X8"
 local SPARK = "Interface\\CastingBar\\UI-CastingBar-Spark"
 local UNKNOWN_ICON = 134400
@@ -122,8 +118,9 @@ local UNKNOWN_ICON = 134400
 local BUTTONS = {
     { key = "pass",     rollType = 0, atlas = "lootroll-toast-icon-pass",     tip = "PASS",
       file = "Interface\\Buttons\\UI-GroupLoot-Pass" },
-    { key = "transmog", rollType = 4, atlas = "lootroll-toast-icon-transmog", tip = "TRANSMOGRIFICATION",
-      can = "canTransmog" },
+    { key = "disenchant", rollType = 3, tip = "ROLL_DISENCHANT",
+      file = "Interface\\Buttons\\UI-GroupLoot-DE",
+      can = "canDisenchant", reason = "reasonDisenchant" },
     { key = "greed",    rollType = 2, atlas = "lootroll-toast-icon-greed",    tip = "GREED",
       file = "Interface\\Buttons\\UI-GroupLoot-Coin",
       can = "canGreed", reason = "reasonGreed" },
@@ -131,24 +128,21 @@ local BUTTONS = {
       file = "Interface\\Buttons\\UI-GroupLoot-Dice",
       can = "canNeed",  reason = "reasonNeed" },
 }
--- WoW Forever has vanilla content: no transmog roll, so no Transmog button.
-for i = #BUTTONS, 1, -1 do
-    if BUTTONS[i].key == "transmog" then table.remove(BUTTONS, i) end
-end
--- key -> button; useFile when the client lacks the roll toast art.
+-- key -> button. 3.3.5 has no roll toast atlases: every button uses the
+-- GroupLootFrame art.
 local BUTTON_OF = {}
 for _, info in ipairs(BUTTONS) do
-    info.useFile = info.file and not C_Texture.GetAtlasInfo(info.atlas .. "-up")
+    info.useFile = true
     BUTTON_OF[info.key] = info
 end
 
 -- Roll kinds in the roll list's order, the history's pick states for each,
 -- and how they read. An eligible player yet to pick is "waiting", listed last.
-local RANK = { need = 1, greed = 2, transmog = 3, pass = 4, waiting = 5 }
+local RANK = { need = 1, greed = 2, disenchant = 3, pass = 4, waiting = 5 }
 local KIND_OF_STATE = {}
 do
     local byName = { NeedMainSpec = "need", NeedOffSpec = "need", Greed = "greed",
-        Transmog = "transmog", Pass = "pass", NoRoll = "waiting" }
+        Disenchant = "disenchant", Pass = "pass", NoRoll = "waiting" }
     for name, value in pairs(Enum.EncounterLootDropRollState or {}) do
         if byName[name] then KIND_OF_STATE[value] = byName[name] end
     end
@@ -156,9 +150,9 @@ end
 local KIND_OF_ROLLTYPE = {}
 for _, info in ipairs(BUTTONS) do KIND_OF_ROLLTYPE[info.rollType] = info.key end
 local KIND_LABEL = { need = { "NEED", "Need" }, greed = { "GREED", "Greed" },
-    transmog = { "TRANSMOGRIFY", "Transmog" }, pass = { "PASS", "Pass" } }
+    disenchant = { "ROLL_DISENCHANT", "Disenchant" }, pass = { "PASS", "Pass" } }
 local KIND_COLOR = { need = { 0.3, 1, 0.3 }, greed = { 1, 0.82, 0 },
-    transmog = { 0.85, 0.5, 1 }, pass = { 0.6, 0.6, 0.6 }, waiting = { 0.6, 0.6, 0.6 } }
+    disenchant = { 0.85, 0.5, 1 }, pass = { 0.6, 0.6, 0.6 }, waiting = { 0.6, 0.6, 0.6 } }
 local WON_MARK = "|TInterface\\RaidFrame\\ReadyCheck-Ready:0|t "
 local WAIT_ICON = "|TInterface\\RaidFrame\\ReadyCheck-Waiting:%d:%d|t"
 
@@ -390,7 +384,7 @@ local function RollTip()
     return rollTip
 end
 
--- Who rolled what, Need first, then Greed, Transmog and Pass, under the
+-- Who rolled what, Need first, then Greed, Disenchant and Pass, under the
 -- item's name. False when there is nothing to list.
 -- Row popups follow the cursor, growing the way Roll List Growth says. The
 -- engine's cursor anchors move them (no Lua per frame) and keep them on
@@ -947,47 +941,43 @@ end
 -- A static bar: the samples on screen and in the settings preview, whose
 -- time left is the fill's share of SAMPLE_SECONDS (none without a fill).
 local function StillBar(r, fill)
+    r.bar:SetScript("OnUpdate", nil)
     r.bar:SetMinMaxValues(0, 1)
     r.bar:SetValue(fill or 1)
     r.endTime, r.timerSec = nil, nil
     r.timer:SetText((fill and fill > 0) and FormatTime(math.floor(fill * SAMPLE_SECONDS + 0.5)) or "")
 end
 
--- A finished roll's bar: empty, no time left. A plain SetValue does not take
--- the fill back from an armed timer, so an expired one empties it.
+-- A finished roll's bar: empty, no time left.
 local function EndBar(r)
-    if r.dur and r.bar.SetTimerDuration then
-        r.endTime, r.timerSec = nil, nil
-        r.timer:SetText("")
-        r.dur:SetTimeFromStart(GetTime() - 1, 1)
-        r.bar:SetTimerDuration(r.dur, IMMEDIATE, REMAINING)
-    else
-        StillBar(r, 0)
+    StillBar(r, 0)
+end
+
+-- The live bar drains from r.endTime; the row's own OnUpdate, only while it
+-- runs.
+local function BarUpdate(bar)
+    local r = bar._row
+    local left = r and r.endTime and (r.endTime - GetTime()) or 0
+    if left <= 0 then
+        bar:SetValue(0)
+        bar:SetScript("OnUpdate", nil)
+        return
     end
+    bar:SetValue(left)
 end
 
 local function ArmTimer(r)
     local d = r.data
     local left = (GetLootRollTimeLeft(d.rollID) or 0) / 1000
     local total = (d.rollTime or 0) / 1000
-    if total <= 0 then
-        total = ((C_Loot and C_Loot.GetLootRollDuration and C_Loot.GetLootRollDuration(d.rollID)) or 0) / 1000
-    end
     if total < left then total = left end
-    if total <= 0 or not r.bar.SetTimerDuration then
-        -- A reused row may still hold an armed timer, which SetValue cannot
-        -- override: arm one that stays full instead.
-        if r.dur and r.bar.SetTimerDuration then
-            r.dur:SetTimeFromStart(GetTime(), 1e9)
-            r.bar:SetTimerDuration(r.dur, IMMEDIATE, REMAINING)
-        end
-        return StillBar(r)
-    end
+    if total <= 0 then return StillBar(r) end
     r.endTime, r.timerSec = GetTime() + left, nil
     TimerText(r)
-    r.dur = r.dur or C_DurationUtil.CreateDuration()
-    r.dur:SetTimeFromStart(GetTime() - (total - left), total)
-    r.bar:SetTimerDuration(r.dur, IMMEDIATE, REMAINING)
+    r.bar._row = r
+    r.bar:SetMinMaxValues(0, total)
+    r.bar:SetValue(left)
+    r.bar:SetScript("OnUpdate", BarUpdate)
 end
 
 -------------------------------------------------------------------------------
@@ -1009,15 +999,15 @@ local function BindOnEquip(link)
 end
 
 local function RollData(rollID, rollTime)
-    local texture, name, count, quality, bop, canNeed, canGreed, _, reasonNeed, reasonGreed,
-        _, _, canTransmog = GetLootRollItemInfo(rollID)
+    local texture, name, count, quality, bop, canNeed, canGreed, canDisenchant,
+        reasonNeed, reasonGreed, reasonDisenchant = GetLootRollItemInfo(rollID)
     if not name then return end
     local link = GetLootRollItemLink(rollID)
     return {
         rollID = rollID, rollTime = rollTime, link = link,
         icon = texture, name = name, count = count, quality = quality, bop = bop,
-        canNeed = canNeed, canGreed = canGreed, canTransmog = canTransmog,
-        reasonNeed = reasonNeed, reasonGreed = reasonGreed,
+        canNeed = canNeed, canGreed = canGreed, canDisenchant = canDisenchant,
+        reasonNeed = reasonNeed, reasonGreed = reasonGreed, reasonDisenchant = reasonDisenchant,
         ilvl = ItemLevel(link),
         boe = not bop and BindOnEquip(link),
     }
@@ -1026,10 +1016,10 @@ end
 -------------------------------------------------------------------------------
 --  Roll results
 -------------------------------------------------------------------------------
--- Counts the picks and sorts them: Need, Greed, Transmog, Pass, the highest
+-- Counts the picks and sorts them: Need, Greed, Disenchant, Pass, the highest
 -- roll first in each; those yet to pick last.
 local function SetRollers(d, list, winnerName)
-    local counts = { need = 0, greed = 0, transmog = 0, pass = 0, waiting = 0 }
+    local counts = { need = 0, greed = 0, disenchant = 0, pass = 0, waiting = 0 }
     for _, e in ipairs(list) do
         counts[e.kind] = counts[e.kind] + 1
         e.won = winnerName ~= nil and e.name == winnerName
@@ -1094,7 +1084,7 @@ end
 -- for one yet to pick; a done sample shows a finished roll, its top pick the
 -- winner.
 local SAMPLES = {
-    { id = 17,    quality = 6, bop = true, canNeed = true, canGreed = true, canTransmog = true, name = "Martin Fury",
+    { id = 17,    quality = 6, bop = true, canNeed = true, canGreed = true, canDisenchant = true, name = "Martin Fury",
       rolls = { { "Aelric", "WARRIOR", "need" }, { "Brenna", "PRIEST", "greed" },
                 { "Corvin", "MAGE", "pass" }, { "Dagny", "ROGUE", "need" },
                 { "Fenrick", "PALADIN", "waiting" } },
@@ -1106,12 +1096,12 @@ local SAMPLES = {
           },
           charges = 100,
       } },
-    { id = 21176, quality = 5, bop = true, canNeed = true, canGreed = true, canTransmog = true,  -- Black Qiraji Resonating Crystal
+    { id = 21176, quality = 5, bop = true, canNeed = true, canGreed = true, canDisenchant = true,  -- Black Qiraji Resonating Crystal
       rolls = { { "Fenrick", "PALADIN", "need" }, { "Aelric", "WARRIOR", "need" }, { "Brenna", "PRIEST", "need" },
                 { "Corvin", "MAGE", "waiting" }, { "Dagny", "ROGUE", "waiting" } } },
-    { id = 22691, quality = 4, bop = true, canNeed = true, canTransmog = true,
+    { id = 22691, quality = 4, bop = true, canNeed = true, canDisenchant = true,
       name = "Corrupted Ashbringer", icon = "Interface\\Icons\\INV_Sword_48",
-      rolls = { { "Corvin", "MAGE", "transmog" }, { "Dagny", "ROGUE", "greed" },
+      rolls = { { "Corvin", "MAGE", "disenchant" }, { "Dagny", "ROGUE", "greed" },
                 { "Aelric", "WARRIOR", "waiting" } },
       tip = {
           ilvl = 86,
@@ -1128,13 +1118,13 @@ local SAMPLES = {
               { "ITEM_SPELL_TRIGGER_ONPROC", "Chance on hit:", "Steals 185 to 215 life from target enemy." },
           },
       } },
-    { id = 17705, quality = 3, boe = true, canGreed = true, canTransmog = true, reasonNeed = 1,  -- Thrash Blade
+    { id = 17705, quality = 3, boe = true, canGreed = true, canDisenchant = true, reasonNeed = 1,  -- Thrash Blade
       rolls = { { "Aelric", "WARRIOR", "waiting" }, { "Brenna", "PRIEST", "waiting" },
                 { "Corvin", "MAGE", "waiting" }, { "Dagny", "ROGUE", "waiting" } } },
-    { id = 15211, quality = 2, boe = true, canNeed = true, canGreed = true, canTransmog = true,  -- Militant Shortsword
+    { id = 15211, quality = 2, boe = true, canNeed = true, canGreed = true, canDisenchant = true,  -- Militant Shortsword
       done = true, choice = "greed",
       rolls = { { "Brenna", "PRIEST", "greed", 73 }, { "Aelric", "WARRIOR", "greed", 41 },
-                { "Corvin", "MAGE", "transmog", 88 }, { "Dagny", "ROGUE", "pass" } } },
+                { "Corvin", "MAGE", "disenchant", 88 }, { "Dagny", "ROGUE", "pass" } } },
 }
 -- WoW Forever characters carry a surname: the sample players get one there.
 local SAMPLE_SURNAMES = { Aelric = "Stonebrook", Brenna = "Ashford", Corvin = "Vale",
@@ -1167,7 +1157,6 @@ local function SampleData()
         if s.rolls then
             local picks = {}
             for _, e in ipairs(s.rolls) do
-                -- No Transmog on Forever.
                 if BUTTON_OF[e[3]] or e[3] == "waiting" then
                     picks[#picks + 1] = { name = SampleName(e[1]), class = e[2], kind = e[3], roll = e[4] }
                 end
@@ -1353,7 +1342,7 @@ end
 
 -- You picked: the row leaves, or waits for the result. A roll takes one
 -- pick, so a later call on a closed row changes nothing; a roll type with
--- no button here (Disenchant, Transmog on WoW Forever) is turned away.
+-- no button here is turned away.
 local function Rolled(rollID, kind)
     if not kind then return end
     local r = RowOf(rollID)
@@ -1364,8 +1353,8 @@ local function Rolled(rollID, kind)
     -- Kept only for a roll still open (CANCEL_LOOT_ROLL clears it), and
     -- only its first allowed pick, as on a row.
     if type(rollID) ~= "number" or early[rollID] ~= nil then return end
-    local _, name, _, _, _, canNeed, canGreed, _, _, _, _, _, canTransmog = GetLootRollItemInfo(rollID)
-    if name and Allows({ canNeed = canNeed, canGreed = canGreed, canTransmog = canTransmog }, kind) then
+    local _, name, _, _, _, canNeed, canGreed, canDisenchant = GetLootRollItemInfo(rollID)
+    if name and Allows({ canNeed = canNeed, canGreed = canGreed, canDisenchant = canDisenchant }, kind) then
         early[rollID] = kind
     end
 end
@@ -1560,9 +1549,6 @@ local function OnEvent(_, event, a1, a2)
         early[a1] = nil
         local r = RowOf(a1)
         if r then Close(r) end
-    elseif event == "CANCEL_ALL_LOOT_ROLLS" then
-        wipe(early)
-        ClearRows()
     elseif event == "LOOT_HISTORY_UPDATE_DROP" then
         OnDrop(a1, a2)
     end
@@ -1681,14 +1667,12 @@ local function ApplyStyle()
     Layout()
 end
 
--- Closes Blizzard's popup route for the rest of the session.
+-- Closes Blizzard's popup route for the rest of the session: on 3.3.5
+-- UIParent's OnEvent opens GroupLootFrame on START_LOOT_ROLL.
 local function Suppress()
     if suppressed then return end
-    local ge = _G.GameEvent
-    if ge and type(ge.UnregisterInternalEvent) == "function" then
-        ge.UnregisterInternalEvent("START_LOOT_ROLL")
-        suppressed = true
-    end
+    _G.UIParent:UnregisterEvent("START_LOOT_ROLL")
+    suppressed = true
 end
 
 local rollHooked = false
@@ -1706,7 +1690,6 @@ local function Apply()
         end
         events:RegisterEvent("START_LOOT_ROLL")
         events:RegisterEvent("CANCEL_LOOT_ROLL")
-        events:RegisterEvent("CANCEL_ALL_LOOT_ROLLS")
         if Tracking() and HISTORY then
             events:RegisterEvent("LOOT_HISTORY_UPDATE_DROP")
             -- Results just turned on: the rolls already up find their drops.
