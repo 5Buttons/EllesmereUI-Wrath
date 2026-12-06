@@ -119,6 +119,7 @@ DefMissing("UnitClassBase", function(unit)
     return file, file and CLASS_ID[file]
 end)
 DefMissing("GetNumClasses", function() return 11 end)
+DefMissing("GetServerTime", function() return time() end)
 DefMissing("GetClassInfo", function(classID)
     local file = CLASS_BY_ID[classID]
     if not file then return nil end
