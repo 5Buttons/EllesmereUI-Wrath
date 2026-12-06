@@ -18,6 +18,13 @@ EllesmereUI.RegisterBorderDefaults("minimap", EllesmereUI.BORDER_DEFAULTS_FRAMES
 
 local EG = EllesmereUI.ELLESMERE_GREEN
 
+-- Art cut from the retail HUD atlases (3.3.5 has no SetAtlas)
+local MM_MEDIA = "Interface\\AddOns\\EllesmereUIMinimap\\Media\\"
+local IND_SHEET = MM_MEDIA .. "indicators.tga"
+local function SetSheetArt(tex, l, r, t, b)
+    tex:SetTexture(IND_SHEET); tex:SetTexCoord(l, r, t, b)
+end
+
 -- External weak-keyed lookup table for frame state (prevents tainting Blizzard frames)
 local FFD = setmetatable({}, { __mode = "k" })
 local function GetFFD(frame)
@@ -512,7 +519,7 @@ local function LayoutFlyoutButtons()
         end
         if not GetFFD(btn).flyoutRing then
             local ring = btn:CreateTexture(nil, "OVERLAY", nil, 7)
-            ring:SetAtlas("AdventureMap-combatally-ring")
+            SetSheetArt(ring, 0, 0.210938, 0.3125, 0.742188)
             ring:SetPoint("TOPLEFT", btn, "TOPLEFT", -3, 3)
             ring:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 3, -3)
             GetFFD(btn).flyoutRing = ring
@@ -742,7 +749,7 @@ local function CreateFlyoutToggle()
 
     local norm = btn:CreateTexture(nil, "ARTWORK")
     norm:SetAllPoints()
-    norm:SetTexture(EllesmereUI.MEDIA_PATH .. "icons\\grid.tga")
+    SetSheetArt(norm, 0.25, 0.445312, 0.3125, 0.703125)
     norm:SetDesaturated(true)
     norm:SetVertexColor(EG.r, EG.g, EG.b, 1)
     btn:SetNormalTexture(norm)
@@ -750,7 +757,7 @@ local function CreateFlyoutToggle()
 
     local pushed = btn:CreateTexture(nil, "ARTWORK")
     pushed:SetAllPoints()
-    pushed:SetTexture(EllesmereUI.MEDIA_PATH .. "icons\\grid.tga")
+    SetSheetArt(pushed, 0.46875, 0.664062, 0.3125, 0.703125)
     pushed:SetDesaturated(true)
     pushed:SetVertexColor(EG.r, EG.g, EG.b, 1)
     btn:SetPushedTexture(pushed)
@@ -758,7 +765,7 @@ local function CreateFlyoutToggle()
 
     local hl = btn:CreateTexture(nil, "HIGHLIGHT")
     hl:SetAllPoints()
-    hl:SetTexture(EllesmereUI.MEDIA_PATH .. "icons\\grid.tga")
+    SetSheetArt(hl, 0.25, 0.445312, 0.3125, 0.703125)
     hl:SetDesaturated(true)
     hl:SetVertexColor(EG.r, EG.g, EG.b, 1)
     hl:SetAlpha(0.3)
@@ -1322,24 +1329,75 @@ local indicatorBg = nil  -- combined bg strip for square mode (legacy, still use
 local _customIndicators = {}  -- { tracking, calendar, mail, friends }
 
 -- 3.3.5 indicator art (no atlases): { file, left, right, top, bottom }, keyed by
--- the art names the buttons store in _upAtlas/_overAtlas/_downAtlas.
+-- the art names the buttons store in _upAtlas/_overAtlas/_downAtlas. The sheets
+-- in Media/ are cut from the retail HUD atlases.
 local INDICATOR_ART = {
-    tracking     = { "Interface\\Minimap\\Tracking\\None" },
-    calendar     = { "Interface\\Calendar\\UI-Calendar-Button", 0, 0.390625, 0, 0.78125 },
-    calendarDown = { "Interface\\Calendar\\UI-Calendar-Button", 0.5, 0.890625, 0, 0.78125 },
-    mail         = { "Interface\\Minimap\\Tracking\\Mailbox" },
-    friends      = { EllesmereUI.MEDIA_PATH .. "micromenu\\menu-friends.tga" },
+    tracking     = { IND_SHEET, 0.125, 0.25, 0, 0.25 },
+    trackingOver = { IND_SHEET, 0.25, 0.375, 0, 0.25 },
+    mail         = { IND_SHEET, 0.375, 0.519531, 0, 0.21875 },
+    mailOver     = { IND_SHEET, 0.53125, 0.675781, 0, 0.21875 },
+    friends      = { IND_SHEET, 0.6875, 0.8125, 0, 0.171875 },
 }
+-- Aspect ratios (width / height) and per-icon scale multipliers
+local INDICATOR_ATLAS_RATIO = { tracking = 1, mail = 37 / 28, friends = 32 / 22 }
+local INDICATOR_ATLAS_SCALE = {}
+local INDICATOR_ATLAS_OFFSET = {}
+-- Calendar: per day the top-left of its 21x19 Up/Mouseover/Down tiles in calendar.tga
+local CAL_TILES = {
+    { 45,0, 22,0, 1,1 },
+    { 91,42, 68,42, 47,43 },
+    { 68,84, 45,231, 47,211 },
+    { 68,126, 68,105, 231,85 },
+    { 68,189, 68,168, 70,148 },
+    { 91,105, 68,231, 70,211 },
+    { 160,105, 137,105, 116,106 },
+    { 229,105, 206,105, 185,106 },
+    { 91,168, 91,147, 93,127 },
+    { 114,0, 91,0, 70,1 },
+    { 183,0, 160,0, 139,1 },
+    { 0,21, 229,0, 208,1 },
+    { 68,21, 45,21, 24,22 },
+    { 137,21, 114,21, 93,22 },
+    { 206,21, 183,21, 162,22 },
+    { 0,63, 0,42, 231,22 },
+    { 0,126, 0,105, 1,85 },
+    { 0,189, 0,168, 1,148 },
+    { 22,42, 0,231, 1,211 },
+    { 160,42, 137,42, 116,43 },
+    { 229,42, 206,42, 185,43 },
+    { 22,105, 22,84, 24,64 },
+    { 22,168, 22,147, 24,127 },
+    { 22,231, 22,210, 24,190 },
+    { 91,63, 68,63, 47,64 },
+    { 160,63, 137,63, 116,64 },
+    { 229,63, 206,63, 185,64 },
+    { 45,126, 45,105, 47,85 },
+    { 45,189, 45,168, 47,148 },
+    { 137,84, 114,84, 93,85 },
+    { 206,84, 183,84, 162,85 },
+}
+for day = 1, 31 do
+    local t, key = CAL_TILES[day], "cal" .. day
+    for i, suffix in ipairs({ "", "Over", "Down" }) do
+        local x, y = t[i * 2 - 1], t[i * 2]
+        INDICATOR_ART[key .. suffix] = { MM_MEDIA .. "calendar.tga",
+            x / 256, (x + 21) / 256, y / 256, (y + 19) / 256 }
+    end
+    INDICATOR_ATLAS_RATIO[key] = 21 / 19
+    INDICATOR_ATLAS_SCALE[key] = 1.25
+end
 local function SetIndicatorArt(tex, key)
     local a = INDICATOR_ART[key]
     if not a then return end
     tex:SetTexture(a[1])
-    tex:SetTexCoord(a[2] or 0, a[3] or 1, a[4] or 0, a[5] or 1)
+    tex:SetTexCoord(a[2], a[3], a[4], a[5])
 end
--- Aspect ratios (width / height) and per-icon scale multipliers
-local INDICATOR_ATLAS_RATIO = { tracking = 1, calendar = 1, calendarDown = 1, mail = 1 }
-local INDICATOR_ATLAS_SCALE = { calendar = 1.2, calendarDown = 1.2 }
-local INDICATOR_ATLAS_OFFSET = {}
+local function SetCalendarDay(btn, day)
+    local key = "cal" .. day
+    btn._calDay = day
+    btn._upAtlas, btn._overAtlas, btn._downAtlas = key, key .. "Over", key .. "Down"
+    if btn._icon then SetIndicatorArt(btn._icon, key) end
+end
 
 local function CreateIndicatorBtn(name, parent, upAtlas, overAtlas, downAtlas, onClick)
     local btn = CreateFrame("Button", nil, parent)
@@ -2233,7 +2291,7 @@ local function BuildCustomIndicators(minimap)
     -- Tracking
     -- 3.3.5: the tracking menu is MiniMapTracking's dropdown, opened at our button.
     _customIndicators.tracking = CreateIndicatorBtn("_tracking", minimap,
-        "tracking", nil, nil,
+        "tracking", "trackingOver", nil,
         function(self)
             local dd = _G.MiniMapTrackingDropDown
             if not dd then return end
@@ -2252,21 +2310,13 @@ local function BuildCustomIndicators(minimap)
         EllesmereUI.HideWidgetTooltip()
     end)
 
-    -- Calendar: the 3.3.5 calendar-button page with today's day printed on it.
+    -- Calendar: today's day-of-month tile (Media/calendar.tga)
     local calDay = tonumber(date("%d")) or 1
     _customIndicators.calendar = CreateIndicatorBtn("_gameTime", minimap,
-        "calendar", nil, "calendarDown",
+        "cal" .. calDay, "cal" .. calDay .. "Over", "cal" .. calDay .. "Down",
         function()
             if ToggleCalendar then ToggleCalendar() end
         end)
-    do
-        local dayText = _customIndicators.calendar:CreateFontString(nil, "OVERLAY")
-        dayText:SetFont(STANDARD_TEXT_FONT, 9, "")
-        dayText:SetTextColor(0, 0, 0, 1)
-        dayText:SetPoint("CENTER", _customIndicators.calendar._icon, "CENTER", 0, -1)
-        dayText:SetText(calDay)
-        _customIndicators.calendar._dayText = dayText
-    end
     _customIndicators.calendar._calDay = calDay
     local calBaseEnter = _customIndicators.calendar:GetScript("OnEnter")
     local calBaseLeave = _customIndicators.calendar:GetScript("OnLeave")
@@ -2291,7 +2341,7 @@ local function BuildCustomIndicators(minimap)
 
     -- Mail (informational: tooltip + hover atlas only)
     _customIndicators.mail = CreateIndicatorBtn("_mail", minimap,
-        "mail", nil, nil, nil)
+        "mail", "mailOver", nil, nil)
     local mailBaseEnter = _customIndicators.mail:GetScript("OnEnter")
     local mailBaseLeave = _customIndicators.mail:GetScript("OnLeave")
     _customIndicators.mail:SetScript("OnEnter", function(self)
@@ -2316,7 +2366,7 @@ local function BuildCustomIndicators(minimap)
             end
             ToggleFriendsFrame()
         end)
-    -- Not in INDICATOR_ATLAS_RATIO, so the icon uses inset anchoring; desaturated idle.
+    -- Desaturated idle, tinted with the accent colour.
     if _customIndicators.friends._icon then
         _customIndicators.friends._icon:SetDesaturated(true)
         EllesmereUI.RegAccent({ type = "vertex", obj = _customIndicators.friends._icon })
@@ -2597,10 +2647,7 @@ local function LayoutIndicatorFrames(minimap, p, circleMode)
     -- Update calendar day if it changed (midnight rollover)
     if ci.calendar then
         local today = tonumber(date("%d")) or 1
-        if ci.calendar._calDay ~= today then
-            ci.calendar._calDay = today
-            if ci.calendar._dayText then ci.calendar._dayText:SetText(today) end
-        end
+        if ci.calendar._calDay ~= today then SetCalendarDay(ci.calendar, today) end
     end
     ResizeIndicator(ci.calendar)
     ResizeIndicator(ci.mail)
@@ -3790,7 +3837,7 @@ local function ApplyMinimap()
         if GetFFD(minimap).circBorder then GetFFD(minimap).circBorder:Hide() end
         if not GetFFD(minimap).texCircBorder then
             local ring = minimap:CreateTexture(nil, "OVERLAY", nil, 7)
-            ring:SetAtlas("wowlabs_minimapvoid-ring-single")
+            ring:SetTexture(MM_MEDIA .. "voidring.tga")
             GetFFD(minimap).texCircBorder = ring
         end
         local inset = 2
