@@ -518,13 +518,6 @@ initFrame:SetScript("OnEvent", function(self)
             -- alias: the row's old label, kept as search text.
             local RETAIL = false
             local items = {}
-            items[#items + 1] = { key = "hideBlizzardPartyFrame", label = "Party Panel (Sidebar)",
-                alias = "Hide Blizzard Party Panel",
-                read = function() return EllesmereUIDB and EllesmereUIDB.hideBlizzardPartyFrame or false end,
-                write = function(v)
-                    QDB().hideBlizzardPartyFrame = v
-                    EllesmereUI._applyHideBlizzardPartyFrame()
-                end }
             if RETAIL then
                 items[#items + 1] = { key = "hideTalkingHead", label = "Talking Head",
                     alias = "Hide Talking Head",
@@ -2181,58 +2174,7 @@ initFrame:SetScript("OnEvent", function(self)
                       EllesmereUI._applyInstanceResetAnnounce()
                   end
               end }
-        local quickCfg = { type="toggle", text="Quick Signup",
-              tooltip="Double-click a listing to sign up. Hold Shift to keep the dialog open.",
-              getValue=function()
-                  return EllesmereUIDB and EllesmereUIDB.quickSignup or false
-              end,
-              setValue=function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  EllesmereUIDB.quickSignup = v
-                  EllesmereUI._applyQuickSignup()
-              end }
-        local persistCfg = { type="toggle", text="Persistent Signup Note",
-              tooltip="Keeps a note you can copy into the Sign Up dialog.",
-              getValue=function()
-                  return EllesmereUIDB and EllesmereUIDB.persistSignupNote or false
-              end,
-              setValue=function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  EllesmereUIDB.persistSignupNote = v
-                  EllesmereUI._applyPersistSignupNote()
-                  EllesmereUI:RefreshPage()
-              end }
-        local noteRow
         _, h = W:DualRow(parent, y, announceCfg, EllesmereUI.BlankRowCfg());  y = y - h
-
-        if noteRow then
-            local rightRgn = noteRow._rightRegion
-            local function persistOff()
-                return not (EllesmereUIDB and EllesmereUIDB.persistSignupNote)
-            end
-
-            EllesmereUI.BuildInlineCog(rightRgn, {
-                gap = 9, tip = "Edit the saved signup note.",
-                disabled = persistOff, disabledTooltip = "Persistent Signup Note",
-                show = function()
-                    EllesmereUI:ShowInputPopup({
-                        title="Signup Note",
-                        message="Saved between reloads and relogs. In Group Finder, choose Copy, press Ctrl+C, then Ctrl+V.",
-                        placeholder="Enter signup note...",
-                        initialText=EllesmereUI.GetPersistentSignupNote(),
-                        maxLetters=63,
-                        inputHeight=70,
-                        multiline=true,
-                        showCount=true,
-                        allowEmpty=true,
-                        confirmText="Save",
-                        onConfirm=function(note)
-                            EllesmereUI.SetPersistentSignupNote(note or "")
-                        end,
-                    })
-                end,
-            })
-        end
 
         _, h = W:Spacer(parent, y, 20);  y = y - h
 
@@ -2584,7 +2526,6 @@ initFrame:SetScript("OnEvent", function(self)
             if _G._EUI_BattleRes_Reset then _G._EUI_BattleRes_Reset() end
             -- The Loot Roll Frame, on both clients.
             if _G._EUI_LootRolls_Reset then _G._EUI_LootRolls_Reset() end
-            EllesmereUI._applyHideBlizzardPartyFrame()
             if EllesmereUI._applyBonusRollConfirmation then EllesmereUI._applyBonusRollConfirmation() end
             if EllesmereUI._applyHideErrorMessages then EllesmereUI._applyHideErrorMessages() end
             if EllesmereUI._applyAnnounceGroupDeaths then EllesmereUI._applyAnnounceGroupDeaths() end
@@ -2594,8 +2535,6 @@ initFrame:SetScript("OnEvent", function(self)
             if EllesmereUI._applyLegacyAlert then EllesmereUI._applyLegacyAlert() end
             if EllesmereUI._applyTargetDistance then EllesmereUI._applyTargetDistance() end
             if EllesmereUI._applyHideTransforms then EllesmereUI._applyHideTransforms() end
-            if EllesmereUI._applyQuickSignup then EllesmereUI._applyQuickSignup() end
-            if EllesmereUI._applyPersistSignupNote then EllesmereUI._applyPersistSignupNote() end
             if EllesmereUI._applyQuickLoot then EllesmereUI._applyQuickLoot() end
             if EllesmereUI._applyAutoGossip then EllesmereUI._applyAutoGossip() end
             if EllesmereUI._applyDialogKeys then EllesmereUI._applyDialogKeys() end

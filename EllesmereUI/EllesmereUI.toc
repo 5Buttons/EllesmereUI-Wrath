@@ -82,16 +82,12 @@ EllesmereUI_BuffPresets.lua
 EllesmereUI_UICore.lua
 EllesmereUI_Ticker.lua
 EllesmereUI_Mouse.lua
-EllesmereUI_BlizzardParty.lua
 EllesmereUI_KickData.lua
 EllesmereUI_Kick.lua
-EllesmereUI_MenuFallbacks.lua
-EllesmereUI_SignupHelpers.lua
 EllesmereUI_GlobalSearch.lua
 EllesmereUI_Visibility.lua
 EllesmereUI_Presets.lua
 EllesmereUI_Profiles.lua
-EllesmereUI_PartyMode.lua
 EUI_MacroFactory.lua
 EUI_UnlockMode_PointAnchors.lua
 EUI_UnlockMode.lua
@@ -111,18 +107,14 @@ EllesmereUI_RoundedCorners.lua
 EllesmereUI_ClassicArt.lua
 EllesmereUI_Range.lua
 EllesmereUI_AuraKit.lua
-EllesmereUI_WarriorCharges.lua
 EllesmereUI_ManaRegenSpark.lua
 EllesmereUI_SpellCostPrediction.lua
 # Friends list kit: realm regions, the 12.1 Social UI tiles and invite auto-accept,
 # shared by the Friends List module (retail) and Blizzard Skins+ (WoW Forever)
-EllesmereUI_FriendsKit.lua
 # Custom friends list: rows of our own over the Social UI friends list, for a
 # tile height and friend groups (its hosts start it after the kit's tiles)
-EllesmereUI_FriendsList.lua
 # Online community members for the minimap friends tooltip and the chat
 # Communities button (both opt-in)
-EllesmereUI_Communities.lua
 # First-run setup wizard (suite only). The core decides at the parent's
 # ADDON_LOADED and arms the first-install handshake before the files below
 # read it; its steps follow it, then the retired pickers' aliases.
@@ -134,8 +126,6 @@ EllesmereUI_SetupWizard_Windows.lua
 EllesmereUI_FirstInstall.lua
 EllesmereUI_StyleCards.lua
 EllesmereUI_StyleChoicePopup.lua
-EllesmereUI_KickTrackerPopup.lua
-EllesmereUI_VideoGuides.lua
 
 # Spec Overrides (per-spec setting overrides within a profile)
 EllesmereUI_SpecOverrides.lua
