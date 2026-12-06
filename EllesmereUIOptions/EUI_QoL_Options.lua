@@ -18,9 +18,7 @@ local CreateFrame = EllesmereUI._Pool.CreateFrame
 
 local PAGE_QOL      = "QoL"
 local PAGE_CURSOR   = "Cursor"
-local PAGE_UPGCALC  = "Upgrader"
 local PAGE_SHIFTER  = "Shifter"
-local PAGE_MOVEMENT = "MoveAlert"
 local PAGE_RAIDTOOLS = "Raid Tools"
 local PAGE_LOOT     = "Loot"
 
@@ -469,7 +467,7 @@ initFrame:SetScript("OnEvent", function(self)
         ---------------------------------------------------------------------------
         _, h = W:SectionHeader(parent, "GENERAL", y);  y = y - h
 
-        -- Row 1: Hide Blizzard Elements (checklist + Loot Rolls Window cog) |
+        -- Row 1: Hide Blizzard Elements (checklist) |
         -- Skip Cinematics (+ cog). Each checklist row reads and writes its own
         -- saved key, as its toggle did. Party Panel is the same key and apply
         -- as the Raid Frames toggle (EllesmereUI_BlizzardParty.lua). The talking
@@ -562,15 +560,6 @@ initFrame:SetScript("OnEvent", function(self)
                         })
                     end
                 end }
-            items[#items + 1] = { key = "hideLootHistory", label = "Group Loot Rolls Window",
-                alias = "Hide Loot Rolls Window",
-                tooltip = "Hides the list of who rolled what, not the roll popups.",
-                read = function() return EllesmereUIDB and EllesmereUIDB.hideLootHistory or false end,
-                write = function(v)
-                    QDB().hideLootHistory = v
-                    if EllesmereUI._applyHideLootHistory then EllesmereUI._applyHideLootHistory() end
-                    EllesmereUI:RefreshPage()  -- the Loot Rolls Window cog follows
-                end }
             if RETAIL then
                 items[#items + 1] = { key = "hideBanners", label = "Top Screen Banners",
                     alias = "Hide Banners",
@@ -645,41 +634,6 @@ initFrame:SetScript("OnEvent", function(self)
                     leftRgn._lastInline = nil
                     EllesmereUI.RegisterWidgetRefresh(hbeDDRefresh)
                 end
-
-                -- Loot Rolls Window cog (mode + auto-close delay), left of the list
-                local function lootHistOff()
-                    return not (EllesmereUIDB and EllesmereUIDB.hideLootHistory)
-                end
-                -- The delay only means anything in auto-close mode.
-                local function delayOff()
-                    return lootHistOff()
-                        or (EllesmereUIDB and EllesmereUIDB.lootHistoryMode) ~= "autoclose"
-                end
-                EllesmereUI.BuildInlineCog(leftRgn, {
-                    title = "Loot Rolls Window Settings",
-                    minWidth = 300,
-                    rows = {
-                        { type="dropdown", label="Mode",
-                          values={ hide = "Hide Completely", autoclose = "Close After Delay" },
-                          order={ "hide", "autoclose" },
-                          get=function() return (EllesmereUIDB and EllesmereUIDB.lootHistoryMode) or "hide" end,
-                          set=function(v)
-                            QDB().lootHistoryMode = v
-                            if EllesmereUI._applyHideLootHistory then EllesmereUI._applyHideLootHistory() end
-                          end },
-                        { type="slider", label="Close After (sec)",
-                          min=1, max=30, step=1,
-                          disabled=delayOff,
-                          get=function()
-                            return (EllesmereUIDB and EllesmereUIDB.lootHistoryDelay) or 5
-                          end,
-                          set=function(v)
-                            QDB().lootHistoryDelay = v
-                            if EllesmereUI._applyHideLootHistory then EllesmereUI._applyHideLootHistory() end
-                          end },
-                    },
-                    gap = 9, disabled = lootHistOff, disabledTooltip = "Group Loot Rolls Window",
-                })
 
                 -- Cog on Skip Cinematics (right region)
                 local function cinematicsOff()
@@ -1396,7 +1350,7 @@ initFrame:SetScript("OnEvent", function(self)
             end
         end
 
-        -- Row 3: Secondary Stat Display (left, with cog+swatches) | Guild Chat Privacy (right)
+        -- Row 3: Secondary Stat Display (left, with cog+swatches)
         local row4
         row4, h = W:DualRow(parent, y,
             { type="toggle", text="Secondary Stat Display",
@@ -1414,16 +1368,7 @@ initFrame:SetScript("OnEvent", function(self)
                 end
                 EllesmereUI:RefreshPage()
               end },
-            { type="toggle", text="Guild Chat Privacy Cover",
-              tooltip="Covers guild chat in Communities until you click it.",
-              getValue=function()
-                return EllesmereUIDB and EllesmereUIDB.guildChatPrivacy or false
-              end,
-              setValue=function(v)
-                if not EllesmereUIDB then EllesmereUIDB = {} end
-                EllesmereUIDB.guildChatPrivacy = v
-                if EllesmereUI._applyGuildChatPrivacy then EllesmereUI._applyGuildChatPrivacy() end
-              end }
+            { type="label", text="" }
         );  y = y - h
 
         -- Inline cog + color swatches on Secondary Stat Display (left region)
@@ -2209,20 +2154,10 @@ initFrame:SetScript("OnEvent", function(self)
               end }
         );  y = y - h
 
-        -- Auto Unwrap Collections | Auto Open Containers
+        -- Auto Open Containers (right)
         local autoOpenContainerRow
         autoOpenContainerRow, h = W:DualRow(parent, y,
-            { type="toggle", text="Auto Unwrap Collections",
-              getValue=function()
-                  return EllesmereUIDB and EllesmereUIDB.autoUnwrapCollections or false
-              end,
-              setValue=function(v)
-                  if not EllesmereUIDB then EllesmereUIDB = {} end
-                  EllesmereUIDB.autoUnwrapCollections = v
-                  if EllesmereUI._applyAutoUnwrap then
-                      EllesmereUI._applyAutoUnwrap()
-                  end
-              end },
+            { type="label", text="" },
             { type="toggle", text="Auto Open Containers",
               tooltip="Containers from the mailbox open after you close it.",
               getValue=function()
@@ -2291,22 +2226,8 @@ initFrame:SetScript("OnEvent", function(self)
         return math.abs(y)
     end
 
-    local pages = { PAGE_QOL, PAGE_RAIDTOOLS, PAGE_LOOT, PAGE_CURSOR, PAGE_SHIFTER, PAGE_MOVEMENT }
-    -- No item upgrade system on WoW Forever: the Upgrader tab is not offered there
-    -- (its resident file returns at load, so the page builder never exists either).
-    local searchTerms = { "brez", "bres", "battle res", "combat res", "cursor", "macro", "fps", "logging", "combat log", "warcraft logs", "upgrade", "ilvl", "item level", "crest", "upgrade calculator", "upgrade tooltips", "tooltip", "shifter", "move", "drag", "position", "demodal", "drift", "combat alert", "enter combat", "leave combat", "in combat", "combat text", "combat notification", "transform", "transforms", "costume", "disguise", "chef's hat", "noggenfogger", "target distance", "distance to target", "range text", "yard", "yards", "movement", "mobility", "gap closer", "blink", "gateway", "warlock gateway", "control shard", "time spiral", "free movement", "raid tools", "raid", "pull timer", "pull", "ready check", "role check", "raid marker", "target marker", "world marker", "flare", "disband", "convert to raid", "countdown" }
-    -- Terms for features WoW Forever does not have (the Battle Res indicator)
-    -- are dropped there, so a sidebar search for them does not list this
-    -- module; retail keeps the full list.
-    do
-        local foreverDrop = { ["brez"] = true, ["bres"] = true, ["battle res"] = true, ["combat res"] = true }
-        for i = #searchTerms, 1, -1 do
-            if foreverDrop[searchTerms[i]] then table.remove(searchTerms, i) end
-        end
-        -- The Unspent Legacy Points alert exists only there.
-        searchTerms[#searchTerms + 1] = "legacy"
-        searchTerms[#searchTerms + 1] = "legacy points"
-    end
+    local pages = { PAGE_QOL, PAGE_RAIDTOOLS, PAGE_LOOT, PAGE_CURSOR, PAGE_SHIFTER }
+    local searchTerms = { "cursor", "macro", "fps", "logging", "combat log", "warcraft logs", "tooltip", "shifter", "move", "drag", "position", "demodal", "drift", "combat alert", "enter combat", "leave combat", "in combat", "combat text", "combat notification", "transform", "transforms", "costume", "disguise", "chef's hat", "noggenfogger", "target distance", "distance to target", "range text", "yard", "yards", "raid tools", "raid", "pull timer", "pull", "ready check", "role check", "raid marker", "target marker", "world marker", "flare", "disband", "convert to raid", "countdown" }
     for _, term in ipairs({ "loot", "loot roll", "roll", "need", "greed", "item level", "item quality", "timer", "bop", "boe", "pass", "winner", "roll count" }) do
         searchTerms[#searchTerms + 1] = term
     end
@@ -2336,14 +2257,8 @@ initFrame:SetScript("OnEvent", function(self)
             if pageName == PAGE_CURSOR and _G._EBS_BuildCursorPage then
                 return _G._EBS_BuildCursorPage(pageName, parent, yOffset)
             end
-            if pageName == PAGE_UPGCALC and _G._EUI_BuildUpgradeCalcPage then
-                return _G._EUI_BuildUpgradeCalcPage(pageName, parent, yOffset)
-            end
             if pageName == PAGE_SHIFTER and _G._EUI_BuildShifterPage then
                 return _G._EUI_BuildShifterPage(pageName, parent, yOffset)
-            end
-            if pageName == PAGE_MOVEMENT and _G._EUI_BuildMovementAlertPage then
-                return _G._EUI_BuildMovementAlertPage(pageName, parent, yOffset)
             end
             if pageName == PAGE_RAIDTOOLS and _G._EUI_BuildRaidToolsPage then
                 return _G._EUI_BuildRaidToolsPage(pageName, parent, yOffset)
@@ -2398,7 +2313,6 @@ initFrame:SetScript("OnEvent", function(self)
                 EllesmereUIDB.muteTalkingHead = nil
                 EllesmereUIDB.hideScreenshotStatus = false
                 EllesmereUIDB.trainAllButton = false
-                EllesmereUIDB.autoUnwrapCollections = false
                 EllesmereUIDB.autoOpenContainers = false
                 EllesmereUIDB.bonusRollConfirmation = false
                 EllesmereUIDB.bonusRollOnly = true
@@ -2419,10 +2333,6 @@ initFrame:SetScript("OnEvent", function(self)
                 EllesmereUIDB.hideTutorials = false
                 -- Hands the tutorial CVars back before the reset's reload.
                 if EllesmereUI._applyHideTutorials then EllesmereUI._applyHideTutorials() end
-                EllesmereUIDB.hideLootHistory = false
-                EllesmereUIDB.lootHistoryMode = nil
-                EllesmereUIDB.lootHistoryDelay = nil
-                if EllesmereUI._applyHideLootHistory then EllesmereUI._applyHideLootHistory() end
                 -- Talking Head does not exist on WoW Forever.
                 if EllesmereUI._applyHideTalkingHead then EllesmereUI._applyHideTalkingHead() end
                 EllesmereUIDB.hideBanners = false
@@ -2505,25 +2415,19 @@ initFrame:SetScript("OnEvent", function(self)
                 if EllesmereUIDB.unlockAnchors then
                     EllesmereUIDB.unlockAnchors.EUI_TargetDistance = nil
                     EllesmereUIDB.unlockAnchors.EUI_CombatAlert = nil
-                    EllesmereUIDB.unlockAnchors.EUI_BattleRes = nil
                     EllesmereUIDB.unlockAnchors.EUI_Bloodlust = nil
                     EllesmereUIDB.unlockAnchors.EUI_LootRolls = nil
                     EllesmereUIDB.unlockAnchors.EUI_WaypointArrow = nil
                 end
                 EllesmereUIDB.hideTransforms = false
                 EllesmereUIDB.hideTransformItems = nil
-                -- The /keys popup, LFG Reminder, /way, /euipaste and Waypoint Arrow sections (the reset reloads).
-                EllesmereUIDB.keystonePopup = nil
-                EllesmereUIDB.teleportPrompt = nil
+                -- The /way, /euipaste and Waypoint Arrow sections (the reset reloads).
                 EllesmereUIDB.waypointCmd = nil
                 EllesmereUIDB.pasteCommands = nil
                 EllesmereUIDB.waypointArrow = nil
             end
             EllesmereUIDB.autoLogging = nil
-            if _G._EUI_ResetUpgradeCalc then _G._EUI_ResetUpgradeCalc() end
             if _G._EBS_ResetCursor then _G._EBS_ResetCursor() end
-            -- Battle Res and Bloodlust do not exist on WoW Forever.
-            if _G._EUI_BattleRes_Reset then _G._EUI_BattleRes_Reset() end
             -- The Loot Roll Frame, on both clients.
             if _G._EUI_LootRolls_Reset then _G._EUI_LootRolls_Reset() end
             if EllesmereUI._applyBonusRollConfirmation then EllesmereUI._applyBonusRollConfirmation() end
@@ -2532,7 +2436,6 @@ initFrame:SetScript("OnEvent", function(self)
             if EllesmereUI._applyCombatAlert then EllesmereUI._applyCombatAlert() end
             if EllesmereUI._applyPotionAlert then EllesmereUI._applyPotionAlert() end
             if EllesmereUI._applyTalentAlert then EllesmereUI._applyTalentAlert() end
-            if EllesmereUI._applyLegacyAlert then EllesmereUI._applyLegacyAlert() end
             if EllesmereUI._applyTargetDistance then EllesmereUI._applyTargetDistance() end
             if EllesmereUI._applyHideTransforms then EllesmereUI._applyHideTransforms() end
             if EllesmereUI._applyQuickLoot then EllesmereUI._applyQuickLoot() end
@@ -2545,12 +2448,11 @@ initFrame:SetScript("OnEvent", function(self)
             EllesmereUI._ModuleNS["EllesmereUIQoL"].SCT_Reset()
             EllesmereUI:InvalidatePageCache()
         end,
-        -- Tears down Duration Warning, Raid Tools, Movement Alert, and Loot
-        -- Roll previews on module switch (Movement Alert also stops its ticker).
+        -- Tears down Duration Warning, Raid Tools and Loot Roll previews on
+        -- module switch.
         onModuleLeave = function()
             if EllesmereUI._durWarnHidePreview then EllesmereUI._durWarnHidePreview() end
             if _G._EUI_RaidTools_Preview then _G._EUI_RaidTools_Preview(false) end
-            if EllesmereUI._MovementAlertPreview then EllesmereUI._MovementAlertPreview(false) end
             if EllesmereUI._LootRolls then EllesmereUI._LootRolls.ShowSamples(false) end
         end,
     })

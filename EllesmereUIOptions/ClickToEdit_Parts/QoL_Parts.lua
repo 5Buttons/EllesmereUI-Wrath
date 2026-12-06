@@ -12,10 +12,9 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --  animation, in combat). The Shifter's movers are hidden proxies of Blizzard
 --  windows: linked, never drawn here.
 --
---  Lists that grow past their mover (the alert lines, the loot roll rows, the
---  movement alert slots) are registered elements of their own, read through
---  one read-only export each (ns.QoL_AlertLines, ns.LR_Rows / ns.LR_SampleRows,
---  ns.MA_Slots). The part on the first of them is also a detached part of the
+--  Lists that grow past their mover (the alert lines, the loot roll rows) are
+--  registered elements of their own, read through one read-only export each
+--  (ns.QoL_AlertLines, ns.LR_Rows / ns.LR_SampleRows). The part on the first of them is also a detached part of the
 --  Unlock element it shares its rect with, so the first row works whichever
 --  of the two is on top.
 -------------------------------------------------------------------------------
@@ -29,7 +28,7 @@ local ns = EUI._ModuleNS[FOLDER]
 local select, type, rawget = select, type, rawget
 
 local P_QOL, P_CURSOR, P_LOOT = "QoL", "Cursor", "Loot"
-local P_MOVE, P_RAID, P_SHIFT = "MoveAlert", "Raid Tools", "Shifter"
+local P_RAID, P_SHIFT = "Raid Tools", "Shifter"
 
 local function Nav(page, section, highlight)
     return { module = FOLDER, page = page, section = section, highlight = highlight }
@@ -91,19 +90,6 @@ end
 local function OwnRegion(frame, otype, layer) return RegionIn(otype, layer, frame:GetRegions()) end
 
 -------------------------------------------------------------------------------
---  Battle Res: profile.battleRes of its own DB (EllesmereUIQoL_BattleRes.lua)
--------------------------------------------------------------------------------
-local function BR()
-    local fn = rawget(_G, "_EUI_BattleRes_DB")
-    local d = fn and fn()
-    return d and d.profile and d.profile.battleRes
-end
-local function BRTextMode()
-    local p = BR()
-    return p ~= nil and p.displayMode == "text"
-end
-
--------------------------------------------------------------------------------
 --  Bloodlust
 -------------------------------------------------------------------------------
 
@@ -133,10 +119,9 @@ local FPS_NAV = Nav(P_QOL, "EXTRAS", "Show FPS Counter")
 -------------------------------------------------------------------------------
 --  Alerts: the stacked lines of the shared alerts anchor (EllesmereUIQoL_Alerts)
 -------------------------------------------------------------------------------
-local ALERT_IDS = { "talent", "legacy", "combat", "potion" }
+local ALERT_IDS = { "talent", "combat", "potion" }
 local ALERT_LABEL = {
     combat = "Combat Alert", potion = "Potion Ready Alert", talent = "Unspent Talents Alert",
-    legacy = "Unspent Legacy Points Alert",
 }
 local function AlertLines()
     local t = ns.QoL_AlertLines
@@ -240,69 +225,8 @@ end
 local COUNTS_NAV = Nav(P_LOOT, "ROLL RESULTS", "Show Roll Counts")
 
 -------------------------------------------------------------------------------
---  Movement Alerts (EllesmereUIQoL_MovementAlert.lua): slots stack up from
---  the mover; slot 1 is the mover's rect, the rest are elements of their own.
--------------------------------------------------------------------------------
-local function MA()
-    local fn = rawget(_G, "_EUI_MovementAlert_DB")
-    local d = fn and fn()
-    return d and d.profile and d.profile.movementAlert
-end
-local function MAMode()
-    local m = MA()
-    local v = m and m.displayMode
-    if v == "icon" or v == "bar" then return v end
-    return "text"
-end
-local slotFrames = {}
-local function MASlots()
-    local n = 0
-    local pool = ns.MA_Slots
-    if type(pool) == "table" then
-        for i = 2, #pool do
-            local s = pool[i]
-            if s and s:IsShown() then
-                n = n + 1
-                slotFrames[n] = s
-            end
-        end
-    end
-    for i = #slotFrames, n + 1, -1 do slotFrames[i] = nil end
-    return slotFrames
-end
-local function MASlot(frame, ctx)
-    if ctx.key ~= "EUI_MovementAlert" then return frame end
-    local pool = ns.MA_Slots
-    return type(pool) == "table" and pool[1] or nil
-end
-local MA_NAV = Nav(P_MOVE, "MOVEMENT COOLDOWN ALERT", "Display Mode")
-local MA_BAR_NAV = Nav(P_MOVE, "MOVEMENT COOLDOWN ALERT", "Bar Texture")
-local function MAPart(id, label, mode, get, nav)
-    return {
-        id = "qol.move." .. id, label = label, element = { "EUI_MovementAlert", "qol.moveSlot" },
-        detached = true,
-        find = function(frame, ctx)
-            if MAMode() ~= mode then return nil end
-            local s = MASlot(frame, ctx)
-            if not s or not s:IsShown() then return nil end
-            return get(s)
-        end,
-        nav = nav or MA_NAV,
-    }
-end
-local function Sub(a, b)
-    return function(s)
-        local t = rawget(s, a)
-        return type(t) == "table" and rawget(t, b) or nil
-    end
-end
-
--------------------------------------------------------------------------------
 --  The rest of the extras
 -------------------------------------------------------------------------------
-
--- Time Spiral / Gateway Shard: each frame's one text.
-local function OwnText(frame) return OwnRegion(frame, "FontString") end
 
 local LOOT_WINDOWS = Nav(P_SHIFT, "LOOT WINDOWS", "Move Loot Windows in Unlock Mode")
 local BG_FRAMES = Nav(P_SHIFT, "BATTLEGROUND FRAMES", "Move Battleground Frames in Unlock Mode")
@@ -315,7 +239,6 @@ CTE.Register(FOLDER, {
         -- The shared anchor draws nothing: its lines are the items.
         { key = "EUI_CombatAlert", nav = Nav(P_QOL) },
         { key = "EUI_GroupDeathAlert", nav = Nav(P_QOL, "ALERTS", "Announce Group Deaths") },
-        { key = "EUI_BattleRes", nav = Nav(P_QOL, "BATTLE RES", "Enable BattleRes Icon") },
         { key = "EUI_Bloodlust", nav = Nav(P_QOL, "BLOODLUST TRACKER", "Enable Bloodlust Icon") },
         -- An empty box the rising texts start from: never offered.
         { key = "EUI_SelfCombatText", nav = Nav(P_QOL) },
@@ -323,9 +246,6 @@ CTE.Register(FOLDER, {
         { key = "ECL_Cast", nav = Nav(P_CURSOR, "CAST BAR", "Enable Cast Bar Circle") },
         { key = "EUI_LootRolls", nav = Nav(P_LOOT, "LOOT ROLLS", "Enable Loot Roll Frame") },
         { key = "EUI_WaypointArrow", nav = Nav(P_QOL, "WAYPOINTS", "Waypoint Arrow") },
-        { key = "EUI_MovementAlert", nav = MA_NAV },
-        { key = "EUI_TimeSpiralAlert", nav = Nav(P_MOVE, "EXTRA TRACKING", "Enable Time Spiral Tracker") },
-        { key = "EUI_GatewayShardAlert", nav = Nav(P_MOVE, "EXTRA TRACKING", "Enable Gateway Shard Alert") },
         { prefix = "EUI_RaidTools_", nav = Nav(P_RAID, "GENERAL", "Show as") },
         { key = "EUI_BonusRoll", nav = LOOT_WINDOWS },
         { key = "EUI_GroupLoot", nav = LOOT_WINDOWS },
@@ -340,7 +260,6 @@ CTE.Register(FOLDER, {
           nav = Nav(P_QOL, "ALERTS", "Combat Alert") },
         { id = "qol.lootRow", label = "Loot Rolls", frames = RollRows,
           nav = Nav(P_LOOT, "LOOT ROLLS", "Enable Loot Roll Frame") },
-        { id = "qol.moveSlot", label = "Movement Alerts", frames = MASlots, nav = MA_NAV },
     },
     parts = {
         -- FPS Counter
@@ -358,32 +277,11 @@ CTE.Register(FOLDER, {
         { id = "qol.fpsDivLocal", label = "Divider", element = "EUI_FPS", find = Field("_divLocal"), nav = FPS_NAV },
 
         -- Alerts, the group death alert, the target distance text
-        AlertPart("talent"), AlertPart("legacy"), AlertPart("combat"), AlertPart("potion"),
+        AlertPart("talent"), AlertPart("combat"), AlertPart("potion"),
         { id = "qol.groupDeath", label = "Announce Group Deaths", element = "EUI_GroupDeathAlert",
           find = Field("_text"), nav = Nav(P_QOL, "ALERTS", "Announce Group Deaths") },
         { id = "qol.targetDistance", label = "Target Distance (Range) Text", element = "EUI_TargetDistance",
           find = Field("_text"), nav = Nav(P_QOL, "EXTRAS", "Target Distance (Range) Text") },
-
-        -- Battle Res: the icon, its duration and count, or the one text line
-        -- of the Text display style.
-        { id = "qol.brezIcon", label = "Icon Size", element = "EUI_BattleRes",
-          find = function(frame)
-              if BRTextMode() then return nil end
-              return OwnRegion(frame, "Texture", "ARTWORK")
-          end,
-          nav = Nav(P_QOL, "BATTLE RES", "Icon Size") },
-        { id = "qol.brezDuration", label = "Duration Size", element = "EUI_BattleRes",
-          find = function(frame) return Anchored(frame, "CENTER", 1) end,
-          nav = Nav(P_QOL, "BATTLE RES", "Duration Size") },
-        { id = "qol.brezCount", label = "Count Size", element = "EUI_BattleRes",
-          find = function(frame) return Anchored(frame, "BOTTOMRIGHT", 1) end,
-          nav = Nav(P_QOL, "BATTLE RES", "Count Size") },
-        { id = "qol.brezText", label = "Display Style", element = "EUI_BattleRes",
-          find = function(frame)
-              if not BRTextMode() then return nil end
-              return OwnRegion(frame, "FontString")
-          end,
-          nav = Nav(P_QOL, "BATTLE RES", "Display Style") },
 
         -- Bloodlust: the icon (the 40 s buff over the debuff while it runs),
         -- the duration (the buff's while it runs) and the Ready text.
@@ -409,18 +307,5 @@ CTE.Register(FOLDER, {
         RollPart("countGreed", "Show Roll Counts", COUNTS_NAV, CountOf("greed")),
         RollPart("countTransmog", "Show Roll Counts", COUNTS_NAV, CountOf("transmog")),
         RollPart("countPass", "Show Roll Counts", COUNTS_NAV, CountOf("pass")),
-
-        -- Movement Alerts, per slot and display mode
-        MAPart("text", "Display Mode", "text", RowField("text")),
-        MAPart("textTime", "Display Mode", "text", RowField("cdNumText")),
-        MAPart("icon", "Icon Size", "icon", RowField("icon")),
-        MAPart("iconTime", "Text Size", "icon", Sub("icon", "timeText")),
-        MAPart("bar", "Bar Texture", "bar", RowField("bar"), MA_BAR_NAV),
-        MAPart("barIcon", "Show Icon on Bar", "bar", Sub("bar", "icon"), MA_BAR_NAV),
-        MAPart("barText", "Show Duration Text", "bar", Sub("bar", "text"), MA_BAR_NAV),
-        { id = "qol.timeSpiral", label = "Enable Time Spiral Tracker", element = "EUI_TimeSpiralAlert", find = OwnText,
-          nav = Nav(P_MOVE, "EXTRA TRACKING", "Enable Time Spiral Tracker") },
-        { id = "qol.gateway", label = "Enable Gateway Shard Alert", element = "EUI_GatewayShardAlert", find = OwnText,
-          nav = Nav(P_MOVE, "EXTRA TRACKING", "Enable Gateway Shard Alert") },
     },
 })

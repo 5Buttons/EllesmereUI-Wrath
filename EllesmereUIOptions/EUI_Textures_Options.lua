@@ -18,8 +18,7 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --  TABLE IDENTITY in a permanent registry, so this file NEVER hands it fresh
 --  throwaway tables per build. Where a module publishes its own registered
 --  tables (UF/RF/NP ns.healthBarTextures*, RB _G._ERB_Bar*, DM _G._EDM_Bar*,
---  AB ns.dataBarTextures*, Chat ns.chatBgTextures*, MovementAlert
---  _MovementBarTextures) the mirror re-calls the appender with THOSE tables
+--  AB ns.dataBarTextures*, Chat ns.chatBgTextures*) the mirror re-calls the appender with THOSE tables
 --  (identity dedup makes it a sync) and derives fresh display copies, exactly
 --  like the module's own options page. Where the registered names/order live
 --  in another file's locals (MythicTimer, Dragonriding) the mirror keeps its
@@ -719,29 +718,6 @@ end
 local function TileQoL(parent, y, W, tile)
     local ns = NS(tile.folder)
     if not ns then return DisabledTile(parent, y, W, tile) end
-    -- Movement alert bar texture: module-owned registered tables.
-    local mt = EllesmereUI._MovementBarTextures
-    local maCfg
-    if mt then
-        EllesmereUI.AppendSharedMediaTextures(mt.names, mt.order, nil, mt.lookup)
-        local values, order = CopyBarDD(mt.names, mt.order, mt.lookup, false)
-        maCfg = { type = "dropdown", text = "Movement Alert Bar Texture", values = values, order = order,
-            getValue = function()
-                local d = _G._EUI_MovementAlert_DB and _G._EUI_MovementAlert_DB()
-                local ma = d and d.profile and d.profile.movementAlert
-                return (ma and ma.barTexture) or "none"
-            end,
-            setValue = function(v)
-                local d = _G._EUI_MovementAlert_DB and _G._EUI_MovementAlert_DB()
-                local ma = d and d.profile and d.profile.movementAlert
-                if not ma then return end
-                ma.barTexture = v
-                if EllesmereUI._applyMovementAlert then EllesmereUI._applyMovementAlert() end
-                if EllesmereUI._applyTimeSpiral then EllesmereUI._applyTimeSpiral() end
-                if EllesmereUI._applyGateway then EllesmereUI._applyGateway() end
-            end }
-    end
-
     -- Cursor art pickers: bespoke ring art, hand-built lists mirroring the
     -- Cursor page exactly (note the ring_ prefix difference between the
     -- cursor texture and the two ring pickers).
@@ -790,8 +766,8 @@ local function TileQoL(parent, y, W, tile)
             if _G._ECL_RegisterUnlock then _G._ECL_RegisterUnlock() end
         end }
 
-    local _, h = W:DualRow(parent, y, maCfg or BLANK(), cursorCfg);  y = y - h
-    _, h = W:DualRow(parent, y, gcdRingCfg, castRingCfg);  y = y - h
+    local _, h = W:DualRow(parent, y, cursorCfg, gcdRingCfg);  y = y - h
+    _, h = W:DualRow(parent, y, castRingCfg, BLANK());  y = y - h
     return y
 end
 
