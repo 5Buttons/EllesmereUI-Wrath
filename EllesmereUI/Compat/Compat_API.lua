@@ -672,6 +672,14 @@ CCVar.GetCVarBool = function(n)
     return GetCVar(n) == "1"
 end
 CCVar.GetCVarDefault = function(n) return GetCVarDefault(n) end
+-- value, default, isStoredServerAccount, isStoredServerCharacter, isLockedFromUser;
+-- nil for an unknown CVar. 3.3.5 stores every CVar client-side.
+CCVar.GetCVarInfo = function(n)
+    local ok, v = pcall(GetCVar, n)
+    if not ok or v == nil then return nil end
+    local okD, d = pcall(GetCVarDefault, n)
+    return v, okD and d or nil, false, false, false
+end
 CCVar.SetCVarBitfield = noop
 CCVar.GetCVarBitfield = retFalse
 CCVar.RegisterCVar = noop
