@@ -264,8 +264,8 @@ local BAR_CONFIG = {
     -- EUI_BAR9/10_BUTTON commands in Bindings.xml.
     { key = "Bar9",      label = "Action Bar 9",        barID = 0,  count = 12, customPage = 2 },
     { key = "Bar10",     label = "Action Bar 10",       barID = 0,  count = 12, customPage = 10 },
-    { key = "StanceBar", label = "Stance Bar",          barID = 0,  count = 10, blizzBtnPrefix = "StanceButton",               blizzFrame = "StanceBar", isStance = true },
-    { key = "PetBar",    label = "Pet Bar",             barID = 0,  count = 10, blizzBtnPrefix = "PetActionButton",            blizzFrame = "PetActionBar", isPetBar = true },
+    { key = "StanceBar", label = "Stance Bar",          barID = 0,  count = 10, blizzBtnPrefix = "ShapeshiftButton",           blizzFrame = "ShapeshiftBarFrame", isStance = true },
+    { key = "PetBar",    label = "Pet Bar",             barID = 0,  count = 10, blizzBtnPrefix = "PetActionButton",            blizzFrame = "PetActionBarFrame", isPetBar = true },
 }
 
 -- Aliases for the options file (which references these field names)
@@ -988,8 +988,8 @@ local STOCK_BAR_DISPOSAL = {
     { name = "MultiBar5" },
     { name = "MultiBar6" },
     { name = "MultiBar7" },
-    { name = "StanceBar" },
-    { name = "PetActionBar" },
+    { name = "ShapeshiftBarFrame" },
+    { name = "PetActionBarFrame" },
 }
 
 -------------------------------------------------------------------------------
@@ -1831,7 +1831,7 @@ local function HideBlizzardBars()
     end
     -- MainMenuBar/StanceBar/PetActionBar need EAB.db ready, so handled here
     -- rather than at file load.
-    local remainingBars = { "MainMenuBar", "StanceBar", "PetActionBar" }
+    local remainingBars = { "MainMenuBar", "ShapeshiftBarFrame", "PetActionBarFrame" }
     for _, name in ipairs(remainingBars) do
         local bar = _G[name]
         if bar then
@@ -2051,7 +2051,7 @@ local function GetOrCreateButton(slot, parent, info, index, skipProtected)
 
     local btn
     if info.isStance then
-        btn = _G["StanceButton" .. index] -- reuse Blizzard buttons (own secure stance handling)
+        btn = _G["ShapeshiftButton" .. index] -- reuse Blizzard buttons (own secure stance handling)
         if btn and not skipProtected then
             btn:SetAttributeNoHandler("statehidden", nil)
             ReRegisterButtonEvents(btn, "stance")
@@ -2815,12 +2815,10 @@ local function CreateBarFrame(info)
         frame:SetAttribute("state-overridebar", true)
 
         -- Propagate page state to actionpage in the restricted environment so
-        -- it stays untainted. The same write goes to MainActionBar: the native
-        -- ACTIONBUTTONn keys fire Blizzard's ActionButton1-12, which resolve
-        -- their slot from that frame's actionpage at click time, and Blizzard's
-        -- own writer (ActionBarController_UpdateAll) cannot be relied on once
-        -- the stock bars are disposed, so without the mirror a key can fire a
-        -- page the icon does not show. The secure ChildUpdate is
+        -- it stays untainted. The native ACTIONBUTTONn keys fire Blizzard's
+        -- ActionButton1-12, which resolve their slot from GetActionBarPage() and
+        -- the bonus bar offset on 3.3.5 -- the same page the conditions above
+        -- mirror. The secure ChildUpdate is
         -- the missing half of the paging contract: each button gets an
         -- attribute change so OnAttributeChanged -> UpdateAction re-evaluates
         -- the derived slot even in combat. NEVER CallMethod here: vehicle/
@@ -2829,12 +2827,10 @@ local function CreateBarFrame(info)
         -- -- Blizzard's ActionBarController drivers in the same pass inherit
         -- it and OverrideActionBar:Show() hits ADDON_ACTION_BLOCKED. Page
         -- sync instead rides ACTIONBAR_PAGE_CHANGED (paging frame OnEvent).
-        frame:SetFrameRef("blizzmainbar", MainActionBar)
         frame:SetAttributeNoHandler("_onstate-page", [[
             local page = tonumber(newstate) or 1
             self:SetAttribute("actionpage", page)
-            self:ChildUpdate("eab-page", page)
-            self:GetFrameRef("blizzmainbar"):SetAttribute("actionpage", page)
+            control:ChildUpdate("eab-page", page)
         ]])
 
         RegisterStateDriver(frame, "page", pagingConditions)
@@ -2856,7 +2852,7 @@ local function CreateBarFrame(info)
             frame:SetAttributeNoHandler("_onstate-page", [[
                 local page = tonumber(newstate) or 1
                 self:SetAttribute("actionpage", page)
-                self:ChildUpdate("eab-page", page)
+                control:ChildUpdate("eab-page", page)
             ]])
             frame._eabPagingInstalled = true
             local conditions = EAB_VTABLE.BuildPagingConditions(key, customPaging, defaultPage)
@@ -2875,7 +2871,7 @@ local function CreateBarFrame(info)
     -- _onattributechanged path exists here (that's SecureHandlerAttributeTemplate,
     -- i.e. OverrideController); a plain-attribute trigger fires NOTHING.
     frame:SetAttributeNoHandler("_onstate-eabempower", [[
-        self:ChildUpdate("eab-empower", "")
+        control:ChildUpdate("eab-empower", "")
     ]])
 
     -- Secure visibility: show/hide even in combat by setting the state
@@ -2957,7 +2953,7 @@ function ns.RebuildBarPaging(barKey)
                 frame:SetAttributeNoHandler("_onstate-page", [[
                     local page = tonumber(newstate) or 1
                     self:SetAttribute("actionpage", page)
-                    self:ChildUpdate("eab-page", page)
+                    control:ChildUpdate("eab-page", page)
                 ]])
                 frame._eabPagingInstalled = true
                 -- Must set the secure "action" attr (buttons are ID=0, so
@@ -3037,7 +3033,7 @@ ns.BuildBarButtons = function(info, frame, skipProtected)
     if info.isStance then
         -- Stance bar: reuse StanceButton1-N
         for i = 1, info.count do
-            local btn = _G["StanceButton" .. i]
+            local btn = _G["ShapeshiftButton" .. i]
             if btn then
                 if not skipProtected then
                     ApplyShapeHitRects(btn, buttonShape)
@@ -10345,7 +10341,7 @@ function EAB:ApplyExtraBarVisibility()
     if not _extraBarVisProxy then
         _extraBarVisProxy = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
         _extraBarVisProxy:SetAttribute("_onstate-extravis", [[
-            self:CallMethod("OnExtraVisChanged", newstate)
+            control:CallMethod("OnExtraVisChanged", newstate)
         ]])
         _extraBarVisProxy.OnExtraVisChanged = function(_, state)
             -- state is "hide" during pet battle, "show" otherwise
@@ -14741,7 +14737,7 @@ function EAB:OnFirstLogin()
             if not mainC:IsShown() then lift = lift + (mainC:GetHeight() or 0) + 4 end
             if lift > 0 then
                 local STACKED = { MultiBarBottomLeft = true, MultiBarBottomRight = true,
-                                  StanceBar = true, PetActionBar = true }
+                                  ShapeshiftBarFrame = true, PetActionBarFrame = true }
                 local uiS = UIParent:GetEffectiveScale()
                 for _, info in ipairs(BAR_CONFIG) do
                     local pos = self.db.profile.barPositions[info.key]
@@ -16078,9 +16074,7 @@ function EAB:FinishSetup()
                 end
                 return
             end
-            if PetActionBar and PetActionBar.Update then
-                PetActionBar:Update()
-            end
+            if PetActionBar_Update then PetActionBar_Update(PetActionBarFrame) end
             -- Layout only when the populated-slot SHAPE changed (summon,
             -- dismiss, swap): re-laying the whole bar per aura/usable event
             -- was the pet handler's dominant cost. Every shape-changing
@@ -16164,7 +16158,7 @@ function EAB:FinishSetup()
         if sf and not sf:IsVisible() then return end
         local numForms = GetNumShapeshiftForms()
         for i = 1, numForms do
-            local btn = _G["StanceButton" .. i]
+            local btn = _G["ShapeshiftButton" .. i]
             if btn then
                 -- Clicks toggle the checked state optimistically; reconcile it
                 -- from the actual form even when the cooldown has not changed.
