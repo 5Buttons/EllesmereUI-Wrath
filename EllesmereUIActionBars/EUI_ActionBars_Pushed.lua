@@ -11,14 +11,13 @@ local _, ns = ...
 local ipairs, pairs = ipairs, pairs
 local InCombatLockdown = InCombatLockdown
 local hooksecurefunc = hooksecurefunc
-local GetBindingKey = GetBindingKey
 local EFD = ns.EFD
 
 local EAB, barButtons = ns.EAB, ns.barButtons
 local HIGHLIGHT_TEXTURES, ResolveBorderThickness = ns.HIGHLIGHT_TEXTURES, ns.ResolveBorderThickness
 local I = ns._internals
 local BAR_CONFIG, _quickKeybindState = I.BAR_CONFIG, I._quickKeybindState
-local SetSquareTexture, _controllerButtons, allButtons = I.SetSquareTexture, I._controllerButtons, I.allButtons
+local SetSquareTexture, _controllerButtons = I.SetSquareTexture, I._controllerButtons
 
 -------------------------------------------------------------------------------
 --  Pushed / Highlight Textures
@@ -214,10 +213,11 @@ ns._ixPressOff = function(btn)
     end
 end
 
--- Installed once per button, the first time the pushed role arms it. The
--- keybind flash path shows and hides PushedTexture from Lua; a mouse press is
--- drawn by the engine with no Lua call, so the button's own mouse scripts
--- drive that half, and OnHide drops a press a hidden bar would strand. A drag
+-- Installed once per button, the first time the pushed role arms it. A press
+-- (mouse, or a key: 3.3.5 runs CLICK bindings as mouse presses) is drawn by
+-- the engine with no Lua call, so the button's own mouse scripts drive it;
+-- the PushedTexture hooks catch Lua callers, and OnHide drops a press a
+-- hidden bar would strand. A drag
 -- off the button may never deliver OnMouseUp, so OnDragStart drops it too, on
 -- our own action buttons only (the Stance and Pet bars reuse Blizzard's).
 ns._ixHookPress = function(btn, fd)
@@ -388,111 +388,14 @@ function EAB:ApplyPushedTextures()
 end
 
 -------------------------------------------------------------------------------
---  Pushed-State Flash: SetOverrideBinding routes keybinds to native engine
---  commands (ACTIONBUTTON1 etc.) so the engine fires the action directly
---  without clicking our buttons, so they never enter PUSHED state from
---  keyboard. Fix: hook UseAction to show PushedTexture, global keyup watcher
---  to hide all active textures.
+--  Pushed-State Flash (3.3.5): nothing to hook. Every action bar key is a CLICK
+--  binding on our button (EUI_ActionBars_Keybinds.lua), and the 3.3.5 client
+--  runs a CLICK binding as a mouse press: key down -> OnMouseDown + PUSHED
+--  state, key up -> OnMouseUp + NORMAL + the click (CGUIBindings CLICK ->
+--  CSimpleButton::OnLayerMouseDown/Up). The pushed texture and the
+--  interaction press paint (_ixHookPress) follow the key by themselves. The
+--  retail hooks on ActionButtonDown polled IsKeyDown, which 3.3.5 lacks.
 -------------------------------------------------------------------------------
-do
-    local _pushedHooked = false
-    local _activePushed = {}  -- btn -> true
-    local _activePushedN = 0
-    local _btnKeys = {}       -- btn -> { k1, k2 } (reused, no alloc per press)
-    local _pollFrame
-    function EAB:HookPushedFlash()
-        if _pushedHooked then return end
-        _pushedHooked = true
-        _pollFrame = ns.TakeShell()
-        _pollFrame:SetScript("OnUpdate", function()
-            if _activePushedN == 0 then
-                _pollFrame:Hide()
-                return
-            end
-            for btn in pairs(_activePushed) do
-                local keys = _btnKeys[btn]
-                local held = false
-                if keys then
-                    for i = 1, #keys do
-                        -- IsKeyDown reads no non-ASCII key name (the Nordic section key):
-                        -- such a key stays lit until its binding's key-up below.
-                        if IsKeyDown(keys[i]) or keys[i]:find("[\128-\255]") then held = true; break end
-                    end
-                end
-                if not held then
-                    if btn.PushedTexture then btn.PushedTexture:Hide() end
-                    _activePushed[btn] = nil
-                    _activePushedN = _activePushedN - 1
-                end
-            end
-            if _activePushedN == 0 then _pollFrame:Hide() end
-        end)
-        _pollFrame:Hide()
-        -- Extract the base key from a compound binding ("SHIFT-1" -> "1",
-        -- "CTRL-Q" -> "Q"): IsKeyDown only accepts raw key names.
-        local function BaseKey(binding)
-            if not binding then return nil end
-            -- The minus key's name is the literal "-", so "-" and modifier
-            -- combos like "SHIFT--" END in "-": the trailing char IS the key,
-            -- and the pattern below would find no non-hyphen run (nil).
-            if binding:sub(-1) == "-" then return "-" end
-            return binding:match("[^%-]+$")
-        end
-        local function ShowPushedForSlot(slot)
-            local prof = EAB.db and EAB.db.profile
-            if not prof then return end
-            if ns.AB_Style() == "eui" and (prof.pushedTextureType or 2) == 6 then return end
-            local btn = allButtons[slot]
-            if not btn or not btn.PushedTexture then return end
-            local cmd = btn.commandName
-            if not cmd then return end
-            local k1, k2 = GetBindingKey(cmd)
-            if not k1 then return end
-            local keys = _btnKeys[btn]
-            if not keys then keys = {}; _btnKeys[btn] = keys end
-            keys[1] = BaseKey(k1); keys[2] = BaseKey(k2); keys[3] = nil
-            btn.PushedTexture:Show()
-            if not _activePushed[btn] then
-                _activePushed[btn] = true
-                _activePushedN = _activePushedN + 1
-            end
-            _pollFrame:Show()
-        end
-        local function HidePushedForSlot(slot)
-            local btn = allButtons[slot]
-            if not (btn and _activePushed[btn]) then return end
-            if btn.PushedTexture then btn.PushedTexture:Hide() end
-            _activePushed[btn] = nil
-            _activePushedN = _activePushedN - 1
-        end
-        -- ActionButtonDown/MultiActionButtonDown fire on key press regardless
-        -- of "cast on key down" CVar. This ensures pushed texture shows while
-        -- the key is held for both key-down and key-up casting modes.
-        hooksecurefunc("ActionButtonDown", function(id) ShowPushedForSlot(id) end)
-        hooksecurefunc("ActionButtonUp", function(id) HidePushedForSlot(id) end)
-        if MultiActionButtonDown then
-            local multiBarPage = {
-                MultiBarBottomLeft  = 6,
-                MultiBarBottomRight = 5,
-                MultiBarRight       = 3,
-                MultiBarLeft        = 4,
-            }
-            hooksecurefunc("MultiActionButtonDown", function(barName, id)
-                local page = multiBarPage[barName]
-                if not page then return end
-                local slot = (page - 1) * 12 + id
-                ShowPushedForSlot(slot)
-            end)
-            if MultiActionButtonUp then
-                hooksecurefunc("MultiActionButtonUp", function(barName, id)
-                    local page = multiBarPage[barName]
-                    if page then HidePushedForSlot((page - 1) * 12 + id) end
-                end)
-            end
-        end
-    end
-end
-
 function EAB:ApplyHighlightTextures()
     local p = self.db.profile
     local abStock = ns.AB_Style() ~= "eui"

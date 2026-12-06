@@ -82,7 +82,6 @@ local function ApplyAll()
     ns.AB_ExtraCapsAll()
 
     EAB:ApplyPushedTextures()
-    EAB:HookPushedFlash()
     EAB:ApplyHighlightTextures()
     EAB:ApplyCooldownFonts()
     EAB:ApplyCooldownSwipeColor()
