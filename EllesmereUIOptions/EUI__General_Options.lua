@@ -924,11 +924,10 @@ initFrame:SetScript("OnEvent", function(self)
                         -- Preserve QoL settings (stored on EllesmereUIDB root)
                         local qolKeys = {
                             "autoOpenContainers", "autoSellJunk", "autoRepair",
-                            "autoRepairGuild", "hideScreenshotStatus", "autoUnwrapCollections",
-                            "trainAllButton", "ahCurrentExpansion", "quickLoot",
+                            "autoRepairGuild", "hideScreenshotStatus",
+                            "trainAllButton", "quickLoot",
                             "autoFillDelete", "skipCinematics", "skipCinematicsAuto",
-                            "autoInsertKeystone", "quickSignup",
-                            "persistSignupNote", "signupNote", "hideBlizzardPartyFrame",
+                            "hideBlizzardPartyFrame",
                             "instanceResetAnnounce", "instanceResetAnnounceMsg",
                             "macroFactory",
                         }
@@ -3983,7 +3982,6 @@ initFrame:SetScript("OnEvent", function(self)
                     EllesmereUI.QoLExtrasSet("showFPS", false)
                     EllesmereUI.QoLExtrasSet("showSecondaryStats", false)
                 end
-                EllesmereUIDB.guildChatPrivacy = false
                 EllesmereUIDB.repairWarning = nil
                 -- Reset UI scale so next reload re-snapshots from Blizzard default
                 EllesmereUIDB.ppUIScale = nil
@@ -4016,9 +4014,6 @@ initFrame:SetScript("OnEvent", function(self)
             end
             if EllesmereUI._applyCrosshair then
                 EllesmereUI._applyCrosshair()
-            end
-            if EllesmereUI._applyGuildChatPrivacy then
-                EllesmereUI._applyGuildChatPrivacy()
             end
             -- Apply suppress errors default (on)
             SetCVarSafe("scriptErrors", "0")
