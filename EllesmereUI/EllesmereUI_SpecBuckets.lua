@@ -93,3 +93,11 @@ function EllesmereUI.RunModuleRefresh(folder)
     end
     return true
 end
+
+--- Called by the widget factory whenever an options widget writes a value
+--- (EUI_Options_Undo.lua hooks it as the undo barrier). Without spec-override
+--- sessions only the inline cog notice remains of the 10.x body.
+function EllesmereUI._NotifySettingWrite(frame, snap)
+    local cogNotice = EllesmereUI._CogWriteNotice
+    if cogNotice then cogNotice(frame) end
+end
