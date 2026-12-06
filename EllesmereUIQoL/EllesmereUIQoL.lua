@@ -25,9 +25,8 @@ local function QoLExtrasProfile()
         _qolExtrasDB = EllesmereUI.Lite.NewDB("EllesmereUIQoLDB", {
             profile = {
                 secondaryStatsHidden = {
-                    leech = true,
-                    avoidance = true,
-                    speed = true,
+                    expertise = true,
+                    arp = true,
                 },
             },
         })
@@ -1298,7 +1297,7 @@ end)
 
 -------------------------------------------------------------------------------
 --  Secondary Stats Display
---  On-screen overlay showing crit/haste/mastery/vers (+ optional tertiaries).
+--  On-screen overlay showing crit/haste/hit/expertise/armor penetration.
 -------------------------------------------------------------------------------
 do
     local statsFrame, statsText
@@ -1324,23 +1323,15 @@ do
     -- One hue per secondary so the rows scan at a glance; tertiaries share a
     -- single distinct hue so the block reads as its own group.
     local STAT_HEX = {
-        crit    = "ffd100",   -- gold
-        haste   = "2ecc71",   -- green
-        mastery = "55aaff",   -- blue
-        vers    = "c77dff",   -- violet
+        crit      = "ffd100",   -- gold
+        haste     = "2ecc71",   -- green
+        hit       = "55aaff",   -- blue
+        expertise = "c77dff",   -- violet
+        arp       = "ff7f50",   -- coral
     }
-    local DEFAULT_STAT_ORDER = {
-        "crit", "haste", "mastery", "vers", "leech", "avoidance", "speed",
-    }
-    local VALID_STAT = {
-        crit = true, haste = true, mastery = true, vers = true,
-        leech = true, avoidance = true, speed = true,
-    }
-    -- WoW Forever has no Mastery or Versatility.
-    if EllesmereUI.IS_FOREVER then
-        DEFAULT_STAT_ORDER = { "crit", "haste", "leech", "avoidance", "speed" }
-        VALID_STAT.mastery, VALID_STAT.vers = nil, nil
-    end
+    local DEFAULT_STAT_ORDER = { "crit", "haste", "hit", "expertise", "arp" }
+    local VALID_STAT = { crit = true, haste = true, hit = true, expertise = true, arp = true }
+    local HIT_CR = { spell = CR_HIT_SPELL, ranged = CR_HIT_RANGED, melee = CR_HIT_MELEE }
 
     local function SecondaryStatsOrder()
         local saved = EllesmereUI.QoLExtrasGet("secondaryStatsOrder")
@@ -1483,36 +1474,24 @@ do
             customHex = statsFrame._classHex or "ffffff"
         end
 
-        local crit, critCR, haste, hasteCR
-        if EllesmereUI.IS_FOREVER then
-            crit, critCR = EllesmereUI.ForeverCritChance()
-            haste, hasteCR = EllesmereUI.ForeverHaste()
-        else
-            crit, critCR = EllesmereUI.PlayerCritChance()
-            haste, hasteCR = UnitSpellHaste("player"), CR_HASTE_MELEE
-        end
-        local mastery = GetMasteryEffect()
-        -- Versatility is the only row built by ADDING two getters, and addition
-        -- is what a secret refuses -- so under restriction the real total is
-        -- not computable here. Blizzard's pane still shows it (its code reads
-        -- true values; an addon gets secrets), which is why the two disagreed.
-        -- Falling back to the rating alone silently drops the non-rating bonus,
-        -- so remember the last clean total and show that instead; "?" is the
-        -- floor when there has never been a clean read.
-        local versRating = GetCombatRatingBonus(CR_VERSATILITY_DAMAGE_DONE) or 0
-        local versBase = GetVersatilityBonus(CR_VERSATILITY_DAMAGE_DONE) or 0
-        local vers
-        vers = versRating + versBase
-        statsFrame._versLastClean = vers
+        -- 3.3.5: crit/haste take the best of spell/ranged/melee; hit follows crit's pick.
+        local crit, critCR = EllesmereUI.ForeverCritChance()
+        local haste, hasteCR = EllesmereUI.ForeverHaste()
+        local hitCR = HIT_CR[EllesmereUI._statPick and EllesmereUI._statPick.crit or "melee"] or CR_HIT_MELEE
+        local hit = GetCombatRatingBonus(hitCR) or 0
+        local expertisePts = GetExpertise() or 0
+        local expertise = expertisePts * 0.25   -- dodge/parry reduction in %
+        local arp = GetArmorPenetration() or 0
         local showBoth = EllesmereUI.QoLExtrasGet("showSecondaryStatsBoth")
         local showRawOnly = not showBoth and EllesmereUI.QoLExtrasGet("showSecondaryStatsRaw")
         local showRawValues = showRawOnly or showBoth
-        local critRaw, hasteRaw, masteryRaw, versRaw
+        local critRaw, hasteRaw, hitRaw, expertiseRaw, arpRaw
         if showRawValues then
             critRaw = GetCombatRating(critCR)
             hasteRaw = GetCombatRating(hasteCR)
-            masteryRaw = GetCombatRating(CR_MASTERY)
-            versRaw = GetCombatRating(CR_VERSATILITY_DAMAGE_DONE)
+            hitRaw = GetCombatRating(hitCR)
+            expertiseRaw = GetCombatRating(CR_EXPERTISE)
+            arpRaw = GetCombatRating(CR_ARMOR_PENETRATION)
         end
 
         -- One template line per row, plus the figures to fill it. Nothing here
@@ -1560,27 +1539,6 @@ do
         end
         local hiddenStats = EllesmereUI.QoLExtrasGet("secondaryStatsHidden")
         if type(hiddenStats) ~= "table" then hiddenStats = nil end
-        local hasVisibleTertiary = not (hiddenStats
-            and hiddenStats.leech and hiddenStats.avoidance and hiddenStats.speed)
-        local tertHex, leech, avoidance, speed
-        local leechRaw, avoidanceRaw, speedRaw
-        if hasVisibleTertiary then
-            local tc = EllesmereUI.QoLExtrasGet("tertiaryStatsColor")
-            local tmode = EllesmereUI.QoLExtrasGet("tertiaryStatsColorMode")
-                or (tc and "custom" or "class")
-            tertHex = (tmode == "custom" and tc)
-                and format("%02x%02x%02x", tc.r * 255, tc.g * 255, tc.b * 255)
-                or statsFrame._classHex or "ffffff"
-
-            leech = GetLifesteal()
-            avoidance = GetAvoidance()
-            speed = GetSpeed()
-            if showRawValues then
-                leechRaw = GetCombatRating(CR_LIFESTEAL)
-                avoidanceRaw = GetCombatRating(CR_AVOIDANCE)
-                speedRaw = GetCombatRating(CR_SPEED)
-            end
-        end
 
         for _, key in ipairs(SecondaryStatsOrder()) do
             if not (hiddenStats and hiddenStats[key]) then
@@ -1588,16 +1546,12 @@ do
                     Row(customHex or STAT_HEX.crit, Label("Crit", "C"), crit, critRaw)
                 elseif key == "haste" then
                     Row(customHex or STAT_HEX.haste, Label("Haste", "H"), haste, hasteRaw)
-                elseif key == "mastery" then
-                    Row(customHex or STAT_HEX.mastery, Label("Mastery", "M"), mastery, masteryRaw)
-                elseif key == "vers" then
-                    Row(customHex or STAT_HEX.vers, Label("Vers", "V"), vers, versRaw)
-                elseif key == "leech" then
-                    Row(tertHex, Label("Leech", "L"), leech, leechRaw)
-                elseif key == "avoidance" then
-                    Row(tertHex, Label("Avoidance", "A"), avoidance, avoidanceRaw)
-                elseif key == "speed" then
-                    Row(tertHex, Label("Speed", "S"), speed, speedRaw)
+                elseif key == "hit" then
+                    Row(customHex or STAT_HEX.hit, Label("Hit", "Hi"), hit, hitRaw)
+                elseif key == "expertise" then
+                    Row(customHex or STAT_HEX.expertise, Label("Expertise", "E"), expertise, expertiseRaw)
+                elseif key == "arp" then
+                    Row(customHex or STAT_HEX.arp, Label("ArP", "A"), arp, arpRaw)
                 end
             end
         end
@@ -1738,19 +1692,13 @@ do
         -- Unit-scoped events filter at the engine (player only); a plain RegisterEvent would deliver every raid member's stat changes.
         for _, ev in ipairs({
             "UNIT_STATS", "UNIT_ATTACK_POWER", "UNIT_RANGED_ATTACK_POWER",
-            "UNIT_SPELL_HASTE",
+            "UNIT_ATTACK_SPEED", "UNIT_RANGEDDAMAGE",
         }) do
             statsFrame:RegisterUnitEvent(ev, "player")
         end
-        -- Forever can show melee or ranged haste, which change without UNIT_SPELL_HASTE.
-        if EllesmereUI.IS_FOREVER then
-            statsFrame:RegisterUnitEvent("UNIT_ATTACK_SPEED", "player")
-            statsFrame:RegisterUnitEvent("UNIT_RANGEDDAMAGE", "player")
-        end
         for _, ev in ipairs({
             "COMBAT_RATING_UPDATE", "PLAYER_EQUIPMENT_CHANGED",
-            "MASTERY_UPDATE", "SPELL_POWER_CHANGED", "PLAYER_DAMAGE_DONE_MODS",
-            "PLAYER_SPECIALIZATION_CHANGED", "PLAYER_ENTERING_WORLD",
+            "PLAYER_ENTERING_WORLD",
             -- Combat-scoped stat secrecy lifts here. The figures themselves
             -- stay live through a fight (they render as arguments), but the
             -- block cannot be MEASURED while any of them is secret -- so this

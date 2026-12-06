@@ -1301,25 +1301,12 @@ initFrame:SetScript("OnEvent", function(self)
             EllesmereUI.RegisterWidgetRefresh(ssUpdateState)
             ssUpdateState()
 
-            -- Cog popup: stat visibility/order + tertiary swatch pair + Scale
-            local function tsMode()
-                local m = EllesmereUI.QoLExtrasGet("tertiaryStatsColorMode")
-                if m then return m end
-                -- No mode saved: an old profile with a stored color was using it.
-                return EllesmereUI.QoLExtrasGet("tertiaryStatsColor") and "custom" or "class"
-            end
-            local function tsSetMode(v)
-                EllesmereUI.QoLExtrasSet("tertiaryStatsColorMode", v)
-                if EllesmereUI._applySecondaryStats then EllesmereUI._applySecondaryStats() end
-            end
+            -- Cog popup: stat visibility/order + Scale
             local STAT_LABELS = {
-                crit = "Crit", haste = "Haste", mastery = "Mastery", vers = "Versatility",
-                leech = "Leech", avoidance = "Avoidance", speed = "Speed",
+                crit = "Crit", haste = "Haste", hit = "Hit", expertise = "Expertise", arp = "Armor Penetration",
             }
-            local TERTIARY_STATS = { leech = true, avoidance = true, speed = true }
-            local DEFAULT_STAT_ORDER = {
-                "crit", "haste", "mastery", "vers", "leech", "avoidance", "speed",
-            }
+            local DEFAULT_HIDDEN = { expertise = true, arp = true }
+            local DEFAULT_STAT_ORDER = { "crit", "haste", "hit", "expertise", "arp" }
             local function StatItems()
                 local order = EllesmereUI._secondaryStatsOrder
                     and EllesmereUI._secondaryStatsOrder() or DEFAULT_STAT_ORDER
@@ -1382,9 +1369,9 @@ initFrame:SetScript("OnEvent", function(self)
                               for k, v in pairs(old) do hidden[k] = v end
                           end
                           if shown then
-                              -- Tertiaries default off, so false is the explicit
-                              -- per-profile override that keeps one checked.
-                              if TERTIARY_STATS[key] then
+                              -- Default-hidden stats need an explicit false
+                              -- per-profile override to stay checked.
+                              if DEFAULT_HIDDEN[key] then
                                   hidden[key] = false
                               else
                                   hidden[key] = nil
@@ -1401,43 +1388,6 @@ initFrame:SetScript("OnEvent", function(self)
                           EllesmereUI.QoLExtrasSet("secondaryStatsOrder", order)
                           if EllesmereUI._applySecondaryStats then EllesmereUI._applySecondaryStats() end
                       end },
-                    -- Class / custom swatch pair, the same convention as the
-                    -- minimap border row: the active mode at full alpha, a
-                    -- naming tooltip on each swatch.
-                    { type = "multiswatch", label = "Tertiary Label Color",
-                      disabled = function()
-                          local hidden = EllesmereUI.QoLExtrasGet("secondaryStatsHidden")
-                          return type(hidden) == "table"
-                              and hidden.leech and hidden.avoidance and hidden.speed
-                      end,
-                      disabledTooltip = "a tertiary stat in Stats to Show",
-                      swatches = {
-                          { tooltip = "Class Color",
-                            getValue = function()
-                                local cc = EllesmereUI.GetClassColor(select(2, UnitClass("player")))
-                                if cc then return cc.r, cc.g, cc.b end
-                                return 1, 1, 1
-                            end,
-                            onClick = function() tsSetMode("class") end,
-                            refreshAlpha = function() return tsMode() == "class" and 1 or 0.3 end },
-                          { tooltip = "Custom Color",
-                            getValue = function()
-                                local c = EllesmereUI.QoLExtrasGet("tertiaryStatsColor")
-                                if c then return c.r, c.g, c.b end
-                                return 1, 1, 1
-                            end,
-                            setValue = function(r, g, b)
-                                EllesmereUI.QoLExtrasSet("tertiaryStatsColor", { r = r, g = g, b = b })
-                                EllesmereUI.QoLExtrasSet("tertiaryStatsColorMode", "custom")
-                                if EllesmereUI._applySecondaryStats then EllesmereUI._applySecondaryStats() end
-                            end,
-                            -- First click switches to custom; a second opens the picker.
-                            onClick = function(self, ...)
-                                if tsMode() ~= "custom" then tsSetMode("custom") return end
-                                if self._eabOrigClick then self._eabOrigClick(self, ...) end
-                            end,
-                            refreshAlpha = function() return tsMode() == "custom" and 1 or 0.3 end },
-                      } },
                     { type = "slider", label = "Scale", min = 50, max = 200, step = 5,
                       get = function()
                           local pos = EllesmereUI.QoLExtrasGet("secondaryStatsPos")

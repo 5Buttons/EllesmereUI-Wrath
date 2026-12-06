@@ -1856,7 +1856,7 @@ do
         "charSheetIconZoom", "charSheetEnchantNames", "charSheetEnchantSize",
         "showCharSheetDurability", "charSheetDurabilityLocation",
         "charSheetDurabilityShowLabel", "showSecondaryRaw", "showSecondaryBoth",
-        "showTertiaryRaw", "showTertiaryBoth", "showAdjustedStats",
+        "showAdjustedStats",
         "showManaStat",
         -- Character Sheet stock styles' "Blizzard UI Color" (the style itself
         -- is per profile, on the profile root, and rides the profile)
