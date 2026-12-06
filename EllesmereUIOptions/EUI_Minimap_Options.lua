@@ -657,7 +657,7 @@ initFrame:SetScript("OnEvent", function(self)
               getValue = function() return "__placeholder" end,
               setValue = function() end },
             { type="toggle", text="Mouseover Extra Buttons",
-              tooltip="When enabled, the extra buttons (Great Vault, M+ Portals, Friends Online, Group Button) and any ungrouped minimap buttons only show while the mouse is over the minimap. The M+ Portals flyout keeps them shown until it closes.",
+              tooltip="When enabled, the extra buttons (Friends Online, Group Button) and any ungrouped minimap buttons only show while the mouse is over the minimap.",
               getValue = function() local m = MinimapDB(); return m and m.mouseoverExtraBtns or false end,
               setValue = function(v) local m = MinimapDB(); if m then m.mouseoverExtraBtns = v; RefreshMinimap() end end }
         );  y = y - h
@@ -670,19 +670,8 @@ initFrame:SetScript("OnEvent", function(self)
             -- Checked = shown (stored inverted in hideExtraBtns, so existing
             -- profiles carry over with no migration). Movable rows follow the saved
             -- extraBtnOrder; the Group Button anchors the row and is checkbox-only.
-            local EXTRA_BTN_LABELS = {
-                greatVault    = "Great Vault",
-                friendsOnline = "Friends Online",
-                portals       = "M+ Portals",
-            }
-            local EXTRA_BTN_DEFAULT_ORDER = { "greatVault", "friendsOnline", "portals" }
-            -- WoW Forever has no Great Vault and no keystone portals: the module
-            -- never builds those two buttons there, so the list offers Friends
-            -- Online only (a saved order still carrying the keys is skipped below).
-            if EllesmereUI.IS_FOREVER then
-                EXTRA_BTN_LABELS.greatVault, EXTRA_BTN_LABELS.portals = nil, nil
-                EXTRA_BTN_DEFAULT_ORDER = { "friendsOnline" }
-            end
+            local EXTRA_BTN_LABELS = { friendsOnline = "Friends Online" }
+            local EXTRA_BTN_DEFAULT_ORDER = { "friendsOnline" }
             local function GetExtraBtnItems()
                 local m = MinimapDB()
                 local order = m and m.extraBtnOrder
@@ -735,15 +724,7 @@ initFrame:SetScript("OnEvent", function(self)
             EllesmereUI.RegisterWidgetRefresh(cbDDRefresh)
         end
 
-        -- M+ Portals Scale | Open Micro Menu on Middle Click
-        -- (no keystone portals on WoW Forever: the middle-click toggle takes the left slot there)
-        local portalsScaleCfg = { type="slider", text="M+ Portals Scale", min=0.5, max=2.0, step=0.01,
-              tooltip="Scales the M+ Portals flyout the portals button opens.",
-              getValue=function() local m = MinimapDB(); return m and m.extraFlyoutScale or 1.0 end,
-              setValue=function(v)
-                local m = MinimapDB(); if not m then return end
-                m.extraFlyoutScale = v
-              end }
+        -- Open Micro Menu on Middle Click
         local middleClickCfg = { type="toggle", text="Open Micro Menu on Middle Click",
               tooltip="Middle-click the minimap to open the EllesmereUI micro menu. When off, middle-click does nothing.",
               getValue=function() local m = MinimapDB(); return m and m.openMicroMenuOnMiddleClick ~= false end,
@@ -751,11 +732,7 @@ initFrame:SetScript("OnEvent", function(self)
                 local m = MinimapDB(); if not m then return end
                 m.openMicroMenuOnMiddleClick = v
               end }
-        if EllesmereUI.IS_FOREVER then
-            _, h = W:DualRow(parent, y, middleClickCfg, { type="label", text="" })
-        else
-            _, h = W:DualRow(parent, y, portalsScaleCfg, middleClickCfg)
-        end
+        _, h = W:DualRow(parent, y, middleClickCfg, { type="label", text="" })
         y = y - h
 
         -- Friends Tooltip Cap (+ cog: Show Notes) | Custom Tooltip Size
@@ -769,7 +746,7 @@ initFrame:SetScript("OnEvent", function(self)
                 m.friendsMaxRows = v
               end },
             { type="slider", text="Custom Tooltip Size", min=0.5, max=2.0, step=0.01,
-              tooltip="Scales the custom tooltips shown by the unique minimap buttons (Great Vault, friends, calendar, mail, tracking).",
+              tooltip="Scales the custom tooltips shown by the unique minimap buttons (friends, calendar, mail, tracking).",
               getValue=function() local m = MinimapDB(); return m and m.customTooltipScale or 1.0 end,
               setValue=function(v)
                 local m = MinimapDB(); if not m then return end
@@ -922,123 +899,11 @@ initFrame:SetScript("OnEvent", function(self)
         -- BLIZZARD ELEMENTS section header
         _, h = W:SectionHeader(parent, "BLIZZARD ELEMENTS", y);  y = y - h
 
-        -- Show Omnium Folio (expansion landing page button) | inline X/Y cog
-        -- Legacy fallback mirrors the runtime: pre-dropdown data carries the
-        -- showOmniumFolio toggle (default ON; only false is ever stored).
-        -- No expansion landing page on WoW Forever: the row is not built there.
-        if not EllesmereUI.IS_FOREVER then
-        local function OmniumMode()
-            local m = MinimapDB()
-            if not m then return "always" end
-            if m.omniumFolioMode then return m.omniumFolioMode end
-            if m.showOmniumFolio == false then return "never" end
-            return "always"
-        end
-        local omniumRow
-        omniumRow, h = W:DualRow(parent, y,
-            { type="dropdown", text="Show Omnium Folio",
-              tooltip="Show the expansion landing page (Omnium Folio) button on the minimap. Use the cog to choose its corner and nudge its position.",
-              values = { never = "Never", hover = "On Hover", always = "Always" },
-              order  = { "never", "hover", "always" },
-              getValue=OmniumMode,
-              setValue=function(v)
-                  local m = MinimapDB(); if not m then return end
-                  m.omniumFolioMode = v
-                  RefreshMinimap()
-                  EllesmereUI:RefreshPage()
-              end },
-            { type="slider", text="Omnium Folio Scale", min=0.5, max=1.5, step=0.05,
-              disabled=function() return OmniumMode() == "never" end,
-              disabledTooltip="Show Omnium Folio",
-              getValue=function() local m = MinimapDB(); return (m and m.omniumFolioScale) or 0.75 end,
-              setValue=function(v)
-                  local m = MinimapDB(); if not m then return end
-                  m.omniumFolioScale = v
-                  RefreshMinimap()
-              end });  y = y - h
-        if not EllesmereUI._prebuilding then
-            local rgn = omniumRow._leftRegion
-            local function omniumOff() return OmniumMode() == "never" end
-            EllesmereUI.BuildInlineCog(rgn, {
-                disabled = omniumOff,
-                disabledTooltip = "Show Omnium Folio",
-                title = "Omnium Folio Position",
-                rows = {
-                    { type="dropdown", label="Corner",
-                      values={ ["BOTTOMLEFT"]="Bottom Left", ["BOTTOMRIGHT"]="Bottom Right", ["TOPLEFT"]="Top Left", ["TOPRIGHT"]="Top Right" },
-                      order={ "BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT", "TOPRIGHT" },
-                      get=function() local m=MinimapDB(); return (m and m.omniumFolioCorner) or "BOTTOMLEFT" end,
-                      set=function(v) local m=MinimapDB(); if not m then return end m.omniumFolioCorner=v; RefreshMinimap() end },
-                    -- "X Offset" / "Y Offset" (not "X" / "Y"): labels under ~10px wide make
-                    -- BuildCogPopup fall back to a 60px label column, which left the old cog
-                    -- with a big gap before the sliders. Longer labels avoid that fallback.
-                    { type="slider", label="X Offset", min=-1000, max=1000, step=1,
-                      get=function() local m=MinimapDB(); return (m and m.omniumFolioX) or 0 end,
-                      set=function(v) local m=MinimapDB(); if not m then return end m.omniumFolioX=v; RefreshMinimap() end },
-                    { type="slider", label="Y Offset", min=-1000, max=1000, step=1,
-                      get=function() local m=MinimapDB(); return (m and m.omniumFolioY) or 0 end,
-                      set=function(v) local m=MinimapDB(); if not m then return end m.omniumFolioY=v; RefreshMinimap() end },
-                },
-            })
-        end
-        end -- not IS_FOREVER
-
-        -- Show Addon Compartment (Blizzard's addon menu button) | inline cog.
-        -- Blizzard parents it into MinimapCluster, which this module hides, so
-        -- the runtime reparents it onto our minimap and pins it to a corner --
-        -- same treatment (and same controls) as the Omnium Folio above.
-        local function CompartmentOff()
-            local m = MinimapDB()
-            return (m and m.hideAddonCompartment) or false
-        end
-        local compartmentRow
-        compartmentRow, h = W:DualRow(parent, y,
-            { type="toggle", text="Show Addon Compartment",
-              tooltip="Show Blizzard's addon compartment button on the minimap. Use the cog to choose its corner and nudge its position.",
-              getValue=function() return not CompartmentOff() end,
-              setValue=function(v)
-                  local m = MinimapDB(); if not m then return end
-                  m.hideAddonCompartment = not v
-                  RefreshMinimap()
-                  EllesmereUI:RefreshPage()
-              end },
-            { type="slider", text="Addon Compartment Scale", min=0.5, max=1.5, step=0.05,
-              disabled=CompartmentOff,
-              disabledTooltip="Show Addon Compartment",
-              getValue=function() local m = MinimapDB(); return (m and m.addonCompartmentScale) or 0.9 end,
-              setValue=function(v)
-                  local m = MinimapDB(); if not m then return end
-                  m.addonCompartmentScale = v
-                  RefreshMinimap()
-              end });  y = y - h
-        if not EllesmereUI._prebuilding then
-            local rgn = compartmentRow._leftRegion
-            EllesmereUI.BuildInlineCog(rgn, {
-                disabled = CompartmentOff,
-                disabledTooltip = "Show Addon Compartment",
-                title = "Addon Compartment Position",
-                rows = {
-                    { type="dropdown", label="Corner",
-                      values={ ["BOTTOMLEFT"]="Bottom Left", ["BOTTOMRIGHT"]="Bottom Right", ["TOPLEFT"]="Top Left", ["TOPRIGHT"]="Top Right" },
-                      order={ "BOTTOMLEFT", "BOTTOMRIGHT", "TOPLEFT", "TOPRIGHT" },
-                      get=function() local m=MinimapDB(); return (m and m.addonCompartmentCorner) or "TOPRIGHT" end,
-                      set=function(v) local m=MinimapDB(); if not m then return end m.addonCompartmentCorner=v; RefreshMinimap() end },
-                    { type="slider", label="X Offset", min=-1000, max=1000, step=1,
-                      get=function() local m=MinimapDB(); return (m and m.addonCompartmentX) or 0 end,
-                      set=function(v) local m=MinimapDB(); if not m then return end m.addonCompartmentX=v; RefreshMinimap() end },
-                    { type="slider", label="Y Offset", min=-1000, max=1000, step=1,
-                      get=function() local m=MinimapDB(); return (m and m.addonCompartmentY) or 0 end,
-                      set=function(v) local m=MinimapDB(); if not m then return end m.addonCompartmentY=v; RefreshMinimap() end },
-                },
-            })
-        end
-
         -- Show Blizzard Elements | Scroll to Zoom
         local blizzElements = {
             { key = "calendar",   label = "Calendar",       hideKey = "hideGameTime" },
             { key = "mail",       label = "Mail",           hideKey = "hideMail" },
             { key = "tracking",   label = "Tracking",       hideKey = "hideTrackingButton" },
-            { key = "crafting",   label = "Crafting Order", hideKey = "hideCraftingOrder" },
             { key = "difficulty", label = "Difficulty",      hideKey = "hideRaidDifficulty",
               -- Overridden while the difficulty shows as text (Text section)
               lockedFn = function() local m = MinimapDB(); return (m and m.diffTextEnabled) or false end },
@@ -1554,14 +1419,8 @@ initFrame:SetScript("OnEvent", function(self)
         end
 
         -- Show on FPS/MS Hover | Show on Clock Hover
-        local HOVER_TT_VALUES = { none = "None", lockouts = "Instance Lockouts", vault = "Great Vault" }
-        local HOVER_TT_ORDER = { "none", "lockouts", "vault" }
-        -- No Great Vault on WoW Forever: the entry is dropped and a saved "vault"
-        -- shows as None (the module reads it as none too and never rewrites it).
-        if EllesmereUI.IS_FOREVER then
-            HOVER_TT_VALUES.vault = nil
-            HOVER_TT_ORDER = { "none", "lockouts" }
-        end
+        local HOVER_TT_VALUES = { none = "None", lockouts = "Instance Lockouts" }
+        local HOVER_TT_ORDER = { "none", "lockouts" }
         _, h = W:DualRow(parent, y,
             { type="dropdown", text="Show on FPS/MS Hover",
               values = HOVER_TT_VALUES, order = HOVER_TT_ORDER,
@@ -1569,8 +1428,7 @@ initFrame:SetScript("OnEvent", function(self)
               disabledTooltip="Show FPS/MS",
               getValue=function()
                 local m = MinimapDB(); local v = m and m.fpsHoverTooltip or "none"
-                if EllesmereUI.IS_FOREVER and v == "vault" then v = "none" end
-                return v
+                return HOVER_TT_VALUES[v] and v or "none"
               end,
               setValue=function(v)
                 local m = MinimapDB(); if not m then return end
@@ -1583,8 +1441,7 @@ initFrame:SetScript("OnEvent", function(self)
               disabledTooltip="Clock Style",
               getValue=function()
                 local m = MinimapDB(); local v = m and m.clockHoverTooltip or "none"
-                if EllesmereUI.IS_FOREVER and v == "vault" then v = "none" end
-                return v
+                return HOVER_TT_VALUES[v] and v or "none"
               end,
               setValue=function(v)
                 local m = MinimapDB(); if not m then return end

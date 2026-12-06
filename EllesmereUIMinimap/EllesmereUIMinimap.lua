@@ -61,7 +61,7 @@ local defaults = {
             fpsPosition       = "bottomLeft",
             fpsOffsetX        = 0,
             fpsOffsetY        = 0,
-            fpsHoverTooltip   = "none",  -- none | lockouts | vault
+            fpsHoverTooltip   = "none",  -- none | lockouts
             fpsUpdateInterval = 3,       -- seconds between FPS/MS refreshes (1-5)
             clockHoverTooltip = "none",
             -- Instance Difficulty as Text: compact "20M" readout replacing Blizzard's flag.
@@ -94,33 +94,15 @@ local defaults = {
             hideTrackingButton   = false,
             hideGameTime         = false,
             hideMail             = false,
-            -- Mail indicator: "button" = element row, or a map corner (TOPLEFT/TOPRIGHT/BOTTOMLEFT/BOTTOMRIGHT) pinned like Omnium Folio's, nudged by X/Y offsets.
+            -- Mail indicator: "button" = element row, or a map corner (TOPLEFT/TOPRIGHT/BOTTOMLEFT/BOTTOMRIGHT) pinned there, nudged by X/Y offsets.
             mailPosition         = "button",
             mailOffsetX          = 0,
             mailOffsetY          = 0,
             hideRaidDifficulty   = false,
-            hideCraftingOrder    = false,
             friendsMaxRows       = 0,   -- 0 = no cap; else cap per section, show "...and N more"
             friendsShowNotes     = false,  -- guild/friend note on a second line under each row
-            hideExtraBtns        = { greatVault = false, portals = false, friendsOnline = false, groupButton = false },
+            hideExtraBtns        = { friendsOnline = false, groupButton = false },
             mouseoverExtraBtns   = false,  -- extra buttons only show on minimap mouseover
-            greatVaultExtraInfo  = true,
-            -- Addon compartment: Blizzard's button lives in MinimapCluster,
-            -- which this module alpha-zeroes -- it is reparented onto our own
-            -- Minimap and pinned like the Omnium Folio (corner + X/Y nudge).
-            -- Hidden by default (product decision): users opt in via the
-            -- Show Addon Compartment toggle.
-            hideAddonCompartment    = true,
-            addonCompartmentCorner  = "TOPRIGHT",
-            addonCompartmentX       = 0,
-            addonCompartmentY       = 0,
-            addonCompartmentScale   = 0.9,
-            -- Expansion landing page button: never | hover | always. Migrated from showOmniumFolio (minimap_omnium_folio_mode_v1).
-            omniumFolioMode      = "always",
-            omniumFolioCorner    = "BOTTOMLEFT",  -- which minimap corner to anchor to
-            omniumFolioX         = 0,
-            omniumFolioY         = 0,
-            omniumFolioScale     = 0.75,
             hideAddonButtons     = false,
             addonBtnSize         = 24,
             interactableBtnSize  = 21,
@@ -136,7 +118,6 @@ local defaults = {
             elementRowSpacing    = 0,
             elementRowDistance   = 0,
 
-            extraFlyoutScale     = 1.0,   -- M+ Portals flyout scale
             customTooltipScale   = 1.0,   -- custom tooltips on the unique minimap buttons
             clockMode     = "inside",
             clockPosition = "top",
@@ -224,9 +205,6 @@ local minimapButtonMap = {
     { key = "hideGameTime",         names = { "GameTimeFrame" } },
     { key = "hideMail",             names = { "MiniMapMailFrame" } },
     { key = "hideRaidDifficulty",   names = { "MiniMapInstanceDifficulty", "GuildInstanceDifficulty" } },
-    { key = "hideCraftingOrder",    names = { "MiniMapCraftingOrderFrame" } },
-    -- hideAddonCompartment is NOT listed here: the compartment is reparented
-    -- rather than alpha-hidden, and EBS._ApplyAddonCompartment owns it.
 }
 
 local minimapButtonHooks = {}
@@ -721,7 +699,7 @@ local function GetBtnRowMode(mp)
     return BTN_ROW_MODES[mp and mp.btnRowPosition or "blUp"] or BTN_ROW_MODES.blUp
 end
 
--- Blizzard element row (tracking/calendar/mail/crafting): reuses BTN_ROW_MODES;
+-- Blizzard element row (tracking/calendar/mail): reuses BTN_ROW_MODES;
 -- square shape only -- circle layout wraps around the clock instead.
 local function GetElementRowMode(mp)
     return BTN_ROW_MODES[mp and mp.elementRowPosition or "tlDown"] or BTN_ROW_MODES.tlDown
@@ -735,7 +713,7 @@ local function GetRowBase(mode, distance)
 end
 
 -- Scale for the custom tooltips on the unique minimap buttons (vault, friends,
--- calendar, mail, tracking, crafting, flyout toggle, portals).
+-- calendar, mail, tracking, flyout toggle).
 local function GetCustomTooltipScale()
     local mp = EBS.db and EBS.db.profile.minimap
     return mp and mp.customTooltipScale or 1.0
@@ -1149,33 +1127,14 @@ local function RestartZoomResetTimer()
     end)
 end
 
--- Global names of third-party buttons that REPLACE the expansion landing page button:
--- they hide Blizzard's (usually unregistering its events first) and parent their own to the minimap in the same corner.
-local FOLIO_REPLACEMENT_BUTTONS = {
-    "PlumberLandingPageMinimapButton",
-}
-
 -- Blizzard structural frames that should NOT go into the flyout
 local flyoutBlacklist = {
     MinimapZoomIn    = true,
     MinimapZoomOut   = true,
     MinimapBackdrop  = true,
     GameTimeFrame    = true,
-    -- Core Blizzard feature button; keep on the map surface, not in the flyout.
-    ExpansionLandingPageMinimapButton = true,
-    -- Same for the addon compartment: it is parented to the Minimap so it can
-    -- be seen at all (see EBS._ApplyAddonCompartment), which puts it in reach
-    -- of the child scan below -- and it is a menu of every addon's entries,
-    -- not one addon's button, so it never belongs inside the group flyout.
-    AddonCompartmentFrame = true,
 }
 
--- A replacement landing button is a feature button, not a generic addon button, so it
--- belongs on the minimap surface. Sweeping one into the flyout RE-CREATES the
--- duplicate-button bug: HideMinimapChild hides it, our folio code sees none and resurrects Blizzard's via RefreshButton, which the addon never re-hides.
-for _, name in ipairs(FOLIO_REPLACEMENT_BUTTONS) do
-    flyoutBlacklist[name] = true
-end
 
 -- Persistently hide a minimap button via Show hook
 local addonButtonHooks = {}
@@ -1353,7 +1312,7 @@ end
 --  reparenting = no taint, no layout fights.
 -------------------------------------------------------------------------------
 local indicatorBg = nil  -- combined bg strip for square mode (legacy, still used when free move is off)
-local _customIndicators = {}  -- { tracking, calendar, mail, crafting }
+local _customIndicators = {}  -- { tracking, calendar, mail, friends }
 
 -- Native atlas aspect ratios (width / height) and per-icon scale multipliers
 local INDICATOR_ATLAS_RATIO = {
@@ -1362,9 +1321,6 @@ local INDICATOR_ATLAS_RATIO = {
     ["UI-HUD-Minimap-Tracking-Down"]         = 16 / 15,
     ["UI-HUD-Minimap-Mail-Up"]               = 19.5 / 15,
     ["UI-HUD-Minimap-Mail-Mouseover"]        = 19.5 / 15,
-    ["UI-HUD-Minimap-CraftingOrder-Up-2x"]   = 17 / 16,
-    ["UI-HUD-Minimap-CraftingOrder-Over-2x"] = 17 / 16,
-    ["UI-HUD-Minimap-CraftingOrder-Down-2x"] = 17 / 16,
 }
 local INDICATOR_ATLAS_SCALE = {}
 -- Calendar atlases: all 31 days share the same ratio/scale
@@ -1447,387 +1403,6 @@ local function CreateIndicatorBtn(name, parent, upAtlas, overAtlas, downAtlas, o
             onClick(self)
         end)
     end
-
-    return btn
-end
-
--- Great Vault button: top of the ungrouped stack above the flyout toggle; a single "whole" atlas scaled to fit.
-local _greatVaultBtn = nil
-local GREAT_VAULT_WHOLE_ATLAS = "greatVault-whole-normal"
-
-local function GetOrderedWeeklyActivities(activityType)
-    if not C_WeeklyRewards or not C_WeeklyRewards.GetActivities then return nil end
-
-    local activities = C_WeeklyRewards.GetActivities(activityType)
-    if type(activities) ~= "table" or #activities == 0 then
-        return nil
-    end
-
-    local ordered = {}
-    for i = 1, #activities do
-        ordered[i] = activities[i]
-    end
-
-    table.sort(ordered, function(a, b)
-        local aIndex = a and a.index or 0
-        local bIndex = b and b.index or 0
-        if aIndex == bIndex then
-            return (a and a.threshold or 0) < (b and b.threshold or 0)
-        end
-        return aIndex < bIndex
-    end)
-
-    return ordered
-end
-
-local function GetVaultTokenColor(state)
-    if state == "done" then
-        return 0.176, 0.796, 0.349
-    elseif state == "partial" then
-        return 0.812, 0.592, 0.212
-    end
-
-    return 0.58, 0.58, 0.58
-end
-
--- Build vault row data: { label, isRaid, tokens = { {text, state}, ... } }
-local function BuildVaultRowData(label, activityType, isRaid)
-    local activities = GetOrderedWeeklyActivities(activityType)
-    local tokens = {}
-    for i = 1, 3 do
-        local info = activities and activities[i]
-        if not info then
-            tokens[i] = { text = "-", state = "empty" }
-        else
-            local progress = math.max(0, tonumber(info.progress) or 0)
-            local threshold = math.max(0, tonumber(info.threshold) or 0)
-            local level = math.max(0, tonumber(info.level) or 0)
-            if threshold <= 0 then
-                tokens[i] = { text = "-", state = "empty" }
-            elseif progress >= threshold then
-                if isRaid then
-                    tokens[i] = { text = ("%d/%d"):format(progress, threshold), state = "done" }
-                elseif level > 0 then
-                    tokens[i] = { text = "+" .. level, state = "done" }
-                else
-                    tokens[i] = { text = ("%d/%d"):format(progress, threshold), state = "done" }
-                end
-            else
-                tokens[i] = { text = ("%d/%d"):format(progress, threshold), state = progress > 0 and "partial" or "empty" }
-            end
-        end
-    end
-    return { label = label, tokens = tokens }
-end
-
--- Custom multi-column vault tooltip (pixel-aligned columns via FontStrings)
-local _vaultTT
-local _vaultTTRows = {}  -- [row][col] = FontString
-local VAULT_COL_GAP = 8
-local VAULT_ROW_H = 14
-local VAULT_PAD = 6
-
-local function GetVaultTooltip()
-    if _vaultTT then return _vaultTT end
-    local f = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-    f:SetBackdrop({ bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
-        edgeFile = "Interface\\ChatFrame\\ChatFrameBackground", edgeSize = 1 })
-    f:SetBackdropColor(0.06, 0.06, 0.06, 0.90)
-    f:SetBackdropBorderColor(0.25, 0.25, 0.25, 1)
-    f:SetFrameStrata("TOOLTIP")
-    f:SetClampedToScreen(true)
-    f:Hide()
-
-    -- Fade animations (matches ShowWidgetTooltip/HideWidgetTooltip)
-    local fadeInAG = f:CreateAnimationGroup()
-    local fadeIn = fadeInAG:CreateAnimation("Alpha")
-    fadeIn:SetDuration(0.25); fadeIn:SetSmoothing("OUT")
-    fadeInAG:SetScript("OnFinished", function() f:SetAlpha(1) end)
-    f._fadeInAG = fadeInAG; f._fadeIn = fadeIn
-
-    local fadeOutAG = f:CreateAnimationGroup()
-    local fadeOut = fadeOutAG:CreateAnimation("Alpha")
-    fadeOut:SetDuration(0.25); fadeOut:SetSmoothing("IN")
-    fadeOutAG:SetScript("OnFinished", function() f:SetAlpha(0); f:Hide() end)
-    f._fadeOutAG = fadeOutAG; f._fadeOut = fadeOut
-
-    -- Title row (font set at show-time)
-    local title = f:CreateFontString(nil, "OVERLAY")
-    title:SetFont("Fonts\\FRIZQT__.TTF", 11, "")  -- placeholder, updated on show
-    title:SetTextColor(0.80, 0.80, 0.80, 1)
-    title:SetPoint("TOP", f, "TOP", 0, -VAULT_PAD)
-    title:SetText(EllesmereUI.L("Great Vault"))
-    f._title = title
-
-    -- 3 data rows x 4 columns (label + 3 tokens)
-    for row = 1, 3 do
-        _vaultTTRows[row] = {}
-        for col = 0, 3 do
-            local fs = f:CreateFontString(nil, "OVERLAY")
-            fs:SetFont("Fonts\\FRIZQT__.TTF", 11, "")  -- placeholder, updated on show
-            fs:SetJustifyH("LEFT")
-            _vaultTTRows[row][col] = fs
-        end
-    end
-
-    _vaultTT = f
-    return f
-end
-
-local function ShowVaultTooltip(anchor)
-    local raidType = (Enum and Enum.WeeklyRewardChestThresholdType and Enum.WeeklyRewardChestThresholdType.Raid) or 3
-    local dungeonType = (Enum and Enum.WeeklyRewardChestThresholdType and Enum.WeeklyRewardChestThresholdType.Activities) or 1
-    local worldType = (Enum and Enum.WeeklyRewardChestThresholdType and Enum.WeeklyRewardChestThresholdType.World) or 6
-
-    local rows = {
-        BuildVaultRowData(EllesmereUI.L("Raids"), raidType, true),
-        BuildVaultRowData(EllesmereUI.L("Mythic+"), dungeonType, false),
-        BuildVaultRowData(EllesmereUI.L("World"), worldType, false),
-    }
-
-    local tt = GetVaultTooltip()
-    -- Scale the whole tooltip to the user's Custom Tooltip Size (re-applied each show).
-    tt:SetScale(GetCustomTooltipScale())
-
-    local fontPath = (EllesmereUI.GetFontPath("minimap")) or "Fonts\\FRIZQT__.TTF"
-    local fontFlags = (EllesmereUI.GetFontOutlineFlag("minimap")) or ""
-    tt._title:SetFont(fontPath, 11, fontFlags)
-    for r = 1, 3 do
-        _vaultTTRows[r][0]:SetFont(fontPath, 11, fontFlags)
-        for c = 1, 3 do
-            _vaultTTRows[r][c]:SetFont(fontPath, 10, fontFlags)
-        end
-    end
-
-    local colWidths = { 0, 0, 0, 0 }
-    for r = 1, 3 do
-        local rd = rows[r]
-        local labelFS = _vaultTTRows[r][0]
-        labelFS:SetText(rd.label)
-        labelFS:SetTextColor(0.812, 0.592, 0.212, 1)
-        local w = labelFS:GetStringWidth() or 0
-        if w > colWidths[1] then colWidths[1] = w end
-
-        for c = 1, 3 do
-            local tk = rd.tokens[c]
-            local fs = _vaultTTRows[r][c]
-            fs:SetText(tk.text)
-            local tr, tg, tb = GetVaultTokenColor(tk.state)
-            fs:SetTextColor(tr, tg, tb, 1)
-            local tw = fs:GetStringWidth() or 0
-            if tw > colWidths[c + 1] then colWidths[c + 1] = tw end
-        end
-    end
-
-    local titleTop = VAULT_PAD + (tt._title:GetStringHeight() or 14) + 4
-    local colX = { VAULT_PAD }
-    for c = 2, 4 do
-        colX[c] = colX[c - 1] + colWidths[c - 1] + VAULT_COL_GAP
-    end
-    local totalW = colX[4] + colWidths[4] + VAULT_PAD
-
-    for r = 1, 3 do
-        local y = -(titleTop + (r - 1) * VAULT_ROW_H)
-        for c = 0, 3 do
-            _vaultTTRows[r][c]:ClearAllPoints()
-            _vaultTTRows[r][c]:SetPoint("TOPLEFT", tt, "TOPLEFT", colX[c + 1], y)
-        end
-    end
-
-    local totalH = titleTop + 3 * VAULT_ROW_H + VAULT_PAD
-    tt:SetSize(totalW, totalH)
-    tt:ClearAllPoints()
-    local gpt = EBS._Grow.center[EBS._Grow.Dir()] or EBS._Grow.center.left
-    tt:SetPoint(gpt[1], anchor, gpt[2], gpt[3], gpt[4])
-
-    tt._fadeOutAG:Stop()
-    tt._fadeInAG:Stop()
-    tt:SetAlpha(0)
-    tt:Show()
-    tt._fadeIn:SetFromAlpha(0)
-    tt._fadeIn:SetToAlpha(1)
-    tt._fadeInAG:Play()
-end
-
-local function HideVaultTooltip()
-    if not _vaultTT or not _vaultTT:IsShown() then return end
-    _vaultTT._fadeInAG:Stop()
-    _vaultTT._fadeOutAG:Stop()
-    _vaultTT._fadeOut:SetFromAlpha(_vaultTT:GetAlpha())
-    _vaultTT._fadeOut:SetToAlpha(0)
-    _vaultTT._fadeOutAG:Play()
-end
-
-local function SizeGreatVaultBtn(btn, showBg)
-    local btnSz = GetInteractableBtnSize()
-    btn:SetSize(btnSz, btnSz)
-    if btn._bg then btn._bg:SetShown(showBg ~= false) end
-    local inset = 3
-    local avail = btnSz - inset * 2
-    -- Whole is 105x108: height is the limiting dimension. Fit by height.
-    local wholeH = avail
-    local wholeW = wholeH * (105 / 108)
-    btn._whole:SetSize(wholeW, wholeH)
-    btn._whole:ClearAllPoints()
-    btn._whole:SetPoint("CENTER", btn, "CENTER", 0, 0)
-end
-
-local function CreateGreatVaultBtn(parent)
-    local btn = CreateFrame("Button", nil, parent)
-    btn:SetSize(GetInteractableBtnSize(), GetInteractableBtnSize())
-    btn:SetFrameLevel(parent:GetFrameLevel() + 10)
-    btn:EnableMouse(true)
-
-    local bg = CreateFrame("Frame", nil, btn, "BackdropTemplate")
-    bg:SetBackdrop({ bgFile = "Interface\\ChatFrame\\ChatFrameBackground" })
-    bg:SetBackdropColor(0, 0, 0, 0.8)
-    bg:SetAllPoints(btn)
-    bg:SetFrameLevel(btn:GetFrameLevel() - 1)
-    btn._bg = bg
-
-    local whole = btn:CreateTexture(nil, "ARTWORK")
-    whole:SetAtlas(GREAT_VAULT_WHOLE_ATLAS)
-    btn._whole = whole
-
-    SizeGreatVaultBtn(btn)
-
-    btn:SetScript("OnEnter", function(self)
-        self._whole:SetVertexColor(1, 1, 1, 1)
-        ShowVaultTooltip(self)
-    end)
-    btn:SetScript("OnLeave", function(self)
-        self._whole:SetVertexColor(0.85, 0.85, 0.85, 1)
-        HideVaultTooltip()
-        EllesmereUI.HideWidgetTooltip()
-    end)
-    btn:SetScript("OnMouseDown", function(self)
-        self._whole:SetVertexColor(0.7, 0.7, 0.7, 1)
-    end)
-    btn:SetScript("OnMouseUp", function(self)
-        local over = self:IsMouseOver()
-        local v = over and 1 or 0.85
-        self._whole:SetVertexColor(v, v, v, 1)
-    end)
-    btn:SetScript("OnClick", function(self)
-        if GetFFD(self).freeMoveJustDragged then return end
-        EllesmereUI.ToggleGreatVault()
-    end)
-
-    -- Resting tint matches OnLeave state
-    whole:SetVertexColor(0.85, 0.85, 0.85, 1)
-
-    btn._indicatorKey = "_greatVault"
-
-    return btn
-end
-
--------------------------------------------------------------------------------
--- M+ Portal button. Identical flyout as Chat sidebar but anchored to minimap.
--------------------------------------------------------------------------------
-local _portalBtn = nil
-local _portalFlyout
-
-local function ToggleMinimapPortalFlyout(anchorBtn)
-    if InCombatLockdown() then return end
-    if not _portalFlyout then
-        _portalFlyout = EllesmereUI.CreatePortalFlyout({
-            name = "EUIMinimap", bg = { 0.04, 0.04, 0.06 }, clamp = true, unitEvents = true,
-            labelFont = (EllesmereUI.GetFontPath("minimap")) or "Fonts\\FRIZQT__.TTF",
-            labelFlags = "OUTLINE",
-        })
-        -- Keep the mouseover stack shown while open; re-evaluate on close so it can hide.
-        _portalFlyout:HookScript("OnShow", function() if MO_Evaluate then MO_Evaluate() end end)
-        _portalFlyout:HookScript("OnHide", function() if MO_Evaluate then MO_Evaluate() end end)
-    end
-    local flyout = _portalFlyout
-    -- Scale to the user's M+ Portals Scale (safe with secure children: combat
-    -- early-returns above). Set before the anchor math so GetEffectiveScale reflects it.
-    local _mp = EBS.db and EBS.db.profile.minimap
-    flyout:SetScale(_mp and _mp.extraFlyoutScale or 1.0)
-    if flyout:IsShown() then
-        flyout:Hide()
-    else
-        -- Open in the Grow Tooltip/Popup direction. Anchor through UIParent in
-        -- effective-scale space so the flyout's own scale never shifts it off the
-        -- button. 4px gap on the facing edge; the other axis keeps its top/left edge.
-        local bs = anchorBtn:GetEffectiveScale()
-        local fs = flyout:GetEffectiveScale()
-        local bTop    = anchorBtn:GetTop()    * bs
-        local bBottom = anchorBtn:GetBottom() * bs
-        local bLeft   = anchorBtn:GetLeft()   * bs
-        local bRight  = anchorBtn:GetRight()  * bs
-        local dir = EBS._Grow.Dir()
-        flyout:ClearAllPoints()
-        if dir == "right" then
-            flyout:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (bRight + 4) / fs, (bTop + 4) / fs)
-        elseif dir == "up" then
-            flyout:SetPoint("BOTTOMLEFT", UIParent, "BOTTOMLEFT", (bLeft - 4) / fs, (bTop + 4) / fs)
-        elseif dir == "down" then
-            flyout:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", (bLeft - 4) / fs, (bBottom - 4) / fs)
-        else
-            flyout:SetPoint("TOPRIGHT", UIParent, "BOTTOMLEFT", (bLeft - 4) / fs, (bTop + 4) / fs)
-        end
-        flyout:Show()
-    end
-end
-
-local function SizePortalBtn(btn, showBg)
-    local btnSz = GetInteractableBtnSize()
-    btn:SetSize(btnSz, btnSz)
-    if btn._bg then btn._bg:SetShown(showBg ~= false) end
-    local inset = 4
-    local avail = btnSz - inset * 2
-    btn._icon:SetSize(avail, avail)
-    btn._icon:ClearAllPoints()
-    btn._icon:SetPoint("CENTER", btn, "CENTER", 0, 0)
-end
-
-local function CreatePortalBtn(parent)
-    local btn = CreateFrame("Button", nil, parent)
-    btn:SetSize(GetInteractableBtnSize(), GetInteractableBtnSize())
-    btn:SetFrameLevel(parent:GetFrameLevel() + 10)
-    btn:EnableMouse(true)
-
-    local bg = CreateFrame("Frame", nil, btn, "BackdropTemplate")
-    bg:SetBackdrop({ bgFile = "Interface\\ChatFrame\\ChatFrameBackground" })
-    bg:SetBackdropColor(0, 0, 0, 0.8)
-    bg:SetAllPoints(btn)
-    bg:SetFrameLevel(btn:GetFrameLevel() - 1)
-    btn._bg = bg
-
-    local icon = btn:CreateTexture(nil, "ARTWORK")
-    icon:SetTexture("Interface\\Icons\\Spell_Arcane_PortalDalaran")
-    icon:SetTexCoord(6/64, 58/64, 6/64, 58/64)
-    btn._icon = icon
-
-    SizePortalBtn(btn)
-
-    btn:SetScript("OnEnter", function(self)
-        self._icon:SetVertexColor(1, 1, 1, 1)
-        if _portalFlyout and _portalFlyout:IsShown() then return end
-        EllesmereUI.ShowWidgetTooltip(self, "M+ Portals", { anchor = EBS._Grow.TT(), scale = GetCustomTooltipScale() })
-    end)
-    btn:SetScript("OnLeave", function(self)
-        self._icon:SetVertexColor(0.85, 0.85, 0.85, 1)
-        EllesmereUI.HideWidgetTooltip()
-    end)
-    btn:SetScript("OnMouseDown", function(self)
-        self._icon:SetVertexColor(0.7, 0.7, 0.7, 1)
-    end)
-    btn:SetScript("OnMouseUp", function(self)
-        local over = self:IsMouseOver()
-        local v = over and 1 or 0.85
-        self._icon:SetVertexColor(v, v, v, 1)
-    end)
-    btn:SetScript("OnClick", function(self)
-        if GetFFD(self).freeMoveJustDragged then return end
-        EllesmereUI.HideWidgetTooltip(true)
-        ToggleMinimapPortalFlyout(self)
-    end)
-
-    icon:SetVertexColor(0.85, 0.85, 0.85, 1)
-
-    btn._indicatorKey = "_portals"
 
     return btn
 end
@@ -2738,39 +2313,6 @@ local function BuildCustomIndicators(minimap)
         EllesmereUI.HideWidgetTooltip()
     end)
 
-    -- Crafting Order (informational: tooltip + hover atlas only)
-    _customIndicators.crafting = CreateIndicatorBtn("_crafting", minimap,
-        "UI-HUD-Minimap-CraftingOrder-Up-2x", "UI-HUD-Minimap-CraftingOrder-Over-2x", "UI-HUD-Minimap-CraftingOrder-Down-2x", nil)
-    local craftBaseEnter = _customIndicators.crafting:GetScript("OnEnter")
-    local craftBaseLeave = _customIndicators.crafting:GetScript("OnLeave")
-    _customIndicators.crafting:SetScript("OnEnter", function(self)
-        if craftBaseEnter then craftBaseEnter(self) end
-        if not GetFFD(self).freeMoveJustDragged and EllesmereUI.ShowWidgetTooltip then
-            local label = "Crafting Orders"
-            if C_CraftingOrders and C_CraftingOrders.GetPersonalOrdersInfo then
-                local infos = C_CraftingOrders.GetPersonalOrdersInfo()
-                if type(infos) == "table" then
-                    local lines = {}
-                    for _, info in ipairs(infos) do
-                        local count = tonumber(info.numPersonalOrders) or 0
-                        if count > 0 then
-                            local name = tostring(info.professionName or info.profession or "Unknown")
-                            lines[#lines + 1] = count .. " " .. name .. " Order" .. (count > 1 and "s" or "")
-                        end
-                    end
-                    if #lines > 0 then
-                        label = label .. "\n" .. table.concat(lines, "\n")
-                    end
-                end
-            end
-            EllesmereUI.ShowWidgetTooltip(self, label, { anchor = EBS._Grow.TT(), scale = GetCustomTooltipScale() })
-        end
-    end)
-    _customIndicators.crafting:SetScript("OnLeave", function(self)
-        if craftBaseLeave then craftBaseLeave(self) end
-        EllesmereUI.HideWidgetTooltip()
-    end)
-
     -- Friends Online button
     _customIndicators.friends = CreateIndicatorBtn("_friends", minimap,
         FRIENDS_ATLAS, FRIENDS_ATLAS, nil,
@@ -2806,13 +2348,6 @@ local function BuildCustomIndicators(minimap)
         HideFriendsTooltip()
     end)
 
-    -- Great Vault + M+ Portal buttons: built once, anchored in LayoutIndicatorFrames.
-    -- Neither exists on WoW Forever (no vault, no keystone portals): the buttons are
-    -- never built there, every reader guards on nil, and the options drop their rows.
-    if not EllesmereUI.IS_FOREVER then
-        _greatVaultBtn = CreateGreatVaultBtn(minimap)
-        _portalBtn = CreatePortalBtn(minimap)
-    end
 end
 
 -- Hide the Blizzard originals so they never render or intercept clicks
@@ -2830,12 +2365,10 @@ local function HideBlizzardIndicators()
     local indicator = MinimapCluster and MinimapCluster.IndicatorFrame
     if indicator then
         if indicator.MailFrame then indicator.MailFrame:SetAlpha(0); indicator.MailFrame:EnableMouse(false) end
-        if indicator.CraftingOrderFrame then indicator.CraftingOrderFrame:SetAlpha(0); indicator.CraftingOrderFrame:EnableMouse(false) end
     end
 end
 
 local function SyncIndicatorVisibility()
-    local indicator = MinimapCluster and MinimapCluster.IndicatorFrame
     if _customIndicators.mail then
         local hasMail = false
         if HasNewMail then
@@ -2848,15 +2381,10 @@ local function SyncIndicatorVisibility()
         end
         _customIndicators.mail:SetShown(hasMail)
     end
-    if _customIndicators.crafting then
-        local blizCraft = indicator and indicator.CraftingOrderFrame
-        local hasCraft = blizCraft and blizCraft:IsShown()
-        _customIndicators.crafting:SetShown(hasCraft or false)
-    end
 end
 
 -------------------------------------------------------------------------------
---  Mouseover Extra Buttons: Great Vault/Portals/Friends/Group Button show only while
+--  Mouseover Extra Buttons: Friends/Group Button show only while
 --  the mouse is over the minimap or one of them (either flyout open keeps them shown
 --  until it closes). Event-driven off OnEnter/OnLeave, with a small deferred hide so
 --  crossing tiny inter-frame gaps doesn't flicker.
@@ -2871,7 +2399,6 @@ local function MO_OverAny()
         local mapRegion = GetFFD(Minimap).pingBlocker or GetFFD(Minimap).layoutFrame or Minimap
         if mapRegion:IsMouseOver() then return true end
     end
-    if _portalFlyout and _portalFlyout:IsShown() then return true end
     if flyoutPanel and flyoutPanel:IsShown() then return true end
     -- The friends tooltip is interactive (whisper/invite rows), so it keeps the stack
     -- shown like a flyout; it self-hides on a real exit and its OnHide re-evaluates.
@@ -2926,9 +2453,7 @@ local function MO_Refresh(p)
     wipe(_moButtons)
     local heb = (p and p.hideExtraBtns) or {}
     if p and p.mouseoverExtraBtns then
-        if _greatVaultBtn and not heb.greatVault then _moButtons[#_moButtons + 1] = _greatVaultBtn end
         if _customIndicators.friends and not heb.friendsOnline then _moButtons[#_moButtons + 1] = _customIndicators.friends end
-        if _portalBtn and not heb.portals then _moButtons[#_moButtons + 1] = _portalBtn end
         if flyoutToggle and not heb.groupButton then _moButtons[#_moButtons + 1] = flyoutToggle end
         -- Ungrouped addon buttons count as extra buttons for this setting too.
         for _, btn in ipairs(cachedAddonButtons) do
@@ -2945,9 +2470,7 @@ local function MO_Refresh(p)
     else
         MO_CancelHide()
         -- Restore full alpha (harmless on buttons hidden by hideExtraBtns).
-        if _greatVaultBtn then _greatVaultBtn:SetAlpha(1) end
         if _customIndicators.friends then _customIndicators.friends:SetAlpha(1) end
-        if _portalBtn then _portalBtn:SetAlpha(1) end
         if flyoutToggle then flyoutToggle:SetAlpha(1) end
         -- Restore ungrouped addon buttons we may have dimmed.
         for _, btn in ipairs(cachedAddonButtons) do
@@ -3063,7 +2586,7 @@ local function LayoutIndicatorFrames(minimap, p, circleMode)
     local ci = _customIndicators
     local sz = GetInteractableBtnSize()
     local showBg = p.btnBackgrounds ~= false
-    -- Mail Position: "button" = element row; a corner pins it there (as Omnium Folio).
+    -- Mail Position: "button" = element row; a corner pins it there.
     local mailCorner = MAIL_CORNER_POINTS[p.mailPosition] and p.mailPosition or nil
     -- Resize buttons and update icon aspect ratios
     local inset = 3
@@ -3101,7 +2624,6 @@ local function LayoutIndicatorFrames(minimap, p, circleMode)
     end
     ResizeIndicator(ci.calendar)
     ResizeIndicator(ci.mail)
-    ResizeIndicator(ci.crafting)
     -- Corner-pinned mail renders bare: no black box, just the mail icon
     if mailCorner and ci.mail and ci.mail._bg then
         ci.mail._bg:SetShown(false)
@@ -3201,15 +2723,6 @@ local function LayoutIndicatorFrames(minimap, p, circleMode)
                 under = ci.mail
             end
         end
-        if ci.crafting and ci.crafting:IsShown() then
-            if classic then EBS._ClassicRingButton(ci.crafting, nil, ci.crafting._icon) end
-            ci.crafting:ClearAllPoints()
-            if under then
-                ci.crafting:SetPoint("TOP", under, "BOTTOM", 0, 0)
-            else
-                ci.crafting:SetPoint("RIGHT", blizzHdr, "LEFT", -2, 0)
-            end
-        end
         if diffFrame then
             diffFrame:ClearAllPoints()
             diffFrame:SetPoint("TOPRIGHT", blizzHdr, "BOTTOMRIGHT", 0, 1)
@@ -3256,9 +2769,6 @@ local function LayoutIndicatorFrames(minimap, p, circleMode)
             end
         end
 
-        if ci.crafting and ci.crafting:IsShown() then
-            PlaceLeft(ci.crafting)
-        end
 
         if indicatorBg then indicatorBg:Hide() end
 
@@ -3301,9 +2811,6 @@ local function LayoutIndicatorFrames(minimap, p, circleMode)
             end
         end
 
-        if ci.crafting and ci.crafting:IsShown() then
-            PlaceElement(ci.crafting)
-        end
 
         if indicatorBg then indicatorBg:Hide() end
     end
@@ -3453,63 +2960,20 @@ local function LayoutIndicatorFrames(minimap, p, circleMode)
 
         local heb = p.hideExtraBtns or {}
 
-        -- Extra buttons: Great Vault, Friends Online, M+ Portals. Visibility from
-        -- hideExtraBtns; row order from extraBtnOrder (drag-to-reorder in options; nil = fallback list below).
-        local function PlaceExtraButton(key)
-            if key == "greatVault" then
-                if _greatVaultBtn then
-                    if heb.greatVault then
-                        _greatVaultBtn:Hide()
-                    else
-                        SizeGreatVaultBtn(_greatVaultBtn, showBg)
-                        if arcR then EBS._ClassicRingButton(_greatVaultBtn, nil, _greatVaultBtn._whole) end
-                        _greatVaultBtn:SetParent(minimap)
-                        _greatVaultBtn:SetFrameLevel(minimap:GetFrameLevel() + 11)
-                        _greatVaultBtn:ClearAllPoints()
-                        PlaceRowButton(_greatVaultBtn)
-                        _greatVaultBtn:Show()
-                    end
-                end
-            elseif key == "friendsOnline" then
-                if ci.friends then
-                    if heb.friendsOnline then
-                        ci.friends:Hide()
-                    else
-                        ci.friends:SetSize(sz, sz)
-                        if ci.friends._bg then ci.friends._bg:SetShown(showBg) end
-                        if arcR then EBS._ClassicRingButton(ci.friends, nil, ci.friends._icon) end
-                        ci.friends:SetParent(minimap)
-                        ci.friends:SetFrameLevel(minimap:GetFrameLevel() + 11)
-                        ci.friends:ClearAllPoints()
-                        PlaceRowButton(ci.friends)
-                        ci.friends:Show()
-                    end
-                end
-            elseif key == "portals" then
-                if _portalBtn then
-                    if heb.portals then
-                        _portalBtn:Hide()
-                    else
-                        SizePortalBtn(_portalBtn, showBg)
-                        if arcR then EBS._ClassicRingButton(_portalBtn, nil, _portalBtn._icon) end
-                        _portalBtn:SetParent(minimap)
-                        _portalBtn:SetFrameLevel(minimap:GetFrameLevel() + 11)
-                        _portalBtn:ClearAllPoints()
-                        PlaceRowButton(_portalBtn)
-                        _portalBtn:Show()
-                    end
-                end
+        -- Extra button: Friends Online (hideExtraBtns.friendsOnline).
+        if ci.friends then
+            if heb.friendsOnline then
+                ci.friends:Hide()
+            else
+                ci.friends:SetSize(sz, sz)
+                if ci.friends._bg then ci.friends._bg:SetShown(showBg) end
+                if arcR then EBS._ClassicRingButton(ci.friends, nil, ci.friends._icon) end
+                ci.friends:SetParent(minimap)
+                ci.friends:SetFrameLevel(minimap:GetFrameLevel() + 11)
+                ci.friends:ClearAllPoints()
+                PlaceRowButton(ci.friends)
+                ci.friends:Show()
             end
-        end
-        local placedExtra = {}
-        if type(p.extraBtnOrder) == "table" then
-            for _, key in ipairs(p.extraBtnOrder) do
-                if not placedExtra[key] then placedExtra[key] = true; PlaceExtraButton(key) end
-            end
-        end
-        -- Safety net: place anything a stale saved order is missing
-        for _, key in ipairs({ "greatVault", "friendsOnline", "portals" }) do
-            if not placedExtra[key] then placedExtra[key] = true; PlaceExtraButton(key) end
         end
 
         -- Flyout toggle (EUI group button for addon icons)
@@ -3525,10 +2989,7 @@ local function LayoutIndicatorFrames(minimap, p, circleMode)
     if ci.tracking and not p.hideTrackingButton then fmTargets[#fmTargets + 1] = ci.tracking end
     if ci.calendar and not p.hideGameTime then fmTargets[#fmTargets + 1] = ci.calendar end
     if ci.mail then fmTargets[#fmTargets + 1] = ci.mail end
-    if ci.crafting then fmTargets[#fmTargets + 1] = ci.crafting end
     if flyoutToggle then fmTargets[#fmTargets + 1] = flyoutToggle end
-    if _greatVaultBtn and not heb.greatVault then fmTargets[#fmTargets + 1] = _greatVaultBtn end
-    if _portalBtn and not heb.portals then fmTargets[#fmTargets + 1] = _portalBtn end
     if ci.friends and not heb.friendsOnline then fmTargets[#fmTargets + 1] = ci.friends end
     -- Include ungrouped addon buttons
     for _, btn in ipairs(cachedAddonButtons) do
@@ -3596,78 +3057,14 @@ local function CaptureBlizzardMinimap()
     p._capturedOnce = true
 end
 
--- Expansion landing page button ("Omnium Folio"): kept off the addon-button flyout (see
--- flyoutBlacklist), anchored to a minimap corner and raised above it. We never force it
--- visible -- Blizzard decides when it appears, so we never display a stale old-expansion
--- button; our setting only HIDES it. Plain (non-secure) button, so SetParent/SetPoint are safe.
-local _omniumFolioHooked = false
-
--- True while a replacement button (FOLIO_REPLACEMENT_BUTTONS) is on screen. Our
--- RefreshButton nudge below would undo the replacement's hide -- it re-Shows Blizzard's
--- button, which the replacement never re-hides (believing it already did), leaving both
--- visible. So while a replacement is in charge we keep hands off; it re-Shows Blizzard's itself if disabled, and our Show hook re-applies our state then.
-local function IsFolioReplacedByAddOn()
-    for _, name in ipairs(FOLIO_REPLACEMENT_BUTTONS) do
-        -- IsShown presence check: if anything squats one of these global names with a non-frame value, treat it as no replacement instead of erroring.
-        local b = _G[name]
-        if b and b.IsShown and b:IsShown() then return true end
-    end
-    return false
-end
-
--- Folio mode with legacy fallback: pre-dropdown data carries showOmniumFolio (default ON; only false is ever stored).
-local function GetOmniumFolioMode(mp)
-    -- No expansion landing page on WoW Forever: every folio path reads "never".
-    if EllesmereUI.IS_FOREVER then return "never" end
-    if not mp then return "always" end
-    if mp.omniumFolioMode then return mp.omniumFolioMode end
-    if mp.showOmniumFolio == false then return "never" end
-    return "always"
-end
-
--- Re-entrancy guard: PositionOmniumFolio calls the SetParent/SetScale/SetPoint we hook below, so our own writes must not recurse.
-local _omniumFolioApplying = false
-local function PositionOmniumFolio(btn)
-    if not btn or not Minimap then return end
-    local mp = EBS.db and EBS.db.profile and EBS.db.profile.minimap
-    if not mp then return end
-    _omniumFolioApplying = true
-    if btn:GetParent() ~= Minimap then btn:SetParent(Minimap) end
-    btn:SetFrameStrata("HIGH")
-    btn:SetFrameLevel((Minimap:GetFrameLevel() or 0) + 10)
-    btn:SetScale(mp.omniumFolioScale or 0.75)
-    btn:ClearAllPoints()
-    -- Anchor the button's chosen corner to the minimap's same corner; X/Y nudge from there (positive X = right, positive Y = up, regardless of corner).
-    local corner = mp.omniumFolioCorner or "BOTTOMLEFT"
-    if EBS._MinimapBlizz() then
-        -- Stock styles: the stock spot on the ring (the button's centre
-        -- 84 left and 63.5 below the map centre at the stock 198px map: the
-        -- backdrop's TOPLEFT -3,-150 for the 53px button), mirrored to the chosen
-        -- corner and scaled with the map. Anchor offsets are in the button's own
-        -- scale, so the map units divide by it; the nudges stay as they were.
-        local mapW = Minimap:GetWidth() or (mp.mapSize or 140)
-        local s = (mapW / 198) / (btn:GetScale() or 1)
-        local cx = (corner == "BOTTOMRIGHT" or corner == "TOPRIGHT") and 84 or -84
-        local cy = (corner == "TOPLEFT" or corner == "TOPRIGHT") and 63.5 or -63.5
-        btn:SetPoint("CENTER", Minimap, "CENTER", cx * s + (mp.omniumFolioX or 0), cy * s + (mp.omniumFolioY or 0))
-    else
-        btn:SetPoint(corner, GetFFD(Minimap).layoutFrame or Minimap, corner, mp.omniumFolioX or 0, mp.omniumFolioY or 0)
-    end
-    _omniumFolioApplying = false
-end
-
--- True while the cursor is over the map region OR the hover-mode folio (which can
--- overhang the minimap rect at reduced scale). The 4px slop matters: OnEnter fires on
+-- True while the cursor is over the map region. The 4px slop matters: OnEnter fires on
 -- the engine's exact-pixel focus test, while this Lua-side test rounds cursor coords
 -- through effective scale and can round the other way sub-pixel at the boundary
 -- (resolution/scale dependent, which is why it repros on some machines only); the
 -- expanded rect ensures "engine entered" implies "this test passes", so the exit watcher never fires early.
 function EBS._HoverStillOver(minimap)
     local hoverFrame = GetFFD(minimap).pingBlocker or GetFFD(minimap).layoutFrame or minimap
-    if hoverFrame:IsMouseOver(4, -4, -4, 4) then return true end
-    local b = _G.ExpansionLandingPageMinimapButton
-    if b and b:IsShown() and b:IsMouseOver(4, -4, -4, 4) then return true end
-    return false
+    return hoverFrame:IsMouseOver(4, -4, -4, 4) and true or false
 end
 
 -- Immediate hide for map-region hover elements (zoom buttons, hover-mode folio,
@@ -3687,10 +3084,6 @@ function EBS._HVHideNow()
     if zo then zo:Hide() end
     local m2 = EBS.db and EBS.db.profile.minimap
     if m2 then
-        if GetOmniumFolioMode(m2) == "hover" then
-            local b = _G.ExpansionLandingPageMinimapButton
-            if b then b:Hide() end
-        end
         if GetCoordsModePos(m2) == "hover" then
             if coordFrame then coordFrame:Hide() end
             if coordTicker then coordTicker:Hide() end
@@ -3753,13 +3146,6 @@ function EBS._HVRevealMapHover()
     if not mp.hideZoomButtons then
         raiseZoom()
     end
-    if GetOmniumFolioMode(mp) == "hover" and not IsFolioReplacedByAddOn() then
-        local b = _G.ExpansionLandingPageMinimapButton
-        if b then
-            PositionOmniumFolio(b)
-            if not b:IsShown() and b.RefreshButton then b:RefreshButton(true) end
-        end
-    end
     if GetCoordsModePos(mp) == "hover" then
         if coordFrame then coordFrame:Show() end
         if coordTicker then coordTicker:Show() end
@@ -3780,189 +3166,6 @@ function EBS._HVRevealMapHover()
         end
         EBS._HVHideNow()
     end)
-end
-
-local function ApplyOmniumFolio()
-    -- No expansion landing page on WoW Forever: the button is left to
-    -- Blizzard entirely (its own refresh path errors there), no hooks either.
-    if EllesmereUI.IS_FOREVER then return end
-    local btn = _G.ExpansionLandingPageMinimapButton
-    if not btn or not Minimap then return end
-    local mp = EBS.db and EBS.db.profile and EBS.db.profile.minimap
-    if not mp then return end
-
-    -- One-time persistent hooks: Blizzard re-anchors/rescales/reparents this button
-    -- after loading screens (RefreshButton, edit-mode relayout) often WITHOUT calling
-    -- Show(), so a Show-only hook would let it drift to the default TOPLEFT anchor
-    -- inside the alpha-0 MinimapCluster (wrong position or missing button until
-    -- /reload) -- re-assert on every parent/point/scale change too.
-    if not _omniumFolioHooked then
-        _omniumFolioHooked = true
-        local function reassert(self)
-            if _omniumFolioApplying then return end
-            local m = EBS.db and EBS.db.profile and EBS.db.profile.minimap
-            if not m then return end
-            local mode = GetOmniumFolioMode(m)
-            -- Boundary-tolerant like the reveal path: RefreshButton Hide()/Show()s the button, and a raw IsMouseOver could veto that Show at the exact edge.
-            if mode == "never"
-               or IsFolioReplacedByAddOn()
-               or (mode == "hover" and not (Minimap and EBS._HoverStillOver(Minimap))) then
-                self:Hide()
-            else
-                PositionOmniumFolio(self)
-            end
-        end
-        hooksecurefunc(btn, "Show", reassert)
-        hooksecurefunc(btn, "SetParent", reassert)
-        hooksecurefunc(btn, "SetPoint", reassert)
-        hooksecurefunc(btn, "SetScale", reassert)
-        -- Hovering the folio counts as hovering the map region (also covers entering the map directly onto it).
-        btn:HookScript("OnEnter", function() EBS._HVRevealMapHover() end)
-    end
-
-    local mode = GetOmniumFolioMode(mp)
-    if mode == "never" then
-        btn:Hide()
-        return
-    end
-    -- Replacement on screen: leave Blizzard's alone rather than resurrecting it beside the replacement (see IsFolioReplacedByAddOn).
-    if IsFolioReplacedByAddOn() then return end
-    if mode == "hover" and not Minimap:IsMouseOver() then
-        btn:Hide()
-        return
-    end
-    -- Enabled: position/raise, then ensure visible. Blizzard Shows this button when the
-    -- ExpansionLandingPage overlay applies, but "OverlayChanged" can fire before the
-    -- button registers its callback (after /reload and zoning), leaving it at its XML
-    -- hidden default. When hidden, nudge Blizzard's own RefreshButton instead of a raw
-    -- Show(): it re-runs the real show/hide decision (hides when ShouldShow is false or
-    -- in an empty Garrison) and repaints the current expansion icon, so this never forces
-    -- a stale button unlike a raw Show(). Its Show() re-fires our reposition hook.
-    PositionOmniumFolio(btn)
-    if not btn:IsShown() and btn.RefreshButton then
-        btn:RefreshButton(true)
-    end
-end
-
--------------------------------------------------------------------------------
---  Addon Compartment
---  Blizzard's addon-compartment button is a child of MinimapCluster, which this
---  module alpha-zeroes and mouse-disables -- so it has to be reparented onto our
---  own Minimap to be visible at all. The old code parked it on a hidden frame
---  unconditionally, which is why hideAddonCompartment (default false) had no
---  effect and the compartment was simply gone with no way to get it back.
---  Handled exactly like the Omnium Folio: plain (non-secure) Blizzard button,
---  so SetParent/SetPoint/SetScale are safe, and the same re-assert hooks keep
---  Blizzard's own relayout from dragging it back into the hidden cluster.
---  Namespace-scoped (EBS fields, not locals) -- this file is at the 200-local
---  main-chunk cap.
--------------------------------------------------------------------------------
-function EBS._ParkAddonCompartment(btn)
-    if not EBS._hiddenFrame then
-        EBS._hiddenFrame = CreateFrame("Frame")
-        EBS._hiddenFrame:Hide()
-    end
-    EBS._compartmentApplying = true
-    if btn:GetParent() ~= EBS._hiddenFrame then
-        GetFFD(btn).origParent = GetFFD(btn).origParent or btn:GetParent()
-        btn:SetParent(EBS._hiddenFrame)
-    end
-    EBS._compartmentApplying = false
-end
-
-function EBS._PositionAddonCompartment(btn)
-    local mp = EBS.db and EBS.db.profile and EBS.db.profile.minimap
-    if not mp or not Minimap then return end
-    EBS._compartmentApplying = true
-    if btn:GetParent() ~= Minimap then btn:SetParent(Minimap) end
-    btn:SetFrameStrata("HIGH")
-    btn:SetFrameLevel((Minimap:GetFrameLevel() or 0) + 10)
-    btn:SetScale(mp.addonCompartmentScale or 0.9)
-    btn:ClearAllPoints()
-    -- Anchor the button's chosen corner to the minimap's same corner; X/Y nudge
-    -- from there (positive X = right, positive Y = up), same as the folio.
-    local corner = mp.addonCompartmentCorner or "TOPRIGHT"
-    local placed = false
-    if EBS._MinimapBlizz() then
-        -- Stock styles: the stock spot is under the calendar (the button's
-        -- top-left to the calendar's bottom-left; calendar hidden = right of the
-        -- top bar); any other corner is that corner's diagonal on the compass
-        -- ring. The nudges still apply.
-        local nx, ny = mp.addonCompartmentX or 0, mp.addonCompartmentY or 0
-        if corner == "TOPRIGHT" then
-            local cal = _customIndicators.calendar
-            local hdr = GetFFD(Minimap).blizzHeader
-            if cal and cal:IsShown() then
-                btn:SetPoint("TOPLEFT", cal, "BOTTOMLEFT", nx, ny)
-                placed = true
-            elseif hdr then
-                btn:SetPoint("TOPLEFT", hdr, "TOPRIGHT", 1 + nx, ny)
-                placed = true
-            end
-        else
-            local mapW = Minimap:GetWidth() or (mp.mapSize or 140)
-            local r = (mapW / 2 + 5 * (mapW / 198)) / (btn:GetScale() or 1)
-            local dx = (corner == "BOTTOMLEFT" or corner == "TOPLEFT") and -0.7071 or 0.7071
-            local dy = (corner == "BOTTOMLEFT" or corner == "BOTTOMRIGHT") and -0.7071 or 0.7071
-            btn:SetPoint("CENTER", Minimap, "CENTER", r * dx + nx, r * dy + ny)
-            placed = true
-        end
-    end
-    if not placed then
-        btn:SetPoint(corner, GetFFD(Minimap).layoutFrame or Minimap, corner, mp.addonCompartmentX or 0, mp.addonCompartmentY or 0)
-    end
-    -- The cluster's alpha/mouse state does not follow the reparent, and the
-    -- pre-fix sessions left it parked on a hidden frame -- re-assert both.
-    btn:SetAlpha(1)
-    btn:EnableMouse(true)
-    EBS._compartmentApplying = false
-end
-
-function EBS._ApplyAddonCompartment()
-    local btn = _G.AddonCompartmentFrame
-    if not btn then return end
-    local mp = EBS.db and EBS.db.profile and EBS.db.profile.minimap
-    if not mp then return end
-
-    -- One-time persistent hooks, mirroring the folio's: Blizzard re-anchors and
-    -- reparents this button on edit-mode relayouts and cluster updates, often
-    -- without a Show(), which would otherwise drop it back into the alpha-0
-    -- cluster until /reload.
-    if not EBS._compartmentHooked then
-        EBS._compartmentHooked = true
-        local function reassert(self)
-            if EBS._compartmentApplying then return end
-            local m = EBS.db and EBS.db.profile and EBS.db.profile.minimap
-            if not m then return end
-            if m.hideAddonCompartment then
-                EBS._ParkAddonCompartment(self)
-            else
-                EBS._PositionAddonCompartment(self)
-            end
-        end
-        hooksecurefunc(btn, "Show", reassert)
-        hooksecurefunc(btn, "SetParent", reassert)
-        hooksecurefunc(btn, "SetPoint", reassert)
-        hooksecurefunc(btn, "SetScale", reassert)
-        -- Hovering the compartment counts as hovering the map region, so the
-        -- hover-reveal elements stay alive while the cursor is on it.
-        btn:HookScript("OnEnter", function()
-            if EBS._HVRevealMapHover then EBS._HVRevealMapHover() end
-        end)
-    end
-
-    if mp.hideAddonCompartment then
-        EBS._ParkAddonCompartment(btn)
-        return
-    end
-    EBS._PositionAddonCompartment(btn)
-    -- Blizzard shows/hides this button itself from the number of addons that
-    -- registered a compartment entry -- only nudge it when at least one did, so
-    -- an empty compartment is never forced on screen.
-    if not btn:IsShown() then
-        local reg = btn.registeredAddons
-        if reg and #reg > 0 then btn:Show() end
-    end
 end
 
 -- The mask that crops rectangular mode's square canvas covers the terrain only -- the
@@ -4242,7 +3445,7 @@ end
 -- rest is the lower-left bulge), on a frame above the map like the vanilla
 -- backdrop, scaled by mapSize/140. The banner: the MinimapBorderTop strip
 -- (sheet rows 0..28, columns 80..256) on OUR header frame (the same header
--- record the indicators, compartment and zone text anchor to), drawn in
+-- record the indicators and zone text anchor to), drawn in
 -- three pieces at the sheet's own pixel size -- the 36-column rounded left
 -- end, the 16-column right end and the middle stretched between them -- so
 -- it spans the map plus the vanilla 18 a side without growing taller on a
@@ -4448,8 +3651,6 @@ local function ApplyMinimap()
         local underlay = _G.MinimapCompassTextureUnderlay
         if underlay then underlay:SetAlpha(0) end
     end
-    -- The addon compartment is placed (or parked) by EBS._ApplyAddonCompartment
-    -- at the end of this pass, once the map has its final size and position.
 
     local shape = p.shape or "square"
     if blizz then shape = "circle" end  -- the stock map is round; the stored shape waits for the EUI look
@@ -4474,9 +3675,10 @@ local function ApplyMinimap()
     -- 4:3 mask; resizing the Blizzard frame itself makes the terrain slide away
     -- from the arrow as zoom changes.
     minimap:SetSize(mapSize, mapSize)
-    local maskID = isCircle and 186178
+    -- 3.3.5 SetMaskTexture takes paths only (no file IDs).
+    local maskID = isCircle and "Textures\\MinimapMask"
         or (isRectangular and "Interface\\AddOns\\EllesmereUIMinimap\\Media\\minimap_rectangular-crop-mask.tga")
-        or 130937
+        or "Interface\\ChatFrame\\ChatFrameBackground"
     minimap:SetMaskTexture(maskID)
     if isRectangular then
         local cropInset = mapSize * 32 / 256
@@ -4899,13 +4101,6 @@ local function ApplyMinimap()
             clockBg:SetFrameLevel(minimap:GetFrameLevel() + 5)
             clockBg:RegisterForClicks("AnyUp")
             clockBg:SetScript("OnClick", function()
-                -- With the Great Vault hover tooltip assigned, clicking the clock opens the vault (same as the Great Vault button), not the clock config.
-                -- WoW Forever has no Great Vault: a saved "vault" reads as none there.
-                local mp = EBS.db and EBS.db.profile.minimap
-                if mp and mp.clockHoverTooltip == "vault" and not EllesmereUI.IS_FOREVER then
-                    EllesmereUI.ToggleGreatVault()
-                    return
-                end
                 if ToggleTimeManager then ToggleTimeManager() end
             end)
         end
@@ -4962,25 +4157,21 @@ local function ApplyMinimap()
         end
         clockTicker:Show()
         UpdateClock()
-        -- Hover tooltip (Show on Clock Hover): lockouts or Great Vault, reusing the calendar/vault tooltips and their scaling. Mode read live on each hover.
+        -- Hover tooltip (Show on Clock Hover): lockouts, reusing the calendar tooltip and their scaling. Mode read live on each hover.
         if not clockBg._euiHoverHooked then
             clockBg._euiHoverHooked = true
             clockBg:SetScript("OnEnter", function(self)
                 EBS._HVRevealMapHover()
                 local mp = EBS.db and EBS.db.profile.minimap
                 local mode = (mp and mp.clockHoverTooltip) or "none"
-                if EllesmereUI.IS_FOREVER and mode == "vault" then mode = "none" end
                 if mode == "lockouts" then
                     if EllesmereUI.InProtectedInstance() then return end
                     local entries = GetCalendarLockoutEntries()
                     if entries then ShowCalendarTooltip(self, entries) end
-                elseif mode == "vault" then
-                    ShowVaultTooltip(self)
                 end
             end)
             clockBg:SetScript("OnLeave", function()
                 HideCalendarTooltip()
-                HideVaultTooltip()
             end)
         end
     else
@@ -4991,10 +4182,9 @@ local function ApplyMinimap()
 
     LayoutIndicatorFrames(minimap, p, isCircle)
 
-    -- Hook Blizzard mail/crafting Show/Hide to sync our custom indicator visibility
+    -- Hook Blizzard mail Show/Hide to sync our custom indicator visibility
     local indicator = MinimapCluster and MinimapCluster.IndicatorFrame
     local mailFrame = indicator and indicator.MailFrame
-    local craftingFrame = indicator and indicator.CraftingOrderFrame
     if mailFrame and not GetFFD(mailFrame).visHooked then
         GetFFD(mailFrame).visHooked = true
         local function onMailChange()
@@ -5006,18 +4196,6 @@ local function ApplyMinimap()
         hooksecurefunc(mailFrame, "Show", onMailChange)
         hooksecurefunc(mailFrame, "Hide", onMailChange)
     end
-    if craftingFrame and not GetFFD(craftingFrame).visHooked then
-        GetFFD(craftingFrame).visHooked = true
-        local function onCraftChange()
-            local mp = EBS.db and EBS.db.profile.minimap
-            if not mp or not mp.enabled then return end
-            SyncIndicatorVisibility()
-            LayoutIndicatorFrames(minimap, mp, mp.shape == "circle" or mp.shape == "textured_circle")
-        end
-        hooksecurefunc(craftingFrame, "Show", onCraftChange)
-        hooksecurefunc(craftingFrame, "Hide", onCraftChange)
-    end
-
     -- Location bar -- none, inside the map, or boxed on the map edge
     if locationMode ~= "none" then
         if not locationBg then
@@ -5210,27 +4388,14 @@ local function ApplyMinimap()
                 EBS._HVRevealMapHover()
                 local mp = EBS.db and EBS.db.profile.minimap
                 local mode = (mp and mp.fpsHoverTooltip) or "none"
-                if EllesmereUI.IS_FOREVER and mode == "vault" then mode = "none" end
                 if mode == "lockouts" then
                     if EllesmereUI.InProtectedInstance() then return end
                     local entries = GetCalendarLockoutEntries()
                     if entries then ShowCalendarTooltip(self, entries) end
-                elseif mode == "vault" then
-                    ShowVaultTooltip(self)
                 end
             end)
             fpsBg:SetScript("OnLeave", function()
                 HideCalendarTooltip()
-                HideVaultTooltip()
-            end)
-            -- With the Great Vault hover tooltip assigned, clicking the readout opens
-            -- the vault. Mouse is enabled only while a hover tooltip is assigned, so this never intercepts clicks otherwise.
-            fpsBg:SetScript("OnMouseUp", function(_, button)
-                if button ~= "LeftButton" then return end
-                local mp = EBS.db and EBS.db.profile.minimap
-                if mp and mp.fpsHoverTooltip == "vault" and not EllesmereUI.IS_FOREVER then
-                    EllesmereUI.ToggleGreatVault()
-                end
             end)
         end
         local fsz = p.fpsTextSize or 12
@@ -5245,10 +4410,8 @@ local function ApplyMinimap()
             fAnchor[3] + (p.fpsOffsetX or 0), fAnchor[4] + (p.fpsOffsetY or 0))
         fpsBg:SetScale(p.fpsScale or 1.0)
         _G._EBS_FpsBg = fpsBg
-        -- Mouse only while a hover tooltip is assigned, so it never blocks map clicks
-        -- (WoW Forever reads a saved "vault" as none).
-        fpsBg:EnableMouse((p.fpsHoverTooltip or "none") ~= "none"
-            and not (EllesmereUI.IS_FOREVER and p.fpsHoverTooltip == "vault"))
+        -- Mouse only while a hover tooltip is assigned, so it never blocks map clicks.
+        fpsBg:EnableMouse((p.fpsHoverTooltip or "none") == "lockouts")
         fpsBg:Show()
         fpsBg._updateNow()
     else
@@ -5405,8 +4568,6 @@ local function ApplyMinimap()
     -- Mark module as active so persistent hooks know they can fire
     GetFFD(minimap).active = true
 
-    ApplyOmniumFolio()
-    EBS._ApplyAddonCompartment()
 end
 
 
@@ -5773,22 +4934,6 @@ end
 function EBS:OnInitialize()
     EBS.db = EllesmereUI.Lite.NewDB("EllesmereUIMinimapDB", defaults)
 
-    -- Migrate legacy hideGreatVault/hidePortals into hideExtraBtns table
-    local mp = EBS.db and EBS.db.profile and EBS.db.profile.minimap
-    if mp then
-        if mp.hideGreatVault ~= nil or mp.hidePortals ~= nil then
-            if not mp.hideExtraBtns then mp.hideExtraBtns = {} end
-            if mp.hideGreatVault ~= nil then
-                mp.hideExtraBtns.greatVault = mp.hideGreatVault
-                mp.hideGreatVault = nil
-            end
-            if mp.hidePortals ~= nil then
-                mp.hideExtraBtns.portals = mp.hidePortals
-                mp.hidePortals = nil
-            end
-        end
-    end
-
     -- Full rebuild: wipes cached button state so the next ApplyMinimap re-snapshots native sizes/textures (as if /reload). Used by btnBackgrounds and ungrouping.
     local function FullRebuildMinimap()
         wipe(flyoutSavedRegions)
@@ -5834,21 +4979,6 @@ function EBS:OnEnable()
     loginRefresh:SetScript("OnEvent", function(self)
         self:UnregisterAllEvents()
         C_Timer.After(0, ApplyAll)
-    end)
-
-    -- The Omnium Folio button must be re-asserted after EVERY loading screen, not just
-    -- the first: Blizzard can leave it hidden on zone-in (RefreshButton's early-out),
-    -- and another minimap-button addon can re-grab its parent/position -- neither of
-    -- which the one-shot loginRefresh above catches. ApplyOmniumFolio is idempotent
-    -- when already shown/placed (only nudges RefreshButton when hidden); deferred a frame so Blizzard's own PLAYER_ENTERING_WORLD handling runs first.
-    -- The addon compartment needs the same treatment for the same reason: it is
-    -- a Blizzard-owned button we reparent out of MinimapCluster, and the cluster
-    -- relayout after a loading screen can claim it back.
-    local folioRefresh = CreateFrame("Frame")
-    folioRefresh:RegisterEvent("PLAYER_ENTERING_WORLD")
-    folioRefresh:SetScript("OnEvent", function()
-        C_Timer.After(0, ApplyOmniumFolio)
-        C_Timer.After(0, EBS._ApplyAddonCompartment)
     end)
 
     -- If GameTimeFrame still doesn't exist, watch for Blizzard_TimeManager to load
