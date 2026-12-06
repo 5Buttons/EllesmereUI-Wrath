@@ -127,14 +127,22 @@ AddMissing(frameMTs, "DoesClipChildren", retFalse)
 AddMissing(frameMTs, "SetUsingParentLevel", noop)
 AddMissing(frameMTs, "SetIsFrameBuffer", noop)
 
--- Click vs motion mouse enabling collapses onto EnableMouse.
+-- Click vs motion mouse enabling collapses onto EnableMouse, which on 3.3.5
+-- always catches clicks too. A frame that turned clicks OFF explicitly is a
+-- click-through overlay (tab strips, fade catchers over the chat), so it stays
+-- mouse-disabled and loses only its hover; motion alone with clicks never set
+-- keeps the mouse on (plain tooltip regions).
+local function ApplyMouseFlags(self)
+    local click, motion = self.__euiMouseClick, self.__euiMouseMotion
+    self:EnableMouse(click == true or (motion == true and click == nil))
+end
 AddMissing(frameMTs, "SetMouseClickEnabled", function(self, on)
     self.__euiMouseClick = on and true or false
-    self:EnableMouse(on or self.__euiMouseMotion == true)
+    ApplyMouseFlags(self)
 end)
 AddMissing(frameMTs, "SetMouseMotionEnabled", function(self, on)
     self.__euiMouseMotion = on and true or false
-    self:EnableMouse(on or self.__euiMouseClick == true)
+    ApplyMouseFlags(self)
 end)
 AddMissing(frameMTs, "IsMouseClickEnabled", function(self) return self:IsMouseEnabled() end)
 AddMissing(frameMTs, "IsMouseMotionEnabled", function(self) return self:IsMouseEnabled() end)
