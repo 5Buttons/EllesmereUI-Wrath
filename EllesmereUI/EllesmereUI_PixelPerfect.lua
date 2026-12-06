@@ -1,10 +1,20 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_PixelPerfect.lua
 --  Pixel perfect system (PP), panel pixel perfect (PanelPP) and the border
 --  texture system. Loads before EllesmereUI.lua, which reads PP at load time.
 -------------------------------------------------------------------------------
 local EllesmereUI = _G.EllesmereUI
+
+-- The options page pool's table (EllesmereUIOptions/EllesmereUI_FramePool.lua
+-- fills it in place when the options addon loads): made here, by the first
+-- core file that reads it, and read through file locals by every core path,
+-- so nothing written to the public slot later can reach those paths.
+local Pool = EllesmereUI._Pool
+if type(Pool) ~= "table" then
+    Pool = { CreateFrame = function(...) return CreateFrame(...) end }
+    EllesmereUI._Pool = Pool
+end
 
 local PP
 
@@ -19,6 +29,7 @@ local PP
 --    PP.DisablePixelSnap(texture), PP.Scale(x) -> snapped value
 -------------------------------------------------------------------------------
 do
+    local GetPhysicalScreenSize = GetPhysicalScreenSize
     local InCombatLockdown = InCombatLockdown
     local type = type
 
@@ -29,9 +40,9 @@ do
     --  Core pixel-perfect values
     ---------------------------------------------------------------------------
     -- perfect = 1 physical pixel in WoW's 768-based coords at scale 1.0. Keep the last known-
-    -- good height when EllesmereUI.GetScreenSize() reports 0/nil mid display-mode change (768/0 is infinite, and perfect divides every pixel snap -> NaN sizes suite-wide).
+    -- good height when GetPhysicalScreenSize() reports 0/nil mid display-mode change (768/0 is infinite, and perfect divides every pixel snap -> NaN sizes suite-wide).
     function PP.RefreshPhysical()
-        local pw, ph = EllesmereUI.GetScreenSize()
+        local pw, ph = GetPhysicalScreenSize()
         if ph and ph > 0 then
             PP.physicalWidth, PP.physicalHeight = pw, ph
         elseif not PP.physicalHeight then
@@ -57,32 +68,6 @@ do
         PP.mult = PP.perfect / uiScale
     end
 
-    --- Snap the stored x/y offsets of a profile (unlock anchors, unit frame and
-    --- action bar positions) to whole physical pixels at the current mult.
-    function PP.SnapProfilePositions(prof)
-        local px = PP.mult
-        local function snap(v)
-            if type(v) ~= "number" or v == 0 then return v end
-            local r = floor(v / px + 0.5 + 0.001) * px
-            local whole = floor(r + 0.5)
-            return math.abs(r - whole) < 0.001 and whole or r
-        end
-        local function snapMap(map, kx, ky)
-            if type(map) ~= "table" then return end
-            for _, pos in pairs(map) do
-                if type(pos) == "table" then
-                    if pos[kx] then pos[kx] = snap(pos[kx]) end
-                    if pos[ky] then pos[ky] = snap(pos[ky]) end
-                end
-            end
-        end
-        if prof.unlockLayout then snapMap(prof.unlockLayout.anchors, "offsetX", "offsetY") end
-        local addons = prof.addons
-        if type(addons) ~= "table" then return end
-        if addons.EllesmereUIUnitFrames then snapMap(addons.EllesmereUIUnitFrames.positions, "x", "y") end
-        if addons.EllesmereUIActionBars then snapMap(addons.EllesmereUIActionBars.barPositions, "x", "y") end
-    end
-
     --- Apply a new UI scale. Stores it, sets UIParent, recalculates mult.
     --- Defers to PLAYER_REGEN_ENABLED if called during combat.
     function PP.SetUIScale(newScale)
@@ -100,11 +85,18 @@ do
             -- Exact-size borders are pixels at UIParent scale (this path never fires
             -- UI_SCALE_CHANGED, so the watcher below cannot do it).
             if EllesmereUI.ReapplyPxBorders then EllesmereUI.ReapplyPxBorders() end
-            -- Re-snap all stored positions to the new pixel grid
-            local profData = EllesmereUIDB.profiles and EllesmereUIDB.profiles[EllesmereUIDB.activeProfile or "Default"]
-            if profData then PP.SnapProfilePositions(profData) end
+            -- Re-snap all stored values to the new pixel grid
+            if EllesmereUI.SnapProfilePositions then
+                local activeName = EllesmereUIDB.activeProfile or "Default"
+                local profData = EllesmereUIDB.profiles and EllesmereUIDB.profiles[activeName]
+                if profData then EllesmereUI.SnapProfilePositions(profData) end
+            end
             if _G._EUF_ReloadFrames then _G._EUF_ReloadFrames() end
+            if _G._ERB_Apply then _G._ERB_Apply() end
             if _G._EAB_Apply then _G._EAB_Apply() end
+            if _G._ECME_Apply then _G._ECME_Apply() end
+            if _G._EDM_Rescale then _G._EDM_Rescale() end
+            if _G._ERF_PixelGridChanged then _G._ERF_PixelGridChanged() end
             -- Re-sync width/height matches against the new grid. UIParent:SetScale()
             -- does NOT fire UI_SCALE_CHANGED (that event is CVar-tied), so no listener
             -- catches this path. Debounced: the Options slider calls this repeatedly
@@ -287,6 +279,7 @@ do
         local inset = PP.Scale(xOff or 1)
         local insetY = PP.Scale(yOff or 1)
         obj:ClearAllPoints()
+        PP.DisablePixelSnap(obj)
         obj:SetPoint("TOPLEFT", anchor, "TOPLEFT", inset, -insetY)
         obj:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", -inset, insetY)
     end
@@ -296,11 +289,128 @@ do
         local outset = PP.Scale(xOff or 1)
         local outsetY = PP.Scale(yOff or 1)
         obj:ClearAllPoints()
+        PP.DisablePixelSnap(obj)
         obj:SetPoint("TOPLEFT", anchor, "TOPLEFT", -outset, outsetY)
         obj:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", outset, -outsetY)
     end
 
-    -- 3.3.5 has no texture pixel snapping; no-op so existing callers stay valid.
+    ---------------------------------------------------------------------------
+    --  DisablePixelSnap -- stop WoW rounding texture coords to the nearest pixel (blurs sub-pixel-sized elements).
+    ---------------------------------------------------------------------------
+    -- External weak-keyed set: NEVER write custom keys onto Blizzard's secure widget
+    -- tables (taints them -> "secret value" errors).
+    local _pixelSnapDisabled = setmetatable({}, { __mode = "k" })
+
+    function PP.DisablePixelSnap(obj)
+        if not obj then return end
+        if issecretvalue and issecretvalue(obj) then return end
+        if issecrettable and issecrettable(obj) then return end
+        if _pixelSnapDisabled[obj] then return end
+        if obj.IsForbidden and obj:IsForbidden() then return end
+
+        -- Textures and FontStrings expose SetSnapToPixelGrid directly
+        local target = obj
+        if not obj.SetSnapToPixelGrid and obj.GetStatusBarTexture then
+            -- StatusBars need their inner texture unsnapped instead
+            target = obj:GetStatusBarTexture()
+            if type(target) ~= "table" or not target.SetSnapToPixelGrid then
+                _pixelSnapDisabled[obj] = true
+                return
+            end
+        end
+
+        if target.SetSnapToPixelGrid then
+            target:SetSnapToPixelGrid(false)
+            target:SetTexelSnappingBias(0)
+        end
+        _pixelSnapDisabled[obj] = true
+    end
+
+    -- The options page pool (EllesmereUI_FramePool.lua) resets an object it hands out
+    -- again with SetToDefaults, which turns pixel snapping back on as on a new
+    -- object: drop the cache entry so the next image set disables it again.
+    function PP.ForgetPixelSnap(obj)
+        _pixelSnapDisabled[obj] = nil
+    end
+
+    ---------------------------------------------------------------------------
+    --  Global Pixel Snap Prevention -- pixel-snap is a persistent property of each
+    --  texture OBJECT: defaults ON at creation, when SetStatusBarTexture mints a new
+    --  inner texture, or when foreign code calls SetSnapToPixelGrid(true). Image setters
+    --  (SetTexture/SetColorTexture/SetAtlas) do NOT reset snap; tint/UV changes never do.
+    --  So hook only: image setters (one-time first-touch disable), SetStatusBarTexture
+    --  (fill swaps), and SetSnapToPixelGrid via WatchPixelSnap (re-catch Blizzard
+    --  re-enabling). NOT hooked: SetVertexColor/SetTexCoord -- fire constantly (nameplate
+    --  recolor churn) yet never blur a texture, so skipping them is the CPU win.
+    --  PP.DisablePixelSnap caches into _pixelSnapDisabled (snap C-calls run once each).
+    --  INVARIANT: cache keys on the StatusBar OBJECT, so re-calling SetStatusBarTexture
+    --  on a cached bar does NOT re-disable snap on the new inner texture -- runtime
+    --  bar-fill swaps MUST call PP.DisablePixelSnap on the new GetStatusBarTexture() themselves.
+    ---------------------------------------------------------------------------
+    local function WatchPixelSnap(frame, snap)
+        if issecrettable and issecrettable(frame) then return end
+        if (frame and not frame:IsForbidden()) and _pixelSnapDisabled[frame] and snap then
+            _pixelSnapDisabled[frame] = nil
+        end
+    end
+
+    local _hookedMetatables = {}
+    local function HookPixelSnap(object)
+        local mk = getmetatable(object)
+        if not mk then return end
+        mk = mk.__index
+        if not mk or _hookedMetatables[mk] then return end
+
+        if mk.SetSnapToPixelGrid or mk.SetStatusBarTexture or mk.SetColorTexture
+           or mk.SetAtlas or mk.SetTexture then
+            -- Rationale in the banner. CreateTexture is NOT hooked: hooksecurefunc
+            -- passes the parent frame, not the new texture, so it would be a no-op.
+            if mk.SetSnapToPixelGrid then hooksecurefunc(mk, "SetSnapToPixelGrid", WatchPixelSnap) end
+            if mk.SetStatusBarTexture then hooksecurefunc(mk, "SetStatusBarTexture", PP.DisablePixelSnap) end
+            if mk.SetColorTexture then hooksecurefunc(mk, "SetColorTexture", PP.DisablePixelSnap) end
+            if mk.SetAtlas then hooksecurefunc(mk, "SetAtlas", PP.DisablePixelSnap) end
+            if mk.SetTexture then hooksecurefunc(mk, "SetTexture", PP.DisablePixelSnap) end
+            _hookedMetatables[mk] = true
+        end
+    end
+
+    -- Hook all known widget types by creating one of each and hooking its metatable
+    local hookFrame = CreateFrame("Frame")
+    do
+        -- Raw ORIGINAL image setters captured BEFORE HookPixelSnap wraps the Texture
+        -- metatable. Pooled hot-path textures (nameplate aura slots) snap once at
+        -- creation then use these to skip wrapper + guard + cache lookup per swap.
+        -- Only legal when the texture had PP.DisablePixelSnap applied once and nothing
+        -- can re-enable snap on it afterwards (our own pooled textures qualify).
+        local mt = getmetatable(hookFrame:CreateTexture())
+        if mt and mt.__index then
+            PP.RawSetTexture = mt.__index.SetTexture
+            PP.RawSetColorTexture = mt.__index.SetColorTexture
+        end
+    end
+    HookPixelSnap(hookFrame)
+    HookPixelSnap(hookFrame:CreateTexture())
+    HookPixelSnap(hookFrame:CreateFontString())
+    HookPixelSnap(hookFrame:CreateMaskTexture())
+
+    -- No frame-tree enumeration here, deliberately. An EnumerateFrames() walk
+    -- used to run at this point "to catch any type we missed": 11,305 frames,
+    -- 248 ms of a 419 ms load, and its only new metatable was StatusBar, which
+    -- the explicit hook below already covers (measured 2026-09-07, identical in
+    -- open world and in a M+ key). It also never saw ItemButton,
+    -- ScrollingMessageFrame or AuraContainer, which this suite creates later, so
+    -- it was not the net it claimed to be. HookPixelSnap dedupes by metatable,
+    -- so every type sharing one hooked here is covered anyway.
+
+    -- Also hook ScrollFrame and StatusBar metatables
+    HookPixelSnap(CreateFrame("ScrollFrame"))
+    do
+        local sb = CreateFrame("StatusBar")
+        sb:SetStatusBarTexture("Interface\\Buttons\\WHITE8x8")
+        HookPixelSnap(sb)
+        local sbt = sb:GetStatusBarTexture()
+        if sbt then HookPixelSnap(sbt) end
+    end
 
     ---------------------------------------------------------------------------
     --  UNIFIED BORDER SYSTEM -- the single border API for every EllesmereUI addon. 4 manual
@@ -369,7 +479,7 @@ do
         -- insets), NEVER borderSize input -- an input-vs-applied guard can't match a non-trivial
         -- transform and re-fires forever. Scale flows through (es -> onePixel -> edgeSize), so an
         -- equal-edgeSize skip is correct (every SetPoint here is anchor-relative, insets-only).
-        -- The colour block stays OUTSIDE this guard (textured path zeroes strip alpha; SetVertexColor
+        -- The color block stays OUTSIDE this guard (textured path zeroes strip alpha; SetVertexColor
         -- restores it); side-strip hidden flags need their own key slots since a left/right-only
         -- flip at unchanged geometry moves no inset and would otherwise be skipped.
         local hideL = container._hideLeft or false
@@ -420,7 +530,9 @@ do
         end
 
         local bc = container._bdColor
-        if bc then
+        local bd = _ppBorderData[frame]
+        -- A geometry snap leaves a secret tint on the textures.
+        if bc and not container._borderGradient and not (bd and bd.colDirty) then
             t:SetVertexColor(bc[1], bc[2], bc[3], bc[4])
             b:SetVertexColor(bc[1], bc[2], bc[3], bc[4])
             l:SetVertexColor(bc[1], bc[2], bc[3], bc[4])
@@ -468,24 +580,26 @@ do
         allBorders[allBordersN] = { container = container, frame = frame }
     end
 
+    -- Snap one registry entry. Evicts it only on a real failure (dead frame): while
+    -- auras are secret, rect reads in engine aura subtrees are denied but transient.
+    local function SnapEntry(entry)
+        local f = entry.frame
+        local bd = _ppBorderData[f]
+        local ok = pcall(SnapBorderTextures, entry.container, f, bd and bd.borderSize or 1)
+        if not ok then
+            local AKR = EllesmereUI and EllesmereUI.AuraKit
+            if not (AKR and AKR.AurasRestricted and AKR.AurasRestricted()) then
+                entry.container = nil
+                entry.frame = nil
+            end
+        end
+    end
+
     --- Re-snap every registered border. Called on scale/resolution changes.
     function PP.ResnapAllBorders()
         for i = 1, allBordersN do
             local entry = allBorders[i]
-            local c, f = entry.container, entry.frame
-            if c and f then
-                local bd = _ppBorderData[f]
-                local ok = pcall(SnapBorderTextures, c, f, bd and bd.borderSize or 1)
-                if not ok then
-                    -- Evict only on real failure (dead frame): while auras are secret,
-                    -- rect reads in engine aura subtrees are denied but transient.
-                    local AKR = EllesmereUI and EllesmereUI.AuraKit
-                    if not (AKR and AKR.AurasRestricted and AKR.AurasRestricted()) then
-                        entry.container = nil
-                        entry.frame = nil
-                    end
-                end
-            end
+            if entry.container and entry.frame then SnapEntry(entry) end
         end
     end
 
@@ -493,7 +607,6 @@ do
     --- this instead of resnapping 600+ borders when only ~30 on the page need it.
     function PP.ResnapBordersUnder(root)
         if not root then return PP.ResnapAllBorders() end
-        local count = 0
         -- Shared method ref for the climb: engine aura buttons deny addon access while
         -- auras are secret. Under pcall a denied step is a chain dead-end = not under
         -- root, which is correct (aura subtrees are never inside the options panel).
@@ -504,26 +617,37 @@ do
             if f and entry.container then
                 -- Walk up the parent chain (max 10 levels to avoid infinite loops)
                 local parent = f
-                local found = false
                 for _ = 1, 10 do
                     local ok, p = pcall(GetParentFn, parent)
                     if not ok or not p then break end
                     parent = p
-                    if parent == root then found = true; break end
+                    if parent == root then SnapEntry(entry); break end
                 end
-                if found then
-                    count = count + 1
-                    local bd = _ppBorderData[f]
-                    local ok = pcall(SnapBorderTextures, entry.container, f, bd and bd.borderSize or 1)
-                    if not ok then
-                        -- Same transient-vs-dead distinction as ResnapAllBorders.
-                        local AKR = EllesmereUI and EllesmereUI.AuraKit
-                        if not (AKR and AKR.AurasRestricted and AKR.AurasRestricted()) then
-                            entry.container = nil
-                            entry.frame = nil
-                        end
-                    end
+            end
+        end
+    end
+
+    --- Re-snap the borders under any of several roots in ONE registry pass. roots maps
+    --- a frame to true (every border under it), "shown" (only while the border's
+    --- frame is visible) or "skip" (none of them); the nearest root up the parent
+    --- chain decides. The options panel uses it after a panel scale change: the
+    --- whole panel body and the popups at once, while hidden cached pages ("skip")
+    --- wait for their tab switch.
+    function PP.ResnapBordersUnderRoots(roots)
+        local GetParentFn = UIParent.GetParent
+        for i = 1, allBordersN do
+            local entry = allBorders[i]
+            local f = entry.frame
+            if f and entry.container then
+                local parent, mode = f, nil
+                for _ = 1, 10 do
+                    local ok, p = pcall(GetParentFn, parent)
+                    if not ok or not p then break end
+                    parent = p
+                    mode = roots[parent]
+                    if mode then break end
                 end
+                if mode and mode ~= "skip" and (mode ~= "shown" or f:IsVisible()) then SnapEntry(entry) end
             end
         end
     end
@@ -544,12 +668,78 @@ do
         if container._scaleDecoupled then return end
         if not container.SetIgnoreParentScale then return end
         container._scaleDecoupled = true
+        container:SetIgnoreParentScale(true)
         container:SetScale(1)
+    end
+
+    -- A border on a frame the options page pool handed out again (its dress
+    -- generation changed since the border was made): the kept container and
+    -- strips take this call's look, exactly as a new border would.
+    local function RedressBorder(frame, bd, gen, r, g, b, a, borderSize, drawLayer, subLevel, scaleGuard)
+        r = r or 0; g = g or 0; b = b or 0; a = a or 1
+        borderSize = borderSize or 1
+        drawLayer = drawLayer or "OVERLAY"
+        subLevel = subLevel or 0
+        local c = bd.container
+        bd.gen = gen
+        bd.borderSize = borderSize
+        bd.colDirty = nil
+        local col = bd.borderColor
+        if col then
+            col[1], col[2], col[3], col[4] = r, g, b, a
+        else
+            col = { r, g, b, a }
+            bd.borderColor = col
+        end
+        c._bdColor = col
+        c._borderGradient = nil
+        c._hideTop, c._hideBottom, c._hideLeft, c._hideRight = nil, nil, nil, nil
+        c._snapEdge = nil
+        if c._pendingSnap then
+            c._pendingSnap = nil
+            c:SetScript("OnShow", nil)
+        end
+        if scaleGuard then
+            if not c._scaleGuard then
+                c._scaleGuard = true
+                DecoupleBorderScale(c)
+            end
+        elseif c._scaleGuard or c._scaleDecoupled then
+            c._scaleGuard = nil
+            if c._scaleDecoupled then
+                c._scaleDecoupled = nil
+                c:SetIgnoreParentScale(false)
+                c:SetScale(1)
+            end
+        end
+        c._top:SetDrawLayer(drawLayer, subLevel)
+        c._bottom:SetDrawLayer(drawLayer, subLevel)
+        c._left:SetDrawLayer(drawLayer, subLevel)
+        c._right:SetDrawLayer(drawLayer, subLevel)
+        c:SetFrameLevel(frame:GetFrameLevel() + 1)
+        c:Show()
+        SnapBorderTextures(c, frame, borderSize)
+        local ticks = 0
+        c:SetScript("OnUpdate", function(self)
+            ticks = ticks + 1
+            SnapBorderTextures(self, frame, bd.borderSize or 1)
+            if ticks >= 2 then pcall(self.SetScript, self, "OnUpdate", nil) end
+        end)
+        return c
     end
 
     function PP.CreateBorder(frame, r, g, b, a, borderSize, drawLayer, subLevel, scaleGuard)
         local bd = _ppBorderData[frame]
         if bd then
+            -- A border made on a frame of the options page pool (bd.gen) is dressed
+            -- again once its frame's dress generation moved on; a frame the pool
+            -- did not make never becomes one, so it pays one field read.
+            if bd.gen ~= nil then
+                local gen = Pool.Gen(frame)
+                if gen ~= bd.gen then
+                    return RedressBorder(frame, bd, gen, r, g, b, a, borderSize, drawLayer, subLevel, scaleGuard)
+                end
+            end
             -- A later call can opt an existing border into the guard. Decoupling changes
             -- the container's coord space, so re-snap now (stored sizes used the old one).
             if scaleGuard and not bd.container._scaleGuard then
@@ -575,6 +765,7 @@ do
             tx:SetTexture(WHITE)
             -- No pixel-grid snapping: a 1px edge strip must never round to 0 and
             -- VANISH per-side at fractional scales/positions. Our textures, taint-safe.
+            PP.DisablePixelSnap(tx)
             return tx
         end
         container._top    = MakeTex()
@@ -587,6 +778,11 @@ do
         if scaleGuard then DecoupleBorderScale(container) end
         bd = { container = container, borderSize = borderSize, borderColor = { r, g, b, a } }
         _ppBorderData[frame] = bd
+        -- A frame of the options page pool keeps its border through every reuse:
+        -- the container rides on it (hidden at its reset) and the next call on
+        -- its new dress takes the RedressBorder path above.
+        local gen = Pool.Gen and Pool.Gen(frame)
+        if gen and Pool.Attach(frame, container) then bd.gen = gen end
 
         SnapBorderTextures(container, frame, borderSize)
 
@@ -607,13 +803,21 @@ do
         return container
     end
 
+    -- On a frame the options page pool handed out again (bd.gen set, its dress
+    -- generation moved on) a border belongs to the previous dress: the frame
+    -- reads as a new one, without a border, until its next PP.CreateBorder
+    -- dresses the kept strips again (RedressBorder). The check sits inline in
+    -- each call below (SetBorderColor runs per aura per refresh); any other
+    -- frame pays one field read.
     function PP.GetBorders(frame)
         local bd = _ppBorderData[frame]
+        if bd and bd.gen ~= nil and Pool.Gen(frame) ~= bd.gen then bd = nil end
         return bd and bd.container
     end
 
     function PP.SetBorderSize(frame, borderSize)
         local bd = _ppBorderData[frame]
+        if bd and bd.gen ~= nil and Pool.Gen(frame) ~= bd.gen then bd = nil end
         if not bd then return end
         borderSize = borderSize or 1
         SnapBorderTextures(bd.container, frame, borderSize)
@@ -622,6 +826,7 @@ do
 
     function PP.SetBorderColor(frame, r, g, b, a)
         local bd = _ppBorderData[frame]
+        if bd and bd.gen ~= nil and Pool.Gen(frame) ~= bd.gen then bd = nil end
         if not bd then return end
         a = a or 1
 
@@ -632,11 +837,12 @@ do
         -- cached (the compare errors on a secret, and caching one breaks the NEXT clean call's
         -- compare too); secrets skip the guard, leave the cache on the last CLEAN color, and mark dirty so the next clean color repaints.
         local col = bd.borderColor
-        local secret = false
+        local secret = issecretvalue
+            and (issecretvalue(r) or issecretvalue(g) or issecretvalue(b) or issecretvalue(a))
         if secret then
             bd.colDirty = true
         elseif col then
-            if not bd.colDirty
+            if not bd.colDirty and not bd.container._borderGradient
                and col[1] == r and col[2] == g and col[3] == b and col[4] == a then
                 return   -- unchanged; the four texture writes below are redundant
             end
@@ -649,10 +855,55 @@ do
         if col then bd.container._bdColor = col end
 
         local c = bd.container
+        c._borderGradient = nil
         if c._top then c._top:SetVertexColor(r, g, b, a) end
         if c._bottom then c._bottom:SetVertexColor(r, g, b, a) end
         if c._left then c._left:SetVertexColor(r, g, b, a) end
         if c._right then c._right:SetVertexColor(r, g, b, a) end
+        -- A rounded ring over these strips takes the new color (one lookup
+        -- while none is): also a write its own pass cannot follow, such as
+        -- an edit in combat, where the rounding pass waits for combat's end.
+        -- Load order: EllesmereUI_RoundedCorners.lua loads after this file,
+        -- and a border may be colored before it has.
+        local sync = EllesmereUI.SyncRoundedSolidTint
+        if sync then sync(frame, c) end
+    end
+
+    function PP.SetBorderGradient(frame, r, g, b, endR, endG, endB, alpha, direction)
+        local c = PP.GetBorders(frame)
+        if not c then return end
+        -- Under an aura container's button the game owns Shown, so the strip
+        -- container's IsShown reads secret there even out of combat: never test
+        -- it, paint (the strips are ours, so the writes are legal).
+        local shown = c:IsShown()
+        if not (issecretvalue and issecretvalue(shown)) and not shown then return end
+        direction = direction or "HORIZONTAL"
+        local gradient = c._borderGradientColors
+        if c._borderGradient then
+            local start, finish = gradient.start, gradient.finish
+            if gradient.direction == direction and start.r == r and start.g == g and start.b == b and start.a == alpha
+                and finish.r == endR and finish.g == endG and finish.b == endB then return true end
+        elseif not gradient then
+            gradient = { start = CreateColor(1, 1, 1), finish = CreateColor(1, 1, 1) }
+            c._borderGradientColors = gradient
+        end
+        gradient.start:SetRGBA(r, g, b, alpha)
+        gradient.finish:SetRGBA(endR, endG, endB, alpha)
+        gradient.direction = direction
+        gradient.revision = (gradient.revision or 0) + 1
+        c._borderGradient = gradient
+        local side1, side2, startEdge, endEdge = c._top, c._bottom, c._left, c._right
+        if gradient.direction == "VERTICAL" then
+            side1, side2, startEdge, endEdge = c._left, c._right, c._bottom, c._top
+        end
+        side1:SetVertexColor(1, 1, 1, 1)
+        side2:SetVertexColor(1, 1, 1, 1)
+        side1:SetGradient(gradient.direction, gradient.start, gradient.finish)
+        side2:SetGradient(gradient.direction, gradient.start, gradient.finish)
+        startEdge:SetVertexColor(r, g, b, alpha)
+        endEdge:SetVertexColor(endR, endG, endB, alpha)
+        EllesmereUI.SyncRoundedSolidTint(frame, c)
+        return true
     end
 
     function PP.UpdateBorder(frame, borderSize, r, g, b, a)
@@ -662,11 +913,13 @@ do
 
     function PP.HideBorder(frame)
         local bd = _ppBorderData[frame]
+        if bd and bd.gen ~= nil and Pool.Gen(frame) ~= bd.gen then bd = nil end
         if bd then bd.container:Hide() end
     end
 
     function PP.ShowBorder(frame)
         local bd = _ppBorderData[frame]
+        if bd and bd.gen ~= nil and Pool.Gen(frame) ~= bd.gen then bd = nil end
         if bd then bd.container:Show() end
     end
 
@@ -695,6 +948,7 @@ do
         if not host._shapeBorderTex then
             host._shapeBorderTex = host:CreateTexture(nil, "OVERLAY")
             local t = host._shapeBorderTex
+            if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(false); t:SetTexelSnappingBias(0) end
         end
         local tex = host._shapeBorderTex
         local bExp = 7 - math.min(rawBorderSize, 7)
@@ -702,6 +956,8 @@ do
         self.Point(tex, "TOPLEFT", host, "TOPLEFT", -bExp, bExp)
         self.Point(tex, "BOTTOMRIGHT", host, "BOTTOMRIGHT", bExp, -bExp)
         if mask then
+            pcall(tex.RemoveMaskTexture, tex, mask)
+            pcall(tex.AddMaskTexture, tex, mask)
         end
         tex:SetTexture(texPath)
         tex:SetVertexColor(r, g, b, a)
@@ -748,7 +1004,7 @@ do
         -- Re-sync panel scale after loading screens / resolution / UI scale changes
         local mf = EllesmereUI._mainFrame
         if mf and mf:IsShown() then
-            local physW = (EllesmereUI.GetScreenSize())
+            local physW = (GetPhysicalScreenSize())
             local sw = GetScreenWidth()
             if physW and physW > 0 and sw and sw > 0 then
                 local baseScale = sw / physW
@@ -820,6 +1076,7 @@ do
         local x = PanelPP.Scale(xOff or 1)
         local y = PanelPP.Scale(yOff or 1)
         obj:ClearAllPoints()
+        PanelPP.DisablePixelSnap(obj)
         obj:SetPoint("TOPLEFT", anchor, "TOPLEFT", x, -y)
         obj:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", -x, y)
     end
@@ -829,10 +1086,13 @@ do
         local x = PanelPP.Scale(xOff or 1)
         local y = PanelPP.Scale(yOff or 1)
         obj:ClearAllPoints()
+        PanelPP.DisablePixelSnap(obj)
         obj:SetPoint("TOPLEFT", anchor, "TOPLEFT", -x, y)
         obj:SetPoint("BOTTOMRIGHT", anchor, "BOTTOMRIGHT", x, -y)
     end
 
+    -- DisablePixelSnap is scale-independent -- just reuse PP's version
+    PanelPP.DisablePixelSnap = PP.DisablePixelSnap
 
     -- Panel borders delegate to the unified PP border system
     PanelPP.CreateBorder  = PP.CreateBorder
@@ -877,6 +1137,7 @@ do
     local function ReadBorderSize(frame)
         local ok, w, h = pcall(frame.GetSize, frame)
         if not ok then return false end
+        if issecretvalue and (issecretvalue(w) or issecretvalue(h)) then return true end
         return true, w, h
     end
 
@@ -1075,13 +1336,13 @@ do
         { key = "solid",   name = "Solid" },
         { key = "glow",    name = "Glow",            path = "Interface\\AddOns\\EllesmereUI\\media\\borders\\glow-border",  defaultOffset = 0, defaultOffsetY = 0, scaleOffset = true, defaultThickness = "normal" },
         -- Shadow = the Glow texture drawn behind the frame in black; aliases to glow in default lookups, "behind + black" applied by GetBorderStyleSelectDefaults.
-        { key = "shadow",  name = "Shadow",          path = "Interface\\AddOns\\EllesmereUI\\media\\borders\\glow-border",  defaultOffset = 0, defaultOffsetY = 0, scaleOffset = true, defaultThickness = "normal" },
+        { key = "shadow",  name = "Shadow",          labelKey = "Shadow (Border Style)", path = "Interface\\AddOns\\EllesmereUI\\media\\borders\\glow-border",  defaultOffset = 0, defaultOffsetY = 0, scaleOffset = true, defaultThickness = "normal" },
         { key = "blizz",   name = "Blizzard",        path = "Interface\\AddOns\\EllesmereUI\\media\\borders\\blizz-border", defaultOffset = 3, defaultOffsetY = 2, scaleOffset = true, defaultThickness = "heavy" },
         { key = "lightspark", name = "Lightspark Border", path = "Interface\\AddOns\\EllesmereUI\\media\\borders\\lightspark-border", defaultOffset = 0, defaultOffsetY = 0, scaleOffset = true, defaultThickness = "normal" },
         { key = "dialog",  name = "Blizzard Dialog",  path = "Interface\\DialogFrame\\UI-DialogBox-Border",                 defaultOffset = 4, defaultOffsetY = 4, defaultThickness = "normal" },
-        -- Pixels: white art that keeps its shading, so the border colour tints the face
+        -- Pixels: white art that keeps its shading, so the border color tints the face
         -- and the outline stays dark; a pick seeds selectColor (GetBorderSelectColor).
-        -- Pixels Textured has its colours baked in and picks white like the others.
+        -- Pixels Textured has its colors baked in and picks white like the others.
         -- Both centre on the frame edge (scaleOffset), land on step 2 when picked
         -- (defaultSize, read by GetBorderDefaultSize) and carry companion art read
         -- through GetBorderCompanion: sepH / sepV = separator strip / divider files,
@@ -1103,6 +1364,13 @@ do
           sepSize = 16,
           ring = "Interface\\AddOns\\EllesmereUI\\media\\portraits\\pixels_ring_textured.tga",
           ringShadow = "Interface\\AddOns\\EllesmereUI\\media\\portraits\\pixels_ring_textured_shadow.tga" },
+        -- The two Pixels styles with square corners (the same edges, the corners
+        -- joined square; owner 2026-12-01, Blizzard Skins+' Rounded Buttons off).
+        -- hidden: never listed or picked; reached only through SquareBorderStyle.
+        { key = "pixels-square", name = "Pixels Square", hidden = true, path = "Interface\\AddOns\\EllesmereUI\\media\\borders\\pixels-square",
+          defaultOffset = 0, defaultOffsetY = 0, scaleOffset = true, defaultThickness = "normal", defaultSize = 2 },
+        { key = "pixels-textured-square", name = "Pixels Textured Square", hidden = true, path = "Interface\\AddOns\\EllesmereUI\\media\\borders\\pixels-textured-square",
+          defaultOffset = 0, defaultOffsetY = 0, scaleOffset = true, defaultThickness = "normal", defaultSize = 2 },
     }
 
     --- A border style's companion art, or nil for a style without it (every style
@@ -1111,7 +1379,7 @@ do
     --- = file paths; "sepSize" = the strip's thickness against the step-2 edge of 16
     --- (draw it at sepSize x edge / 16). "separatorH" / "separatorV" / "separatorSize"
     --- are accepted as the long spellings. Tint every piece with the host's live border
-    --- colour. Read at style-apply time only, never on a colour-only path or per frame.
+    --- color. Read at style-apply time only, never on a color-only path or per frame.
     function EllesmereUI.GetBorderCompanion(textureKey, role)
         if not textureKey or textureKey == "" or textureKey == "solid" then return nil end
         if role == "separatorH" then role = "sepH"
@@ -1129,13 +1397,27 @@ do
     end
     local DEFAULT_LSM_OFFSET = 0
 
+    -- A built-in name that means something else elsewhere (Shadow is also the
+    -- priest spec) carries a labelKey of its own, so a locale can tell the two
+    -- apart. English, and a locale without that key, show the plain name.
+    local function BuiltinBorderLabel(entry)
+        local key = entry.labelKey
+        if key then
+            local text = EllesmereUI.L(key)
+            if text ~= key then return text end
+        end
+        return entry.name
+    end
+
     --- Build a sorted list of border texture entries for dropdown widgets.
     function EllesmereUI.GetBorderTextureList()
         local list = {}
         local seen = {}
         for _, entry in ipairs(EllesmereUI._builtinBorderTextures) do
-            list[#list + 1] = { key = entry.key, name = entry.name }
-            seen[entry.name] = true
+            if not entry.hidden then
+                list[#list + 1] = { key = entry.key, name = BuiltinBorderLabel(entry) }
+                seen[entry.name] = true
+            end
         end
         local LSM = LibStub and LibStub("LibSharedMedia-3.0", true)
         if LSM then
@@ -1239,6 +1521,9 @@ do
         borders = setmetatable({}, { __mode = "k" }),        -- borderFrame -> true (backdrop path)
         secret = setmetatable({}, { __mode = "k" }),         -- borderFrame -> state (8-slice path)
         owners = setmetatable({}, { __mode = "k" }),         -- owner -> fn (RegisterPxReapply)
+        edgeFill = setmetatable({}, { __mode = "k" }),       -- borderFrame -> true (SetBorderEdgeFill)
+        snapHost = setmetatable({}, { __mode = "k" }),       -- borderFrame -> host (SetBorderSnapHost)
+        pixelSampling = setmetatable({}, { __mode = "k" }),
     }
 
     --- px, step, tex of a *Px value; nil for nil / false / anything else.
@@ -1333,12 +1618,12 @@ do
     --- the lead overlaps anchor; else it is anchor's side toward the lead and the lead
     --- hangs past anchor. Hides tex when the style has no divider or its border is off.
     --- The caller tints tex. Settings and UI-scale re-layout passes only.
-    function EllesmereUI.PlaceBorderDividerV(tex, anchor, right, over, textureKey, step, edgePx, es)
+    function EllesmereUI.PlaceBorderDividerV(tex, anchor, right, over, textureKey, step, edgePx, es, filter)
         local thick = EllesmereUI.BorderCompanionThickness(textureKey, step, edgePx, es)
         if not thick or thick <= 0 then tex:Hide(); return end
         local PP = EllesmereUI.PP
         local lead = PP.SnapForES(thick * 2 / EllesmereUI.GetBorderCompanion(textureKey, "sepSize"), es)
-        tex:SetTexture(EllesmereUI.GetBorderCompanion(textureKey, "sepV"))
+        tex:SetTexture(EllesmereUI.GetBorderCompanion(textureKey, "sepV"), nil, nil, filter)
         tex:ClearAllPoints()
         if right then
             tex:SetTexCoord(1, 0, 0, 1)
@@ -1353,6 +1638,29 @@ do
         tex:Show()
     end
 
+    -- The Pixels styles: their solid line sits just past their frame's edge (texels 13-16).
+    EllesmereUI._pixelArtBorders = { pixels = true, ["pixels-textured"] = true,
+        ["pixels-square"] = true, ["pixels-textured-square"] = true }
+
+    -- A Pixels style's square-cornered art (the hidden entries above); any other
+    -- style as given.
+    local SQUARE_BORDER_STYLES = { pixels = "pixels-square", ["pixels-textured"] = "pixels-textured-square" }
+    function EllesmereUI.SquareBorderStyle(style)
+        return SQUARE_BORDER_STYLES[style] or style
+    end
+
+    --- A scaleOffset texture's base offset (half its edge). For the Pixels styles a tie
+    --- rounds toward the frame, or an odd size leaves their line short of the frame.
+    --- Unsnapped: every caller snaps it once with its offset added (snapping here too
+    --- would round twice when that offset is not a whole pixel).
+    function EllesmereUI.BorderHalfEdge(textureKey, edge, es)
+        if not EllesmereUI._pixelArtBorders[textureKey] then return edge / 2 end
+        local PP = EllesmereUI.PP
+        if not (PP.IsNum(es) and es > 0) then es = 1 end
+        -- 0.002 px under: beats SnapForES's 0.001 px tie-up epsilon.
+        return edge / 2 - 0.002 * PP.perfect / es
+    end
+
     --- Check if a border texture uses scaled offset (edgeSize/2 base).
     function EllesmereUI.BorderTextureUsesScaleOffset(key)
         if not key or key == "" or key == "solid" then return false end
@@ -1362,9 +1670,9 @@ do
         return false
     end
 
-    --- The colour a pick of this border style seeds, as a FRESH table (callers store
+    --- The color a pick of this border style seeds, as a FRESH table (callers store
     --- it in the profile), or nil for a style without one (only Pixels has one).
-    --- Setters that hard-code their own pick colour write this one when it answers.
+    --- Setters that hard-code their own pick color write this one when it answers.
     function EllesmereUI.GetBorderSelectColor(textureKey)
         if not textureKey or textureKey == "" or textureKey == "solid" then return nil end
         for _, entry in ipairs(EllesmereUI._builtinBorderTextures) do
@@ -1379,7 +1687,7 @@ do
 
     --- Border color + layer defaults to apply when a border style is selected (Shadow is the
     --- only style rendered behind both its icon and Unit Frame). Returns (colorTable, behindBool, behindUnitFrameBool).
-    --- colorTable is always a fresh table: the style's select colour, else white (textured) or black.
+    --- colorTable is always a fresh table: the style's select color, else white (textured) or black.
     function EllesmereUI.GetBorderStyleSelectDefaults(textureKey)
         if textureKey == "shadow" then return { r = 0, g = 0, b = 0 }, true, true end
         if not textureKey or textureKey == "" or textureKey == "solid" then
@@ -1423,7 +1731,157 @@ do
     ---   path (byte-identical to before it existed). Solid: the px themselves. Textured: the
     ---   edge is edgePx whole pixels at UIParent scale in this frame's units (still through
     ---   ratio); the registry offsets/shifts of `size`'s step scale with the edge.
-    function EllesmereUI.ApplyBorderStyle(borderFrame, size, r, g, b, a, textureKey, offsetOverride, offsetYOverride, shiftX, shiftY, addonKey, sizeKey, normalizeScale, edgePx)
+    -- The backdrop child of a border frame, or nil. A border frame the options page
+    -- pool handed out again (its dress generation moved on) drops the child of its
+    -- previous dress: the pool reset that child with it, and the next textured
+    -- apply makes one through the pool for the new dress. Only a child made on a
+    -- pooled frame has a generation (_bdGen); any other frame pays one read.
+    local _bdGen = setmetatable({}, { __mode = "k" })
+    local function BdFrameFor(borderFrame)
+        local bdFrame = _bdBorderData[borderFrame]
+        if bdFrame then
+            local g0 = _bdGen[borderFrame]
+            if g0 ~= nil and Pool.Gen(borderFrame) ~= g0 then
+                _bdBorderData[borderFrame] = nil
+                _bdGen[borderFrame] = nil
+                _px.borders[borderFrame] = nil
+                return nil
+            end
+        end
+        return bdFrame
+    end
+
+    local backdropCorners = { "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner" }
+    local backdropEdges = { "TopEdge", "BottomEdge", "LeftEdge", "RightEdge" }
+    local backdropGradientStart, backdropGradientEnd
+    local function PaintBorderGradientSpan(piece, direction, colors, t1, t2)
+        if not backdropGradientStart then
+            backdropGradientStart, backdropGradientEnd = CreateColor(1, 1, 1), CreateColor(1, 1, 1)
+        end
+        t1, t2 = math.max(0, math.min(1, t1)), math.max(0, math.min(1, t2))
+        local r, g, b, a = colors.r, colors.g, colors.b, colors.a
+        local dr, dg, db = colors.endR - r, colors.endG - g, colors.endB - b
+        backdropGradientStart:SetRGBA(r + dr * t1, g + dg * t1, b + db * t1, a)
+        backdropGradientEnd:SetRGBA(r + dr * t2, g + dg * t2, b + db * t2, a)
+        piece:SetVertexColor(1, 1, 1, 1)
+        piece:SetGradient(direction, backdropGradientStart, backdropGradientEnd)
+    end
+    EllesmereUI.PaintBorderGradientSpan = PaintBorderGradientSpan
+
+    local function PaintBackdropPiece(piece, origin, span, colors)
+        if not piece then return end
+        local first, last
+        if colors.direction == "VERTICAL" then
+            first, last = piece:GetBottom(), piece:GetTop()
+        else
+            first, last = piece:GetLeft(), piece:GetRight()
+        end
+        if issecretvalue and (issecretvalue(first) or issecretvalue(last)) then return end
+        if not (first and last) then return end
+        PaintBorderGradientSpan(piece, colors.direction, colors, (first - origin) / span, (last - origin) / span)
+        return true
+    end
+
+    -- Sample the same ramp across all eight pieces to meet at the joins.
+    function EllesmereUI.PaintBackdropBorderGradient(bd, corners, edges)
+        local colors = bd._euiBackdropGradient
+        if not colors or not bd:IsVisible() then return false end
+        local vertical = colors.direction == "VERTICAL"
+        local origin, span
+        if colors.gridW then
+            local owner = bd:GetParent()
+            local left, top = owner:GetLeft(), owner:GetTop()
+            if issecretvalue and (issecretvalue(left) or issecretvalue(top)) then return false end
+            if not (left and top) then return false end
+            left, top = left - colors.gridX, top + colors.gridY
+            origin = vertical and top - colors.gridH or left
+            span = vertical and colors.gridH or colors.gridW
+        else
+            local _, width, height = ReadBorderSize(bd)
+            span = vertical and height or width
+            if not span or span <= 0 then return false end
+            if vertical then origin = bd:GetBottom() else origin = bd:GetLeft() end
+            if (issecretvalue and issecretvalue(origin)) or not origin then return false end
+        end
+        local painted = true
+        for i = 1, 4 do
+            if not PaintBackdropPiece(corners and corners[i] or bd[backdropCorners[i]], origin, span, colors) then painted = false end
+            if not PaintBackdropPiece(edges and edges[i] or bd[backdropEdges[i]], origin, span, colors) then painted = false end
+        end
+        return painted
+    end
+
+    local function CancelBackdropGradientPaint(bd)
+        if bd._euiBackdropGradientPending then
+            bd._euiBackdropGradientPending = nil
+            bd:SetScript("OnShow", nil)
+        end
+    end
+
+    local function ClearBackdropGradient(bd)
+        bd._euiBackdropGradient = nil
+        CancelBackdropGradientPaint(bd)
+    end
+
+    local function PaintVisibleBackdropGradient(bd)
+        if not bd:IsVisible() then return end
+        CancelBackdropGradientPaint(bd)
+        local colors = bd._euiBackdropGradient
+        if not colors then return end
+        local backdropPainted = EllesmereUI.PaintBackdropBorderGradient(bd)
+        local roundedPainted = EllesmereUI.SyncRoundedGlowGradient(bd:GetParent(), bd)
+        colors.painted = backdropPainted and roundedPainted
+    end
+
+    local function RepaintBackdropGradient(bd)
+        if bd:IsVisible() then
+            PaintVisibleBackdropGradient(bd)
+        elseif not bd._euiBackdropGradientPending then
+            bd._euiBackdropGradientPending = true
+            bd:SetScript("OnShow", PaintVisibleBackdropGradient)
+        end
+    end
+
+    function EllesmereUI.SetBackdropBorderGradient(border, r, g, b, endR, endG, endB, a, direction, gridX, gridY, gridW, gridH)
+        local bd = BdFrameFor(border)
+        if not (bd and bd:IsShown()) then return end
+        direction = direction or "HORIZONTAL"
+        if gridW and not (gridX and gridY and gridW > 0 and gridH and gridH > 0) then return end
+        local colors = bd._euiBackdropGradientColors
+        if bd._euiBackdropGradient then
+            if (colors.painted or bd._euiBackdropGradientPending) and colors.direction == direction
+                and colors.r == r and colors.g == g and colors.b == b and colors.a == a
+                and colors.gridX == gridX and colors.gridY == gridY and colors.gridW == gridW and colors.gridH == gridH
+                and colors.endR == endR and colors.endG == endG and colors.endB == endB then return true end
+        elseif not colors then
+            colors = {}
+            bd._euiBackdropGradientColors = colors
+        end
+        colors.r, colors.g, colors.b, colors.a = r, g, b, a
+        colors.endR, colors.endG, colors.endB = endR, endG, endB
+        colors.direction = direction
+        colors.gridX, colors.gridY, colors.gridW, colors.gridH = gridX, gridY, gridW, gridH
+        bd._euiBackdropGradient = colors
+        RepaintBackdropGradient(bd)
+        return true
+    end
+
+    local gradientBackdrops = {
+        glow = true, shadow = true, blizz = true, lightspark = true,
+        pixels = true, ["pixels-textured"] = true,
+        ["pixels-square"] = true, ["pixels-textured-square"] = true,
+    }
+
+    function EllesmereUI.GetBorderGradientPainter(style)
+        if not style or style == "solid" then return EllesmereUI.PP.SetBorderGradient end
+        if gradientBackdrops[style] then return EllesmereUI.SetBackdropBorderGradient end
+    end
+    -- The disabled tooltip of a border Gradient swatch whose style has no
+    -- painter: the styles GetBorderGradientPainter paints, named once.
+    EllesmereUI.BORDER_GRADIENT_STYLES_TIP =
+        "Gradients are available for Solid, Glow, Shadow, Blizzard, Lightspark Border, Pixels and Pixels Textured."
+
+    function EllesmereUI.ApplyBorderStyle(borderFrame, size, r, g, b, a, textureKey, offsetOverride, offsetYOverride, shiftX, shiftY, addonKey, sizeKey, normalizeScale, edgePx, keepGradient)
         local PP = EllesmereUI.PP
         if not PP or not borderFrame then return end
         a = a or 1
@@ -1435,14 +1893,22 @@ do
         local isSolid = not textureKey or textureKey == "" or textureKey == "solid"
 
         if isSolid then
-            local bdFrame = _bdBorderData[borderFrame]
-            if bdFrame then bdFrame:Hide() end
+            local bdFrame = BdFrameFor(borderFrame)
+            if bdFrame then
+                if bdFrame._euiBackdropGradient then ClearBackdropGradient(bdFrame) end
+                bdFrame:Hide()
+            end
             if bdFrame and bdFrame._pxEdge then bdFrame._pxEdge = nil; _px.borders[borderFrame] = nil end
             local sz = edgePx or size
             -- PP system
             if sz > 0 then
-                if PP.GetBorders(borderFrame) then
-                    PP.UpdateBorder(borderFrame, sz, r, g, b, a)
+                local cont = PP.GetBorders(borderFrame)
+                if cont then
+                    if keepGradient and cont._borderGradient and cont:IsShown() then
+                        PP.SetBorderSize(borderFrame, sz)
+                    else
+                        PP.UpdateBorder(borderFrame, sz, r, g, b, a)
+                    end
                     PP.ShowBorder(borderFrame)
                     -- No SetAlpha "restore" after textured-mode zeroing: on Textures SetAlpha
                     -- writes the SAME state as SetVertexColor's 4th arg, so the color write above
@@ -1450,21 +1916,27 @@ do
                 else
                     PP.CreateBorder(borderFrame, r, g, b, a, sz, "OVERLAY", 7)
                 end
-                borderFrame:Show()
+                -- A protected host (an action button) is never shown or hidden
+                -- from here in combat: blocked, and its own secure code owns its
+                -- visibility (website bug #586: the button art under lockdown).
+                if not (InCombatLockdown() and borderFrame:IsProtected()) then borderFrame:Show() end
             else
                 if PP.GetBorders(borderFrame) then PP.HideBorder(borderFrame) end
-                borderFrame:Hide()
+                if not (InCombatLockdown() and borderFrame:IsProtected()) then borderFrame:Hide() end
             end
         else
             -- Textured border via BackdropTemplate
             local texPath = EllesmereUI.ResolveBorderTexture(textureKey)
             if not texPath or size <= 0 then
-                local bdFrame = _bdBorderData[borderFrame]
-                if bdFrame then bdFrame:Hide() end
+                local bdFrame = BdFrameFor(borderFrame)
+                if bdFrame then
+                    if bdFrame._euiBackdropGradient then ClearBackdropGradient(bdFrame) end
+                    bdFrame:Hide()
+                end
                 -- A hidden border must not come back from the UI-scale re-apply.
                 if bdFrame and bdFrame._pxEdge then bdFrame._pxEdge = nil; _px.borders[borderFrame] = nil end
                 if PP.GetBorders(borderFrame) then PP.HideBorder(borderFrame) end
-                if size <= 0 then borderFrame:Hide() end
+                if size <= 0 and not (InCombatLockdown() and borderFrame:IsProtected()) then borderFrame:Hide() end
                 return
             end
             -- Hide PP borders and zero their alpha so they can't flash
@@ -1478,9 +1950,11 @@ do
                     if ppC._right then ppC._right:SetAlpha(0) end
                 end
             end
-            local bdFrame = _bdBorderData[borderFrame]
+            local bdFrame = BdFrameFor(borderFrame)
             if not bdFrame then
-                bdFrame = CreateFrame("Frame", nil, borderFrame, "BackdropTemplate")
+                -- Pooled with its owner when the owner is an options page pool host.
+                bdFrame = Pool.CreateFrame("Frame", nil, borderFrame, "BackdropTemplate")
+                _bdGen[borderFrame] = Pool.Gen and Pool.Gen(borderFrame) or nil
                 bdFrame:EnableMouse(false)
                 -- Addon-born frame: its scripts always run tainted. When the owner rides a
                 -- Blizzard frame sized from secret content (map-pin tooltips, menus with secret
@@ -1492,6 +1966,7 @@ do
                     local usable, w = ReadBorderSize(self)
                     if not usable or not w then return end
                     self:OnBackdropSizeChanged()
+                    if self._euiBackdropGradient then RepaintBackdropGradient(self) end
                 end)
                 _bdBorderData[borderFrame] = bdFrame
             end
@@ -1534,36 +2009,113 @@ do
             adjX, adjY = adjX * ratio, adjY * ratio
             sx, sy = sx * ratio, sy * ratio
             -- scaleOffset textures: base = edgeSize/2 (border tracks the edge at any size) plus fine-tune adj; other textures: absolute offset, no base.
-            -- EllesmereUI.BorderReach mirrors this placement for size matching: change the two together.
-            local offsetX, offsetY
-            if EllesmereUI.BorderTextureUsesScaleOffset(textureKey) then
-                offsetX = (edgeSize / 2) + adjX
-                offsetY = (edgeSize / 2) + adjY
-            else
-                offsetX = adjX
-                offsetY = adjY
-            end
+            -- EllesmereUI.BorderPlacement mirrors this placement (BorderReach and the engine aura tooltip read it): change the two together.
             -- Snap the four anchor offsets to whole physical pixels at the backdrop's own
             -- scale. Offset/shift are units, and at any UI scale where a unit is not a whole
             -- pixel (1.75 px/unit: 2 units = 3.5 px) the backdrop's edges land between pixels;
             -- a rect on half pixels is rasterised with the top-left fill rule, so the top and
             -- left edges read one pixel thicker than the bottom and right. The owner is
             -- already on the grid (PP.Point/PP.Size); this keeps the border there with it.
+            -- A snap host's parent scale is engine-animated (a nameplate grows in from near
+            -- zero): divide it out, or the build moment's scale bakes into offsets and fill.
             local sok, ses = pcall(bdFrame.GetEffectiveScale, bdFrame)
-            if not (sok and ses and ses > 0.01) then ses = UIParent and UIParent:GetEffectiveScale() or 1 end
+            local host = _px.snapHost[borderFrame]
+            if host and sok and PP.IsNum(ses) then
+                local par = host:GetParent()
+                if par and par ~= UIParent then
+                    local pok, ps = pcall(par.GetScale, par)
+                    if pok and not (issecretvalue and issecretvalue(ps)) and PP.IsNum(ps) and ps > 0 then ses = ses / ps end
+                end
+            end
+            -- Still below 0.1 (no host, or the plate itself collapsed): snap at UIParent scale.
+            if not (sok and ses and ses > 0.1) then ses = UIParent and UIParent:GetEffectiveScale() or 1 end
+            local offsetX, offsetY
+            if EllesmereUI.BorderTextureUsesScaleOffset(textureKey) then
+                local half = EllesmereUI.BorderHalfEdge(textureKey, edgeSize, ses)
+                offsetX = half + adjX
+                offsetY = half + adjY
+            else
+                offsetX = adjX
+                offsetY = adjY
+            end
             -- Snap the offset once and mirror it (not each corner: round-half-up would put
             -- -3.5 at -3 and +3.5 at +4, one pixel more on the right/top than the left/bottom).
             offsetX, offsetY = PP.SnapForES(offsetX, ses), PP.SnapForES(offsetY, ses)
             sx, sy = PP.SnapForES(sx, ses), PP.SnapForES(sy, ses)
-            bdFrame:ClearAllPoints()
-            bdFrame:SetPoint("TOPLEFT", borderFrame, "TOPLEFT", -offsetX + sx, offsetY + sy)
-            bdFrame:SetPoint("BOTTOMRIGHT", borderFrame, "BOTTOMRIGHT", offsetX + sx, -offsetY + sy)
+            local nearest = _px.pixelSampling[borderFrame] and EllesmereUI._pixelArtBorders[textureKey]
+            local bdKey = texPath .. "@" .. edgeSize .. (nearest and "@nearest" or "")
+            local gradient = bdFrame._euiBackdropGradient
+            local preserveGradient = keepGradient and gradient and bdFrame:IsShown() and bdFrame._euiBdKey == bdKey
+                and bdFrame._euiGradientOffsetX == offsetX and bdFrame._euiGradientOffsetY == offsetY
+                and bdFrame._euiGradientShiftX == sx and bdFrame._euiGradientShiftY == sy
+            if not preserveGradient then
+                if gradient then ClearBackdropGradient(bdFrame) end
+                bdFrame:ClearAllPoints()
+                bdFrame:SetPoint("TOPLEFT", borderFrame, "TOPLEFT", -offsetX + sx, offsetY + sy)
+                bdFrame:SetPoint("BOTTOMRIGHT", borderFrame, "BOTTOMRIGHT", offsetX + sx, -offsetY + sy)
+            end
+            if keepGradient then
+                bdFrame._euiGradientOffsetX, bdFrame._euiGradientOffsetY = offsetX, offsetY
+                bdFrame._euiGradientShiftX, bdFrame._euiGradientShiftY = sx, sy
+            elseif bdFrame._euiGradientOffsetX then
+                bdFrame._euiGradientOffsetX, bdFrame._euiGradientOffsetY = nil, nil
+                bdFrame._euiGradientShiftX, bdFrame._euiGradientShiftY = nil, nil
+            end
+            -- Edge fill (SetBorderEdgeFill): on an owner that moves by sub-pixels the Pixels
+            -- line covers the owner's edge pixel only with its soft fade; hard strips under it.
+            local fill = bdFrame._edgeFill
+            if _px.edgeFill[borderFrame] and EllesmereUI._pixelArtBorders[textureKey]
+                and adjX == 0 and adjY == 0 and sx == 0 and sy == 0 then
+                if not fill then
+                    fill = {}
+                    for i = 1, 4 do
+                        fill[i] = bdFrame:CreateTexture(nil, "BACKGROUND")
+                        fill[i]:SetColorTexture(1, 1, 1, 1)
+                    end
+                    bdFrame._edgeFill = fill
+                    -- Opaque only: under translucent art a strip would stack darker.
+                    -- The hook stays for good: while the fill is off it returns at once
+                    -- (the apply that turns it on recolors after setting fill.on).
+                    hooksecurefunc(bdFrame, "SetBackdropBorderColor", function(self, cr, cg, cb, ca)
+                        local f = self._edgeFill
+                        if not f.on then return end
+                        for i = 1, 4 do f[i]:SetVertexColor(cr, cg, cb, 1) end
+                        -- A color read back from a border tinted with a secret (a nameplate's
+                        -- off-tank threat color) arrives secret: written above, but its alpha
+                        -- cannot be compared, so the fill keeps its opacity state.
+                        if issecretvalue and issecretvalue(ca) then return end
+                        local opaque = (ca or 1) >= 0.999
+                        if f.opaque ~= opaque then
+                            f.opaque = opaque
+                            EllesmereUI.SyncBorderEdgeFill(self:GetParent())
+                        end
+                    end)
+                end
+                -- 1px in; out no further than the solid line reaches (3/28 of the edge).
+                local px1 = PP.perfect / ses
+                local out = math.min(px1, edgeSize * 3 / 28)
+                local t, bt, l, rt = fill[1], fill[2], fill[3], fill[4]
+                t:ClearAllPoints()
+                t:SetPoint("TOPLEFT", borderFrame, "TOPLEFT", 0, out)
+                t:SetPoint("BOTTOMRIGHT", borderFrame, "TOPRIGHT", 0, -px1)
+                bt:ClearAllPoints()
+                bt:SetPoint("TOPLEFT", borderFrame, "BOTTOMLEFT", 0, px1)
+                bt:SetPoint("BOTTOMRIGHT", borderFrame, "BOTTOMRIGHT", 0, -out)
+                l:ClearAllPoints()
+                l:SetPoint("TOPLEFT", borderFrame, "TOPLEFT", -out, 0)
+                l:SetPoint("BOTTOMRIGHT", borderFrame, "BOTTOMLEFT", px1, 0)
+                rt:ClearAllPoints()
+                rt:SetPoint("TOPLEFT", borderFrame, "TOPRIGHT", -px1, 0)
+                rt:SetPoint("BOTTOMRIGHT", borderFrame, "BOTTOMRIGHT", out, 0)
+                fill.on = true
+            elseif fill then
+                fill.on = nil
+            end
             -- SetBackdrop re-runs the nine-slice texcoord math, dividing by THIS frame's current
             -- width/height, and owners' sizes can be secret (map-pin tooltips); the upstream
             -- owner-width guard can pass while this anchored rect resolves secret, so the guard
             -- must sit here. Unchanged style (tooltips re-skin every Show) skips the template; a
             -- real style change under a secret size keeps the last-good backdrop and retries next apply (the color write below is vertex-only and always safe).
-            local bdKey = texPath .. "@" .. edgeSize
             if bdFrame._euiBdKey ~= bdKey then
                 local bdUsable, bdW = ReadBorderSize(bdFrame)
                 if not bdUsable or not bdW then
@@ -1575,11 +2127,24 @@ do
                         insets = { left = 0, right = 0, top = 0, bottom = 0 },
                     })
                     bdFrame._euiBdKey = bdKey
+                    if nearest then
+                        for _, name in ipairs({ "TopLeftCorner", "TopRightCorner", "BottomLeftCorner", "BottomRightCorner",
+                            "TopEdge", "BottomEdge", "LeftEdge", "RightEdge" }) do
+                            local piece = bdFrame[name]
+                            if piece then
+                                piece:SetTexture(texPath, "REPEAT", "REPEAT", "NEAREST")
+                                piece:SetSnapToPixelGrid(true)
+                                piece:SetTexelSnappingBias(0)
+                            end
+                        end
+                        bdFrame:SetupTextureCoordinates()
+                    end
                 end
             end
-            bdFrame:SetBackdropBorderColor(r, g, b, a)
+            if not preserveGradient then bdFrame:SetBackdropBorderColor(r, g, b, a) end
             bdFrame:Show()
-            borderFrame:Show()
+            if not (InCombatLockdown() and borderFrame:IsProtected()) then borderFrame:Show() end
+            if fill then EllesmereUI.SyncBorderEdgeFill(borderFrame) end
             -- An exact edge is pixels at UIParent scale, so a UI scale change must re-apply
             -- it (the legacy edge is UI units and needs nothing): keep the call's arguments
             -- on our backdrop frame (scalars, no table per apply) for ReapplyPxBorders.
@@ -1610,21 +2175,21 @@ do
         lightspark = { 0.071, 0.071, 0.071, 0.071 },
         pixels     = { 0.357, 0.357, 0.357, 0.357 },
         ["pixels-textured"] = { 0.321, 0.321, 0.321, 0.321 },
+        ["pixels-square"] = { 0.357, 0.357, 0.357, 0.357 },
+        ["pixels-textured-square"] = { 0.321, 0.321, 0.321, 0.321 },
     }
 
-    --- How far a textured border's visible line reaches OUTSIDE its frame, per side
-    --- (l, r, t, b; negative = inside), in that frame's units, from ApplyBorderStyle's
-    --- own arguments (ratio = its normalizeScale factor, nil = 1; alpha = the border
-    --- color's alpha; es = the border owner's effective scale, nil = UIParent's / ratio,
-    --- which is right for every owner without its own scale). Mirrors ApplyBorderStyle's
-    --- placement, pixel snap included: change the two together.
-    --- nil when nothing is drawn outside: solid (PP strips sit inside the frame),
-    --- shadow (a shadow is not the frame's edge), size 0, no texture, alpha 0.
-    --- Reads settings only, never a frame.
-    function EllesmereUI.BorderReach(size, tex, offX, offY, shX, shY, addonKey, sizeKey, edgePx, ratio, alpha, es)
-        if not size or size <= 0 or not tex or tex == "" or tex == "solid" or tex == "shadow" then return nil end
-        if alpha and alpha <= 0 then return nil end
-        if not EllesmereUI.ResolveBorderTexture(tex) then return nil end
+    --- Where a textured border's backdrop sits around its frame, from ApplyBorderStyle's
+    --- own arguments (ratio = its normalizeScale factor, nil = 1; es = the border owner's
+    --- effective scale, nil = UIParent's / ratio, which is right for every owner without
+    --- its own scale): edge (the backdrop's edgeSize), ox / oy (how far the backdrop
+    --- reaches past the frame on each side, a scaleOffset texture's half edge included)
+    --- and sx / sy (its shift), in that frame's units, each on whole pixels at es. The
+    --- backdrop's TOPLEFT sits at (-ox + sx, oy + sy) and its BOTTOMRIGHT at
+    --- (ox + sx, -oy + sy). Mirrors ApplyBorderStyle's placement, pixel snap included:
+    --- change the two together. Read by BorderReach and the engine aura tooltip's
+    --- backdrop, which ApplyBorderStyle cannot draw. Reads settings only, never a frame.
+    function EllesmereUI.BorderPlacement(size, tex, offX, offY, shX, shY, addonKey, sizeKey, edgePx, ratio, es)
         local PP = EllesmereUI.PP
         ratio = ratio or 1
         local edge
@@ -1647,17 +2212,33 @@ do
         end
         local ox, oy = (offX or dox) * ratio, (offY or doy) * ratio
         local sx, sy = (shX or dsx) * ratio, (shY or dsy) * ratio
-        if EllesmereUI.BorderTextureUsesScaleOffset(tex) then
-            ox, oy = edge / 2 + ox, edge / 2 + oy
-        end
         -- ApplyBorderStyle puts the backdrop's anchors on whole pixels at its own
-        -- effective scale; the reach snaps the same four values the same way (the
-        -- ink below stays fractional: it is texture content, not an anchor).
-        if not (es and es > 0.01) then
+        -- effective scale; these four values are snapped the same way.
+        if not (es and es > 0.1) then
             es = (UIParent and UIParent:GetEffectiveScale() or 1) / ratio
+        end
+        if EllesmereUI.BorderTextureUsesScaleOffset(tex) then
+            local half = EllesmereUI.BorderHalfEdge(tex, edge, es)
+            ox, oy = half + ox, half + oy
         end
         ox, oy = PP.SnapForES(ox, es), PP.SnapForES(oy, es)
         sx, sy = PP.SnapForES(sx, es), PP.SnapForES(sy, es)
+        return edge, ox, oy, sx, sy
+    end
+
+    --- How far a textured border's visible line reaches OUTSIDE its frame, per side
+    --- (l, r, t, b; negative = inside), in that frame's units, from ApplyBorderStyle's
+    --- own arguments (as BorderPlacement's; alpha = the border color's alpha).
+    --- nil when nothing is drawn outside: solid (PP strips sit inside the frame),
+    --- shadow (a shadow is not the frame's edge), size 0, no texture, alpha 0.
+    --- Reads settings only, never a frame.
+    function EllesmereUI.BorderReach(size, tex, offX, offY, shX, shY, addonKey, sizeKey, edgePx, ratio, alpha, es)
+        if not size or size <= 0 or not tex or tex == "" or tex == "solid" or tex == "shadow" then return nil end
+        if alpha and alpha <= 0 then return nil end
+        if not EllesmereUI.ResolveBorderTexture(tex) then return nil end
+        local edge, ox, oy, sx, sy = EllesmereUI.BorderPlacement(size, tex, offX, offY, shX, shY,
+            addonKey, sizeKey, edgePx, ratio, es)
+        -- The ink stays fractional: it is texture content, not an anchor.
         local ink = EllesmereUI._borderInk[tex]
         local il, ir, it, ib = 0, 0, 0, 0
         if ink then il, ir, it, ib = ink[1] * edge, ink[2] * edge, ink[3] * edge, ink[4] * edge end
@@ -1685,20 +2266,22 @@ do
     --- apply shows it, so a hidden one was hidden on purpose) is dropped instead of
     --- re-applied; the owner's next apply registers it again. A frame that cannot be
     --- touched right now (ReadBorderSize) is kept for its owner's next restyle. The
-    --- owner's frame level, live border colour and hidden state survive the re-apply
+    --- owner's frame level, live border color and hidden state survive the re-apply
     --- (an owner hidden with its border still set keeps its px current for its next Show).
     function EllesmereUI.ReapplyPxBorders()
         local m = EllesmereUI.PP.mult
         if _px.mult == m then return end
         for bf in pairs(_px.borders) do
-            local bd = _bdBorderData[bf]
+            local bd = BdFrameFor(bf)
             if ReadBorderSize(bf) then
                 if not (bf:GetParent() and bd and bd._pxEdge and bd:IsShown()) then
                     if bd then bd._pxEdge = nil end
                     _px.borders[bf] = nil
                 else
                     local lvl = bd:GetFrameLevel()
-                    local cr, cg, cb, ca = bd:GetBackdropBorderColor()
+                    local gradient = bd._euiBackdropGradient
+                    local cr, cg, cb, ca
+                    if not gradient then cr, cg, cb, ca = bd:GetBackdropBorderColor() end
                     local wasShown = bf:IsShown()
                     EllesmereUI.ApplyBorderStyle(bf, bd._pxSize, bd._pxR, bd._pxG, bd._pxB, bd._pxA,
                         bd._pxTex, bd._pxOffX, bd._pxOffY, bd._pxShX, bd._pxShY,
@@ -1706,7 +2289,12 @@ do
                     -- The apply shows its owner: one its owner hid stays hidden (IsShown: a Show denied in combat needs no Hide).
                     if not wasShown and bf:IsShown() then bf:Hide() end
                     bd:SetFrameLevel(lvl)
-                    if cr then bd:SetBackdropBorderColor(cr, cg, cb, ca) end
+                    if gradient then
+                        bd._euiBackdropGradient = gradient
+                        RepaintBackdropGradient(bd)
+                    elseif (issecretvalue and issecretvalue(cr)) or cr then
+                        bd:SetBackdropBorderColor(cr, cg, cb, ca)
+                    end
                 end
             end
         end
@@ -1765,6 +2353,13 @@ do
     -- Read-only: other eight-slice sets cut from the same edge art (AuraKit's textured
     -- dispel ring) write these texcoords once at creation.
     EllesmereUI.SECRET_BORDER_UV = SECRET_BORDER_UV
+    -- Border frame -> the state that holds its eight slices, written once as the set
+    -- is made; weak-keyed. The rounded aura icons (EllesmereUI_RoundedCorners.lua)
+    -- find a textured border's slices here. While the set draws, the state carries
+    -- its geometry: _sbEdge (the edge size, nil while the set is off) and _sbL, _sbT,
+    -- _sbR, _sbB (SecretBorderGeometry's corner anchor offsets), plain numbers.
+    local _secretBorderState = setmetatable({}, { __mode = "k" })
+    EllesmereUI._secretBorderState = _secretBorderState
 
     --- edgePx: as ApplyBorderStyle's (the exact size, else the legacy EDGE_MAP path).
     function EllesmereUI.ApplySecretSafeBorderStyle(borderFrame, state, size, r, g, b, a,
@@ -1774,7 +2369,10 @@ do
         local edges = state._secretBorderEdges
         -- Inlined, not a local closure: runs per-aura-per-refresh, and a closure built on entry (before the early-outs below) is pure garbage on the common path.
         if textureKey == "" or textureKey == "solid" or size <= 0 then
-            if edges then for _, tex in pairs(edges) do tex:Hide() end end
+            if edges then
+                for _, tex in pairs(edges) do tex:Hide() end
+                state._sbEdge = nil
+            end
             if state._pxsbEdge then state._pxsbEdge = nil; _px.secret[borderFrame] = nil end
             EllesmereUI.ApplyBorderStyle(borderFrame, size, r, g, b, a, "solid",
                 nil, nil, nil, nil, nil, nil, nil, edgePx)
@@ -1782,7 +2380,10 @@ do
         end
         local path = EllesmereUI.ResolveBorderTexture(textureKey)
         if not path then
-            if edges then for _, tex in pairs(edges) do tex:Hide() end end
+            if edges then
+                for _, tex in pairs(edges) do tex:Hide() end
+                state._sbEdge = nil
+            end
             if state._pxsbEdge then state._pxsbEdge = nil; _px.secret[borderFrame] = nil end
             EllesmereUI.ApplyBorderStyle(borderFrame, 0, 0, 0, 0, 0, "solid")
             return
@@ -1797,6 +2398,7 @@ do
                 tex:SetTexCoord(unpack(uv)); edges[key] = tex
             end
             state._secretBorderEdges = edges
+            _secretBorderState[borderFrame] = state
         end
         -- Preview surfaces can cancel their own panel scale without scaling the
         -- saved 0-4 texture-size key (a fractional key would fall through EDGE_MAP).
@@ -1816,6 +2418,7 @@ do
         end
         local edgeSize, aL, aT, aR, aB = EllesmereUI.SecretBorderGeometry(borderFrame, size,
             textureKey, offsetX, offsetY, shiftX, shiftY, addonKey, sizeKey, edgeScale, edgePx)
+        state._sbEdge, state._sbL, state._sbT, state._sbR, state._sbB = edgeSize, aL, aT, aR, aB
         for _, tex in pairs(edges) do
             tex:SetTexture(path, true, true); tex:SetVertexColor(r, g, b, a or 1)
             tex:ClearAllPoints(); tex:Show()
@@ -1824,11 +2427,11 @@ do
     end
 
     --- The eight-slice geometry ApplySecretSafeBorderStyle draws a textured border with,
-    --- as numbers only (no colour, no Show, no UI-scale registration): the edge in the
+    --- as numbers only (no color, no Show, no UI-scale registration): the edge in the
     --- owner's units and the four snapped anchor offsets of the corner pieces against
     --- the owner (left, top, right, bottom). Same arguments as that function; owner is
     --- read only for its effective scale. Shared with AuraKit's textured dispel ring,
-    --- which must sit exactly on the aura border it recolours.
+    --- which must sit exactly on the aura border it recolors.
     function EllesmereUI.SecretBorderGeometry(owner, size, textureKey, offsetX, offsetY,
         shiftX, shiftY, addonKey, sizeKey, edgeScale, edgePx)
         edgeScale = edgeScale or 1
@@ -1848,14 +2451,15 @@ do
         ox = offsetX ~= nil and offsetX or ox; oy = offsetY ~= nil and offsetY or oy
         sx = shiftX ~= nil and shiftX or sx; sy = shiftY ~= nil and shiftY or sy
         ox, oy, sx, sy = ox * edgeScale, oy * edgeScale, sx * edgeScale, sy * edgeScale
-        if EllesmereUI.BorderTextureUsesScaleOffset(textureKey) then
-            ox, oy = edgeSize / 2 + ox, edgeSize / 2 + oy
-        end
         -- Same pixel snap as ApplyBorderStyle's backdrop anchors (see there): the
         -- corner pieces carry the outer edges, so their four anchor offsets go on the grid.
         local sok, ses = pcall(owner.GetEffectiveScale, owner)
-        if not (sok and ses and ses > 0.01) then ses = UIParent and UIParent:GetEffectiveScale() or 1 end
+        if not (sok and ses and ses > 0.1) then ses = UIParent and UIParent:GetEffectiveScale() or 1 end
         local PP = EllesmereUI.PP
+        if EllesmereUI.BorderTextureUsesScaleOffset(textureKey) then
+            local half = EllesmereUI.BorderHalfEdge(textureKey, edgeSize, ses)
+            ox, oy = half + ox, half + oy
+        end
         ox, oy = PP.SnapForES(ox, ses), PP.SnapForES(oy, ses)
         sx, sy = PP.SnapForES(sx, ses), PP.SnapForES(sy, ses)
         return edgeSize, -ox + sx, oy + sy, ox + sx, -oy + sy
@@ -1863,7 +2467,7 @@ do
 
     --- Anchors an eight-slice set (keys as SECRET_BORDER_UV) on owner from
     --- SecretBorderGeometry's numbers. Sizes and points only: the caller clears the
-    --- old points first and owns texture, colour and visibility.
+    --- old points first and owns texture, color and visibility.
     function EllesmereUI.LayoutSecretBorderEdges(edges, owner, edgeSize, aL, aT, aR, aB)
         edges.topLeft:SetSize(edgeSize, edgeSize); edges.topLeft:SetPoint("TOPLEFT", owner, "TOPLEFT", aL, aT)
         edges.topRight:SetSize(edgeSize, edgeSize); edges.topRight:SetPoint("TOPRIGHT", owner, "TOPRIGHT", aR, aT)
@@ -1885,8 +2489,9 @@ do
             PP.SetBorderColor(borderFrame, r, g, b, a)
             return
         end
-        local bdFrame = _bdBorderData[borderFrame]
+        local bdFrame = BdFrameFor(borderFrame)
         if bdFrame and bdFrame:IsShown() then
+            if bdFrame._euiBackdropGradient then ClearBackdropGradient(bdFrame) end
             bdFrame:SetBackdropBorderColor(r, g, b, a)
         end
     end
@@ -1897,9 +2502,36 @@ do
         if not borderFrame then return end
         local PP = EllesmereUI.PP
         if PP and PP.GetBorders and PP.GetBorders(borderFrame) then PP.HideBorder(borderFrame) end
-        local bdFrame = _bdBorderData[borderFrame]
+        local bdFrame = BdFrameFor(borderFrame)
         if bdFrame then bdFrame:Hide() end
         if bdFrame and bdFrame._pxEdge then bdFrame._pxEdge = nil; _px.borders[borderFrame] = nil end
+    end
+
+    --- Opts a border into the Pixels edge fill (see ApplyBorderStyle) from its next apply.
+    function EllesmereUI.SetBorderEdgeFill(borderFrame, on)
+        _px.edgeFill[borderFrame] = on or nil
+    end
+
+    function EllesmereUI.SetBorderPixelSampling(borderFrame, on)
+        _px.pixelSampling[borderFrame] = on or nil
+    end
+
+    --- ApplyBorderStyle snaps this border ignoring host's parent's own scale (engine-animated).
+    function EllesmereUI.SetBorderSnapHost(borderFrame, host)
+        _px.snapHost[borderFrame] = host
+    end
+
+    --- Shows each edge fill strip only while its edge piece draws; call after hiding a piece.
+    function EllesmereUI.SyncBorderEdgeFill(borderFrame)
+        local bdFrame = BdFrameFor(borderFrame)
+        local fill = bdFrame and bdFrame._edgeFill
+        if not fill then return end
+        local on = fill.on == true and fill.opaque ~= false
+        local te, be, le, re = bdFrame.TopEdge, bdFrame.BottomEdge, bdFrame.LeftEdge, bdFrame.RightEdge
+        fill[1]:SetShown(on and te ~= nil and te:IsShown())
+        fill[2]:SetShown(on and be ~= nil and be:IsShown())
+        fill[3]:SetShown(on and le ~= nil and le:IsShown())
+        fill[4]:SetShown(on and re ~= nil and re:IsShown())
     end
 end
 

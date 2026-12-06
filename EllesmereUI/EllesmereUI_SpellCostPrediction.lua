@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -------------------------------------------------------------------------------
 -- EllesmereUI_SpellCostPrediction.lua
 -- WoW FOREVER ONLY: Spell Cost Prediction on mana power bars.
@@ -11,9 +11,11 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 -- SetValue, never a compare or arithmetic). It is laid out on each cast
 -- start from the bar's live texture, orientation and reverse fill, so
 -- texture swaps, fill direction and shape masks need no hooks. The cast is
--- matched by castGUID: instants cast during it, and their failures, leave it
--- alone; a cast-time cast always ends with STOP, FAILED or INTERRUPTED, so
--- SUCCEEDED (every instant) is not heard.
+-- matched by castGUID: its own end event clears it; any other end event
+-- (SUCCEEDED included: an instant or a failed press during it) clears it only
+-- once UnitCastingInfo reports no cast running, the rule of Blizzard's own
+-- player frame. A cast whose end event never arrives stays drawn until the
+-- next end event, the next cast start or the bar hiding.
 --
 -- Hosts ("uf" Unit Frames player power bar, "erb" Resource Bars power bar)
 -- Attach their StatusBar while their option is on and the bar can show, and
@@ -39,7 +41,8 @@ if not (EllesmereUI and EllesmereUI.IS_FOREVER) then return end
 local MANA = Enum.PowerType.Mana
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 local EVENTS = { "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP",
-    "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED" }
+    "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED",
+    "UNIT_SPELLCAST_SUCCEEDED", "UNIT_DISPLAYPOWER" }
 
 local hosts = {}   -- key -> host record while attached
 local built = {}   -- bar -> host record (kept across detach)
@@ -72,7 +75,7 @@ local function CastCost()
         if costs then
             for i = 1, #costs do
                 local c = costs[i]
-                if c.type == MANA then
+                if not issecretvalue(c.type) and c.type == MANA then
                     castCost = c.cost
                     break
                 end
@@ -90,7 +93,7 @@ local function Show(h)
     h.drawn = nil
     local pfill = power:GetStatusBarTexture()
     local ptype = cb.PowerType(power)
-    local cost = pfill and ptype == MANA and CastCost()
+    local cost = pfill and not issecretvalue(ptype) and ptype == MANA and CastCost()
     if not cost then
         if seg then seg:Hide() end
         return
@@ -98,6 +101,7 @@ local function Show(h)
     if not seg then
         local clip = CreateFrame("Frame", nil, power)
         clip:SetAllPoints(power)
+        clip:SetClipsChildren(true)
         seg = CreateFrame("StatusBar", nil, clip)
         h.seg = seg
     end
@@ -110,15 +114,15 @@ local function Show(h)
         h.texPath = path
         seg:SetStatusBarTexture(path)
         local fill = seg:GetStatusBarTexture()
-        if fill then end
+        if fill then EllesmereUI.PP.DisablePixelSnap(fill) end
     end
     local fill = seg:GetStatusBarTexture()
     local mask = cb.Mask and cb.Mask(power) or nil
     if fill then
         -- AddMaskTexture is additive: the mask the last draw seated comes
         -- off first (a no-op on a new fill object), then the current one.
-        if h.mask then end
-        if mask then end
+        if h.mask then pcall(fill.RemoveMaskTexture, fill, h.mask) end
+        if mask then pcall(fill.AddMaskTexture, fill, mask) end
     end
     h.mask = mask
     -- Two points on the fill's leading edge span the bar's thickness; the
@@ -186,7 +190,19 @@ local function HideAll()
 end
 
 local function OnEvent(_, event, _, guid, spellID)
+    -- A form change mid-cast (mana returns) draws the cast on the new type.
+    if event == "UNIT_DISPLAYPOWER" then
+        if castGUID then
+            for _, h in pairs(hosts) do
+                if h.bar:IsVisible() then Show(h) end
+            end
+        end
+        return
+    end
     if event == "UNIT_SPELLCAST_START" then
+        -- Casting from a form fires a second START with no castGUID: take the
+        -- running cast's ID so its own end event still clears it.
+        if guid == nil then guid = select(7, UnitCastingInfo("player")) end
         castGUID, castSpell, costRead = guid, spellID, false
         castSeq = castSeq + 1
         for _, h in pairs(hosts) do
@@ -196,8 +212,11 @@ local function OnEvent(_, event, _, guid, spellID)
     end
     local cur = castGUID
     if cur == nil then return end
-    -- Player cast GUIDs are never secret; if one is, end on any stop.
-    if guid ~= cur then
+    -- The stored cast's own end clears it. Another cast's end event (an instant
+    -- or a failed press during it) keeps the segment while a cast is still
+    -- running; a secret GUID is never compared and takes the same test.
+    if (issecretvalue(guid) or issecretvalue(cur) or guid ~= cur)
+       and type((UnitCastingInfo("player"))) ~= "nil" then
         return
     end
     castGUID, castSpell, castCost = nil, nil, nil

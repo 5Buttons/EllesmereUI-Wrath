@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 --------------------------------------------------------------------------------
 --  EllesmereUI_Lite.lua
 --  Lightweight replacement for AceAddon-3.0, AceEvent-3.0, and AceDB-3.0
@@ -13,58 +13,27 @@ EllesmereUI.Lite = EUILite
 
 -- WoW Forever (game type "camelot"): the 12.1 engine reporting a 1.60+ toc.
 -- Stamped by EllesmereUI_ClientGate.lua before any other file runs. Content
--- that vanilla lacks gates on this, never on WOW_PROJECT_ID (Forever is
--- classed as mainline on purpose).
+-- that vanilla lacks gates on this, never on WOW_PROJECT_ID (the gate reads
+-- the toc number, the one signal every Forever build reports the same way).
 EllesmereUI.IS_FOREVER = (EUI_CLIENT_FOREVER == true)
--- 3.3.5a backport flags (EllesmereUI\Compat\Compat_Env.lua).
-EllesmereUI.IS_335 = true
-EllesmereUI.HAS_AWESOME = EUI_COMPAT.HAS_AWESOME
--- Global cooldown reference spell: 61304 does not exist on 3.3.5; a rank-1
--- class spell on the GCD stands in.
-EllesmereUI.GCD_SPELL = EUI_COMPAT.GCD_SPELL_BY_CLASS[select(2, UnitClass("player"))] or 61304
+-- Global cooldown reference spell: Forever reports nothing on 61304 and uses
+-- Classic's 29515.
+EllesmereUI.GCD_SPELL = EllesmereUI.IS_FOREVER and 29515 or 61304
 
--- Physical screen size in pixels. 3.3.5 has no GetPhysicalScreenSize; the
--- render resolution lives in the gxResolution CVar ("1920x1080").
--- GetAddOnInfo: 4th return = enabled for this character, 6th = reason ("MISSING").
-function EllesmereUI.AddOnEnabled(name)
-    local n, _, _, enabled = GetAddOnInfo(name)
-    return n ~= nil and enabled and true or false
-end
-
-function EllesmereUI.AddOnExists(name)
-    local n, _, _, _, _, reason = GetAddOnInfo(name)
-    return n ~= nil and reason ~= "MISSING"
-end
-
-function EllesmereUI.GetScreenSize()
-    local w, h = strmatch(GetCVar("gxResolution") or "", "(%d+)x(%d+)")
-    w, h = tonumber(w), tonumber(h)
-    if not w or not h or h == 0 then return 1920, 1080 end
-    return w, h
-end
-
--- The options-panel scale is exposed as a fixed-step dropdown ("EUI Options
--- Panel Scale"), NOT a free slider, and its getValue matches exact percentages
--- and falls through to "Normal (100%)" for anything else. So a seeded value
--- that is not one of these steps leaves the control reading 100% while the
--- panel renders at something else, and the user is snapped the moment they
--- open that dropdown. Every seeder must round onto this list.
+-- The options-panel scale moves in 5% steps from 75% to 200% (the Window Scale
+-- slider in the panel header). Every seeder rounds onto those steps, so the
+-- slider always reads exactly what the panel renders at.
 --
 -- Lives here (first file in the TOC) so the Startup seed, the migration and the panel
--- itself share ONE list -- three copies of these literals is how they drift apart.
-EllesmereUI.PANEL_SCALE_STEPS = { 0.75, 0.90, 1.00, 1.10, 1.25, 1.50, 2.00 }
+-- itself share ONE range -- copies of these literals is how they drift apart.
+EllesmereUI.PANEL_SCALE_MIN, EllesmereUI.PANEL_SCALE_MAX = 0.75, 2.00
 
--- Nearest allowed step to v. Ties round up (harmless: the panel reads large
--- rather than small, which is the direction this whole seed exists to fix).
+-- Nearest 5% step to v, inside the range. Ties round up (harmless: the panel reads
+-- large rather than small, which is the direction this whole seed exists to fix).
 function EllesmereUI.SnapPanelScale(v)
     if type(v) ~= "number" or v ~= v then return 1.00 end
-    local steps = EllesmereUI.PANEL_SCALE_STEPS
-    local best, bestDiff = steps[1], math.abs(v - steps[1])
-    for i = 2, #steps do
-        local diff = math.abs(v - steps[i])
-        if diff <= bestDiff then best, bestDiff = steps[i], diff end
-    end
-    return best
+    v = math.floor(v * 20 + 0.5) / 20
+    return math.max(EllesmereUI.PANEL_SCALE_MIN, math.min(EllesmereUI.PANEL_SCALE_MAX, v))
 end
 
 -- Lua APIs
@@ -508,6 +477,14 @@ end
 local _svLoadedHooks = {}
 function EUILite.OnSavedVariablesLoaded(fn)
     _svLoadedHooks[#_svLoadedHooks + 1] = fn
+end
+
+--- For those passes: true while EllesmereUIDB is still the stand-in a
+--- pre-SavedVariables db built (a standalone's file-scope NewDB), with no saved
+--- data loaded over it -- a fresh account, whatever the stand-in holds.
+function EUILite.StoreFromBeforeLoad()
+    local db = _preSVDBs[1]
+    return db ~= nil and db.sv == EllesmereUIDB
 end
 
 local lifecycleFrame = CreateFrame("Frame")

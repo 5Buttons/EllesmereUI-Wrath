@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_Presets.lua
 --
@@ -16,7 +16,7 @@ local PP = EllesmereUI.PanelPP
 
 -- Utility functions
 local MakeFont         = EllesmereUI.MakeFont
-local MakeBorder       = EllesmereUI.MakeBorder
+local DisablePixelSnap = EllesmereUI.DisablePixelSnap
 local lerp             = EllesmereUI.lerp
 local MakeDropdownArrow = EllesmereUI.MakeDropdownArrow
 
@@ -282,6 +282,13 @@ do
         return live ~= 0 and specID == live
     end
 
+    --- Forever druid who has not learned Cat Form (768): no combo points yet,
+    --- so the class resource options stay locked. False everywhere else.
+    function EllesmereUI.ForeverDruidLacksCat()
+        if not EllesmereUI.IS_FOREVER or PlayerClass() ~= "DRUID" then return false end
+        return not C_SpellBook.IsSpellKnown(768)
+    end
+
     --- Forever only (callers gate): class tokens in SPEC_DATA order; a Forever
     --- class's retail spec IDs in class order (shared tables, read only); the
     --- class owning a retail spec ID of ANY class or a Forever spec ID; the
@@ -355,7 +362,7 @@ do
 
         -- Build or reuse the popup
         if not specPopup then
-            local FONT = EllesmereUI._font or ("Interface\\AddOns\\EllesmereUI\\media\\fonts\\Expressway.ttf")
+            local FONT = EllesmereUI._font or ("Interface\\AddOns\\EllesmereUI\\media\\fonts\\EUI Highway.ttf")
             local COL_W = 165
             local COL_GAP = 12
             local CONTENT_LEFT = 41
@@ -383,7 +390,7 @@ do
 
             local dimTex = dimmer:CreateTexture(nil, "BACKGROUND")
             dimTex:SetAllPoints()
-            dimTex:SetTexture(0, 0, 0, 0.25)
+            dimTex:SetColorTexture(0, 0, 0, 0.25)
 
             -- Popup frame
             local popup = CreateFrame("Frame", "EUISpecAssignPopup", dimmer)
@@ -399,25 +406,19 @@ do
             -- Background
             local bg = popup:CreateTexture(nil, "BACKGROUND")
             bg:SetAllPoints()
-            bg:SetTexture(0.06, 0.08, 0.10, 1)
+            bg:SetColorTexture(0.077, 0.068, 0.058, 1)
 
-            -- Border (2px inset)
+            -- Rounded 1 px outline like the other popups (was a square 2 px edge).
             local BRD_A_SP = 0.15
-            local spT = popup:CreateTexture(nil, "BORDER"); spT:SetTexture(1, 1, 1, BRD_A_SP)
-            spT:SetPoint("TOPLEFT", 0, 0); spT:SetPoint("TOPRIGHT", 0, 0); spT:SetHeight(2)
-            local spB = popup:CreateTexture(nil, "BORDER"); spB:SetTexture(1, 1, 1, BRD_A_SP)
-            spB:SetPoint("BOTTOMLEFT", 0, 0); spB:SetPoint("BOTTOMRIGHT", 0, 0); spB:SetHeight(2)
-            local spL = popup:CreateTexture(nil, "BORDER"); spL:SetTexture(1, 1, 1, BRD_A_SP)
-            spL:SetPoint("TOPLEFT", spT, "BOTTOMLEFT"); spL:SetPoint("BOTTOMLEFT", spB, "TOPLEFT"); spL:SetWidth(2)
-            local spR = popup:CreateTexture(nil, "BORDER"); spR:SetTexture(1, 1, 1, BRD_A_SP)
-            spR:SetPoint("TOPRIGHT", spT, "BOTTOMRIGHT"); spR:SetPoint("BOTTOMRIGHT", spB, "TOPRIGHT"); spR:SetWidth(2)
+            popup._brd = EllesmereUI.MakeRoundedBorder(popup, 1, 1, 1, BRD_A_SP, bg)
 
             -- Title
             local title = popup:CreateFontString(nil, "OVERLAY")
             title:SetFont(FONT, 22, "")
             title:SetTextColor(1, 1, 1, 1)
             PP.Point(title, "TOP", popup, "TOP", 0, -32)
-            title:SetText(EllesmereUI.L("Assign Preset to Specs"))
+            -- WoW Forever has no specs: its rows are classes, and so is the wording.
+            title:SetText(EllesmereUI.IS_FOREVER and EllesmereUI.L("Assign Preset to Classes") or EllesmereUI.L("Assign Preset to Specs"))
             popup._title = title
 
             -- Subtitle
@@ -446,7 +447,8 @@ do
                 btn:SetSize(lbl:GetStringWidth() + 4, 20)
                 if prevLink then
                     local div = popup:CreateTexture(nil, "OVERLAY", nil, 7)
-                    div:SetTexture(1, 1, 1, 0.18)
+                    div:SetColorTexture(1, 1, 1, 0.18)
+                    if div.SetSnapToPixelGrid then div:SetSnapToPixelGrid(false); div:SetTexelSnappingBias(0) end
                     PP.Point(div, "LEFT", prevLink, "RIGHT", LINK_GAP / 2, 0)
                     div:SetWidth(1)
                     div:SetHeight(12)
@@ -508,7 +510,8 @@ do
             defDDLabel:SetFont(FONT, 14, "")
             defDDLabel:SetTextColor(1, 1, 1, 0.45)
             PP.Point(defDDLabel, "BOTTOM", defDDContainer, "CENTER", 0, 7)
-            defDDLabel:SetText(EllesmereUI.L("Default Profile (for non-assigned specs)"))
+            defDDLabel:SetText(EllesmereUI.IS_FOREVER and EllesmereUI.L("Default Profile (for non-assigned classes)")
+                or EllesmereUI.L("Default Profile (for non-assigned specs)"))
             popup._defDDLabel = defDDLabel
 
             local defDDBtn = CreateFrame("Button", nil, defDDContainer)
@@ -518,22 +521,9 @@ do
 
             local defDDBg = defDDBtn:CreateTexture(nil, "BACKGROUND")
             defDDBg:SetAllPoints()
-            defDDBg:SetTexture(0.075, 0.113, 0.141, 0.9)
+            defDDBg:SetColorTexture(0.103, 0.095, 0.088, 0.9)
 
-            -- Border textures for the default dropdown
-            local defBrdT = defDDBtn:CreateTexture(nil, "OVERLAY", nil, 7)
-            defBrdT:SetTexture(1, 1, 1, 0.20)
-            defBrdT:SetPoint("TOPLEFT"); defBrdT:SetPoint("TOPRIGHT"); defBrdT:SetHeight(1)
-            local defBrdB = defDDBtn:CreateTexture(nil, "OVERLAY", nil, 7)
-            defBrdB:SetTexture(1, 1, 1, 0.20)
-            defBrdB:SetPoint("BOTTOMLEFT"); defBrdB:SetPoint("BOTTOMRIGHT"); defBrdB:SetHeight(1)
-            local defBrdL = defDDBtn:CreateTexture(nil, "OVERLAY", nil, 7)
-            defBrdL:SetTexture(1, 1, 1, 0.20)
-            defBrdL:SetPoint("TOPLEFT", defBrdT, "BOTTOMLEFT"); defBrdL:SetPoint("BOTTOMLEFT", defBrdB, "TOPLEFT"); defBrdL:SetWidth(1)
-            local defBrdR = defDDBtn:CreateTexture(nil, "OVERLAY", nil, 7)
-            defBrdR:SetTexture(1, 1, 1, 0.20)
-            defBrdR:SetPoint("TOPRIGHT", defBrdT, "BOTTOMRIGHT"); defBrdR:SetPoint("BOTTOMRIGHT", defBrdB, "TOPRIGHT"); defBrdR:SetWidth(1)
-            popup._defBrdEdges = { defBrdT, defBrdB, defBrdL, defBrdR }
+            popup._defBrd = EllesmereUI.MakeRoundedBorder(defDDBtn, 1, 1, 1, 0.20, defDDBg)
 
             local defDDLbl = defDDBtn:CreateFontString(nil, "OVERLAY")
             defDDLbl:SetFont(FONT, 13, "")
@@ -553,7 +543,7 @@ do
                 defFlashElapsed = defFlashElapsed + elapsed
                 if defFlashElapsed >= DEF_FLASH_DUR then
                     self:Hide()
-                    for _, e in ipairs(popup._defBrdEdges) do e:SetTexture(1, 1, 1, 0.20) end
+                    popup._defBrd:SetColor(1, 1, 1, 0.20)
                     return
                 end
                 local t = defFlashElapsed / DEF_FLASH_DUR
@@ -561,11 +551,11 @@ do
                 local lg = lerp(0.15, 1, t)
                 local lb = lerp(0.15, 1, t)
                 local la = lerp(0.7, 0.20, t)
-                for _, e in ipairs(popup._defBrdEdges) do e:SetTexture(lr, lg, lb, la) end
+                popup._defBrd:SetColor(lr, lg, lb, la)
             end)
             popup._flashDefaultDD = function()
                 defFlashElapsed = 0
-                for _, e in ipairs(popup._defBrdEdges) do e:SetTexture(0.9, 0.15, 0.15, 0.7) end
+                popup._defBrd:SetColor(0.9, 0.15, 0.15, 0.7)
                 defFlashFrame:Show()
             end
 
@@ -580,28 +570,21 @@ do
             defMenu:Hide()
             local defMenuBg = defMenu:CreateTexture(nil, "BACKGROUND")
             defMenuBg:SetAllPoints()
-            defMenuBg:SetTexture(0.075, 0.113, 0.141, 0.98)
-            local dmT = defMenu:CreateTexture(nil, "OVERLAY", nil, 7); dmT:SetTexture(1,1,1,0.20)
-            dmT:SetPoint("TOPLEFT"); dmT:SetPoint("TOPRIGHT"); dmT:SetHeight(1)
-            local dmB = defMenu:CreateTexture(nil, "OVERLAY", nil, 7); dmB:SetTexture(1,1,1,0.20)
-            dmB:SetPoint("BOTTOMLEFT"); dmB:SetPoint("BOTTOMRIGHT"); dmB:SetHeight(1)
-            local dmL = defMenu:CreateTexture(nil, "OVERLAY", nil, 7); dmL:SetTexture(1,1,1,0.20)
-            dmL:SetPoint("TOPLEFT", dmT, "BOTTOMLEFT"); dmL:SetPoint("BOTTOMLEFT", dmB, "TOPLEFT"); dmL:SetWidth(1)
-            local dmR = defMenu:CreateTexture(nil, "OVERLAY", nil, 7); dmR:SetTexture(1,1,1,0.20)
-            dmR:SetPoint("TOPRIGHT", dmT, "BOTTOMRIGHT"); dmR:SetPoint("BOTTOMRIGHT", dmB, "TOPRIGHT"); dmR:SetWidth(1)
+            defMenuBg:SetColorTexture(0.103, 0.095, 0.088, 0.98)
+            popup._defMenuBrd = EllesmereUI.MakeRoundedBorder(defMenu, 1, 1, 1, 0.20, defMenuBg)
             popup._defMenu = defMenu
             popup._defMenuItems = {}
 
             defDDBtn:SetScript("OnEnter", function()
-                defDDBg:SetTexture(0.075, 0.113, 0.141, 0.98)
+                defDDBg:SetColorTexture(0.103, 0.095, 0.088, 0.98)
                 defDDLbl:SetTextColor(1, 1, 1, 0.60)
-                for _, e in ipairs(popup._defBrdEdges) do e:SetTexture(1, 1, 1, 0.30) end
+                popup._defBrd:SetColor(1, 1, 1, 0.30)
             end)
             defDDBtn:SetScript("OnLeave", function()
                 if not defMenu:IsShown() then
-                    defDDBg:SetTexture(0.075, 0.113, 0.141, 0.9)
+                    defDDBg:SetColorTexture(0.103, 0.095, 0.088, 0.9)
                     defDDLbl:SetTextColor(1, 1, 1, 0.50)
-                    for _, e in ipairs(popup._defBrdEdges) do e:SetTexture(1, 1, 1, 0.20) end
+                    popup._defBrd:SetColor(1, 1, 1, 0.20)
                 end
             end)
             defDDBtn:SetScript("OnClick", function()
@@ -618,6 +601,8 @@ do
                 local btnScale = defDDBtn:GetEffectiveScale()
                 local uiScale  = UIParent:GetEffectiveScale()
                 self:SetScale(btnScale / uiScale)
+                -- The outline seated before this scale: refit it.
+                popup._defMenuBrd:Fit()
                 self:SetScript("OnUpdate", function(m)
                     if not defDDBtn:IsMouseOver() and not m:IsMouseOver() then
                         if IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton") then m:Hide() end
@@ -627,13 +612,13 @@ do
             defMenu:SetScript("OnHide", function(self)
                 self:SetScript("OnUpdate", nil)
                 if defDDBtn:IsMouseOver() then
-                    defDDBg:SetTexture(0.075, 0.113, 0.141, 0.98)
+                    defDDBg:SetColorTexture(0.103, 0.095, 0.088, 0.98)
                     defDDLbl:SetTextColor(1, 1, 1, 0.60)
-                    for _, e in ipairs(popup._defBrdEdges) do e:SetTexture(1, 1, 1, 0.30) end
+                    popup._defBrd:SetColor(1, 1, 1, 0.30)
                 else
-                    defDDBg:SetTexture(0.075, 0.113, 0.141, 0.9)
+                    defDDBg:SetColorTexture(0.103, 0.095, 0.088, 0.9)
                     defDDLbl:SetTextColor(1, 1, 1, 0.50)
-                    for _, e in ipairs(popup._defBrdEdges) do e:SetTexture(1, 1, 1, 0.20) end
+                    popup._defBrd:SetColor(1, 1, 1, 0.20)
                 end
             end)
             EllesmereUI.TrackOverlay(defMenu)
@@ -649,8 +634,8 @@ do
             PP.Point(closeBtn, "BOTTOM", popup, "BOTTOM", 0, 38)
             local closeBg = closeBtn:CreateTexture(nil, "BACKGROUND")
             closeBg:SetAllPoints()
-            closeBg:SetTexture(0.06, 0.08, 0.10, 0.92)
-            local closeBrd = MakeBorder(closeBtn, EG.r, EG.g, EG.b, 0.9, PP)
+            closeBg:SetColorTexture(0.077, 0.068, 0.058, 0.92)
+            local closeBrd = EllesmereUI.MakeRoundedBorder(closeBtn, EG.r, EG.g, EG.b, 0.9, closeBg)
             local closeLbl = closeBtn:CreateFontString(nil, "OVERLAY")
             closeLbl:SetFont(FONT, 16, "")
             PP.Point(closeLbl, "CENTER", closeBtn, "CENTER", 0, 0)
@@ -674,8 +659,8 @@ do
             PP.Point(cancelBtn, "BOTTOM", popup, "BOTTOM", 0, 38)
             local cancelBg = cancelBtn:CreateTexture(nil, "BACKGROUND")
             cancelBg:SetAllPoints()
-            cancelBg:SetTexture(0.06, 0.08, 0.10, 0.92)
-            local cancelBrd = MakeBorder(cancelBtn, 1, 1, 1, 0.25, PP)
+            cancelBg:SetColorTexture(0.077, 0.068, 0.058, 0.92)
+            local cancelBrd = EllesmereUI.MakeRoundedBorder(cancelBtn, 1, 1, 1, 0.25, cancelBg)
             local cancelLbl = cancelBtn:CreateFontString(nil, "OVERLAY")
             cancelLbl:SetFont(FONT, 16, "")
             PP.Point(cancelLbl, "CENTER", cancelBtn, "CENTER", 0, 0)
@@ -705,8 +690,9 @@ do
                 end
             end)
 
-            popup:EnableKeyboard(true)
+            EllesmereUI.PopupTakeKeys(popup, dimmer)
             popup:SetScript("OnKeyDown", function(self, key)
+                if InCombatLockdown() then return end
                 if key == "ESCAPE" then
                     self:SetPropagateKeyboardInput(false)
                     dimmer:Hide()
@@ -746,7 +732,7 @@ do
         if opts.title then
             specPopup._title:SetText(EllesmereUI.L(opts.title))
         else
-            specPopup._title:SetText(EllesmereUI.L("Assign Preset to Specs"))
+            specPopup._title:SetText(EllesmereUI.IS_FOREVER and EllesmereUI.L("Assign Preset to Classes") or EllesmereUI.L("Assign Preset to Specs"))
         end
         if opts.subtitle then
             specPopup._subtitle:SetText(EllesmereUI.L(opts.subtitle))
@@ -756,7 +742,9 @@ do
             elseif presetKey == "ellesmereui" then presetName = "EllesmereUI"
             elseif presetKey and type(presetKey) == "string" and presetKey:sub(1, 5) == "user:" then presetName = presetKey:sub(6)
             else presetName = presetKey or "" end
-            specPopup._subtitle:SetText(EllesmereUI.Lf("Select which specs you want %1$s to be assigned to", presetName))
+            specPopup._subtitle:SetText(EllesmereUI.IS_FOREVER
+                and EllesmereUI.Lf("Select which classes you want %1$s to be assigned to", presetName)
+                or EllesmereUI.Lf("Select which specs you want %1$s to be assigned to", presetName))
         end
         -- Per-call subtitle color (default dim white). Lets a caller render a red
         -- overwrite warning in the subtitle slot. Reset every call (popup is cached).
@@ -773,6 +761,7 @@ do
         -- warning also renders 2px larger for emphasis.
         specPopup._subtitle:ClearAllPoints()
         PP.Size(specPopup, specPopup._POPUP_W, EllesmereUI.IS_FOREVER and FOREVER_POPUP_H or specPopup._POPUP_H)
+        specPopup._brd:Fit()
         local subFont = specPopup._subtitle:GetFont()
         if opts.subtitleAtBottom then
             specPopup._subtitle:SetFont(subFont, 16, "")
@@ -789,7 +778,7 @@ do
         end
 
         -- Populate columns
-        local FONT = EllesmereUI._font or ("Interface\\AddOns\\EllesmereUI\\media\\fonts\\Expressway.ttf")
+        local FONT = EllesmereUI._font or ("Interface\\AddOns\\EllesmereUI\\media\\fonts\\EUI Highway.ttf")
         local CLASS_H = specPopup._CLASS_H
         local CLASS_PAD_TOP = specPopup._CLASS_PAD_TOP
         local CLASS_PAD_BOT = specPopup._CLASS_PAD_BOT
@@ -847,14 +836,16 @@ do
                 box:SetFrameLevel(row:GetFrameLevel() + 1)
                 local boxBg = box:CreateTexture(nil, "BACKGROUND")
                 boxBg:SetAllPoints()
-                boxBg:SetTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 1)
+                boxBg:SetColorTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 1)
                 row._boxBg = boxBg
-                local boxBorder = MakeBorder(box, BORDER_R, BORDER_G, BORDER_B, CB_BRD_A, PP)
+                local boxBorder = EllesmereUI.MakeRoundedBorder(box, BORDER_R, BORDER_G, BORDER_B, CB_BRD_A, boxBg)
                 row._boxBorder = boxBorder
                 local check = box:CreateTexture(nil, "ARTWORK")
                 PP.Point(check, "TOPLEFT", box, "TOPLEFT", CHECK_INSET, -CHECK_INSET)
                 PP.Point(check, "BOTTOMRIGHT", box, "BOTTOMRIGHT", -CHECK_INSET, CHECK_INSET)
-                check:SetTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
+                check:SetColorTexture(ELLESMERE_GREEN.r, ELLESMERE_GREEN.g, ELLESMERE_GREEN.b, 1)
+                -- The outline's radius less the inset, so the fill's corners follow it.
+                EllesmereUI.RoundBody(box, check, 1)
                 row._check = check
                 row._box = box
 
@@ -872,22 +863,22 @@ do
                 -- Always-on (e.g. the sync source): checked but locked/grayed.
                 r._check:Show()
                 r._boxBorder:SetColor(EG.r, EG.g, EG.b, CB_ACT_BRD_A * 0.5)
-                r._boxBg:SetTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 0.5)
+                r._boxBg:SetColorTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 0.5)
                 r._lbl:SetTextColor(1, 1, 1, 0.4)
             elseif r._locked or r._disabled then
                 r._check:Hide()
                 r._boxBorder:SetColor(BORDER_R, BORDER_G, BORDER_B, CB_BRD_A * 0.4)
-                r._boxBg:SetTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 0.35)
+                r._boxBg:SetColorTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 0.35)
                 r._lbl:SetTextColor(1, 1, 1, 0.25)
             elseif r._checked then
                 r._check:Show()
                 r._boxBorder:SetColor(EG.r, EG.g, EG.b, CB_ACT_BRD_A)
-                r._boxBg:SetTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 1)
+                r._boxBg:SetColorTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 1)
                 r._lbl:SetTextColor(1, 1, 1, 0.65)
             else
                 r._check:Hide()
                 r._boxBorder:SetColor(BORDER_R, BORDER_G, BORDER_B, CB_BRD_A)
-                r._boxBg:SetTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 1)
+                r._boxBg:SetColorTexture(CB_BOX_R, CB_BOX_G, CB_BOX_B, 1)
                 r._lbl:SetTextColor(1, 1, 1, 0.65)
             end
         end
@@ -1057,7 +1048,7 @@ do
                 local v = lockedOnSpecs[id]
                 return v ~= nil and v ~= false
             end
-            -- Label in the class colour at the given alpha.
+            -- Label in the class color at the given alpha.
             local function Tint(row, a)
                 local c = row._fvClr
                 if c then row._lbl:SetTextColor(c.r, c.g, c.b, a) else row._lbl:SetTextColor(1, 1, 1, a) end
@@ -1185,7 +1176,7 @@ do
 
                 local presetList = allPresetKeysFn()
                 local mH = 4
-                local ITEM_FONT = EllesmereUI._font or ("Interface\\AddOns\\EllesmereUI\\media\\fonts\\Expressway.ttf")
+                local ITEM_FONT = EllesmereUI._font or ("Interface\\AddOns\\EllesmereUI\\media\\fonts\\EUI Highway.ttf")
 
                 for idx, entry in ipairs(presetList) do
                     local itm = items[idx]
@@ -1200,7 +1191,7 @@ do
                         itm._lbl = lbl
                         local hl = itm:CreateTexture(nil, "ARTWORK")
                         hl:SetAllPoints()
-                        hl:SetTexture(1, 1, 1, 1)
+                        hl:SetColorTexture(1, 1, 1, 1)
                         hl:SetAlpha(0)
                         itm._hl = hl
                         itm:SetScript("OnEnter", function() lbl:SetTextColor(1, 1, 1, 1); hl:SetAlpha(0.08) end)

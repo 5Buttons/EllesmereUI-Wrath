@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUIDataBars_Options.lua
 --  The "DataBars" options page for the multi-bar engine.
@@ -23,6 +23,49 @@ if not ns then return end  -- module disabled: no options page
 
 local PAGE_DATABARS = "DataBars"
 
+-- The bar look picks over a bar cfg (and a block for its background's
+-- radius). The BAR SETTINGS and block rows and the Appearance look controls
+-- (EUI_Appearance_Adapters_Skins.lua) call these, so a pick from either place
+-- writes the same keys.
+local Look = {}
+ns.EDB_Look = Look
+function Look.Radius(cfg, v) cfg.borderCornerRadius = v end
+function Look.BlockRadius(b, v) b.bgCornerRadius = v end
+function Look.Texture(cfg, v) cfg.barTexture = v end
+function Look.BorderColor(cfg, r, g, b, a) cfg.borderColor = { r = r, g = g, b = b, a = a } end
+-- A style pick keeps the color's alpha and takes the style's own color and
+-- size, and returns the bar to its legacy step (false travels, nil would not).
+function Look.BorderStyle(cfg, v)
+    cfg.borderTexture = v
+    local old = cfg.borderColor
+    local a = old and old.a
+    if a == nil then a = 0.8 end
+    local c = EllesmereUI.GetBorderStyleSelectDefaults(v)
+    cfg.borderColor = { r = c.r, g = c.g, b = c.b, a = a }
+    local defSize = EllesmereUI.GetBorderDefaultSize("databars", v)
+    if defSize then cfg.borderSize = defSize end
+    if cfg.borderSizePx then cfg.borderSizePx = false end
+end
+-- Border Size in exact pixels (EllesmereUI.BorderPxSliderCfg) over borderSize
+-- (a numeric step, the "databars" registry's size key) and its borderSizePx
+-- companion; extra: the row's own fields.
+function Look.BorderSizeSpec(cfg, extra)
+    local spec = extra or {}
+    spec.getStep = function() return tonumber(cfg.borderSize) or 1 end
+    spec.setStep = function(step) cfg.borderSize = step end
+    spec.getTex = function() return cfg.borderTexture or "solid" end
+    spec.getPx = function() return cfg.borderSizePx end
+    spec.setPx = function(v) cfg.borderSizePx = v end
+    return spec
+end
+-- The border style a Corner Radius has to round on: Solid while the outline
+-- is hidden, unstyled or at size 0.
+function Look.RadiusStyle(cfg)
+    if cfg.hideBorder == true or not ns.BarBorderStyled(cfg)
+        or (cfg.borderSize or 1) <= 0 then return "solid" end
+    return cfg.borderTexture or "solid"
+end
+
 local initFrame = CreateFrame("Frame")
 initFrame:RegisterEvent("PLAYER_LOGIN")
 initFrame:SetScript("OnEvent", function(self)
@@ -35,6 +78,11 @@ initFrame:SetScript("OnEvent", function(self)
     local Lf     = EllesmereUI.Lf
     local format = string.format
     local floor  = math.floor
+    -- Page reuse (EllesmereUI_FramePool.lua): a frame made under a page pool
+    -- host comes from the pool and is dressed again by every later build; under
+    -- any other parent it is a plain new frame.
+    local Pool        = EllesmereUI._Pool
+    local CreateFrame = Pool.CreateFrame
 
     ---------------------------------------------------------------------------
     --  Module upvalues (survive page rebuilds; closures re-target each build)
@@ -45,7 +93,9 @@ initFrame:SetScript("OnEvent", function(self)
     local _edbSegHoverId         -- block id whose SEGMENT hover owns the live
                                  -- bar highlight (the watcher must not clear it)
     local _edbStripRelayout      -- set per header build: re-solves + repositions the preview
+    local _edbStripBarId         -- set per header build: the bar that preview shows
     local _edbPreviewHost        -- the preview strip frame (live theme feedback)
+    local _edbRoot               -- the page frame of the last build (undo steps of bar actions)
     local _edbHeldGlowKey        -- click-target key whose glow pulses until the
                                  -- setting is filled in; outlives page builds
     local _edbHeldGlowY          -- its section offset when last shown: sections
@@ -59,6 +109,12 @@ initFrame:SetScript("OnEvent", function(self)
     -- once per block ever, and never again on a later mode change.
     -- Weak keys: a deleted block must not be held alive by this marker.
     local _edbWidthPulse = setmetatable({}, { __mode = "k" })
+    -- The header's menus (bar selector, segment, add block): each built on its
+    -- first open and kept across header builds.
+    local _edbMenus = {}
+    -- Owner of the header's kept frames (Pool.Kept): the vertical preview's
+    -- strip and add tile in the docked popout, and the drag ghost.
+    local _edbKeep = {}
     local _cardsExpanded = false -- template card strip open/closed
     local _dividerDragging = false
 
@@ -68,9 +124,16 @@ initFrame:SetScript("OnEvent", function(self)
     local TYPE_LABEL = {}
     for _, t in ipairs(ns.BLOCK_TYPES) do TYPE_LABEL[t.key] = t.label end
 
-    -- A saved block whose type has no factory (a retail-only block from an
-    -- imported profile) shows only its empty slot: no preview segment and no
-    -- settings section. The entry stays in the bar's saved list untouched.
+    -- A saved block whose type registers no factory on this client (crests,
+    -- spec, great vault on WoW Forever; supplies on Midnight) builds no slot
+    -- there. The live bar
+    -- measures it at zero, so it collapses out of the solve, except in a role:
+    -- as the bar's Fill Remaining block it still takes the leftover span, and
+    -- as its Force Centered block it still splits the bar at the center (the
+    -- toggles on any shown block move either role). The page mirrors the live
+    -- bar: no preview segment and no settings section. The entry stays in the
+    -- bar's saved list untouched, so the profile still carries it back to
+    -- the other client.
     local function BlockHidden(b)
         return not ns.BlockFactories[b.type]
     end
@@ -78,10 +141,11 @@ initFrame:SetScript("OnEvent", function(self)
     -- Typical content extents (real-bar px) for auto-fit blocks that have no
     -- live instance yet; the preview scales these into strip space.
     local EST_LEN = {
-        clock = 150, fps = 70, ms = 70, gold = 150, xprep = 140,
-        travel = 40, micromenu = 340, currency = 90, spacer = 40,
-        durability = 70, combat = 105, location = 140, coords = 70,
-        bags = 50,
+        clock = 150, fps = 70, ms = 70, gold = 150, xprep = 140, spec = 130,
+        profession = 120, travel = 40, micromenu = 340, currency = 90, spacer = 40,
+        durability = 70, combat = 105, profession2 = 120, greatvault = 100,
+        location = 140, coords = 70, crests = 160, ilvl = 70, supplies = 70,
+        bags = 50, mplussummary = 150, timeplayed = 60,
     }
 
     ---------------------------------------------------------------------------
@@ -114,22 +178,37 @@ initFrame:SetScript("OnEvent", function(self)
         return 400
     end
 
-    -- Structural change: rebuild the content header AND the page body.
-    -- Zero bars = NO content header at all: the page falls back to the
-    -- full-body starting screen (template cards), same as first open.
+    -- Structural change: rebuild the content header AND the page body. The
+    -- page build sets the header itself (zero bars = NO content header at
+    -- all: the page falls back to the full-body starting screen, template
+    -- cards, same as first open), so one forced refresh builds both.
     local function HardRefresh()
-        EllesmereUI:InvalidateContentHeaderCache()
-        if SelectedBar() then
-            EllesmereUI:SetContentHeader(_edbHeaderBuilder)
-        else
-            EllesmereUI:ClearContentHeader()
-        end
         EllesmereUI:RefreshPage(true)
     end
 
-    -- Header-only change (template card strip open/close).
+    -- Undo: a bar action (create, delete, rename) is one step over the profile
+    -- that puts back the very bar tables; undo and redo re-apply every bar.
+    -- The id counter stays out (ids are never reused), and so does the
+    -- selection (the step's view selects its bar). fn() writes and
+    -- rebuilds the page inside the step, so the step keeps the bar it ends
+    -- on; it returns the bar's name for the step.
+    local BAR_KEEP = { nextBarId = true, selectedBarId = true }
+    local function BarAfter()
+        _G._EDB_Apply()
+        EllesmereUI:InvalidateModulePageCache("EllesmereUIDataBars")
+    end
+    local function BarStep(action, fn)
+        local u = _edbRoot and EllesmereUI._UndoDoBegin(_edbRoot, action, nil, Profile, BarAfter, BAR_KEEP)
+        local name = fn()
+        if u then
+            u.labelTag = name ~= "" and name or nil
+            EllesmereUI._UndoEnd(u)
+        end
+    end
+
+    -- Header-only change (template card strip open/close): the header is
+    -- built again in place (under page reuse, on its kept root).
     local function HeaderOnly()
-        EllesmereUI:InvalidateContentHeaderCache()
         if SelectedBar() then
             EllesmereUI:SetContentHeader(_edbHeaderBuilder)
         else
@@ -142,6 +221,8 @@ initFrame:SetScript("OnEvent", function(self)
         local cfg = SelectedBar()
         if _edbPreviewHost and _edbPreviewHost:IsShown() and cfg then
             ns.MakePreviewBackdrop(_edbPreviewHost, cfg.theme, not cfg.hideBorder)
+            ns.ApplyBarBorderStyle(_edbPreviewHost, cfg)
+            ns.RoundBarHost(_edbPreviewHost, cfg)
         end
     end
 
@@ -160,9 +241,12 @@ initFrame:SetScript("OnEvent", function(self)
             onConfirm = function(newName)
                 if newName then newName = strtrim(newName) else newName = "" end
                 if newName == "" or newName == oldName then return end
-                ns.RenameBar(cfg.id, newName)
-                EllesmereUI:InvalidateModulePageCache("EllesmereUIDataBars")
-                HardRefresh()
+                BarStep("Rename", function()
+                    ns.RenameBar(cfg.id, newName)
+                    EllesmereUI:InvalidateModulePageCache("EllesmereUIDataBars")
+                    HardRefresh()
+                    return newName
+                end)
             end,
         })
     end
@@ -176,12 +260,15 @@ initFrame:SetScript("OnEvent", function(self)
             confirmText = "Delete",
             cancelText = "Cancel",
             onConfirm = function()
-                ns.DeleteBar(cfg.id)
-                local p = Profile()
-                local bars = ns.BarsInOrder()
-                if p and bars[1] then p.selectedBarId = bars[1].id end
-                EllesmereUI:InvalidateModulePageCache("EllesmereUIDataBars")
-                HardRefresh()
+                BarStep("Delete", function()
+                    ns.DeleteBar(cfg.id)
+                    local p = Profile()
+                    local bars = ns.BarsInOrder()
+                    if p and bars[1] then p.selectedBarId = bars[1].id end
+                    EllesmereUI:InvalidateModulePageCache("EllesmereUIDataBars")
+                    HardRefresh()
+                    return delName
+                end)
                 -- The rebuilt page (possibly the zero-bar empty state) can
                 -- be shorter than the old scroll offset, which leaves the
                 -- viewport past the content = blank page. Always return to
@@ -192,22 +279,25 @@ initFrame:SetScript("OnEvent", function(self)
     end
 
     local function CreateBarFromTemplate(key)
-        ns.CreateBar(key)
-        _cardsExpanded = false
-        HardRefresh()
+        BarStep("Create", function()
+            local cfg = ns.CreateBar(key)
+            _cardsExpanded = false
+            HardRefresh()
+            return cfg and cfg.name or ""
+        end)
     end
 
     ---------------------------------------------------------------------------
     --  Template cards (header strip + zero-bars empty state)
     ---------------------------------------------------------------------------
     local TEMPLATE_CARDS = {
-        { key = "empty",      icon = "eui-edit.tga",    title = "Start Empty",
+        { key = "empty",      icon = "eui-edit.png",    title = "Start Empty",
           desc = "A blank bar to build from scratch." },
-        { key = "bottom",     icon = "grid.tga",        title = "Top/Bottom Info Bar",
+        { key = "bottom",     icon = "grid.png",        title = "Top/Bottom Info Bar",
           desc = "Full-width bar with the classic info blocks." },
-        { key = "minimapc",   icon = "coordinates.tga", title = "Minimap Companion",
+        { key = "minimapc",   icon = "coordinates.png", title = "Minimap Companion",
           desc = "Compact clock and FPS readout." },
-        { key = "microstrip", icon = "cogs.tga",        title = "Micro Menu Strip",
+        { key = "microstrip", icon = "cogs.png",        title = "Micro Menu Strip",
           desc = "Just the micro menu buttons." },
     }
     local MEDIA_ICONS = "Interface\\AddOns\\EllesmereUI\\media\\icons\\"
@@ -215,50 +305,45 @@ initFrame:SetScript("OnEvent", function(self)
     local function MakeTemplateCard(host, x, y, w, cardH, def)
         local EGc = EllesmereUI.ELLESMERE_GREEN
         local card = CreateFrame("Button", nil, host)
-        PP.Size(card, w, cardH)
-        PP.Point(card, "TOPLEFT", host, "TOPLEFT", x, y)
+        EllesmereUI.PanelPP.Size(card, w, cardH)
+        EllesmereUI.PanelPP.Point(card, "TOPLEFT", host, "TOPLEFT", x, y)
         card:SetFrameLevel(host:GetFrameLevel() + 2)
 
-        local cbg = card:CreateTexture(nil, "BACKGROUND")
-        cbg:SetAllPoints()
-        cbg:SetTexture(0.06, 0.08, 0.10, 0.50)
-        local cbrd = EllesmereUI.MakeBorder(card, 1, 1, 1, 0.12, PP)
+        local cbrd = EllesmereUI.MakeRoundedCard(card, 0.12, 0.50, 2)
+        local cbg, accentLine = cbrd.bg, cbrd.accent
 
-        local accentLine = card:CreateTexture(nil, "ARTWORK", nil, 7)
-        accentLine:SetTexture(EGc.r, EGc.g, EGc.b, 0.6)
-        PP.Point(accentLine, "TOPLEFT", card, "TOPLEFT", 1, -1)
-        PP.Point(accentLine, "TOPRIGHT", card, "TOPRIGHT", -1, -1)
-        accentLine:SetHeight(2)
+        accentLine:SetColorTexture(EGc.r, EGc.g, EGc.b, 0.6)
 
         local cIcon = card:CreateTexture(nil, "ARTWORK")
         cIcon:SetSize(24, 24)
-        PP.Point(cIcon, "LEFT", card, "LEFT", 14, 0)
+        EllesmereUI.PanelPP.Point(cIcon, "LEFT", card, "LEFT", 14, 0)
         cIcon:SetTexture(MEDIA_ICONS .. def.icon)
         cIcon:SetVertexColor(EGc.r, EGc.g, EGc.b)
         cIcon:SetAlpha(0.6)
+        if cIcon.SetSnapToPixelGrid then cIcon:SetSnapToPixelGrid(false); cIcon:SetTexelSnappingBias(0) end
 
         local titleFs = EllesmereUI.MakeFont(card, 12, nil, 1, 1, 1, 0.9)
-        PP.Point(titleFs, "TOPLEFT", cIcon, "TOPRIGHT", 12, 1)
-        PP.Point(titleFs, "RIGHT", card, "RIGHT", -8, 0)
+        EllesmereUI.PanelPP.Point(titleFs, "TOPLEFT", cIcon, "TOPRIGHT", 12, 1)
+        EllesmereUI.PanelPP.Point(titleFs, "RIGHT", card, "RIGHT", -8, 0)
         titleFs:SetJustifyH("LEFT")
         titleFs:SetWordWrap(false)
         titleFs:SetText(L(def.title))
 
         local descFs = EllesmereUI.MakeFont(card, 10, nil, 1, 1, 1, 0.35)
-        PP.Point(descFs, "TOPLEFT", titleFs, "BOTTOMLEFT", 0, -4)
-        PP.Point(descFs, "RIGHT", card, "RIGHT", -8, 0)
+        EllesmereUI.PanelPP.Point(descFs, "TOPLEFT", titleFs, "BOTTOMLEFT", 0, -4)
+        EllesmereUI.PanelPP.Point(descFs, "RIGHT", card, "RIGHT", -8, 0)
         descFs:SetJustifyH("LEFT")
         descFs:SetWordWrap(false)
         descFs:SetText(L(def.desc))
 
         card:SetScript("OnEnter", function()
-            cbg:SetTexture(0.11, 0.13, 0.15, 0.50)
+            cbg:SetColorTexture(0.119, 0.111, 0.104, 0.50)
             cbrd:SetColor(1, 1, 1, 0.22)
             titleFs:SetAlpha(1)
             cIcon:SetAlpha(0.85)
         end)
         card:SetScript("OnLeave", function()
-            cbg:SetTexture(0.06, 0.08, 0.10, 0.50)
+            cbg:SetColorTexture(0.077, 0.068, 0.058, 0.50)
             cbrd:SetColor(1, 1, 1, 0.12)
             titleFs:SetAlpha(0.9)
             cIcon:SetAlpha(0.6)
@@ -305,7 +390,7 @@ initFrame:SetScript("OnEvent", function(self)
         oc:Hide()
         local bg = oc:CreateTexture(nil, "BACKGROUND")
         bg:SetAllPoints()
-        bg:SetTexture(0, 0, 0, 0.9)
+        bg:SetColorTexture(0, 0, 0, 0.9)
         local title = EllesmereUI.MakeFont(oc, 13, nil, 1, 1, 1, 0.9)
         title:SetPoint("TOP", oc, "TOP", 0, -7)
         title:SetText(L("Preview"))
@@ -358,6 +443,7 @@ initFrame:SetScript("OnEvent", function(self)
         local cfg = SelectedBar()
         _edbPreviewHost = nil
         _edbStripRelayout = nil
+        _edbStripBarId = nil
 
         -----------------------------------------------------------------------
         --  Row 1: bar selector dropdown | + New Bar (centered as a pair)
@@ -366,13 +452,13 @@ initFrame:SetScript("OnEvent", function(self)
         local ddW = 280
         local NEWBTN_W = 110
         local ddBtn = CreateFrame("Button", nil, hdr)
-        PP.Size(ddBtn, ddW, DD_H)
-        PP.Point(ddBtn, "TOPLEFT", hdr, "TOPLEFT", (hdrW - (ddW + 10 + NEWBTN_W)) / 2, fy)
+        EllesmereUI.PanelPP.Size(ddBtn, ddW, DD_H)
+        EllesmereUI.PanelPP.Point(ddBtn, "TOPLEFT", hdr, "TOPLEFT", (hdrW - (ddW + 10 + NEWBTN_W)) / 2, fy)
         ddBtn:SetFrameLevel(hdr:GetFrameLevel() + 5)
         local ddBg = ddBtn:CreateTexture(nil, "BACKGROUND")
         ddBg:SetAllPoints()
-        ddBg:SetTexture(DDS.BG_R, DDS.BG_G, DDS.BG_B, DDS.BG_A)
-        local ddBrd = EllesmereUI.MakeBorder(ddBtn, 1, 1, 1, DDS.BRD_A, EllesmereUI.PanelPP)
+        ddBg:SetColorTexture(DDS.BG_R, DDS.BG_G, DDS.BG_B, DDS.BG_A)
+        local ddBrd = EllesmereUI.MakeRoundedBorder(ddBtn, 1, 1, 1, DDS.BRD_A, ddBg)
         local ddLbl = EllesmereUI.MakeFont(ddBtn, 13, nil, 1, 1, 1, DDS.TXT_A)
         ddLbl:SetJustifyH("LEFT")
         ddLbl:SetWordWrap(false)
@@ -388,213 +474,259 @@ initFrame:SetScript("OnEvent", function(self)
             ddLbl:SetText(L("No DataBars"))
         end
 
-        local ddMenu
+        -- The bar menu is built on its first open and kept across header builds
+        -- (_edbMenus.bar), its bar rows pooled by index: each open points it at
+        -- this header's selector and re-applies every row to the current bars.
         local function BuildBarMenu()
-            if ddMenu then ddMenu:Hide(); ddMenu = nil end
-            local menu = CreateFrame("Frame", nil, UIParent)
-            menu:SetFrameStrata("FULLSCREEN_DIALOG")
-            menu:SetFrameLevel(300)
-            menu:SetClampedToScreen(true)
-            menu:SetPoint("TOPLEFT", ddBtn, "BOTTOMLEFT", 0, -2)
-            menu:SetPoint("TOPRIGHT", ddBtn, "BOTTOMRIGHT", 0, -2)
-            local bg = menu:CreateTexture(nil, "BACKGROUND")
-            bg:SetAllPoints()
-            bg:SetTexture(DDS.BG_R, DDS.BG_G, DDS.BG_B, DDS.BG_HA)
-            EllesmereUI.MakeBorder(menu, 1, 1, 1, DDS.BRD_A, PP)
-
             local ITEM_H = 26
             local ICON_SZ = 14
             local hlA = DDS.ITEM_HL_A
             local selA = DDS.ITEM_SEL_A
-            local mH = 4
-            local bars = ns.BarsInOrder()
+            local menu = _edbMenus.bar
+            if menu then
+                if menu:IsShown() then menu:Hide() end
+            else
+                menu = CreateFrame("Frame", nil, UIParent)
+                menu:SetFrameStrata("FULLSCREEN_DIALOG")
+                menu:SetFrameLevel(300)
+                menu:SetClampedToScreen(true)
+                menu:Hide()
+                local bg = menu:CreateTexture(nil, "BACKGROUND")
+                bg:SetAllPoints()
+                bg:SetColorTexture(DDS.BG_R, DDS.BG_G, DDS.BG_B, DDS.BG_HA)
+                EllesmereUI.MakeRoundedBorder(menu, 1, 1, 1, DDS.BRD_A, bg, nil, true)
+                menu._rows = {}
 
-            for idx = 1, #bars do
-                local b = bars[idx]
-                local isSel = cfg ~= nil and b.id == cfg.id
-                local item = CreateFrame("Button", nil, menu)
-                item:SetHeight(ITEM_H)
-                item:SetPoint("TOPLEFT", menu, "TOPLEFT", 1, -mH)
-                item:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -1, -mH)
-                item:SetFrameLevel(menu:GetFrameLevel() + 2)
+                -- One bar row; its bar and selected state are set per open
+                -- (item._bar, item._isSel), and item._rest puts it in its
+                -- resting look.
+                menu._makeRow = function()
+                    local item = CreateFrame("Button", nil, menu)
+                    item:SetHeight(ITEM_H)
+                    item:SetFrameLevel(menu:GetFrameLevel() + 2)
 
-                local iLbl = EllesmereUI.MakeFont(item, 11, nil, tDimR, tDimG, tDimB, tDimA)
-                iLbl:SetJustifyH("LEFT")
-                iLbl:SetWordWrap(false)
-                iLbl:SetMaxLines(1)
-                iLbl:SetPoint("LEFT", item, "LEFT", 10, 0)
-                local nm = b.name
-                if nm == nil then nm = "" end
-                iLbl:SetText(nm)
+                    local iLbl = EllesmereUI.MakeFont(item, 11, nil, tDimR, tDimG, tDimB, tDimA)
+                    iLbl:SetJustifyH("LEFT")
+                    iLbl:SetWordWrap(false)
+                    iLbl:SetMaxLines(1)
+                    iLbl:SetPoint("LEFT", item, "LEFT", 10, 0)
 
-                local iHl = item:CreateTexture(nil, "ARTWORK")
-                iHl:SetAllPoints()
-                iHl:SetTexture(1, 1, 1, 1)
-                if isSel then iHl:SetAlpha(selA) else iHl:SetAlpha(0) end
+                    local iHl = item:CreateTexture(nil, "ARTWORK")
+                    iHl:SetAllPoints()
+                    iHl:SetColorTexture(1, 1, 1, 1)
 
-                -- Inline delete + rename (every DataBar is user-created)
-                local delBtn = CreateFrame("Button", nil, item)
-                delBtn:SetSize(ICON_SZ, ICON_SZ)
-                delBtn:SetPoint("RIGHT", item, "RIGHT", -8, 0)
-                delBtn:SetFrameLevel(item:GetFrameLevel() + 2)
-                local delIcon = delBtn:CreateTexture(nil, "OVERLAY")
-                delIcon:SetSize(ICON_SZ, ICON_SZ)
-                delIcon:SetPoint("CENTER", delBtn, "CENTER", 0, 0)
-                delIcon:SetTexture(MEDIA_ICONS .. "eui-close.tga")
-                delBtn:SetAlpha(0.75)
+                    -- Inline delete + rename (every DataBar is user-created)
+                    local delBtn = CreateFrame("Button", nil, item)
+                    delBtn:SetSize(ICON_SZ, ICON_SZ)
+                    delBtn:SetPoint("RIGHT", item, "RIGHT", -8, 0)
+                    delBtn:SetFrameLevel(item:GetFrameLevel() + 2)
+                    local delIcon = delBtn:CreateTexture(nil, "OVERLAY")
+                    delIcon:SetSize(ICON_SZ, ICON_SZ)
+                    delIcon:SetPoint("CENTER", delBtn, "CENTER", 0, 0)
+                    if delIcon.SetSnapToPixelGrid then delIcon:SetSnapToPixelGrid(false); delIcon:SetTexelSnappingBias(0) end
+                    delIcon:SetTexture(MEDIA_ICONS .. "eui-close.png")
 
-                local editBtn = CreateFrame("Button", nil, item)
-                editBtn:SetSize(ICON_SZ, ICON_SZ)
-                editBtn:SetPoint("RIGHT", delBtn, "LEFT", -4, 0)
-                editBtn:SetFrameLevel(item:GetFrameLevel() + 2)
-                local edIcon = editBtn:CreateTexture(nil, "OVERLAY")
-                edIcon:SetSize(ICON_SZ, ICON_SZ)
-                edIcon:SetPoint("CENTER", editBtn, "CENTER", 0, 0)
-                edIcon:SetTexture(MEDIA_ICONS .. "eui-edit.tga")
-                editBtn:SetAlpha(0.75)
+                    local editBtn = CreateFrame("Button", nil, item)
+                    editBtn:SetSize(ICON_SZ, ICON_SZ)
+                    editBtn:SetPoint("RIGHT", delBtn, "LEFT", -4, 0)
+                    editBtn:SetFrameLevel(item:GetFrameLevel() + 2)
+                    local edIcon = editBtn:CreateTexture(nil, "OVERLAY")
+                    edIcon:SetSize(ICON_SZ, ICON_SZ)
+                    edIcon:SetPoint("CENTER", editBtn, "CENTER", 0, 0)
+                    if edIcon.SetSnapToPixelGrid then edIcon:SetSnapToPixelGrid(false); edIcon:SetTexelSnappingBias(0) end
+                    edIcon:SetTexture(MEDIA_ICONS .. "eui-edit.png")
 
-                iLbl:SetPoint("RIGHT", editBtn, "LEFT", -4, 0)
+                    iLbl:SetPoint("RIGHT", editBtn, "LEFT", -4, 0)
 
-                local function InlineBtnEnter(btnSelf)
-                    btnSelf:SetAlpha(1)
-                    iLbl:SetTextColor(1, 1, 1, 1)
-                    iHl:SetAlpha(hlA)
-                    delBtn:SetAlpha(0.85)
-                    editBtn:SetAlpha(0.85)
-                end
-                local function InlineBtnLeave(btnSelf)
-                    if item:IsMouseOver() or delBtn:IsMouseOver() or editBtn:IsMouseOver() then
-                        btnSelf:SetAlpha(0.85)
-                        return
+                    local function Rest()
+                        delBtn:SetAlpha(0.75)
+                        editBtn:SetAlpha(0.75)
+                        iLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
+                        if item._isSel then iHl:SetAlpha(selA) else iHl:SetAlpha(0) end
                     end
-                    delBtn:SetAlpha(0.75)
-                    editBtn:SetAlpha(0.75)
-                    iLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
-                    if isSel then iHl:SetAlpha(selA) else iHl:SetAlpha(0) end
+                    item._rest = Rest
+                    item._lbl = iLbl
+
+                    local function InlineBtnEnter(btnSelf)
+                        btnSelf:SetAlpha(1)
+                        iLbl:SetTextColor(1, 1, 1, 1)
+                        iHl:SetAlpha(hlA)
+                        delBtn:SetAlpha(0.85)
+                        editBtn:SetAlpha(0.85)
+                    end
+                    local function InlineBtnLeave(btnSelf)
+                        if item:IsMouseOver() or delBtn:IsMouseOver() or editBtn:IsMouseOver() then
+                            btnSelf:SetAlpha(0.85)
+                            return
+                        end
+                        Rest()
+                    end
+
+                    delBtn:SetScript("OnEnter", function(btnSelf)
+                        InlineBtnEnter(btnSelf)
+                        EllesmereUI.ShowWidgetTooltip(btnSelf, EllesmereUI.L("Delete"))
+                    end)
+                    delBtn:SetScript("OnLeave", function(btnSelf)
+                        InlineBtnLeave(btnSelf)
+                        EllesmereUI.HideWidgetTooltip()
+                    end)
+                    editBtn:SetScript("OnEnter", function(btnSelf)
+                        InlineBtnEnter(btnSelf)
+                        EllesmereUI.ShowWidgetTooltip(btnSelf, EllesmereUI.L("Rename"))
+                    end)
+                    editBtn:SetScript("OnLeave", function(btnSelf)
+                        InlineBtnLeave(btnSelf)
+                        EllesmereUI.HideWidgetTooltip()
+                    end)
+                    delBtn:SetScript("OnClick", function()
+                        menu:Hide()
+                        PromptDeleteBar(item._bar)
+                    end)
+                    editBtn:SetScript("OnClick", function()
+                        menu:Hide()
+                        PromptRenameBar(item._bar)
+                    end)
+
+                    item:SetScript("OnEnter", function()
+                        iLbl:SetTextColor(1, 1, 1, 1)
+                        iHl:SetAlpha(hlA)
+                        delBtn:SetAlpha(1)
+                        editBtn:SetAlpha(1)
+                    end)
+                    item:SetScript("OnLeave", function()
+                        if delBtn:IsMouseOver() then return end
+                        if editBtn:IsMouseOver() then return end
+                        Rest()
+                    end)
+                    item:SetScript("OnClick", function()
+                        menu:Hide()
+                        local p = Profile()
+                        if p then p.selectedBarId = item._bar.id end
+                        HardRefresh()
+                    end)
+                    return item
                 end
 
-                delBtn:SetScript("OnEnter", function(btnSelf)
-                    InlineBtnEnter(btnSelf)
-                    EllesmereUI.ShowWidgetTooltip(btnSelf, EllesmereUI.L("Delete"))
-                end)
-                delBtn:SetScript("OnLeave", function(btnSelf)
-                    InlineBtnLeave(btnSelf)
-                    EllesmereUI.HideWidgetTooltip()
-                end)
-                editBtn:SetScript("OnEnter", function(btnSelf)
-                    InlineBtnEnter(btnSelf)
-                    EllesmereUI.ShowWidgetTooltip(btnSelf, EllesmereUI.L("Rename"))
-                end)
-                editBtn:SetScript("OnLeave", function(btnSelf)
-                    InlineBtnLeave(btnSelf)
-                    EllesmereUI.HideWidgetTooltip()
-                end)
-                delBtn:SetScript("OnClick", function()
-                    menu:Hide()
-                    PromptDeleteBar(b)
-                end)
-                editBtn:SetScript("OnClick", function()
-                    menu:Hide()
-                    PromptRenameBar(b)
-                end)
-
-                item:SetScript("OnEnter", function()
-                    iLbl:SetTextColor(1, 1, 1, 1)
-                    iHl:SetAlpha(hlA)
-                    delBtn:SetAlpha(1)
-                    editBtn:SetAlpha(1)
-                end)
-                item:SetScript("OnLeave", function()
-                    if delBtn:IsMouseOver() then return end
-                    if editBtn:IsMouseOver() then return end
-                    iLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
-                    if isSel then iHl:SetAlpha(selA) else iHl:SetAlpha(0) end
-                    delBtn:SetAlpha(0.75)
-                    editBtn:SetAlpha(0.75)
-                end)
-                item:SetScript("OnClick", function()
-                    menu:Hide()
-                    local p = Profile()
-                    if p then p.selectedBarId = b.id end
-                    HardRefresh()
-                end)
-
-                mH = mH + ITEM_H
-            end
-
-            if #bars > 0 then
                 local div = menu:CreateTexture(nil, "ARTWORK")
                 div:SetHeight(1)
-                div:SetTexture(1, 1, 1, 0.10)
-                div:SetPoint("TOPLEFT", menu, "TOPLEFT", 1, -mH - 4)
-                div:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -1, -mH - 4)
-                mH = mH + 9
+                div:SetColorTexture(1, 1, 1, 0.10)
+                menu._div = div
+
+                -- "+ Create New DataBar..." action row (expands the card strip)
+                local addItem = CreateFrame("Button", nil, menu)
+                addItem:SetHeight(ITEM_H)
+                addItem:SetFrameLevel(menu:GetFrameLevel() + 2)
+                local addLbl = EllesmereUI.MakeFont(addItem, 11, nil, tDimR, tDimG, tDimB, tDimA)
+                addLbl:SetPoint("LEFT", addItem, "LEFT", 10, 0)
+                addLbl:SetJustifyH("LEFT")
+                addLbl:SetText(L("+ Create New DataBar..."))
+                local addHl = addItem:CreateTexture(nil, "ARTWORK")
+                addHl:SetAllPoints()
+                addHl:SetColorTexture(1, 1, 1, 1)
+                addItem:SetScript("OnEnter", function()
+                    addLbl:SetTextColor(1, 1, 1, 1)
+                    addHl:SetAlpha(hlA)
+                end)
+                addItem:SetScript("OnLeave", function()
+                    addLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
+                    addHl:SetAlpha(0)
+                end)
+                addItem:SetScript("OnClick", function()
+                    menu:Hide()
+                    _cardsExpanded = true
+                    HeaderOnly()
+                end)
+                addItem._lbl, addItem._hl = addLbl, addHl
+                menu._addItem = addItem
+
+                -- Close on left-click outside (non-blocking)
+                menu._closeOutside = function(m)
+                    if not m:IsMouseOver() and not m._anchor:IsMouseOver() and IsMouseButtonDown("LeftButton") then
+                        m:Hide()
+                    end
+                end
+                menu:HookScript("OnHide", function(m) m:SetScript("OnUpdate", nil) end)
+                _edbMenus.bar = menu
             end
 
-            -- "+ Create New DataBar..." action row (expands the card strip)
-            local addItem = CreateFrame("Button", nil, menu)
-            addItem:SetHeight(ITEM_H)
+            menu._anchor = ddBtn
+            menu:ClearAllPoints()
+            menu:SetPoint("TOPLEFT", ddBtn, "BOTTOMLEFT", 0, -2)
+            menu:SetPoint("TOPRIGHT", ddBtn, "BOTTOMRIGHT", 0, -2)
+
+            local mH = 4
+            local bars = ns.BarsInOrder()
+            local rows = menu._rows
+            for idx = 1, #bars do
+                local b = bars[idx]
+                local item = rows[idx]
+                if not item then
+                    item = menu._makeRow()
+                    rows[idx] = item
+                end
+                item._bar = b
+                item._isSel = cfg ~= nil and b.id == cfg.id
+                item:ClearAllPoints()
+                item:SetPoint("TOPLEFT", menu, "TOPLEFT", 1, -mH)
+                item:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -1, -mH)
+                local nm = b.name
+                if nm == nil then nm = "" end
+                item._lbl:SetText(nm)
+                item._rest()
+                item:Show()
+                mH = mH + ITEM_H
+            end
+            for idx = #bars + 1, #rows do rows[idx]:Hide() end
+
+            local div = menu._div
+            if #bars > 0 then
+                div:ClearAllPoints()
+                div:SetPoint("TOPLEFT", menu, "TOPLEFT", 1, -mH - 4)
+                div:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -1, -mH - 4)
+                div:Show()
+                mH = mH + 9
+            else
+                div:Hide()
+            end
+
+            local addItem = menu._addItem
+            addItem:ClearAllPoints()
             addItem:SetPoint("TOPLEFT", menu, "TOPLEFT", 1, -mH)
             addItem:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -1, -mH)
-            addItem:SetFrameLevel(menu:GetFrameLevel() + 2)
-            local addLbl = EllesmereUI.MakeFont(addItem, 11, nil, tDimR, tDimG, tDimB, tDimA)
-            addLbl:SetPoint("LEFT", addItem, "LEFT", 10, 0)
-            addLbl:SetJustifyH("LEFT")
-            addLbl:SetText(L("+ Create New DataBar..."))
-            local addHl = addItem:CreateTexture(nil, "ARTWORK")
-            addHl:SetAllPoints()
-            addHl:SetTexture(1, 1, 1, 1)
-            addHl:SetAlpha(0)
-            addItem:SetScript("OnEnter", function()
-                addLbl:SetTextColor(1, 1, 1, 1)
-                addHl:SetAlpha(hlA)
-            end)
-            addItem:SetScript("OnLeave", function()
-                addLbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
-                addHl:SetAlpha(0)
-            end)
-            addItem:SetScript("OnClick", function()
-                menu:Hide()
-                _cardsExpanded = true
-                HeaderOnly()
-            end)
+            addItem._lbl:SetTextColor(tDimR, tDimG, tDimB, tDimA)
+            addItem._hl:SetAlpha(0)
             mH = mH + ITEM_H
 
             menu:SetHeight(mH + 4)
-
-            -- Close on left-click outside (non-blocking)
-            menu:SetScript("OnUpdate", function(m)
-                if not m:IsMouseOver() and not ddBtn:IsMouseOver() and IsMouseButtonDown("LeftButton") then
-                    m:Hide()
-                end
-            end)
-            menu:HookScript("OnHide", function(m) m:SetScript("OnUpdate", nil) end)
-
+            menu:SetScript("OnUpdate", menu._closeOutside)
             menu:Show()
-            ddMenu = menu
         end
 
+        -- The value's alpha lives in its text color alone (built at TXT_A),
+        -- so a hover and a leave land back on the resting look.
         ddBtn:SetScript("OnEnter", function()
-            ddLbl:SetAlpha(1)
+            ddLbl:SetTextColor(1, 1, 1, 1)
             local brdHA = DDS.BRD_HA; if brdHA == nil then brdHA = 0.30 end
             ddBrd:SetColor(1, 1, 1, brdHA)
-            ddBg:SetTexture(DDS.BG_R, DDS.BG_G, DDS.BG_B, DDS.BG_HA)
+            ddBg:SetColorTexture(DDS.BG_R, DDS.BG_G, DDS.BG_B, DDS.BG_HA)
         end)
         ddBtn:SetScript("OnLeave", function()
+            local ddMenu = _edbMenus.bar
             if ddMenu and ddMenu:IsShown() then return end
-            ddLbl:SetAlpha(DDS.TXT_A)
+            ddLbl:SetTextColor(1, 1, 1, DDS.TXT_A)
             ddBrd:SetColor(1, 1, 1, DDS.BRD_A)
-            ddBg:SetTexture(DDS.BG_R, DDS.BG_G, DDS.BG_B, DDS.BG_A)
+            ddBg:SetColorTexture(DDS.BG_R, DDS.BG_G, DDS.BG_B, DDS.BG_A)
         end)
         ddBtn:SetScript("OnClick", function()
+            local ddMenu = _edbMenus.bar
             if ddMenu and ddMenu:IsShown() then ddMenu:Hide() else BuildBarMenu() end
         end)
-        ddBtn:HookScript("OnHide", function() if ddMenu then ddMenu:Hide() end end)
+        ddBtn:HookScript("OnHide", function() if _edbMenus.bar then _edbMenus.bar:Hide() end end)
 
         -- "+ New Bar" (toggles the template card strip)
         local newBtn = CreateFrame("Button", nil, hdr)
-        PP.Size(newBtn, 110, DD_H)
-        PP.Point(newBtn, "LEFT", ddBtn, "RIGHT", 10, 0)
+        EllesmereUI.PanelPP.Size(newBtn, 110, DD_H)
+        EllesmereUI.PanelPP.Point(newBtn, "LEFT", ddBtn, "RIGHT", 10, 0)
         newBtn:SetFrameLevel(hdr:GetFrameLevel() + 5)
         EllesmereUI.MakeStyledButton(newBtn, "+ New Bar", 12, EllesmereUI.WB_COLOURS, function()
             _cardsExpanded = not _cardsExpanded
@@ -614,8 +746,8 @@ initFrame:SetScript("OnEvent", function(self)
             local cw = floor((stripW - gap * 3) / 4)
             local ch = 64
             local host = CreateFrame("Frame", nil, hdr)
-            PP.Size(host, stripW, ch)
-            PP.Point(host, "TOPLEFT", hdr, "TOPLEFT", PAD, fy)
+            EllesmereUI.PanelPP.Size(host, stripW, ch)
+            EllesmereUI.PanelPP.Point(host, "TOPLEFT", hdr, "TOPLEFT", PAD, fy)
             for i = 1, 4 do
                 MakeTemplateCard(host, (i - 1) * (cw + gap), 0, cw, ch, TEMPLATE_CARDS[i])
             end
@@ -643,15 +775,12 @@ initFrame:SetScript("OnEvent", function(self)
         local stripLen, stripThick
         local stripParent = hdr
         if vertical then
-            -- Vertical: the strip lives in the docked overlay popout. Drop the previous
-            -- build's strip first (the popout persists across header rebuilds; header
-            -- children are framework-managed but this one is ours).
+            -- Vertical: the strip lives in the docked overlay popout, which persists
+            -- across header rebuilds. The strip and its add tile (parented to the
+            -- popout too, not to the strip) are kept frames there (Pool.Kept, below):
+            -- every header build dresses the same two again, so a rebuild never
+            -- strands an old one beside the new.
             local oc = GetPreviewPopout()
-            if oc._strip then oc._strip:Hide(); oc._strip:SetParent(nil); oc._strip = nil end
-            -- The add tile is parented to the popout too (not to the strip), so it
-            -- needs the same drop or every rebuild strands another one anchored to a
-            -- dead strip (the "two + buttons, one outside the window" report).
-            if oc._addBtn then oc._addBtn:Hide(); oc._addBtn:SetParent(nil); oc._addBtn = nil end
             stripParent = oc
             stripThick = STRIP_V_THICK
             stripLen = STRIP_V_LEN
@@ -664,7 +793,12 @@ initFrame:SetScript("OnEvent", function(self)
             stripThick = STRIP_H_THICK
         end
 
-        local strip = CreateFrame("Frame", nil, stripParent)
+        local strip
+        if vertical then
+            strip = Pool.Kept(_edbKeep, "popStrip", "Frame", stripParent)
+        else
+            strip = CreateFrame("Frame", nil, stripParent)
+        end
         if vertical then
             PP.Size(strip, stripThick, stripLen)
         else
@@ -696,6 +830,8 @@ initFrame:SetScript("OnEvent", function(self)
         -- it with Bar Opacity, exactly like the live bar.
         strip._edbBorder = PP.CreateBorder(strip, 0, 0, 0, 0.8, 1, "OVERLAY", 7)
         ns.MakePreviewBackdrop(strip, cfg.theme, not cfg.hideBorder)
+        ns.ApplyBarBorderStyle(strip, cfg)
+        ns.RoundBarHost(strip, cfg)
         _edbPreviewHost = strip
 
         local stripUsable = stripLen - SEDGE * 2
@@ -774,7 +910,7 @@ initFrame:SetScript("OnEvent", function(self)
             -- Settings-section hover wash (driven by the body watcher).
             local ehl = btn:CreateTexture(nil, "OVERLAY", nil, 5)
             ehl:SetAllPoints()
-            ehl:SetTexture(1, 1, 1, 0.08)
+            ehl:SetColorTexture(1, 1, 1, 0.08)
             ehl:Hide()
             btn._editHL = ehl
 
@@ -808,10 +944,10 @@ initFrame:SetScript("OnEvent", function(self)
                 div:SetFrameLevel(strip:GetFrameLevel() + 8)
                 if vertical then div:SetSize(stripThick, 8) else div:SetSize(8, stripThick) end
                 local line = div:CreateTexture(nil, "OVERLAY", nil, 2)
-                line:SetTexture(1, 1, 1, 0.15)
+                line:SetColorTexture(1, 1, 1, 0.15)
                 local ar, ag, ab2 = ns.GetAccent()
                 local accent = div:CreateTexture(nil, "OVERLAY", nil, 3)
-                accent:SetTexture(ar, ag, ab2, 0.9)
+                accent:SetColorTexture(ar, ag, ab2, 0.9)
                 accent:Hide()
                 if vertical then
                     line:SetPoint("LEFT", div, "LEFT", 0, 0)
@@ -836,7 +972,7 @@ initFrame:SetScript("OnEvent", function(self)
                 dividers[i] = div
             else
                 local line = strip:CreateTexture(nil, "OVERLAY", nil, 2)
-                line:SetTexture(1, 1, 1, 0.12)
+                line:SetColorTexture(1, 1, 1, 0.12)
                 if vertical then line:SetHeight(1) else line:SetWidth(1) end
                 lines[i] = line
             end
@@ -935,6 +1071,7 @@ initFrame:SetScript("OnEvent", function(self)
             end
         end
         _edbStripRelayout = LayoutStrip
+        _edbStripBarId = cfg.id
         LayoutStrip()
 
         -- Divider drag: zero-sum weight transfer between the two neighbors.
@@ -1043,7 +1180,7 @@ initFrame:SetScript("OnEvent", function(self)
         local reorderLine = strip:CreateTexture(nil, "OVERLAY", nil, 7)
         do
             local ar2, ag2, ab3 = ns.GetAccent()
-            reorderLine:SetTexture(ar2, ag2, ab3, 0.9)
+            reorderLine:SetColorTexture(ar2, ag2, ab3, 0.9)
         end
         if vertical then reorderLine:SetSize(stripThick, 2) else reorderLine:SetSize(2, stripThick) end
         reorderLine:Hide()
@@ -1052,7 +1189,15 @@ initFrame:SetScript("OnEvent", function(self)
         local animTicker
         local function EnsureAnimTicker()
             if animTicker then return end
+            -- A strip of the page pool that a newer header build dressed again
+            -- holds that build's segments: the ticker ends with this build.
+            local gen = Pool.Gen(strip)
             animTicker = C_Timer.NewTicker(0.016, function()
+                if Pool.Gen(strip) ~= gen or Pool.IsIdle(strip) then
+                    animTicker:Cancel()
+                    animTicker = nil
+                    return
+                end
                 local moving = false
                 for k = 1, #segBtns do
                     local sb = segBtns[k]
@@ -1166,12 +1311,14 @@ initFrame:SetScript("OnEvent", function(self)
         local dragGhost
         local function EnsureDragGhost()
             if dragGhost then return dragGhost end
-            dragGhost = CreateFrame("Frame", nil, UIParent)
+            -- One kept ghost for the session (Pool.Kept on UIParent): the first
+            -- drag of each header build dresses it again.
+            dragGhost = Pool.Kept(_edbKeep, "dragGhost", "Frame", UIParent)
             dragGhost:SetFrameStrata("TOOLTIP")
             dragGhost:SetFrameLevel(500)
             local gBg = dragGhost:CreateTexture(nil, "BACKGROUND")
             gBg:SetAllPoints()
-            gBg:SetTexture(0.10, 0.12, 0.14, 0.95)
+            gBg:SetColorTexture(0.111, 0.103, 0.096, 0.95)
             local ar2, ag2, ab3 = ns.GetAccent()
             EllesmereUI.MakeBorder(dragGhost, ar2, ag2, ab3, 0.9, PP)
             local gl = EllesmereUI.MakeFont(dragGhost, 10, nil, 1, 1, 1, 0.9)
@@ -1231,67 +1378,75 @@ initFrame:SetScript("OnEvent", function(self)
         end
 
         -- Right-click context menu on a segment: block actions only
-        -- (bar deletion = the selector dropdown's inline delete).
-        local segMenu
+        -- (bar deletion = the selector dropdown's inline delete). Built on its
+        -- first open and kept across header builds (_edbMenus.seg); each open
+        -- points it at that segment's bar and block.
         local function ShowSegmentMenu(anchorBtn, blockId)
-            if segMenu and segMenu:IsShown() then segMenu:Hide() end
-            segMenu = nil
-            local ROW_H2 = 24
-            local menu = CreateFrame("Frame", nil, UIParent)
-            menu:SetFrameStrata("FULLSCREEN_DIALOG")
-            menu:SetFrameLevel(300)
-            menu:SetClampedToScreen(true)
-            menu:SetWidth(150)
-            menu:SetPoint("TOPLEFT", anchorBtn, "BOTTOMLEFT", 0, -2)
-            local bg = menu:CreateTexture(nil, "BACKGROUND")
-            bg:SetAllPoints()
-            bg:SetTexture(DDS.BG_R, DDS.BG_G, DDS.BG_B, DDS.BG_HA)
-            EllesmereUI.MakeBorder(menu, 1, 1, 1, DDS.BRD_A, PP)
-            local rowY = -3
-            local function AddRow(text, onClick)
-                local row = CreateFrame("Button", nil, menu)
-                row:SetHeight(ROW_H2)
-                row:SetPoint("TOPLEFT", menu, "TOPLEFT", 1, rowY)
-                row:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -1, rowY)
-                local hl = row:CreateTexture(nil, "HIGHLIGHT")
-                hl:SetAllPoints()
-                hl:SetTexture(1, 1, 1, 0.08)
-                local lbl = EllesmereUI.MakeFont(row, 11, nil, 1, 1, 1, 0.9)
-                lbl:SetPoint("LEFT", row, "LEFT", 10, 0)
-                lbl:SetText(text)
-                row:SetScript("OnClick", function()
-                    menu:Hide()
-                    segMenu = nil
-                    onClick()
+            local menu = _edbMenus.seg
+            if menu then
+                if menu:IsShown() then menu:Hide() end
+            else
+                local ROW_H2 = 24
+                menu = CreateFrame("Frame", nil, UIParent)
+                menu:SetFrameStrata("FULLSCREEN_DIALOG")
+                menu:SetFrameLevel(300)
+                menu:SetClampedToScreen(true)
+                menu:SetWidth(150)
+                menu:Hide()
+                local bg = menu:CreateTexture(nil, "BACKGROUND")
+                bg:SetAllPoints()
+                bg:SetColorTexture(DDS.BG_R, DDS.BG_G, DDS.BG_B, DDS.BG_HA)
+                EllesmereUI.MakeRoundedBorder(menu, 1, 1, 1, DDS.BRD_A, bg, nil, true)
+                local rowY = -3
+                local function AddRow(text, onClick)
+                    local row = CreateFrame("Button", nil, menu)
+                    row:SetHeight(ROW_H2)
+                    row:SetPoint("TOPLEFT", menu, "TOPLEFT", 1, rowY)
+                    row:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -1, rowY)
+                    local hl = row:CreateTexture(nil, "HIGHLIGHT")
+                    hl:SetAllPoints()
+                    hl:SetColorTexture(1, 1, 1, 0.08)
+                    local lbl = EllesmereUI.MakeFont(row, 11, nil, 1, 1, 1, 0.9)
+                    lbl:SetPoint("LEFT", row, "LEFT", 10, 0)
+                    lbl:SetText(text)
+                    row:SetScript("OnClick", function()
+                        menu:Hide()
+                        onClick()
+                    end)
+                    rowY = rowY - ROW_H2
+                end
+                AddRow(L("Remove Block"), function()
+                    ns.RemoveBlock(menu._barId, menu._blockId)
+                    -- Full refresh: the preview strip lives in the content
+                    -- header, which a plain RefreshPage never rebuilds.
+                    HardRefresh()
+                    -- The page just lost a whole section; a bottom-scrolled view
+                    -- would be left staring at blank space.
+                    if EllesmereUI.SmoothScrollTo then EllesmereUI.SmoothScrollTo(0) end
                 end)
-                rowY = rowY - ROW_H2
+                menu:SetHeight(-rowY + 3)
+                -- Click-away dismiss. The opening right-button is STILL DOWN on
+                -- the first frames (the menu opens on RightButtonDown) -- without
+                -- the guard (menu._openGuard, set per open) the menu dismissed
+                -- itself instantly.
+                menu:SetScript("OnUpdate", function(m)
+                    if m._openGuard then
+                        if not IsMouseButtonDown("RightButton") then m._openGuard = nil end
+                        return
+                    end
+                    if not m:IsMouseOver()
+                       and (IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton")) then
+                        m:Hide()
+                    end
+                end)
+                _edbMenus.seg = menu
             end
-            AddRow(L("Remove Block"), function()
-                ns.RemoveBlock(cfg.id, blockId)
-                -- Full refresh: the preview strip lives in the content
-                -- header, which a plain RefreshPage never rebuilds.
-                HardRefresh()
-                -- The page just lost a whole section; a bottom-scrolled view
-                -- would be left staring at blank space.
-                if EllesmereUI.SmoothScrollTo then EllesmereUI.SmoothScrollTo(0) end
-            end)
-            menu:SetHeight(-rowY + 3)
-            -- Click-away dismiss. The opening right-button is STILL DOWN on
-            -- the first frames (the menu opens on RightButtonDown) -- without
-            -- the guard the menu dismissed itself instantly.
+            menu._barId = cfg.id
+            menu._blockId = blockId
+            menu:ClearAllPoints()
+            menu:SetPoint("TOPLEFT", anchorBtn, "BOTTOMLEFT", 0, -2)
             menu._openGuard = true
-            menu:SetScript("OnUpdate", function(m)
-                if m._openGuard then
-                    if not IsMouseButtonDown("RightButton") then m._openGuard = nil end
-                    return
-                end
-                if not m:IsMouseOver()
-                   and (IsMouseButtonDown("LeftButton") or IsMouseButtonDown("RightButton")) then
-                    m:Hide()
-                    segMenu = nil
-                end
-            end)
-            segMenu = menu
+            menu:Show()
         end
 
         -- Manual 3px drag threshold (CDM preview pattern -- WoW's native
@@ -1339,20 +1494,24 @@ initFrame:SetScript("OnEvent", function(self)
         -- "+" add-block tile (CDM preview add-button look): bar-height
         -- square, 4px off the strip, dark fill, colored "+" glyph that
         -- lights up with an accent border on hover.
-        local addBtn = CreateFrame("Button", nil, stripParent)
+        local addBtn
+        if vertical then
+            -- Kept in the popout with the strip (see the vertical branch above).
+            addBtn = Pool.Kept(_edbKeep, "popAddBtn", "Button", stripParent)
+        else
+            addBtn = CreateFrame("Button", nil, stripParent)
+        end
         PP.Size(addBtn, stripThick, stripThick)
         if vertical then
             PP.Point(addBtn, "TOP", strip, "BOTTOM", 0, -4)
-            -- Tracked on the popout so the next rebuild drops it with the
-            -- strip (see the vertical branch above).
-            stripParent._addBtn = addBtn
         else
             PP.Point(addBtn, "LEFT", strip, "RIGHT", 4, 0)
         end
         addBtn:SetFrameLevel(strip:GetFrameLevel() + 2)
         local addBg = addBtn:CreateTexture(nil, "BACKGROUND")
         addBg:SetAllPoints()
-        addBg:SetTexture(0.08, 0.08, 0.08, 0.6)
+        addBg:SetColorTexture(0.08, 0.08, 0.08, 0.6)
+        if addBg.SetSnapToPixelGrid then addBg:SetSnapToPixelGrid(false); addBg:SetTexelSnappingBias(0) end
         PP.CreateBorder(addBtn, 0.3, 0.3, 0.3, 0.5, 1, "OVERLAY", 7)
         local addLbl = EllesmereUI.MakeFont(addBtn, 22, nil, EGc.r, EGc.g, EGc.b, 0.7)
         addLbl:SetPoint("CENTER", 0, 1)
@@ -1363,92 +1522,112 @@ initFrame:SetScript("OnEvent", function(self)
         local addBrd = PP.CreateBorder(addHlCont, EGc.r, EGc.g, EGc.b, 1, 2, "OVERLAY", 7)
         addBrd:Hide()
 
-        local addMenu
+        -- The add-block menu: built on its first open and kept across header
+        -- builds (_edbMenus.add); each open points it at this header's tile
+        -- and re-applies the on-bar dimming for this bar.
         local function ToggleAddMenu()
-            if addMenu and addMenu:IsShown() then
-                addMenu:Hide()
-                addMenu = nil
+            local menu = _edbMenus.add
+            if menu and menu:IsShown() then
+                menu:Hide()
                 return
             end
-            local menu = CreateFrame("Frame", nil, UIParent)
-            menu:SetFrameStrata("FULLSCREEN_DIALOG")
-            menu:SetFrameLevel(300)
-            menu:SetClampedToScreen(true)
-            menu:SetWidth(190)
-            menu:SetPoint("TOPRIGHT", addBtn, "BOTTOMRIGHT", 0, -2)
-            local bg = menu:CreateTexture(nil, "BACKGROUND")
-            bg:SetAllPoints()
-            bg:SetTexture(DDS.BG_R, DDS.BG_G, DDS.BG_B, DDS.BG_HA)
-            EllesmereUI.MakeBorder(menu, 1, 1, 1, DDS.BRD_A, PP)
             local ITEM_H = 24
             local hlA = DDS.ITEM_HL_A
-            local mH = 4
-            for _, t in ipairs(ns.BLOCK_TYPES) do
-                local item = CreateFrame("Button", nil, menu)
-                item:SetHeight(ITEM_H)
-                item:SetPoint("TOPLEFT", menu, "TOPLEFT", 1, -mH)
-                item:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -1, -mH)
-                item:SetFrameLevel(menu:GetFrameLevel() + 2)
+            if not menu then
+                menu = CreateFrame("Frame", nil, UIParent)
+                menu:SetFrameStrata("FULLSCREEN_DIALOG")
+                menu:SetFrameLevel(300)
+                menu:SetClampedToScreen(true)
+                menu:SetWidth(190)
+                menu:Hide()
+                local bg = menu:CreateTexture(nil, "BACKGROUND")
+                bg:SetAllPoints()
+                bg:SetColorTexture(DDS.BG_R, DDS.BG_G, DDS.BG_B, DDS.BG_HA)
+                EllesmereUI.MakeRoundedBorder(menu, 1, 1, 1, DDS.BRD_A, bg, nil, true)
+                menu._rows = {}
+                local mH = 4
+                for _, t in ipairs(ns.OfferedBlockTypes()) do
+                    local item = CreateFrame("Button", nil, menu)
+                    item:SetHeight(ITEM_H)
+                    item:SetPoint("TOPLEFT", menu, "TOPLEFT", 1, -mH)
+                    item:SetPoint("TOPRIGHT", menu, "TOPRIGHT", -1, -mH)
+                    item:SetFrameLevel(menu:GetFrameLevel() + 2)
+                    local iLbl = EllesmereUI.MakeFont(item, 11, nil, tDimR, tDimG, tDimB, tDimA)
+                    iLbl:SetPoint("LEFT", item, "LEFT", 10, 0)
+                    iLbl:SetJustifyH("LEFT")
+                    iLbl:SetText(L(t.label))
+                    local iHl = item:CreateTexture(nil, "ARTWORK")
+                    iHl:SetAllPoints()
+                    iHl:SetColorTexture(1, 1, 1, 1)
+                    -- item._baseA / item._hoverA: this open's label alphas.
+                    item:SetScript("OnEnter", function()
+                        iLbl:SetTextColor(1, 1, 1, item._hoverA)
+                        iHl:SetAlpha(hlA)
+                    end)
+                    item:SetScript("OnLeave", function()
+                        iLbl:SetTextColor(tDimR, tDimG, tDimB, item._baseA)
+                        iHl:SetAlpha(0)
+                    end)
+                    local typeKey = t.key
+                    item:SetScript("OnClick", function()
+                        menu:Hide()
+                        local nb = ns.AddBlock(menu._barId, typeKey)
+                        HardRefresh()
+                        if nb then
+                            local navKey = "block:" .. nb.id
+                            -- A currency block lands unusable until one is picked,
+                            -- so aim at the picker itself: that target pulses until
+                            -- it is filled in, instead of the one-shot section glow.
+                            if typeKey == "currency" then navKey = navKey .. ":currency" end
+                            -- Same for a broker block: unusable until a plugin is picked.
+                            if typeKey == "ldb" then navKey = navKey .. ":ldb" end
+                            C_Timer.After(0.05, function()
+                                if _edbNavigateFn then _edbNavigateFn(navKey) end
+                            end)
+                        end
+                    end)
+                    item._typeKey, item._lbl, item._hl = typeKey, iLbl, iHl
+                    menu._rows[#menu._rows + 1] = item
+                    mH = mH + ITEM_H
+                end
+                menu:SetHeight(mH + 4)
+                menu._closeOutside = function(m)
+                    if not m:IsMouseOver() and not m._anchor:IsMouseOver() and IsMouseButtonDown("LeftButton") then
+                        m:Hide()
+                    end
+                end
+                menu:HookScript("OnHide", function(m) m:SetScript("OnUpdate", nil) end)
+                _edbMenus.add = menu
+            end
+            local rows = menu._rows
+            for i = 1, #rows do
+                local item = rows[i]
+                local typeKey = item._typeKey
                 -- Types already on this bar render dimmed -- still fully clickable
                 -- (duplicates are legal), just an at-a-glance cue for what the bar is
-                -- missing. The menu rebuilds per open, so this never goes stale.
+                -- missing. Re-applied on every open, so this never goes stale.
                 local onBar = false
                 for bi = 1, #cfg.blocks do
-                    if cfg.blocks[bi].type == t.key then onBar = true break end
+                    if cfg.blocks[bi].type == typeKey then onBar = true break end
                 end
                 -- Spacers are the one type meant to repeat on a bar, so the
                 -- already-on-bar dim cue never applies to them. Broker blocks
                 -- repeat for the same reason: one per plugin is the normal setup,
                 -- so a second one is not the accident the dim cue warns about.
-                if t.key == "spacer" or t.key == "ldb" then onBar = false end
+                if typeKey == "spacer" or typeKey == "ldb" then onBar = false end
                 local baseA = tDimA
                 local hoverA = 1
                 if onBar then baseA = 0.28; hoverA = 0.55 end
-                local iLbl = EllesmereUI.MakeFont(item, 11, nil, tDimR, tDimG, tDimB, baseA)
-                iLbl:SetPoint("LEFT", item, "LEFT", 10, 0)
-                iLbl:SetJustifyH("LEFT")
-                iLbl:SetText(L(t.label))
-                local iHl = item:CreateTexture(nil, "ARTWORK")
-                iHl:SetAllPoints()
-                iHl:SetTexture(1, 1, 1, 1)
-                iHl:SetAlpha(0)
-                item:SetScript("OnEnter", function()
-                    iLbl:SetTextColor(1, 1, 1, hoverA)
-                    iHl:SetAlpha(hlA)
-                end)
-                item:SetScript("OnLeave", function()
-                    iLbl:SetTextColor(tDimR, tDimG, tDimB, baseA)
-                    iHl:SetAlpha(0)
-                end)
-                local typeKey = t.key
-                item:SetScript("OnClick", function()
-                    menu:Hide()
-                    local nb = ns.AddBlock(cfg.id, typeKey)
-                    HardRefresh()
-                    if nb then
-                        local navKey = "block:" .. nb.id
-                        -- A currency block lands unusable until one is picked,
-                        -- so aim at the picker itself: that target pulses until
-                        -- it is filled in, instead of the one-shot section glow.
-                        if typeKey == "currency" then navKey = navKey .. ":currency" end
-                        -- Same for a broker block: unusable until a plugin is picked.
-                        if typeKey == "ldb" then navKey = navKey .. ":ldb" end
-                        C_Timer.After(0.05, function()
-                            if _edbNavigateFn then _edbNavigateFn(navKey) end
-                        end)
-                    end
-                end)
-                mH = mH + ITEM_H
+                item._baseA, item._hoverA = baseA, hoverA
+                item._lbl:SetTextColor(tDimR, tDimG, tDimB, baseA)
+                item._hl:SetAlpha(0)
             end
-            menu:SetHeight(mH + 4)
-            menu:SetScript("OnUpdate", function(m)
-                if not m:IsMouseOver() and not addBtn:IsMouseOver() and IsMouseButtonDown("LeftButton") then
-                    m:Hide()
-                end
-            end)
-            menu:HookScript("OnHide", function(m) m:SetScript("OnUpdate", nil) end)
+            menu._barId = cfg.id
+            menu._anchor = addBtn
+            menu:ClearAllPoints()
+            menu:SetPoint("TOPRIGHT", addBtn, "BOTTOMRIGHT", 0, -2)
+            menu:SetScript("OnUpdate", menu._closeOutside)
             menu:Show()
-            addMenu = menu
         end
         addBtn:SetScript("OnClick", ToggleAddMenu)
         addBtn:SetScript("OnEnter", function()
@@ -1461,7 +1640,7 @@ initFrame:SetScript("OnEvent", function(self)
             addBrd:Hide()
             EllesmereUI.HideWidgetTooltip()
         end)
-        addBtn:HookScript("OnHide", function() if addMenu then addMenu:Hide() end end)
+        addBtn:HookScript("OnHide", function() if _edbMenus.add then _edbMenus.add:Hide() end end)
 
         if vertical then
             -- The strip lives in the docked popout; the header only carries
@@ -1492,7 +1671,7 @@ initFrame:SetScript("OnEvent", function(self)
     local function BuildDataBarsPage(pageName, parent, yOffset)
         local W = EllesmereUI.Widgets
         local y = yOffset
-        local _, h
+        local _, h, hdr
         local row
 
         parent._showRowDivider = true
@@ -1525,7 +1704,13 @@ initFrame:SetScript("OnEvent", function(self)
             EllesmereUI.SmoothScrollTo(math.max(0, math.abs(headerY) - 40))
             local glowTarget = GlowTargetOf(m)
             if m.holdWhile then _edbHeldGlowKey, _edbHeldGlowY = key, headerY end
-            C_Timer.After(0.15, function() PlaySettingGlow(glowTarget, m.holdWhile) end)
+            -- A target of the page pool that is dressed again for another row by
+            -- then belongs to a newer build (which re-arms its own glow).
+            local gen = Pool.Gen(glowTarget)
+            C_Timer.After(0.15, function()
+                if Pool.Gen(glowTarget) ~= gen or Pool.IsIdle(glowTarget) then return end
+                PlaySettingGlow(glowTarget, m.holdWhile)
+            end)
         end
 
         -- A held glow belongs to the SETTING, not to the navigation that first
@@ -1568,11 +1753,29 @@ initFrame:SetScript("OnEvent", function(self)
         -- by the search module, so that call needs no guard.)
         if not EllesmereUI._prebuilding then
             _edbNavigateFn = NavigateToSetting
+            _edbRoot = parent
         end
 
         local p = Profile()
         if not p then return math.abs(y) end
         local cfg = SelectedBar()
+        -- Undo: a step keeps this bar and undo selects it again (a bar that is
+        -- gone leaves the fallback bar: the step is skipped). Named as the
+        -- dropdown shows it. The zero-bar screen drops an id whose bar is
+        -- gone (undo of a create there leaves no selection on disk).
+        do
+            local id = cfg and cfg.id
+            local nm = cfg and cfg.name
+            EllesmereUI._UndoView("bar:" .. tostring(id or "-"), function()
+                local pr = Profile()
+                if not pr then return end
+                if id then
+                    if ns.GetBar(id) then pr.selectedBarId = id end
+                elseif pr.selectedBarId and not ns.GetBar(pr.selectedBarId) then
+                    pr.selectedBarId = nil
+                end
+            end, nm ~= "" and nm or nil)
+        end
 
         -- Bar selected -> editor chrome; zero bars -> no header, the body
         -- below renders the full starting screen.
@@ -1596,8 +1799,8 @@ initFrame:SetScript("OnEvent", function(self)
             -- Explicit size + single TOPLEFT anchor (search contract); the
             -- host doubles as a search pseudo-section.
             local host = CreateFrame("Frame", nil, parent)
-            PP.Size(host, hostW, hostH)
-            PP.Point(host, "TOPLEFT", parent, "TOPLEFT", PADC, y)
+            EllesmereUI.PanelPP.Size(host, hostW, hostH)
+            EllesmereUI.PanelPP.Point(host, "TOPLEFT", parent, "TOPLEFT", PADC, y)
             host._isSectionHeader = true
             host._sectionName = "Create New DataBar"
             local hint = EllesmereUI.MakeFont(host, 13, nil, 1, 1, 1, 0.55)
@@ -1624,8 +1827,8 @@ initFrame:SetScript("OnEvent", function(self)
             ns.ApplyBar(barId)
         end
 
-        -- Sizing mode: centered segmented two-button toggle (same recipe as
-        -- the Buff Manager's Simple/Custom switch), in its OWN space between
+        -- Sizing mode: centered segmented two-button toggle (the shared
+        -- segmented control), in its OWN space between
         -- the preview header and BAR SETTINGS with 15px above and below.
         -- BAR-level -- it owns every block's width: Auto Sized = content +
         -- per-side gaps with one Fill Remaining block; Even Split = equal
@@ -1633,53 +1836,37 @@ initFrame:SetScript("OnEvent", function(self)
         -- their sizing rows).
         y = y - 15
         do
-            local EG = EllesmereUI.ELLESMERE_GREEN or { r = 0.05, g = 0.82, b = 0.62 }
             local BTN_W, BTN_H = 150, 26
-            local wrap = CreateFrame("Frame", nil, parent)
-            wrap:SetSize(BTN_W * 2, BTN_H)
-            wrap:SetPoint("TOP", parent, "TOP", 0, y)
-            PP.CreateBorder(wrap, 1, 1, 1, 0.10, 1)
-            local curMode = ns.BarSizingMode(cfg)
-            local MODES = {
-                { key = "auto", label = "Auto Sized" },
-                { key = "even", label = "Even Split" },
-            }
-            for mi, m in ipairs(MODES) do
-                local btn = CreateFrame("Button", nil, wrap)
-                btn:SetSize(BTN_W, BTN_H)
-                btn:SetPoint("LEFT", wrap, "LEFT", (mi - 1) * BTN_W, 0)
-                local bg = btn:CreateTexture(nil, "BACKGROUND")
-                bg:SetAllPoints()
-                local lbl = EllesmereUI.MakeFont(btn, 12, nil, 1, 1, 1, 1)
-                lbl:SetPoint("CENTER")
-                lbl:SetText(L(m.label))
-                if curMode == m.key then
-                    bg:SetTexture(EG.r, EG.g, EG.b, 0.85)
-                else
-                    bg:SetTexture(0.10, 0.10, 0.11, 0.85)
-                    lbl:SetTextColor(1, 1, 1, 0.55)
-                    btn:SetScript("OnEnter", function()
-                        bg:SetTexture(0.16, 0.16, 0.17, 0.9)
-                        lbl:SetTextColor(1, 1, 1, 0.85)
-                    end)
-                    btn:SetScript("OnLeave", function()
-                        bg:SetTexture(0.10, 0.10, 0.11, 0.85)
-                        lbl:SetTextColor(1, 1, 1, 0.55)
-                    end)
-                    btn:SetScript("OnClick", function()
-                        cfg.sizingMode = m.key
-                        ns.ApplyBar(barId)
-                        HardRefresh()
-                    end)
-                end
-            end
+            local seg = EllesmereUI.BuildSegmentedControl({
+                parent     = parent,
+                keys       = { "auto", "even" },
+                labels     = { auto = "Auto Sized", even = "Even Split" },
+                undo       = true,   -- one value: cfg.sizingMode
+                width      = BTN_W * 2,
+                square     = true,
+                height     = BTN_H,
+                getChecked = function(key) return ns.BarSizingMode(cfg) == key end,
+                onToggle   = function(key)
+                    if ns.BarSizingMode(cfg) == key then return end
+                    cfg.sizingMode = key
+                    ns.ApplyBar(barId)
+                    HardRefresh()
+                end,
+            })
+            seg:SetPoint("TOP", parent, "TOP", 0, y)
             y = y - (BTN_H + 15)
         end
 
         -------------------------------------------------------------------
         --  BAR SETTINGS
         -------------------------------------------------------------------
-        _, h = W:SectionHeader(parent, "BAR SETTINGS", y);  y = y - h
+        hdr, h = W:SectionHeader(parent, "BAR SETTINGS", y);  y = y - h
+        -- The Move in Unlock Mode button on the selected bar's first section:
+        -- the key is read at the click, so it highlights the bar the selector shows.
+        EllesmereUI.BuildSectionUnlockJump(hdr, { key = function()
+            local c = SelectedBar()
+            return c and ("EDB_" .. c.id) or nil
+        end })
 
         -- Visibility | Visibility Options (renaming lives in the selector's
         -- inline edit; "Never" visibility fully disables the bar's work).
@@ -1698,24 +1885,39 @@ initFrame:SetScript("OnEvent", function(self)
             -- Hide Border moved up from the section's old trailing half-row into the slot
             -- the Visibility Options dropdown left behind, so neither row is half empty.
             { type = "toggle", text = "Hide Border",
-              tooltip = "Hide the 1-pixel outline around the bar.",
               getValue = function() return cfg.hideBorder == true end,
               setValue = function(v)
                   cfg.hideBorder = v and true or false
                   ns.ApplyTheme(barId)
                   RefreshPreviewTheme()
+                  -- The Border Style row greys under it.
+                  EllesmereUI:RefreshPage()
               end });  y = y - h
+        -- Corner Radius cog on Hide Border (borderCornerRadius, 0 to 16, unset
+        -- = square; ns.RoundBarHost): the background rounds inside the outline,
+        -- which is drawn round (and fades with it under Hide Border). A Border
+        -- Style that does not round greys it while that border shows (read
+        -- at every check, so a style pick needs no rebuild). Built outside
+        -- every prebuild guard (the search reads it).
+        EllesmereUI.BuildInlineCog(visRow._rightRegion, EllesmereUI.AuraRadiusCogCfg(
+            function() return Look.RadiusStyle(cfg) end,
+            function() return cfg.borderCornerRadius or 0 end,
+            function(v)
+                Look.Radius(cfg, v)
+                ns.ApplyTheme(barId)
+                RefreshPreviewTheme()
+            end))
         -- Inline cog on the Visibility dropdown: Bar Strata. Lives here rather
         -- than as a row of its own because it answers the same question the
         -- visibility controls do -- when and where this bar shows up -- and it
         -- is a set-once setting that should not cost a row.
         do
             local leftRgn = visRow._leftRegion
-            EllesmereUI.BuildInlineCog(leftRgn, { icon = EllesmereUI.COGS_ICON,
+            EllesmereUI.BuildInlineCog(leftRgn, {
                 title = "Bar Layer",
                 rows = {
                     { type = "dropdown", label = "Bar Strata",
-                      tooltip = "Screen layer this bar renders on. Raise it to draw over other frames, lower it to sit behind them.",
+                      tooltip = "Higher layers draw over lower ones.",
                       values = EllesmereUI.FRAME_STRATA_LABELS,
                       order = EllesmereUI.FRAME_STRATA_ORDER_BASE,
                       get = function()
@@ -1732,11 +1934,50 @@ initFrame:SetScript("OnEvent", function(self)
             })
         end
 
+        -- Border Style | Border Size (+ the border's color): borderTexture,
+        -- borderSize (a numeric step, the "databars" registry's size key),
+        -- borderSizePx and borderColor, all unset = the 1 px black outline at
+        -- 0.8 (ns.ApplyBarBorderStyle). Greyed under Hide Border. A style pick
+        -- keeps the color's alpha and takes the style's own color and size.
+        local function BorderRepaint()
+            ns.ApplyTheme(barId)
+            RefreshPreviewTheme()
+        end
+        local function BorderHidden() return cfg.hideBorder == true end
+        local bdValues, bdOrder = EllesmereUI.GetBorderTextureDropdown()
+        local borderRow
+        borderRow, h = W:DualRow(parent, y,
+            { type = "dropdown", text = "Border Style",
+              values = bdValues, order = bdOrder,
+              disabled = BorderHidden, disabledTooltip = "Hide Border", requireState = "disabled",
+              getValue = function() return cfg.borderTexture or "solid" end,
+              setValue = function(v)
+                  Look.BorderStyle(cfg, v)
+                  BorderRepaint()
+                  EllesmereUI:RefreshPage()
+              end },
+            EllesmereUI.BorderPxSliderCfg(Look.BorderSizeSpec(cfg, { text = "Border Size",
+              disabled = BorderHidden, disabledTooltip = "Hide Border", requireState = "disabled",
+              apply = BorderRepaint })));  y = y - h
+        EllesmereUI.BuildInlineSwatches(borderRow._rightRegion, {
+            { tooltip = "Border Color", hasAlpha = true,
+              getValue = function()
+                  local c = cfg.borderColor
+                  if not c then return 0, 0, 0, 0.8 end
+                  local a = c.a
+                  if a == nil then a = 0.8 end
+                  return c.r or 0, c.g or 0, c.b or 0, a
+              end,
+              setValue = function(r, g, b2, a)
+                  Look.BorderColor(cfg, r, g, b2, a)
+                  BorderRepaint()
+              end },
+        }, { disabled = BorderHidden, disabledTooltip = "Hide Border", requireState = "disabled" })
+
         -- Orientation | Theme (inline cog = EllesmereUI Backdrop Dim)
         local themeRow
         themeRow, h = W:DualRow(parent, y,
             { type = "dropdown", text = "Orientation",
-              tooltip = "Horizontal bars lay blocks left to right; vertical bars stack them top to bottom.",
               values = { H = "Horizontal", V = "Vertical" }, order = { "H", "V" },
               getValue = function()
                   if cfg.orientation == "V" then return "V" end
@@ -1825,7 +2066,6 @@ initFrame:SetScript("OnEvent", function(self)
         end
         local btValues, btOrder = BuildBarTexDropdown()
         local barTexCfg = { type = "dropdown", text = "Bar Texture",
-              tooltip = "Background texture for this bar, tinted by the bar's color and opacity.",
               -- Textures are a Modern-style feature; the EllesmereUI style
               -- always renders its own untextured art stack.
               disabled = function() return (theme and theme.style) ~= "modern" end,
@@ -1833,12 +2073,11 @@ initFrame:SetScript("OnEvent", function(self)
               values = btValues, order = btOrder,
               getValue = function() return cfg.barTexture or "none" end,
               setValue = function(v)
-                  cfg.barTexture = v
+                  Look.Texture(cfg, v)
                   if ns.ApplyTheme then ns.ApplyTheme(barId) end
                   Apply()
               end }
         local scaleCfg = { type = "slider", text = "Text Scale", min = 50, max = 150, step = 5,
-              tooltip = "Scales every text element on this bar.",
               getValue = function()
                   local v = cfg.fontScale
                   if v == nil then v = 100 end
@@ -1850,7 +2089,6 @@ initFrame:SetScript("OnEvent", function(self)
               end }
         -- One bar-wide switch (was a per-block toggle).
         local hoverBlocksCfg = { type = "toggle", text = "Hover Highlight Blocks",
-              tooltip = "Shows a faint white wash over each block on mouseover.",
               getValue = function() return cfg.hoverHighlight == true end,
               setValue = function(v)
                   cfg.hoverHighlight = v and true or false
@@ -1861,7 +2099,7 @@ initFrame:SetScript("OnEvent", function(self)
         local opacityRow
         opacityRow, h = W:DualRow(parent, y,
             { type = "slider", text = "Bar Opacity", min = 0, max = 100, step = 1,
-              tooltip = "Opacity of the bar's background; the swatch picks the Modern color.",
+              tooltip = "The swatch picks the Modern background color.",
               getValue = function()
                   if theme.style == "modern" then
                       local c = theme.modernColor
@@ -1888,7 +2126,48 @@ initFrame:SetScript("OnEvent", function(self)
                   RefreshPreviewTheme()
               end },
             barTexCfg);  y = y - h
-        do
+        -- The Modern background's Gradient (the parent's gradient swatch),
+        -- left of the Modern color swatch it starts from: to its own color at
+        -- the Bar Opacity (theme.modernGradientEnabled / modernGradientDir /
+        -- modernGradientColor). While it is on the color swatch dims and a
+        -- click on it turns the gradient off. Greyed with the EllesmereUI
+        -- style, as the color is.
+        local function ThemeRepaint()
+            ns.ApplyTheme(barId)
+            RefreshPreviewTheme()
+        end
+        local function NotModern() return theme.style ~= "modern" end
+        local modernGradient = {
+            tooltip = "Gradient", hasAlpha = false,
+            disabled = NotModern,
+            getValue = function()
+                local gc = theme.modernGradientColor
+                if gc then return gc.r or 0.20, gc.g or 0.20, gc.b or 0.80, 1 end
+                return 0.20, 0.20, 0.80, 1
+            end,
+            setValue = function(r, g, b2)
+                theme.modernGradientColor = { r = r, g = g, b = b2 }
+                ThemeRepaint()
+            end,
+            gradientPicker = EllesmereUI.GradientPickerKeys(function() return theme end,
+                "modernGradientEnabled", "modernGradientDir", ThemeRepaint, {
+                start = function()
+                    local c = theme.modernColor
+                    return c and c.r or 0.067, c and c.g or 0.067, c and c.b or 0.067, 1
+                end,
+                setStart = function(r, g, b2)
+                    local c = theme.modernColor
+                    if not c then c = { a = 0.95 }; theme.modernColor = c end
+                    c.r = r; c.g = g; c.b = b2
+                    ThemeRepaint()
+                end,
+                snapshot = function()
+                    return EllesmereUI.KeySnapshot(theme, ThemeRepaint, "modernGradientEnabled",
+                        "modernGradientDir", "modernGradientColor", "modernColor")
+                end,
+            }),
+        }
+        if not EllesmereUI._prebuilding then
             -- Inline Modern-background swatch: always present, disabled
             -- (house pattern) while the EllesmereUI style is active. Style
             -- changes HardRefresh, so the state re-evaluates on switch.
@@ -1910,8 +2189,9 @@ initFrame:SetScript("OnEvent", function(self)
                     ns.ApplyTheme(barId)
                     RefreshPreviewTheme()
                 end,
-                false, 20)
-            PP.Point(swatch, "RIGHT", rgn._control, "LEFT", -8, 0)
+                false, EllesmereUI.INLINE_SWATCH_SIZE)
+            EllesmereUI.PanelPP.Point(swatch, "RIGHT", rgn._control, "LEFT", -8, 0)
+            rgn._lastInline = swatch
             if theme.style ~= "modern" then
                 swatch:SetAlpha(0.3)
                 local blk = CreateFrame("Frame", nil, swatch)
@@ -1922,8 +2202,16 @@ initFrame:SetScript("OnEvent", function(self)
                     EllesmereUI.ShowWidgetTooltip(swatch, EllesmereUI.DisabledTooltip("the Modern background style"))
                 end)
                 blk:SetScript("OnLeave", function() EllesmereUI.HideWidgetTooltip() end)
+            else
+                local swAlpha = EllesmereUI.GradientSibling(rgn, swatch, {}, modernGradient, true)
+                local function SwAlpha() swatch:SetAlpha(swAlpha()) end
+                EllesmereUI.RegisterWidgetRefresh(SwAlpha)
+                SwAlpha()
             end
         end
+        -- The search finds the gradient, so its list is built outside the prebuild guard.
+        EllesmereUI.BuildInlineSwatches(opacityRow._leftRegion, { modernGradient },
+            { disabled = NotModern, disabledTooltip = "the Modern background style" })
 
         -- Full Screen Width/Height | Snap to Screen Edge, then Width +
         -- Height together on the next row. The sizing labels are PURELY a
@@ -1938,7 +2226,6 @@ initFrame:SetScript("OnEvent", function(self)
         end
         _, h = W:DualRow(parent, y,
             { type = "toggle", text = fullLabel,
-              tooltip = "Sizes the bar to the full screen extent along its axis.",
               getValue = function() return cfg.lengthMode == "full" end,
               setValue = function(v)
                   if v then cfg.lengthMode = "full" else cfg.lengthMode = "custom" end
@@ -1947,7 +2234,7 @@ initFrame:SetScript("OnEvent", function(self)
                   EllesmereUI:RefreshPage()
               end },
             { type = "dropdown", text = "Snap to Screen Edge",
-              tooltip = "Pins the bar flush against a screen edge; moving the bar in unlock mode sets this back to None.",
+              tooltip = "Moving the bar in unlock mode resets this to None.",
               values = { none = "None", bottom = "Bottom", top = "Top", left = "Left", right = "Right" },
               order = { "none", "bottom", "top", "left", "right" },
               itemDisabled = function(v)
@@ -1975,7 +2262,6 @@ initFrame:SetScript("OnEvent", function(self)
         -- Width | Height (length + thickness in screen terms)
         _, h = W:DualRow(parent, y,
             { type = "slider", text = lenLabel, min = 100, max = 3000, step = 10,
-              tooltip = "Size of the bar along its block axis in pixels.",
               disabled = function() return cfg.lengthMode == "full" end,
               disabledTooltip = EllesmereUI.Lf("Disabled while %1$s is enabled.", EllesmereUI.L(fullLabel)),
               rawTooltip = true,
@@ -1990,7 +2276,6 @@ initFrame:SetScript("OnEvent", function(self)
                   if _edbStripRelayout then _edbStripRelayout() end
               end },
             { type = "slider", text = thickLabel, min = 16, max = 3000, step = 1,
-              tooltip = "Size of the bar across its block axis in pixels.",
               getValue = function()
                   local v = cfg.thickness
                   if v == nil then v = 30 end
@@ -2010,10 +2295,15 @@ initFrame:SetScript("OnEvent", function(self)
         -------------------------------------------------------------------
         --  One section per block
         -------------------------------------------------------------------
-        -- Hidden blocks get no section (see BlockHidden); the rest keep bar order.
-        local blocks = {}
-        for i = 1, #cfg.blocks do
-            if not BlockHidden(cfg.blocks[i]) then blocks[#blocks + 1] = cfg.blocks[i] end
+        local blocks = cfg.blocks
+        if EllesmereUI.IS_FOREVER then
+            -- Hidden blocks get no section (see BlockHidden); the rest keep
+            -- bar order.
+            local shown = {}
+            for i = 1, #blocks do
+                if not BlockHidden(blocks[i]) then shown[#shown + 1] = blocks[i] end
+            end
+            blocks = shown
         end
         local blockHoverRegions = {}   -- { id, rgn } Width % control regions
         for i = 1, #blocks do
@@ -2045,7 +2335,6 @@ initFrame:SetScript("OnEvent", function(self)
                 end
                 sizingRow, h = W:DualRow(parent, y,
                     { type = "slider", text = gapLLabel, min = 0, max = 200, step = 1,
-                      tooltip = "Empty space reserved on this side of the block's content.",
                       getValue = function()
                           local l = ns.ContentGapsOf(b)
                           return l
@@ -2056,7 +2345,6 @@ initFrame:SetScript("OnEvent", function(self)
                           if _edbStripRelayout then _edbStripRelayout() end
                       end },
                     { type = "slider", text = gapRLabel, min = 0, max = 200, step = 1,
-                      tooltip = "Empty space reserved on this side of the block's content.",
                       getValue = function()
                           local _, r = ns.ContentGapsOf(b)
                           return r
@@ -2071,7 +2359,7 @@ initFrame:SetScript("OnEvent", function(self)
                 local fillRow
                 fillRow, h = W:DualRow(parent, y,
                     { type = "toggle", text = "Set as 'Fill Remaining Space' Block",
-                      tooltip = "Stretches this block to absorb the space the sized blocks leave over; exactly one block per bar fills.",
+                      tooltip = "Stretches this block to use the leftover space.",
                       disabled = function()
                           return ns.EnsureFillBlock(cfg) == blockId
                       end,
@@ -2087,7 +2375,7 @@ initFrame:SetScript("OnEvent", function(self)
                           end
                       end },
                     { type = "toggle", text = "Force Centered",
-                      tooltip = "Pins this block's content to the exact center of the bar; blocks before it pack left, blocks after pack right. Combined with Fill Remaining, the block also absorbs the leftover space around the center.",
+                      tooltip = "Pins this block to the exact center of the bar.",
                       getValue = function()
                           return cfg.centerBlockId == blockId
                       end,
@@ -2138,20 +2426,24 @@ initFrame:SetScript("OnEvent", function(self)
                       end }
                 else
                     alignLeftCfg = { type = "dropdown", text = "Text Align",
-                      tooltip = "Where the block's content sits inside its slot.",
                       values = alignValues, order = { "LEFT", "CENTER", "RIGHT" },
                       getValue = function()
                           local a = b.align
                           if a == nil then a = "CENTER" end
                           return a
                       end,
-                      setValue = function(v) b.align = v; Apply() end }
+                      setValue = function(v)
+                          b.align = v
+                          -- XP / Rep: a picked alignment also places the bar's
+                          -- label (unset keeps the label left, as it always was).
+                          if b.type == "xprep" then b.labelAlign = v end
+                          Apply()
+                      end }
                 end
                 local alignRow
                 alignRow, h = W:DualRow(parent, y,
                     alignLeftCfg,
                     { type = "slider", text = "Content Scale", min = 50, max = 200, step = 5,
-                      tooltip = "Scales this block's content as a group inside its slot.",
                       getValue = function()
                           local v = b.scale
                           if v == nil then v = 100 end
@@ -2164,7 +2456,7 @@ initFrame:SetScript("OnEvent", function(self)
                 do
                     -- Text Position cog: offsets the TEXT only (factories
                     -- inject these into every text anchor; icons stay put).
-                    EllesmereUI.BuildInlineCog(alignRow._leftRegion, { icon = EllesmereUI.DIRECTIONS_ICON,
+                    EllesmereUI.BuildInlineCog(alignRow._leftRegion, {
                         title = "Text Position",
                         rows = {
                             { type = "slider", label = "X Offset", min = -50, max = 50, step = 1,
@@ -2192,7 +2484,7 @@ initFrame:SetScript("OnEvent", function(self)
 
                     -- Content Position cog (next to Content Scale): offsets
                     -- the WHOLE block content group, text included.
-                    EllesmereUI.BuildInlineCog(alignRow._rightRegion, { icon = EllesmereUI.DIRECTIONS_ICON,
+                    EllesmereUI.BuildInlineCog(alignRow._rightRegion, {
                         title = "Content Position",
                         rows = {
                             { type = "slider", label = "X Offset", min = -50, max = 50, step = 1,
@@ -2311,12 +2603,61 @@ initFrame:SetScript("OnEvent", function(self)
                     end,
                     refreshAlpha = function() return b.useCoinColor and 1 or 0.3 end }
             end
+            -- Crests block: 4th "Crest Colors" swatch on Text Color -- each
+            -- amount tinted with its own tier color. Unlike Gold's coin mode
+            -- this is the nothing-stored DEFAULT, resolved by ns.CrestColorMode
+            -- rather than a forced write, so Custom has to SEED b.color on its
+            -- first click to take the selection (same shape as the Icon Color
+            -- row's Custom/Default pair below).
+            if b.type == "crests" then
+                local sw = colorCfg.swatches
+                local origCustomClick = sw[1].onClick
+                sw[1].onClick = function(self)
+                    if ns.CrestColorMode(b) or b.useClassColor or b.useAccentColor then
+                        b.useCrestColor = nil
+                        b.useClassColor = nil
+                        b.useAccentColor = nil
+                        if b.color == nil then b.color = { r = 1, g = 1, b = 1 } end
+                        ApplyBlockColor(); EllesmereUI:RefreshPage()
+                        return
+                    end
+                    origCustomClick(self)
+                end
+                sw[1].refreshAlpha = function()
+                    if ns.CrestColorMode(b) or b.useClassColor or b.useAccentColor then
+                        return 0.3
+                    end
+                    return 1
+                end
+                for i = 2, 3 do
+                    local origClick = sw[i].onClick
+                    sw[i].onClick = function(...)
+                        b.useCrestColor = nil
+                        return origClick(...)
+                    end
+                end
+                sw[4] = { tooltip = "Crest Colors", hasAlpha = false,
+                    -- Myth gold: the top crest, and the most recognizable of
+                    -- the five as a single preview swatch.
+                    getValue = function() return 1, 0.82, 0 end,
+                    setValue = function() end,
+                    onClick = function()
+                        b.useCrestColor = true
+                        b.useClassColor = nil
+                        b.useAccentColor = nil
+                        ApplyBlockColor(); EllesmereUI:RefreshPage()
+                    end,
+                    refreshAlpha = function() return ns.CrestColorMode(b) and 1 or 0.3 end }
+            end
             -- Optional 4th state-driven swatch on Text Color. Durability gets
             -- the same red->green gradient its icon's Dynamic mode uses; the
             -- location blocks get the zone's PvP ruleset color. NOT the
             -- default in any case: nothing-stored stays custom/white.
             local DYNAMIC_TEXT_BLOCKS = {
                 durability = "Dynamic", location = "Reactive", coords = "Reactive",
+                -- Item level: the crest color of the upgrade track the gear
+                -- sits in (Adventurer green through Myth gold).
+                ilvl = "Band",
             }
             if DYNAMIC_TEXT_BLOCKS[b.type] then
                 local sw = colorCfg.swatches
@@ -2357,7 +2698,6 @@ initFrame:SetScript("OnEvent", function(self)
             if isSpacer then bgRightCfg = { type = "label", text = "" } else bgRightCfg = colorCfg end
             bgRow, h = W:DualRow(parent, y,
                 { type = "toggle", text = "Block Background",
-                  tooltip = "Tints this block's slot with its own color.",
                   getValue = function() return b.bg ~= nil end,
                   setValue = function(v)
                       if v then
@@ -2369,7 +2709,57 @@ initFrame:SetScript("OnEvent", function(self)
                       EllesmereUI:RefreshPage()
                   end },
                 bgRightCfg);  y = y - h
-            do
+            -- The block background's Gradient (the parent's gradient swatch),
+            -- left of the color swatch it starts from: to its own color at the
+            -- background's opacity (bgGradientEnabled / bgGradientDir /
+            -- bgGradientColor on the block). While it is on the color swatch
+            -- dims and a click on it turns it off. Greyed while Block
+            -- Background is off, as the color is.
+            local function BgOff() return b.bg == nil end
+            -- Corner Radius cog nearest the toggle (the block's bgCornerRadius,
+            -- 0 to 16, unset = square), the color swatches left of it. Built
+            -- outside every prebuild guard (the search reads it).
+            EllesmereUI.BuildInlineCog(bgRow._leftRegion, {
+                title = "Corner Radius", tip = "Corner Radius",
+                disabled = BgOff, disabledTooltip = "Enable Block Background",
+                rows = { EllesmereUI.AuraRadiusRow(
+                    function() return b.bgCornerRadius or 0 end,
+                    function(v)
+                        Look.BlockRadius(b, v)
+                        Apply()
+                    end) },
+            })
+            local blockGradient = {
+                tooltip = "Gradient", hasAlpha = false,
+                disabled = BgOff,
+                getValue = function()
+                    local gc = b.bgGradientColor
+                    if gc then return gc.r or 0.20, gc.g or 0.20, gc.b or 0.80, 1 end
+                    return 0.20, 0.20, 0.80, 1
+                end,
+                setValue = function(r, g, b2)
+                    b.bgGradientColor = { r = r, g = g, b = b2 }
+                    Apply()
+                end,
+                gradientPicker = EllesmereUI.GradientPickerKeys(function() return b end,
+                    "bgGradientEnabled", "bgGradientDir", Apply, {
+                    startHasAlpha = true,
+                    start = function()
+                        local c = b.bg
+                        if not c then return 0, 0, 0, 0.5 end
+                        return c.r or 0, c.g or 0, c.b or 0, c.a or 0.5
+                    end,
+                    setStart = function(r, g, b2, a)
+                        b.bg = { r = r, g = g, b = b2, a = a }
+                        Apply()
+                    end,
+                    snapshot = function()
+                        return EllesmereUI.KeySnapshot(b, Apply, "bgGradientEnabled", "bgGradientDir",
+                            "bgGradientColor", "bg")
+                    end,
+                }),
+            }
+            if not EllesmereUI._prebuilding then
                 local rgn = bgRow._leftRegion
                 local ctrl = rgn._control
                 local swatch, updateSwatch = EllesmereUI.BuildColorSwatch(
@@ -2387,8 +2777,9 @@ initFrame:SetScript("OnEvent", function(self)
                         b.bg = { r = r, g = g, b = b2, a = a }
                         Apply()
                     end,
-                    true, 20)
-                PP.Point(swatch, "RIGHT", ctrl, "LEFT", -8, 0)
+                    true, EllesmereUI.INLINE_SWATCH_SIZE)
+                EllesmereUI.PanelPP.Point(swatch, "RIGHT", rgn._lastInline or ctrl, "LEFT", -8, 0)
+                rgn._lastInline = swatch
                 local block = CreateFrame("Frame", nil, swatch)
                 block:SetAllPoints()
                 block:SetFrameLevel(swatch:GetFrameLevel() + 10)
@@ -2397,9 +2788,10 @@ initFrame:SetScript("OnEvent", function(self)
                     EllesmereUI.ShowWidgetTooltip(swatch, EllesmereUI.DisabledTooltip("Enable Block Background"))
                 end)
                 block:SetScript("OnLeave", function() EllesmereUI.HideWidgetTooltip() end)
+                local swAlpha = EllesmereUI.GradientSibling(rgn, swatch, {}, blockGradient, true)
                 local function UpdateState()
                     if b.bg then
-                        swatch:SetAlpha(1)
+                        swatch:SetAlpha(swAlpha())
                         block:Hide()
                     else
                         swatch:SetAlpha(0.3)
@@ -2409,6 +2801,9 @@ initFrame:SetScript("OnEvent", function(self)
                 EllesmereUI.RegisterWidgetRefresh(function() updateSwatch(); UpdateState() end)
                 UpdateState()
             end
+            -- The search finds the gradient, so its list is built outside the prebuild guard.
+            EllesmereUI.BuildInlineSwatches(bgRow._leftRegion, { blockGradient },
+                { disabled = BgOff, disabledTooltip = "Enable Block Background" })
 
             -- Toggle row for a setting whose default is ON: nil has to read as
             -- true, which the `== true` of MkToggle (further down) cannot
@@ -2425,13 +2820,19 @@ initFrame:SetScript("OnEvent", function(self)
             -- Icon Color (icon-bearing blocks only): the same three swatches
             -- as Text Color plus a "Default" swatch. Nothing stored resolves
             -- to the block's themed default (ns.BlockIconDefault).
-            -- The travel block's Icon Color row is handed to the type rows,
-            -- where it pairs with Left Click.
+            -- Deliberately absent: crests. Its icons are inline |T|t escapes
+            -- inside one FontString, which cannot be vertex-tinted (see the
+            -- note by ICON_DEFAULTS in Blocks\Shared.lua).
+            -- WoW Forever has no Mythic+ teleports, so the travel block builds
+            -- no Show M+ Portals toggle there: its Icon Color row is handed to
+            -- the type rows instead, where it pairs with Left Click.
             local travelIconCfg
             local ICON_COLOR_BLOCKS = {
-                durability = true, gold = true, travel = true, currency = true,
-                audio = true, location = true, coords = true, bags = true,
-                ldb = true,
+                durability = true, gold = true, travel = true, spec = true,
+                profession = true, profession2 = true, currency = true,
+                greatvault = true, audio = true, location = true, coords = true,
+                ilvl = true, bags = true,
+                ldb = true, supplies = true,
             }
             if ICON_COLOR_BLOCKS[b.type] then
                 local function IconFlagsOff()
@@ -2444,7 +2845,7 @@ initFrame:SetScript("OnEvent", function(self)
                       getValue = function()
                           local c = b.iconColor
                           if c then return c.r or 1, c.g or 1, c.b or 1 end
-                          return ns.BlockIconDefault(b.type)
+                          return ns.BlockIconDefault(b.type, s)
                       end,
                       setValue = function(r, g, bl)
                           b.iconColor = { r = r, g = g, b = bl }
@@ -2462,7 +2863,7 @@ initFrame:SetScript("OnEvent", function(self)
                               b.useIconAccentColor = nil
                               b.useIconDefaultColor = nil
                               if b.iconColor == nil then
-                                  local dr, dg2, db2 = ns.BlockIconDefault(b.type)
+                                  local dr, dg2, db2 = ns.BlockIconDefault(b.type, s)
                                   b.iconColor = { r = dr, g = dg2, b = db2 }
                               end
                               ApplyBlockColor(); EllesmereUI:RefreshPage()
@@ -2500,7 +2901,7 @@ initFrame:SetScript("OnEvent", function(self)
                       end,
                       refreshAlpha = function() return b.useIconAccentColor and 1 or 0.3 end },
                     { tooltip = "Default", hasAlpha = false,
-                      getValue = function() return ns.BlockIconDefault(b.type) end,
+                      getValue = function() return ns.BlockIconDefault(b.type, s) end,
                       setValue = function() end,
                       onClick = function()
                           -- Mode switch only -- the stored custom color stays
@@ -2520,49 +2921,112 @@ initFrame:SetScript("OnEvent", function(self)
                     -- lowest durability); same mode semantics, clearer name.
                     iconColorCfg.swatches[4].tooltip = "Dynamic"
                 end
+                if b.type == "spec" and s.iconStyle ~= "wow" then
+                    -- Spec defaults to CLASS color: no Default swatch; the Class swatch
+                    -- reads as selected in the nothing-stored state, and a legacy
+                    -- stored Default-mode flag (from when the swatch existed) lights it
+                    -- too -- both render class color.
+                    iconColorCfg.swatches[4] = nil
+                    iconColorCfg.swatches[2].refreshAlpha = function()
+                        if b.useIconClassColor or b.useIconDefaultColor then return 1 end
+                        return (IconFlagsOff() and b.iconColor == nil) and 1 or 0.3
+                    end
+                end
+                if (b.type == "profession" or b.type == "profession2") and s.iconStyle ~= "wow" then
+                    -- Professions default to ACCENT (matches the skill-bar
+                    -- fill), so they carry no Default swatch -- and Accent
+                    -- reads as selected in the nothing-stored state too.
+                    iconColorCfg.swatches[4] = nil
+                    iconColorCfg.swatches[3].refreshAlpha = function()
+                        if b.useIconAccentColor then return 1 end
+                        return (IconFlagsOff() and b.iconColor == nil) and 1 or 0.3
+                    end
+                end
                 -- Gold / travel: a type row rides the Icon Color row's
                 -- otherwise-empty right slot instead of trailing alone below.
                 local iconRowRight = { type = "label", text = "" }
+                if b.type == "travel" and not EllesmereUI.IS_FOREVER then
+                    -- Default ON (nil = shown), so this can't use MkToggle's
+                    -- `== true` read.
+                    iconRowRight = { type = "toggle", text = "Show M+ Portals",
+                      tooltip = "Lets you click ready portals in the tooltip to teleport.",
+                      getValue = function() return s.clickableTeleports ~= false end,
+                      setValue = function(v)
+                          s.clickableTeleports = v and true or false
+                          Apply()
+                      end }
+                end
                 if b.type == "audio" then
                     -- Default ON (nil = shown), so this can't use MkToggle's
                     -- `== true` read.
                     iconRowRight = { type = "toggle", text = "Show Icon",
-                      tooltip = "Shows the audio icon next to the volume bar.",
                       getValue = function() return s.showIcon ~= false end,
                       setValue = function(v)
                           s.showIcon = v and true or false
                           Apply()
                       end }
                 end
-                if b.type == "location" then
-                    iconRowRight = MkToggleOn("Show Icon", "showIcon",
-                        "Shows the map pin next to the zone name.")
+                if b.type == "profession" or b.type == "profession2" then
+                    -- Default ON (nil = shown), so this can't use MkToggle's
+                    -- `== true` read.
+                    iconRowRight = { type = "toggle", text = "Show Icon",
+                      getValue = function() return s.showIcon ~= false end,
+                      setValue = function(v)
+                          s.showIcon = v and true or false
+                          Apply()
+                      end }
+                end
+                if b.type == "spec" then
+                    -- Default ON (nil = shown), so this can't use MkToggle's
+                    -- `== true` read.
+                    iconRowRight = { type = "toggle", text = "Show Icon",
+                      getValue = function() return s.showIcon ~= false end,
+                      setValue = function(v)
+                          s.showIcon = v and true or false
+                          Apply()
+                      end }
+                end
+                if b.type == "supplies" then
+                    iconRowRight = MkToggleOn("Show Icon", "showIcon")
+                elseif b.type == "location" then
+                    iconRowRight = MkToggleOn("Show Icon", "showIcon")
                 elseif b.type == "coords" then
-                    iconRowRight = MkToggleOn("Show Icon", "showIcon",
-                        "Shows the marker icon next to the coordinates.")
+                    iconRowRight = MkToggleOn("Show Icon", "showIcon")
                 elseif b.type == "bags" then
-                    iconRowRight = MkToggleOn("Show Icon", "showIcon",
-                        "Shows the bag icon next to the slot count.")
+                    iconRowRight = MkToggleOn("Show Icon", "showIcon")
                 end
                 if b.type == "durability" then
                     iconRowRight = { type = "toggle", text = "Show Icon",
-                      tooltip = "Shows the icon next to the durability readout.",
                       getValue = function() return s.showIcon == true end,
                       setValue = function(v)
                           s.showIcon = v and true or false
                           Apply()
                       end }
                 end
+                if b.type == "ilvl" then
+                    -- The icon is one of four prefix modes, so the choice
+                    -- rides the Icon Color row rather than a toggle.
+                    iconRowRight = { type = "dropdown", text = "Prefix",
+                      tooltip = "Icon shows the character icon, tinted by the swatches.",
+                      values = { none = "None", short = "ILVL",
+                                 long = "Item Level", icon = "Icon" },
+                      order = { "none", "short", "long", "icon" },
+                      getValue = function()
+                          local p = s.prefix
+                          if p == nil then p = "short" end
+                          return p
+                      end,
+                      setValue = function(v) s.prefix = v; Apply() end }
+                end
                 if b.type == "gold" then
                     iconRowRight = { type = "toggle", text = "Show Silver and Copper",
-                      tooltip = "Shows silver and copper, not just gold.",
                       getValue = function() return s.showSmall == true end,
                       setValue = function(v)
                           s.showSmall = v and true or false
                           Apply()
                       end }
                 end
-                if b.type == "travel" then
+                if b.type == "travel" and EllesmereUI.IS_FOREVER then
                     travelIconCfg = iconColorCfg
                 else
                     _, h = W:DualRow(parent, y,
@@ -2582,13 +3046,15 @@ initFrame:SetScript("OnEvent", function(self)
             end
 
             local typeRows = {}
+            -- Travel: its three click dropdowns, set by the row loop below.
+            local travelClickDD
             if b.type == "audio" then
                 typeRows = {
                     { type = "dropdown", text = "Audio Channel",
-                      tooltip = "Which audio channel the block's volume bar adjusts.",
                       values = { master = "Master", sfx = "Sound Effects",
-                                 music = "Music", ambience = "Ambience" },
-                      order = { "master", "sfx", "music", "ambience" },
+                                 music = "Music", ambience = "Ambience",
+                                 dialog = "Dialog" },
+                      order = { "master", "sfx", "music", "ambience", "dialog" },
                       getValue = function() return s.channel or "master" end,
                       setValue = function(v)
                           s.channel = v
@@ -2601,7 +3067,6 @@ initFrame:SetScript("OnEvent", function(self)
                 -- the minimap clock); toggling stores a per-block override.
                 typeRows = {
                     { type = "toggle", text = "Local Time",
-                      tooltip = "Local computer time instead of server time.",
                       getValue = function()
                           if s.localTime == nil then
                               return GetCVar("timeMgrUseLocalTime") == "1"
@@ -2613,7 +3078,6 @@ initFrame:SetScript("OnEvent", function(self)
                           Apply()
                       end },
                     { type = "toggle", text = "24 Hour Clock",
-                      tooltip = "Use 24-hour time.",
                       getValue = function()
                           if s.twentyFour == nil then
                               return GetCVar("timeMgrUseMilitaryTime") == "1"
@@ -2624,18 +3088,16 @@ initFrame:SetScript("OnEvent", function(self)
                           s.twentyFour = v and true or false
                           Apply()
                       end },
-                    MkToggle("Mail Alert", "showMail", "Shows an envelope icon when you have unread mail."),
-                    MkToggle("Resting Icon", "showResting", "Shows a rest icon while your character is resting."),
+                    MkToggle("Mail Alert", "showMail"),
+                    MkToggle("Resting Icon", "showResting"),
                 }
             elseif b.type == "combat" then
                 typeRows = {
-                    MkToggle("Show Only In Combat", "onlyInCombat",
-                        "Shows the combat status text only while your character is in combat."),
+                    MkToggle("Show Only In Combat", "onlyInCombat"),
                 }
             elseif b.type == "ms" then
                 typeRows = {
                     { type = "dropdown", text = "Latency",
-                      tooltip = "Which latency to show: home, world, or both side by side.",
                       values = { home = "Home", world = "World", both = "Both" },
                       order = { "home", "world", "both" },
                       getValue = function() return ns.LatencyMode(s) end,
@@ -2644,7 +3106,6 @@ initFrame:SetScript("OnEvent", function(self)
                     -- their disabled state off this toggle, so it has to
                     -- rebuild the page (house pattern for inline controls).
                     { type = "toggle", text = "Show Icon",
-                      tooltip = "Shows a house or globe icon marking which latency each value is.",
                       getValue = function() return s.showIcon == true end,
                       setValue = function(v)
                           s.showIcon = v and true or false
@@ -2667,7 +3128,7 @@ initFrame:SetScript("OnEvent", function(self)
                 local INERT_TIP = "This bar sizes its blocks itself, so the width is not this block's to choose."
                 typeRows = {
                     { type = "dropdown", text = "Width",
-                      tooltip = "Automatic follows the zone name. Manual holds the block at a fixed width and clips longer names, so it never shifts the blocks beside it.",
+                      tooltip = "Manual keeps a fixed width and clips longer names.",
                       values = { auto = "Automatic", manual = "Manual" },
                       order = { "auto", "manual" },
                       disabled = WidthInert,
@@ -2694,7 +3155,6 @@ initFrame:SetScript("OnEvent", function(self)
                           end
                       end },
                     { type = "slider", pixel = true, text = "Max Width", min = 60, max = 400, step = 5,
-                      tooltip = "How wide the block stays, whatever the zone is called.",
                       disabled = function()
                           if WidthInert() then return true end
                           return ns.LocationWidthMode(s) ~= "manual"
@@ -2717,13 +3177,11 @@ initFrame:SetScript("OnEvent", function(self)
                           _edbWidthPulse[b] = nil
                           Apply()
                       end },
-                    MkToggleOn("Zone and Subzone", "showSubZone",
-                        "Shows the zone and the subzone together instead of the subzone alone."),
+                    MkToggleOn("Zone and Subzone", "showSubZone"),
                 }
             elseif b.type == "coords" then
                 typeRows = {
                     { type = "dropdown", text = "Decimals",
-                      tooltip = "How precise the coordinates read. More decimals make the block wider.",
                       values = { [0] = "None", [1] = "One", [2] = "Two" },
                       order = { 0, 1, 2 },
                       getValue = function()
@@ -2733,24 +3191,30 @@ initFrame:SetScript("OnEvent", function(self)
                       end,
                       setValue = function(v) s.precision = v; Apply() end },
                     MkToggleOn("Hide in Instance", "hideInInstance",
-                        "Removes the block from the bar in instanced content, where player coordinates are unavailable."),
+                        "Coordinates are unavailable in instances."),
                 }
             elseif b.type == "gold" then
                 typeRows = {
-                    MkToggle("Show Icon", "showIcons", "Shows the coin icon next to the amount."),
-                    MkToggle("Show Bag Space", "showBagSpace", "Shows your free bag slots."),
+                    MkToggle("Show Icon", "showIcons"),
+                    MkToggle("Show Bag Space", "showBagSpace"),
                     -- Off (default) = the letter suffixes; on = coin textures.
                     -- Independent of Coin Colored, which tints those letters.
-                    MkToggle("Coin Icons", "coinIcons", "Uses Blizzard's coin textures instead of the letter suffixes."),
+                    MkToggle("Coin Icons", "coinIcons"),
                     -- Rides the slot next to Coin Icons; the checklist
                     -- dropdown swaps in after the loop (goldTipRow capture).
                     { type = "dropdown", text = "Show Tooltip Data",
-                      tooltip = "Which sections the gold tooltip shows.",
                       values = { __placeholder = "..." }, order = { "__placeholder" },
                       getValue = function() return "__placeholder" end,
                       setValue = function() end },
-                    MkToggle("Abbreviate Amount", "abbreviate",
-                        "Shows large amounts using K/M suffixes (284,208g becomes 284.2Kg) instead of the full grouped number. The tooltip always shows the exact amount."),
+                    MkToggle("Abbreviate Amount", "abbreviate"),
+                    -- Account-wide switch shared with the Bags options (noCapture: Spec
+                    -- Overrides never capture an account setting).
+                    { type = "toggle", text = "Gold Tracking and History", noCapture = true,
+                      tooltip = "Shows the gold of all your characters on hover, from Syndicator.",
+                      disabled = function() return not EllesmereUI.GetGoldLedger().Available() end,
+                      disabledTooltip = "Requires the Syndicator addon.",
+                      getValue = function() return EllesmereUI.GetGoldLedger().IsTracking() end,
+                      setValue = function(v) EllesmereUI.GetGoldLedger().SetTracking(v) end },
                 }
                 -- Force English Units: only where the effective locale actually
                 -- has its own abbreviation algorithm (currently the CJK wan/yi
@@ -2758,11 +3222,29 @@ initFrame:SetScript("OnEvent", function(self)
                 -- locale already gets K/M/B, so the toggle would be a no-op.
                 -- Mirrors the Damage Meters options row (EUI_DamageMeters_Options.lua).
                 if EllesmereUI.LocaleHasNumberAbbreviation() then
-                    typeRows[#typeRows + 1] = MkToggle("Force English Units (K/M/B)", "forceEnglishUnits",
-                        "Always use K/M/B instead of localized units.")
+                    typeRows[#typeRows + 1] = MkToggle("Force English Units (K/M/B)", "forceEnglishUnits")
                 end
+            elseif b.type == "profession" or b.type == "profession2" then
+                typeRows = {
+                    { type = "dropdown", text = "Text Display",
+                      values = { name = "Name and Bar", values = "Values" },
+                      order = { "name", "values" },
+                      getValue = function() return s.textDisplay or "name" end,
+                      setValue = function(v) s.textDisplay = v; Apply() end },
+                }
             elseif b.type == "xprep" then
                 typeRows = {
+                    { type = "dropdown", text = "Text Display",
+                      values = { off = "Off", values = "Values", percentage = "Percentage" },
+                      order = { "off", "values", "percentage" },
+                      getValue = function() return ns.GetXPRepTextDisplay(s) end,
+                      setValue = function(v) s.textDisplay = v; Apply() end },
+                    { type = "dropdown", text = "Text Format",
+                      values = { context = "With Level / Faction", plain = "Value Only" },
+                      order = { "context", "plain" },
+                      getValue = function() return s.textFormat or "context" end,
+                      setValue = function(v) s.textFormat = v; Apply() end,
+                      disabled = function() return ns.GetXPRepTextDisplay(s) == "off" end },
                     { type = "dropdown", text = "Mode",
                       tooltip = "Automatic shows XP while leveling and reputation at max level.",
                       values = { auto = "Automatic", xp = "Experience", rep = "Reputation" },
@@ -2774,67 +3256,119 @@ initFrame:SetScript("OnEvent", function(self)
                       end,
                       setValue = function(v) s.mode = v; Apply() end },
                 }
-            elseif b.type == "travel" then
-                -- Hearthstone dropdown: "random" or a specific owned entry
-                -- from the shared pool (ns.TravelHearthstoneIDs). hsChoice
-                -- nil derives from the legacy randomizeHs boolean, which is
-                -- kept mirrored on write for old readers/exports.
-                local hsValues = { random = "Random Hearthstone" }
-                local hsOrder = { "random" }
-                do
-                    local pool = ns.TravelHearthstoneIDs
-                    local usable = ns.TravelIsUsable
-                    local owned = {}
-                    if pool and usable then
-                        for _, id in ipairs(pool) do
-                            if usable(id) then owned[#owned + 1] = id end
-                        end
-                    end
-                    -- Keep the current pick listed even if it went unowned,
-                    -- so the dropdown shows its label instead of a blank.
-                    local cur = s.hsChoice
-                    if cur == nil then cur = s.randomizeHs and "random" or 6948 end
-                    if type(cur) == "number" then
-                        local seen = false
-                        for _, id in ipairs(owned) do
-                            if id == cur then seen = true; break end
-                        end
-                        if not seen then owned[#owned + 1] = cur end
-                    end
-                    local names = {}
-                    for _, id in ipairs(owned) do
-                        local n
-                        if C_ToyBox and C_ToyBox.GetToyInfo then
-                            local _, tn = C_ToyBox.GetToyInfo(id)
-                            n = tn
-                        end
-                        if not n and C_Item and C_Item.GetItemInfo then
-                            n = C_Item.GetItemInfo(id)
-                        end
-                        names[id] = n or ("Item " .. id)
-                    end
-                    table.sort(owned, function(x, y) return names[x] < names[y] end)
-                    for _, id in ipairs(owned) do
-                        hsValues[id] = names[id]
-                        hsOrder[#hsOrder + 1] = id
-                    end
-                end
+            elseif b.type == "spec" then
                 typeRows = {
-                    { type = "dropdown", text = "Left Click",
-                      tooltip = "Which hearthstone the left click uses. Random Hearthstone picks a random owned variant each cast. Right click always rolls a random one.",
-                      values = hsValues, order = hsOrder,
-                      getValue = function()
-                          local c = s.hsChoice
-                          if c == nil then c = s.randomizeHs and "random" or 6948 end
-                          return c
-                      end,
-                      setValue = function(v)
-                          s.hsChoice = v
-                          s.randomizeHs = (v == "random")
-                          Apply()
-                      end },
+                    MkToggle("Show Loadout Name", "showLoadout"),
+                    MkToggle("Uppercase Text", "useUppercase"),
                 }
-                if travelIconCfg then table.insert(typeRows, 1, travelIconCfg) end
+            elseif b.type == "travel" then
+                local function ChoiceOf(btn) return ns.TravelClickChoice(s, btn) end
+                -- Houses arrive asynchronously: the page refresh lists them (the refill below).
+                ns.TravelRequestHouseList(function()
+                    if EllesmereUI:GetActiveModule() == "EllesmereUIDataBars" then EllesmereUI:RefreshPage() end
+                end)
+                -- Fills values / order in place: a built dropdown keeps reading these tables.
+                local function BuildClickValues(btn, values, order)
+                    wipe(values); wipe(order)
+                    if btn == 3 then values.none = "None"; order[1] = "none" end
+                    values.random = "Random Hearthstone"; order[#order + 1] = "random"
+                    local cur = ChoiceOf(btn)
+                    -- A saved house missing from the list (not loaded yet, or sold) stays listed as "Home".
+                    local houses = ns.TravelHouseChoices()
+                    local curIsHouse = type(cur) == "string" and cur:find("house:", 1, true) == 1
+                    if #houses > 0 or curIsHouse then
+                        order[#order + 1] = "---house"
+                        for _, house in ipairs(houses) do
+                            values[house.key] = house.name
+                            order[#order + 1] = house.key
+                        end
+                        if curIsHouse and not values[cur] then
+                            values[cur] = "Home"
+                            order[#order + 1] = cur
+                        end
+                    end
+                    local curPlaced = type(cur) ~= "number"
+                    local groups = {
+                        { key = "---travel", ids = ns.TravelExtraIDs, usable = ns.TravelExtraUsable },
+                        { key = "---hearth", ids = ns.TravelHearthstoneIDs, usable = ns.TravelIsUsable },
+                    }
+                    for gi, g in ipairs(groups) do
+                        local list, curInGroup = {}, false
+                        if g.ids and g.usable then
+                            for _, id in ipairs(g.ids) do
+                                if id == cur then curInGroup = true end
+                                if g.usable(id) and id ~= cur then list[#list + 1] = id end
+                            end
+                        end
+                        -- Keep the current pick listed even if it went unowned,
+                        -- so the dropdown shows its label instead of a blank.
+                        if not curPlaced and (curInGroup or gi == #groups) then
+                            list[#list + 1] = cur
+                            curPlaced = true
+                        end
+                        if #list > 0 then
+                            local names = {}
+                            for _, id in ipairs(list) do
+                                names[id] = ns.TravelEntryName(id) or ("Item " .. id)
+                            end
+                            table.sort(list, function(a, z) return names[a] < names[z] end)
+                            order[#order + 1] = g.key
+                            for _, id in ipairs(list) do
+                                values[id] = names[id]
+                                order[#order + 1] = id
+                            end
+                        end
+                    end
+                    return values, order
+                end
+                local CLICK_LABELS = { "Left Click", "Right Click", "Middle Click" }
+                local CLICK_KEYS = { "hsChoice", "hsChoiceRight", "hsChoiceMiddle" }
+                local TEXT_LABELS = { "Left Click Text", "Right Click Text", "Middle Click Text" }
+                local TEXT_KEYS = { "textLeft", "textRight", "textMiddle" }
+                local TEXT_VALUES = { location = "Destination", smart = "Cooldown Else Destination",
+                                      both = "Destination and Cooldown", cooldown = "Cooldown Only", none = "None" }
+                local TEXT_ORDER = { "location", "smart", "both", "cooldown", "none" }
+                typeRows = {}
+                local clickVals, clickOrd = {}, {}
+                for btn = 1, 3 do
+                    local vals, ord = BuildClickValues(btn, {}, {})
+                    clickVals[btn], clickOrd[btn] = vals, ord
+                    typeRows[#typeRows + 1] = { type = "dropdown", text = CLICK_LABELS[btn],
+                      values = vals, order = ord,
+                      getValue = function() return ChoiceOf(btn) end,
+                      setValue = function(v)
+                          s[CLICK_KEYS[btn]] = v
+                          -- Mirrored for old readers/exports of the legacy boolean.
+                          if btn == 1 then s.randomizeHs = (v == "random") end
+                          Apply(); EllesmereUI:RefreshPage()
+                      end }
+                    typeRows[#typeRows + 1] = { type = "dropdown", text = TEXT_LABELS[btn],
+                      values = TEXT_VALUES, order = TEXT_ORDER,
+                      getValue = function() return ns.TravelClickTextMode(s, btn) end,
+                      setValue = function(v) s[TEXT_KEYS[btn]] = v; Apply() end,
+                      disabled = function() return ChoiceOf(btn) == "none" end,
+                      disabledTooltip = "Set this click to something other than None.",
+                      rawTooltip = true }
+                end
+                -- Last, so each click keeps its choice and text on one row.
+                if travelIconCfg then typeRows[#typeRows + 1] = travelIconCfg end
+                typeRows[#typeRows + 1] = MkToggle("Show Other Characters", "altHearths",
+                    "Other characters appear after logging in once with this on.")
+                -- A house list that arrived after the build: refill the three menus in place.
+                if not EllesmereUI._prebuilding then
+                    travelClickDD = {}
+                    local clickDD, listGen = travelClickDD, ns.TravelHouseListGen()
+                    EllesmereUI.RegisterWidgetRefresh(function()
+                        local gen = ns.TravelHouseListGen()
+                        if gen == listGen then return end
+                        listGen = gen
+                        for btn = 1, 3 do
+                            BuildClickValues(btn, clickVals[btn], clickOrd[btn])
+                            local dd = clickDD[btn]
+                            if dd and dd._invalidateMenu then dd._invalidateMenu() end
+                        end
+                    end)
+                end
             elseif b.type == "micromenu" then
                 -- Align Content returns here as a type row (its shared-row
                 -- slot hosts the Enable Text toggle instead): anchors the
@@ -2847,7 +3381,6 @@ initFrame:SetScript("OnEvent", function(self)
                 end
                 typeRows = {
                     { type = "dropdown", text = "Align Content",
-                      tooltip = "Where the icon strip sits inside its slot.",
                       values = mmAlignValues, order = { "LEFT", "CENTER", "RIGHT" },
                       getValue = function()
                           local a = b.align
@@ -2855,9 +3388,8 @@ initFrame:SetScript("OnEvent", function(self)
                           return a
                       end,
                       setValue = function(v) b.align = v; Apply() end },
-                    MkToggle("Hide Blizzard Micro Menu", "disableBlizzardMicroMenu", "Hides Blizzard's own micro menu while any bar has this on."),
+                    MkToggle("Hide Blizzard Micro Menu", "disableBlizzardMicroMenu", "Hides Blizzard's micro menu while any bar has this on."),
                     { type = "slider", pixel = true, text = "Menu Spacing", min = 0, max = 16, step = 1,
-                      tooltip = "Gap between the main menu button and the icon row.",
                       getValue = function()
                           local v = s.mainMenuSpacing
                           if v == nil then v = 4 end
@@ -2865,7 +3397,6 @@ initFrame:SetScript("OnEvent", function(self)
                       end,
                       setValue = function(v) s.mainMenuSpacing = v; Apply() end },
                     { type = "slider", pixel = true, text = "Icon Spacing", min = 0, max = 16, step = 1,
-                      tooltip = "Gap between the micro menu icons.",
                       getValue = function()
                           local v = s.iconSpacing
                           if v == nil then v = 2 end
@@ -2875,6 +3406,14 @@ initFrame:SetScript("OnEvent", function(self)
                     -- Individual button toggles live in the "Menu Elements"
                     -- checklist dropdown appended after the shared row loop.
                 }
+            elseif b.type == "supplies" then
+                typeRows = {
+                    { type = "dropdown", text = "Visible Items",
+                      values = { __placeholder = "..." }, order = { "__placeholder" },
+                      getValue = function() return "__placeholder" end,
+                      setValue = function() end },
+                    MkToggle("Show Label", "showLabel"),
+                }
             elseif b.type == "currency" then
                 local cValues, cOrder = ns.BuildCurrencyList()
                 cValues._noLoc = true
@@ -2883,7 +3422,6 @@ initFrame:SetScript("OnEvent", function(self)
                 table.insert(cOrder, 1, 0)
                 typeRows = {
                     { type = "dropdown", text = "Currency",
-                      tooltip = "Pick any currency your character has discovered.",
                       values = cValues, order = cOrder,
                       getValue = function()
                           local id = s.currencyId
@@ -2894,23 +3432,59 @@ initFrame:SetScript("OnEvent", function(self)
                           if v == 0 then s.currencyId = nil else s.currencyId = v end
                           Apply()
                       end },
-                    MkToggle("Show Icon", "showIcon", "Shows the currency icon next to the amount."),
-                    MkToggleOn("Show Description", "showDescription", "Shows the currency's description text in the tooltip. Turn off for a compact tooltip with just the name and the amount."),
+                    MkToggle("Show Icon", "showIcon"),
+                    MkToggleOn("Show Description", "showDescription", "Turn off for a compact tooltip."),
+                }
+            elseif b.type == "crests" then
+                typeRows = {
+                    -- Placeholder: the checklist dropdown swaps into this slot
+                    -- after the row loop (crestListRow capture), same idiom as
+                    -- the gold tooltip checklist.
+                    { type = "dropdown", text = "Crests Shown",
+                      values = { __placeholder = "..." }, order = { "__placeholder" },
+                      getValue = function() return "__placeholder" end,
+                      setValue = function() end },
+                    { type = "dropdown", text = "Separator",
+                      values = { slash = "Slash", line = "Line",
+                                 dash = "Dash", space = "Space" },
+                      order = { "slash", "line", "dash", "space" },
+                      getValue = function()
+                          local v = s.separator
+                          if v == nil then v = "slash" end
+                          return v
+                      end,
+                      setValue = function(v) s.separator = v; Apply() end },
+                    MkToggleOn("Show Icons", "showIcons"),
+                    -- Not an addition but a SWAP: the leading number stops
+                    -- being the spendable amount and becomes the season total.
+                    -- The tooltip always shows both, so it stays the reference.
+                    MkToggle("Show Season Progress", "showSeasonProgress", "Shows crests earned this season, out of the cap, instead of the spendable amount."),
+                    MkToggle("Hide Empty Crests", "hideEmpty"),
+                    { type = "dropdown", text = "Order",
+                      values = { asc = "Lowest First", desc = "Highest First" },
+                      order = { "asc", "desc" },
+                      getValue = function()
+                          if s.reverse == true then return "desc" end
+                          return "asc"
+                      end,
+                      setValue = function(v)
+                          s.reverse = (v == "desc")
+                          Apply()
+                      end },
                 }
             elseif b.type == "bags" then
                 -- Show Icon rides the Icon Color row's right slot above.
                 typeRows = {
                     { type = "dropdown", text = "Display",
-                      tooltip = "Which slot count the block shows.",
                       values = { free = "Free", used = "Used",
                                  freeTotal = "Free / Total", usedTotal = "Used / Total" },
                       order = { "free", "used", "freeTotal", "usedTotal" },
                       getValue = function() return s.value or "free" end,
                       setValue = function(v) s.value = v; Apply() end },
-                    EllesmereUI.BlankRowCfg(),
+                    MkToggle("Include Reagent Bag", "reagent"),
                     -- Inline color swatch built after the row loop (bagsLowRow).
                     { type = "slider", text = "Low Space Warning", min = 0, max = 50, step = 1,
-                      tooltip = "Colors the number when free slots drop below this many; the swatch picks the color. Zero turns it off.",
+                      tooltip = "Colors the count below this many free slots. 0 turns it off.",
                       getValue = function() return s.lowThreshold or 0 end,
                       setValue = function(v)
                           local wasOn = (s.lowThreshold or 0) > 0
@@ -2919,6 +3493,58 @@ initFrame:SetScript("OnEvent", function(self)
                           -- Swatch enable state flips only when crossing zero.
                           if wasOn ~= (v > 0) then EllesmereUI:RefreshPage() end
                       end },
+                }
+            elseif b.type == "mplussummary" then
+                typeRows = {
+                    MkToggle("Hide When Empty", "hideWhenEmpty"),
+                }
+            elseif b.type == "timeplayed" then
+                typeRows = {
+                    MkToggle("Always Show Total", "alwaysTotal",
+                        "Shows total time played, not time at this level."),
+                }
+            elseif b.type == "ilvl" then
+                -- Prefix rides the Icon Color row's right slot above.
+                typeRows = {
+                    { type = "dropdown", text = "Item Level",
+                      tooltip = "Total also counts upgrades in your bags.",
+                      values = { equipped = "Equipped", total = "Total", both = "Both" },
+                      order = { "equipped", "total", "both" },
+                      getValue = function()
+                          local v = s.value
+                          if v == nil then v = "equipped" end
+                          return v
+                      end,
+                      setValue = function(v) s.value = v; Apply() end },
+                    { type = "dropdown", text = "Decimals",
+                      values = { [0] = "None", [1] = "One", [2] = "Two" },
+                      order = { 0, 1, 2 },
+                      getValue = function()
+                          local p = s.precision
+                          if p == nil then p = 0 end
+                          return p
+                      end,
+                      setValue = function(v) s.precision = v; Apply() end },
+                }
+            elseif b.type == "dualspec" then
+                -- The player's own names for the two spec groups. Empty shows
+                -- the group's leading talent tree.
+                local function NameInput(label, key, tip)
+                    return { type = "input", text = label, inputStyle = "popup",
+                        inputWidth = 140, placeholder = "Talent tree name", tooltip = tip,
+                        getValue = function() return s[key] or "" end,
+                        setValue = function(text)
+                            text = strtrim(text or "")
+                            if text == "" then s[key] = nil else s[key] = text:sub(1, 32) end
+                            Apply()
+                        end }
+                end
+                typeRows = {
+                    NameInput("Primary Name", "primaryLabel",
+                        "Shift + Left Click activates these talents. Empty uses the top tree's name."),
+                    NameInput("Secondary Name", "secondaryLabel",
+                        "Shift + Right Click activates these talents. Empty uses the top tree's name."),
+                    MkToggleOn("Show Icon", "showIcon"),
                 }
             elseif b.type == "ldb" then
                 -- Rebuilt on every page draw, never cached: plugins register on
@@ -2939,24 +3565,24 @@ initFrame:SetScript("OnEvent", function(self)
                 end
                 typeRows = {
                     { type = "dropdown", text = "Plugin",
-                      tooltip = "Any LibDataBroker plugin registered right now. One block per plugin -- add the block again for a second one.",
+                      tooltip = "One plugin per block; add another block for a second.",
                       values = lValues, order = lOrder,
                       getValue = function() return s.source or "" end,
                       setValue = function(v)
                           if v == "" then s.source = nil else s.source = v end
                           Apply()
                       end },
-                    MkToggleOn("Show Icon", "showIcon", "Shows the plugin's own icon next to its text."),
+                    MkToggleOn("Show Icon", "showIcon"),
                     MkToggleOn("Show Text", "showText",
-                        "Shows the plugin's text. Off leaves an icon-only block that still carries the plugin's tooltip and clicks."),
-                    MkToggle("Show Label", "showLabel", "Prefixes the plugin's own name to its text."),
+                        "Off leaves an icon-only block."),
+                    MkToggle("Show Label", "showLabel", "Adds the plugin's name before its text."),
                     -- Default ON: broker text arrives carrying the plugin's color
                     -- codes, which would otherwise silently beat the Text Color
                     -- row above and the accent hover.
                     MkToggleOn("Strip Colors", "stripColors",
-                        "Removes the color codes the plugin writes into its own text, so this block's Text Color applies. Off keeps the plugin's colors."),
+                        "Lets this block's Text Color override the plugin's own colors."),
                     { type = "slider", pixel = true, text = "Max Width", min = 0, max = 400, step = 5,
-                      tooltip = "Holds the block at this width and clips longer text, so a plugin whose text keeps changing length never shifts the blocks beside it. Zero sizes the block to whatever the plugin currently says.",
+                      tooltip = "Clips longer text to this width. 0 fits the text.",
                       getValue = function() return s.maxWidth or 0 end,
                       setValue = function(v)
                           if v == 0 then s.maxWidth = nil else s.maxWidth = v end
@@ -2967,16 +3593,65 @@ initFrame:SetScript("OnEvent", function(self)
 
             local msIconRow
             local goldTipRow
+            local crestListRow
             local bagsLowRow
+            -- Icon Style: a plain dropdown, as on the Damage Meters page. It
+            -- fills the next free type-row slot; micromenu puts it beside
+            -- Menu Elements instead. The page refresh re-evaluates the
+            -- style-dependent swatches.
+            local iconStyleCfg
+            if ns.BlockHasIconStyle(b.type) then
+                iconStyleCfg = { type = "dropdown", text = "Icon Style",
+                    values = { custom = "Custom", wow = "Blizzard" },
+                    order = { "custom", "wow" },
+                    -- Item Level shows its icon only as the "Icon" prefix.
+                    disabled = function()
+                        if b.type == "ilvl" then return s.prefix ~= "icon" end
+                        if b.type == "gold" then return s.showIcons == false end
+                        return s.showIcon == false
+                    end,
+                    disabledTooltip = b.type == "ilvl" and "Prefix: Icon" or "Show Icon",
+                    getValue = function() return s.iconStyle or "custom" end,
+                    setValue = function(v)
+                        s.iconStyle = v
+                        Apply()
+                        -- Rebuild: the icon color swatches depend on the style.
+                        EllesmereUI:RefreshPage(true)
+                    end }
+                if b.type ~= "micromenu" then typeRows[#typeRows + 1] = iconStyleCfg end
+            end
             for k = 1, #typeRows, 2 do
                 local rightCfg = typeRows[k + 1]
                 if not rightCfg then rightCfg = { type = "label", text = "" } end
                 row, h = W:DualRow(parent, y, typeRows[k], rightCfg);  y = y - h
+                -- Travel: the first three rows hold the click dropdowns on their left.
+                if travelClickDD and k <= 5 then travelClickDD[(k + 1) / 2] = row._leftRegion._control end
+                if b.type == "supplies" and k == 1 and not EllesmereUI._prebuilding then
+                    local region = row._leftRegion
+                    if region._control then region._control:Hide() end
+                    local dropdown, refresh = EllesmereUI.BuildVisOptsCBDropdown(
+                        region, 210, region:GetFrameLevel() + 2, ns.ClassResourceChoices,
+                        function(key) return ns.ClassResourceShown(s, key) end,
+                        function(key, value)
+                            s.hiddenItems = s.hiddenItems or {}
+                            s.hiddenItems[key] = not value
+                            Apply()
+                        end, nil, 10, true, nil, nil, { undo = true })
+                    EllesmereUI.PanelPP.Point(dropdown, "RIGHT", region, "RIGHT", -20, 0)
+                    region._control = dropdown
+                    region._lastInline = nil
+                    if refresh then EllesmereUI.RegisterWidgetRefresh(refresh) end
+                    parent._edbClickTargets["block:" .. blockId .. ":resources"] =
+                        { section = secHdr, target = row, slotSide = "left" }
+                end
                 -- Latency: the Show Icon toggle rides this row's right slot and
                 -- carries the inline icon-color swatches built after the loop.
                 if b.type == "ms" and k == 1 then msIconRow = row end
                 -- Gold: Show Tooltip Data rides the Coin Icons row's right slot.
                 if b.type == "gold" and k == 3 then goldTipRow = row end
+                -- Crests: the Crests Shown checklist heads the type rows, so
+                -- its placeholder is this row's LEFT slot.
+                if b.type == "crests" and k == 1 then crestListRow = row end
                 -- Bags: Low Space Warning heads the second row (left slot).
                 if b.type == "bags" and k == 3 then bagsLowRow = row end
                 -- Deep-link target for an unconfigured currency block: clicking
@@ -3016,9 +3691,7 @@ initFrame:SetScript("OnEvent", function(self)
             -- Stores on the shared per-block icon keys that IconColorOf already
             -- reads, so nothing stored = Custom white, matching the block's
             -- untinted default -- no migration and no new default key.
-            if msIconRow then
-                local rgn = msIconRow._rightRegion
-                local anchor = rgn._control
+            if msIconRow and not EllesmereUI._prebuilding then
                 local function IconOn() return s.showIcon == true end
                 local function FlagsOff()
                     return not b.useIconClassColor and not b.useIconAccentColor
@@ -3030,43 +3703,24 @@ initFrame:SetScript("OnEvent", function(self)
                     b.useIconDefaultColor = nil
                 end
 
-                -- Built right-to-left off the toggle so they read
                 -- Custom | Class | Accent left-to-right, like Text Color.
-                local specs = {
-                    { tip = "Accent Color",
-                      get = function() return ns.GetAccent() end,
-                      click = function()
-                          ClearFlags(); b.useIconAccentColor = true
-                          ApplyBlockColor(); EllesmereUI:RefreshPage()
-                      end,
-                      on = function() return b.useIconAccentColor == true end },
-                    { tip = "Class Colored",
-                      get = function()
-                          local _, classFile = UnitClass("player")
-                          local cc = classFile and RAID_CLASS_COLORS
-                              and RAID_CLASS_COLORS[classFile]
-                          if cc then return cc.r, cc.g, cc.b end
-                          return 1, 1, 1
-                      end,
-                      click = function()
-                          ClearFlags(); b.useIconClassColor = true
-                          ApplyBlockColor(); EllesmereUI:RefreshPage()
-                      end,
-                      on = function() return b.useIconClassColor == true end },
-                    { tip = "Custom Color",
-                      get = function()
+                -- While Show Icon is off the icons are not drawn, so their
+                -- color is not editable: every swatch blocks.
+                EllesmereUI.BuildInlineSwatches(msIconRow._rightRegion, {
+                    { tooltip = "Custom Color", hasAlpha = false,
+                      getValue = function()
                           local c = b.iconColor
-                          if c then return c.r or 1, c.g or 1, c.b or 1 end
-                          return 1, 1, 1
+                          if c then return c.r or 1, c.g or 1, c.b or 1, 1 end
+                          return 1, 1, 1, 1
                       end,
-                      set = function(r, g, bl)
+                      setValue = function(r, g, bl)
                           b.iconColor = { r = r, g = g, b = bl }
                           ApplyBlockColor()
                       end,
                       -- House multiSwatch convention: a click on an inactive
                       -- custom swatch only selects custom; the picker opens on
                       -- the second click, once custom is already active.
-                      click = function(self)
+                      onClick = function(self)
                           if not FlagsOff() then
                               ClearFlags()
                               ApplyBlockColor(); EllesmereUI:RefreshPage()
@@ -3074,52 +3728,38 @@ initFrame:SetScript("OnEvent", function(self)
                           end
                           if self._eabOrigClick then self._eabOrigClick(self) end
                       end,
-                      on = FlagsOff },
-                }
-
-                for i = 1, #specs do
-                    local sp = specs[i]
-                    local swatch, updateSwatch = EllesmereUI.BuildColorSwatch(
-                        rgn, msIconRow:GetFrameLevel() + 3,
-                        function() local r, g, bl = sp.get(); return r, g, bl, 1 end,
-                        sp.set or function() end,
-                        false, 20)
-                    swatch._eabOrigClick = swatch:GetScript("OnClick")
-                    swatch:SetScript("OnClick", function(self) sp.click(self) end)
-                    swatch:HookScript("OnEnter", function()
-                        EllesmereUI.ShowWidgetTooltip(swatch, sp.tip)
-                    end)
-                    swatch:HookScript("OnLeave", function() EllesmereUI.HideWidgetTooltip() end)
-                    PP.Point(swatch, "RIGHT", anchor, "LEFT", -8, 0)
-                    anchor = swatch
-
-                    -- Blocking overlay while Show Icon is off: the icons are
-                    -- not drawn, so their color is not editable.
-                    local block = CreateFrame("Frame", nil, swatch)
-                    block:SetAllPoints()
-                    block:SetFrameLevel(swatch:GetFrameLevel() + 10)
-                    block:EnableMouse(true)
-                    block:SetScript("OnEnter", function()
-                        EllesmereUI.ShowWidgetTooltip(swatch, EllesmereUI.DisabledTooltip("Show Icon"))
-                    end)
-                    block:SetScript("OnLeave", function() EllesmereUI.HideWidgetTooltip() end)
-
-                    local function UpdateState()
-                        if not IconOn() then
-                            swatch:SetAlpha(0.3); block:Show()
-                        else
-                            swatch:SetAlpha(sp.on() and 1 or 0.3); block:Hide()
-                        end
-                    end
-                    EllesmereUI.RegisterWidgetRefresh(function() updateSwatch(); UpdateState() end)
-                    UpdateState()
-                end
-                rgn._lastInline = anchor
+                      refreshAlpha = function() return FlagsOff() and 1 or 0.3 end },
+                    { tooltip = "Class Colored", hasAlpha = false,
+                      getValue = function()
+                          local _, classFile = UnitClass("player")
+                          local cc = classFile and RAID_CLASS_COLORS
+                              and RAID_CLASS_COLORS[classFile]
+                          if cc then return cc.r, cc.g, cc.b, 1 end
+                          return 1, 1, 1, 1
+                      end,
+                      setValue = function() end,
+                      onClick = function()
+                          ClearFlags(); b.useIconClassColor = true
+                          ApplyBlockColor(); EllesmereUI:RefreshPage()
+                      end,
+                      refreshAlpha = function() return b.useIconClassColor == true and 1 or 0.3 end },
+                    { tooltip = "Accent Color", hasAlpha = false,
+                      getValue = function() local r, g, bl = ns.GetAccent(); return r, g, bl, 1 end,
+                      setValue = function() end,
+                      onClick = function()
+                          ClearFlags(); b.useIconAccentColor = true
+                          ApplyBlockColor(); EllesmereUI:RefreshPage()
+                      end,
+                      refreshAlpha = function() return b.useIconAccentColor == true and 1 or 0.3 end },
+                }, {
+                    disabled = function() return not IconOn() end,
+                    disabledTooltip = "Show Icon",
+                })
             end
 
             -- Bags low space color: inline on the threshold slider, disabled
             -- (house pattern) while the threshold is zero.
-            if bagsLowRow then
+            if bagsLowRow and not EllesmereUI._prebuilding then
                 local rgn = bagsLowRow._leftRegion
                 local swatch, updateSwatch = EllesmereUI.BuildColorSwatch(
                     rgn, bagsLowRow:GetFrameLevel() + 3,
@@ -3133,8 +3773,8 @@ initFrame:SetScript("OnEvent", function(self)
                         s.lowColor = { r = r, g = g, b = bl }
                         Apply()
                     end,
-                    false, 20)
-                PP.Point(swatch, "RIGHT", rgn._control, "LEFT", -8, 0)
+                    false, EllesmereUI.INLINE_SWATCH_SIZE)
+                EllesmereUI.PanelPP.Point(swatch, "RIGHT", rgn._control, "LEFT", -8, 0)
                 local blk = CreateFrame("Frame", nil, swatch)
                 blk:SetAllPoints()
                 blk:SetFrameLevel(swatch:GetFrameLevel() + 5)
@@ -3159,11 +3799,12 @@ initFrame:SetScript("OnEvent", function(self)
                 -- Show Tooltip Data: ONE checklist dropdown for the gold
                 -- tooltip's sections (same placeholder-swap idiom as the
                 -- micro menu's Menu Elements below). Characters includes the
-                -- Total. Both default ON. The
+                -- Warbank row and the Total. All three default ON. The
                 -- placeholder itself is the Coin Icons row's right slot.
                 local GOLD_TIP_ELEMENTS = {
                     { key = "tipSession",    label = "Session" },
                     { key = "tipCharacters", label = "Characters" },
+                    { key = "tipToken",      label = "WoW Token" },
                 }
                 if not EllesmereUI._prebuilding then
                     local rightRgn = goldTipRow._rightRegion
@@ -3176,14 +3817,55 @@ initFrame:SetScript("OnEvent", function(self)
                         end,
                         function(k, v)
                             if v then s[k] = true else s[k] = false end
-                        end)
-                    PP.Point(cbDD, "RIGHT", rightRgn, "RIGHT", -20, 0)
+                        end, nil, nil, nil, nil, nil, { undo = true })
+                    EllesmereUI.PanelPP.Point(cbDD, "RIGHT", rightRgn, "RIGHT", -20, 0)
                     rightRgn._control = cbDD
                     rightRgn._lastInline = nil
                     if cbDDRefresh then EllesmereUI.RegisterWidgetRefresh(cbDDRefresh) end
                 end
             end
 
+            if b.type == "crests" and crestListRow then
+                -- Crests Shown: ONE checklist dropdown for the season's crest
+                -- tiers (same placeholder-swap idiom as Menu Elements below).
+                -- Labels come from the live currency names so they follow the
+                -- client's locale; the tier keys (t1..t5) are what gets stored,
+                -- so a season's id swap keeps the selection. All default ON.
+                -- Function form: the list re-evaluates on every menu open, so a
+                -- crest whose name had not landed yet at page-build time is not
+                -- stuck showing its id.
+                local function CrestElements()
+                    local out = {}
+                    for i = 1, #ns.CRESTS do
+                        local c = ns.CRESTS[i]
+                        local name
+                        if C_CurrencyInfo and C_CurrencyInfo.GetCurrencyInfo then
+                            local info = C_CurrencyInfo.GetCurrencyInfo(c.id)
+                            if info then name = info.name end
+                        end
+                        out[i] = { key = c.key, label = name or ("#" .. c.id) }
+                    end
+                    return out
+                end
+                if not EllesmereUI._prebuilding then
+                    local leftRgn = crestListRow._leftRegion
+                    if leftRgn._control then leftRgn._control:Hide() end
+                    local cbDD, cbDDRefresh = EllesmereUI.BuildVisOptsCBDropdown(
+                        leftRgn, 210, leftRgn:GetFrameLevel() + 2,
+                        CrestElements,
+                        function(k)
+                            return s[k] ~= false
+                        end,
+                        function(k, v)
+                            if v then s[k] = true else s[k] = false end
+                            Apply()
+                        end, nil, nil, nil, nil, nil, { undo = true })
+                    EllesmereUI.PanelPP.Point(cbDD, "RIGHT", leftRgn, "RIGHT", -20, 0)
+                    leftRgn._control = cbDD
+                    leftRgn._lastInline = nil
+                    if cbDDRefresh then EllesmereUI.RegisterWidgetRefresh(cbDDRefresh) end
+                end
+            end
 
             if b.type == "micromenu" then
                 -- Menu Elements: ONE checklist dropdown for the individual
@@ -3195,38 +3877,106 @@ initFrame:SetScript("OnEvent", function(self)
                     { key = "social",  label = "Social" },
                     { key = "char",    label = "Character" },
                     { key = "spell",   label = "Spellbook" },
-                    { key = "talent",  label = "Talents" },
                     { key = "ach",     label = "Achievements" },
                     { key = "quest",   label = "Quests" },
-                    { key = "lfg",     label = "Dungeon Finder" },
+                    { key = "lfg",     label = "Group Finder" },
                     { key = "pvp",     label = "PvP" },
+                    { key = "housing", label = "Housing" },
+                    { key = "journal", label = "Adventure Journal" },
+                    { key = "pet",     label = "Collections" },
+                    { key = "shop",    label = "Shop" },
                     { key = "help",    label = "Help" },
                 }
+                -- WoW Forever has separate Talents, Professions and Legacy
+                -- buttons, right after the Spellbook.
+                if EllesmereUI.IS_FOREVER then
+                    for i, el in ipairs(MM_ELEMENTS) do
+                        if el.key == "spell" then
+                            table.insert(MM_ELEMENTS, i + 1, { key = "talent", label = "Talents" })
+                            table.insert(MM_ELEMENTS, i + 2, { key = "profession", label = "Professions" })
+                            table.insert(MM_ELEMENTS, i + 3, { key = "legacy", label = "Legacy" })
+                            break
+                        end
+                    end
+                end
                 local mmRow
                 mmRow, h = W:DualRow(parent, y,
                     { type = "dropdown", text = "Menu Elements",
-                      tooltip = "Which micro menu buttons this block shows.",
                       values = { __placeholder = "..." }, order = { "__placeholder" },
                       getValue = function() return "__placeholder" end,
                       setValue = function() end },
-                    { type = "label", text = "" });  y = y - h
+                    iconStyleCfg or EllesmereUI.BlankRowCfg());  y = y - h
                 do
                     local leftRgn = mmRow._leftRegion
                     if leftRgn._control then leftRgn._control:Hide() end
-                    local cbDD, cbDDRefresh = EllesmereUI.BuildVisOptsCBDropdown(
+                    -- Rows follow the block's saved button order.
+                    local labels, items = {}, {}
+                    for _, el in ipairs(MM_ELEMENTS) do labels[el.key] = el.label end
+                    for _, key in ipairs(ns.GetMicroMenuOrder(s, {})) do
+                        if labels[key] then items[#items + 1] = { key = key, label = labels[key] } end
+                    end
+                    local cbDD, cbDDRefresh = EllesmereUI.BuildReorderCBDropdown(
                         leftRgn, 210, leftRgn:GetFrameLevel() + 2,
-                        MM_ELEMENTS,
+                        items,
                         function(k)
-                            return s[k] ~= false
+                            return ns.MicroMenuButtonOn(s, k)
                         end,
                         function(k, v)
                             if v then s[k] = true else s[k] = false end
                             Apply()
-                        end)
-                    PP.Point(cbDD, "RIGHT", leftRgn, "RIGHT", -20, 0)
+                        end,
+                        { undoDeep = function() return s end, undoAfter = function() Apply() end, setOrder = function(keys) ns.SetMicroMenuOrder(s, keys); Apply() end })
+                    EllesmereUI.PanelPP.Point(cbDD, "RIGHT", leftRgn, "RIGHT", -20, 0)
                     leftRgn._control = cbDD
                     leftRgn._lastInline = nil
                     if cbDDRefresh then EllesmereUI.RegisterWidgetRefresh(cbDDRefresh) end
+                end
+
+                local notesRow
+                notesRow, h = W:DualRow(parent, y,
+                    { type = "toggle", text = "Show Guild Notes",
+                      tooltip = "Shows members' public notes in the Guild tooltip.",
+                      getValue = function() return s.showGuildNotes == true end,
+                      setValue = function(v)
+                          s.showGuildNotes = v and true or false
+                          Apply(); EllesmereUI:RefreshPage()
+                      end },
+                    EllesmereUI.BlankRowCfg());  y = y - h
+                if not EllesmereUI._prebuilding then
+                    local rgn = notesRow._leftRegion
+                    local swatch, updateSwatch = EllesmereUI.BuildColorSwatch(
+                        rgn, notesRow:GetFrameLevel() + 3,
+                        function()
+                            local c = s.guildNoteColor
+                            if not c then return 0.925, 0.839, 0.447 end
+                            return c.r or 0.925, c.g or 0.839, c.b or 0.447
+                        end,
+                        function(r, g, b2)
+                            s.guildNoteColor = { r = r, g = g, b = b2 }
+                            Apply()
+                        end,
+                        false, EllesmereUI.INLINE_SWATCH_SIZE)
+                    EllesmereUI.PanelPP.Point(swatch, "RIGHT", rgn._control, "LEFT", -8, 0)
+                    rgn._lastInline = swatch
+                    local block = CreateFrame("Frame", nil, swatch)
+                    block:SetAllPoints()
+                    block:SetFrameLevel(swatch:GetFrameLevel() + 10)
+                    block:EnableMouse(true)
+                    block:SetScript("OnEnter", function()
+                        EllesmereUI.ShowWidgetTooltip(swatch, EllesmereUI.DisabledTooltip("Show Guild Notes"))
+                    end)
+                    block:SetScript("OnLeave", function() EllesmereUI.HideWidgetTooltip() end)
+                    local function UpdateState()
+                        if s.showGuildNotes == true then
+                            swatch:SetAlpha(1)
+                            block:Hide()
+                        else
+                            swatch:SetAlpha(0.3)
+                            block:Show()
+                        end
+                    end
+                    EllesmereUI.RegisterWidgetRefresh(function() updateSwatch(); UpdateState() end)
+                    UpdateState()
                 end
             end
 
@@ -3238,7 +3988,7 @@ initFrame:SetScript("OnEvent", function(self)
         -- (just that control, not the whole section), wash that block 8 percent white
         -- on BOTH the preview segment and the live bar slot. Poll watcher is parented
         -- to the page wrapper, so it stops (and clears) when the page hides.
-        if #blockHoverRegions > 0 then
+        if #blockHoverRegions > 0 and not EllesmereUI._prebuilding then
             local watcher = CreateFrame("Frame", nil, parent)
             watcher:SetSize(1, 1)
             local acc = 0
@@ -3294,7 +4044,13 @@ initFrame:SetScript("OnEvent", function(self)
         -- navigation paths use, and the same pre-build guard: a hidden search pre-build
         -- would steal the shared glow frame for rows nobody can see.
         if not EllesmereUI._prebuilding then
-            C_Timer.After(0.05, RearmHeldGlow)
+            -- A kept page wrapper dressed again by a newer build by then holds
+            -- that build's rows, and that build re-arms on its own.
+            local gen = Pool.Gen(parent)
+            C_Timer.After(0.05, function()
+                if Pool.Gen(parent) ~= gen then return end
+                RearmHeldGlow()
+            end)
         end
 
         return math.abs(y)
@@ -3307,6 +4063,11 @@ initFrame:SetScript("OnEvent", function(self)
     --  preview strip navigates through _edbNavigateFn directly.
     ---------------------------------------------------------------------------
     function ns.OpenBlockSettings(barId, blockId, settingKey)
+        -- The options never open in combat; nor does the scroll below run then.
+        if InCombatLockdown() then
+            EllesmereUI.PrintError("Cannot open options during combat.")
+            return
+        end
         local key = "block:" .. blockId .. ":" .. settingKey
         EllesmereUI:NavigateToElementSettings("EllesmereUIDataBars", PAGE_DATABARS, nil,
             function()
@@ -3319,6 +4080,22 @@ initFrame:SetScript("OnEvent", function(self)
         C_Timer.After(0.05, function()
             if _edbNavigateFn then _edbNavigateFn(key) end
         end)
+    end
+
+    ---------------------------------------------------------------------------
+    --  The live bar measures its auto-sized blocks in its own layout pass,
+    --  which the runtime runs a frame after a change applies, so a strip
+    --  solved in the same frame as the change (a new bar, an added block)
+    --  holds the extents from before that pass. The runtime reports each
+    --  finished pass here, and the strip re-solves while it shows that bar.
+    ---------------------------------------------------------------------------
+    function ns.OnBarLaidOut(barId)
+        local host = _edbPreviewHost
+        if barId ~= _edbStripBarId or not (_edbStripRelayout and host and host:IsVisible()) then return end
+        -- A reorder drag (the strip's only OnUpdate) owns the segment
+        -- positions until it ends.
+        if host:GetScript("OnUpdate") then return end
+        _edbStripRelayout()
     end
 
     ---------------------------------------------------------------------------
@@ -3342,10 +4119,17 @@ initFrame:SetScript("OnEvent", function(self)
                 _edbStripRelayout()
             end
         end,
+        -- The Reset Settings tab's question names the one bar this reset touches.
+        resetMessage = function()
+            local p = ns.GetProfile()
+            local cfg = p and ((p.selectedBarId and ns.GetBar(p.selectedBarId)) or (p.bars and p.bars[1]))
+            if not (cfg and cfg.name) then return nil end
+            return EllesmereUI.Lf("Are you sure you want to reset the data bar selected on the Data Bars page (%1$s) to its default look? Its blocks are kept. This will reload your UI.", cfg.name)
+        end,
         onReset = function()
             -- Resets the SELECTED bar's appearance/behavior to defaults;
             -- keeps its id, name and blocks. Never wipes the bar list.
-            -- (The framework's footer button confirms and reloads for us.)
+            -- (The Reset Settings tab confirms and reloads for us.)
             local p = ns.GetProfile()
             if not p then return end
             local cfg = nil
@@ -3359,6 +4143,9 @@ initFrame:SetScript("OnEvent", function(self)
             cfg.fontScale = 100
             cfg.theme = { style = "eui", euiAlpha = 0.5, modernColor = { r = 0.067, g = 0.067, b = 0.067, a = 0.95 } }
             cfg.hideBorder = nil
+            -- Border Style and Corner Radius: unset = the 1 px outline, square.
+            cfg.borderTexture, cfg.borderSize, cfg.borderSizePx, cfg.borderColor = nil, nil, nil, nil
+            cfg.borderCornerRadius = nil
             cfg.visibility = "always"
             cfg.visibilityModes = nil
             cfg.visibilityMatch = nil

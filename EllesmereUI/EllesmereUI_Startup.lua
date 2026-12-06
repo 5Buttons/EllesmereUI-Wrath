@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUI_Startup.lua
 --  Runs as early as possible (first file after the Lite framework).
@@ -18,6 +18,7 @@ local ADDON_NAME = ...
 --                    the user's current Blizzard scale and save it.
 -------------------------------------------------------------------------------
 do
+    local GetPhysicalScreenSize = GetPhysicalScreenSize
     local dbReady = false
     local scaleKnown = false   -- true when ppUIScale was already saved
 
@@ -55,7 +56,7 @@ do
 
             if not EllesmereUIDB then EllesmereUIDB = {} end
 
-            local _, physH = EllesmereUI.GetScreenSize()
+            local _, physH = GetPhysicalScreenSize()
             local perfect = 768 / physH
             local function PixelBestSize()
                 return max(0.4, min(perfect, 1.15))
@@ -149,16 +150,16 @@ do
                 -- screen fraction on any display, and 4K seeds 1.5 to read exactly like
                 -- a 2K monitor. Floored at 1 so 1080p (which runs a slightly larger
                 -- fraction, uncomplained-about) keeps its current size rather than
-                -- shrinking, then snapped onto the dropdown's real steps (see
-                -- EllesmereUI.SnapPanelScale) -- an off-menu value leaves the control
-                -- reading 100% while the panel renders larger.
+                -- shrinking, then snapped onto the Window Scale slider's 5% steps
+                -- (see EllesmereUI.SnapPanelScale), so the slider reads exactly what
+                -- the panel renders at.
                 --
                 -- This sits INSIDE the ppUIScale == nil guard on purpose: it is
                 -- the first-install path only. Existing saves never reach here
                 -- (returning users return at scaleKnown above) and are seeded by
                 -- the panel_scale_highdpi_reset_v3 migration instead.
                 if EllesmereUIDB.panelScale == nil then
-                    local _, physH = EllesmereUI.GetScreenSize()
+                    local _, physH = GetPhysicalScreenSize()
                     if type(physH) == "number" and physH > 0 then
                         local seeded = max(1, min(physH / 1440, 2))
                         EllesmereUIDB.panelScale =
@@ -234,7 +235,7 @@ local function ApplyUnitNameFont()
     local fonts = EllesmereUIDB and EllesmereUIDB.fonts
     local name = fonts and fonts.unitNameFont
     if not name or name == "" then return end
-    local path = fonts.unitNameFontPath
+    local path = EllesmereUI.CurrentFontPath(fonts.unitNameFontPath)
     if not ProbeFont(path) and EllesmereUI and EllesmereUI.ResolveFontName then
         -- Advisory probe (see ApplyCombatTextFont): a live resolve of the saved
         -- name is better evidence than a probe that false-negatives on macOS
@@ -349,13 +350,17 @@ do
     local function TryRealFont(path)
         local f = _G.CombatTextFont
         if not f then return nil end
-        return (pcall(f.SetFont, f, path, 120, ""))
+        -- 64 is the height Blizzard declares for this font (SystemFont_World);
+        -- Blizzard_CombatText sets the drawn height itself.
+        return (pcall(f.SetFont, f, path, 64, ""))
     end
 
     local function ApplyCombatTextFont()
         local db = EllesmereUIDB
         local saved = db and db.fctFont
         if not saved or type(saved) ~= "string" or saved == "" then return end
+        saved = EllesmereUI.CurrentFontPath(saved)
+        if not EllesmereUI.CombatTextFontCoversLocale(saved) then return end
         local fontPath = saved
         local smName = saved:match("^smf:(.+)")
         if smName then
@@ -429,7 +434,7 @@ do
             self:UnregisterEvent("PLAYER_ENTERING_WORLD")
         elseif addonName == "Blizzard_CombatText"
             or not (EllesmereUIDB and EllesmereUIDB.fctFont)
-            or (IsAddOnLoaded("Blizzard_CombatText")) then
+            or (C_AddOns and C_AddOns.IsAddOnLoaded and C_AddOns.IsAddOnLoaded("Blizzard_CombatText")) then
             -- The watch exists to restyle the load-on-demand CombatTextFont
             -- object at its actual load (our own addon always fires first, so
             -- retiring on the first match missed it). Retire it once that has
@@ -443,7 +448,7 @@ end
 -- NOTE: the global _G.STANDARD_TEXT_FONT override that used to live here was
 -- removed. It was gated on the "Reskin Blizzard Elements" (customTooltips) toggle
 -- and read a dead legacy key (EllesmereUIDB.fontSettings.global), so it always
--- forced STANDARD_TEXT_FONT to the bundled Expressway.TTF -- a Latin-only face --
+-- forced STANDARD_TEXT_FONT to the bundled EUI Highway.ttf -- a Latin-only face --
 -- regardless of the user's actual font choice. In CJK/Cyrillic locales that broke
 -- glyphs across the whole Blizzard UI AND other addons (square boxes), because it
 -- bypassed the locale-aware ResolveFontName fallback.
@@ -472,17 +477,18 @@ do
         self:UnregisterAllEvents()
         if not EllesmereUIDB then EllesmereUIDB = {} end
         if EllesmereUIDB.bagsUserChosen then return end
+        if not C_AddOns or not C_AddOns.GetAddOnEnableState then return end
         -- If we previously auto-disabled bags but the user re-enabled it
         -- (via Blizzard addon list or any other means), respect their choice.
-        local bagsEnabled = EllesmereUI.AddOnEnabled("EllesmereUIBags")
+        local bagsEnabled = C_AddOns.GetAddOnEnableState("EllesmereUIBags") > 0
         if EllesmereUIDB.bagsAutoDisabled and bagsEnabled then
             EllesmereUIDB.bagsUserChosen = true
             EllesmereUIDB.bagsAutoDisabled = nil
             return
         end
         for _, name in ipairs(BAG_ADDONS) do
-            if EllesmereUI.AddOnEnabled(name) then
-                DisableAddOn("EllesmereUIBags")
+            if C_AddOns.GetAddOnEnableState(name) > 0 then
+                C_AddOns.DisableAddOn("EllesmereUIBags")
                 EllesmereUIDB.bagsAutoDisabled = true
                 return
             end
@@ -496,23 +502,32 @@ end
 -- with zero cost. If a prior build auto-disabled it, re-enabling once sticks -- the
 -- latch keys dataBarsAutoDisabled/dataBarsUserChosen are simply no longer read.)
 
+-- Retire stale EllesmereUIBasics copies: the v6.6 split shim was removed from the
+-- package, but updaters that don't prune deleted folders leave the old copy
+-- installed (inert -- its one file is comments only). Disable it so it drops off
+-- the AddOn List; DisableAddOn is deferred by design, so it takes effect next
+-- session. Zero cost once the folder is gone (DoesAddOnExist is false).
+if C_AddOns and C_AddOns.DoesAddOnExist and C_AddOns.DoesAddOnExist("EllesmereUIBasics")
+   and C_AddOns.GetAddOnEnableState and C_AddOns.GetAddOnEnableState("EllesmereUIBasics") > 0 then
+    C_AddOns.DisableAddOn("EllesmereUIBasics")
+end
 
+-- Forever Essentials ships only a _Camelot TOC, which no other client reads, so
+-- a clean install is not listed outside Forever. A copy extracted over an older
+-- build keeps its stale plain TOC and shows as an out-of-date, incompatible row;
+-- disable it there (next session) so the login warning stops. Never on Forever,
+-- where the module is live. Zero cost once the stale TOC is gone.
+if EUI_CLIENT_FOREVER ~= true and C_AddOns and C_AddOns.DoesAddOnExist
+   and C_AddOns.DoesAddOnExist("EllesmereUIForeverEssentials")
+   and C_AddOns.GetAddOnEnableState("EllesmereUIForeverEssentials") > 0 then
+    C_AddOns.DisableAddOn("EllesmereUIForeverEssentials")
+end
 
--- /rl reload shortcut -- only
+-- /rl reload shortcut -- only while no other addon owns it. A slash command
+-- runs inside the Enter keypress, where every client lets addon code reload.
 if not SlashCmdList["RL"] then
     SlashCmdList["RL"] = function()
-        -- The Forever client blocks ReloadUI() from addon code; the reload
-        -- popup stands in there, or a chat line in combat (the popup's
-        -- button cannot reload then). Retail reloads at once.
-        if EllesmereUI and EllesmereUI.IS_FOREVER and EllesmereUI.RequestReload then
-            if InCombatLockdown() then
-                EllesmereUI.PrintError(EllesmereUI.L("Cannot reload during combat. Type /reload instead."))
-                return
-            end
-            EllesmereUI.RequestReload(EllesmereUI.L("Reload UI"), EllesmereUI.L("Reload the UI now?"))
-        else
-            ReloadUI()
-        end
+        ReloadUI()
     end
     SLASH_RL1 = "/rl"
 end

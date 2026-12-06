@@ -1,11 +1,11 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -------------------------------------------------------------------------------
 --  EUI_UnitFrames_Engine.lua
 --
 --  The unit-frame update engine: event routing and repaint scheduling for the
 --  single-unit frames (player/target/focus/pet/tot/fot/boss1-5). Owns NOTHING
---  visual -- painters live in EllesmereUIUnitFrames.lua and are registered per
---  channel; this file decides only WHO gets painted and WHEN.
+--  visual -- painters live in the other EUI_UnitFrames_*.lua files and are
+--  registered per channel; this file decides only WHO gets painted and WHEN.
 --
 --  Design rules:
 --  - One tracker frame per unit token, created once, events registered via
@@ -17,22 +17,27 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --    "vehicle", the pet frame's for both "pet" and "player". Painters read
 --    frame._euiUnit (the live token) at paint time, so a vehicle swap needs no
 --    event surgery at all.
---  - targettarget/focustarget have no unit events; ONE shared 0.5s ticker
---    repaints them (value channels every tick, identity channels only when
---    the GUID actually changed). The ticker frame is hidden -- and therefore
---    completely idle -- whenever neither frame is shown.
+--  - targettarget/focustarget have no unit events of their own; ONE shared
+--    0.5s ticker repaints them (value channels every tick, identity channels
+--    only when the GUID actually changed), and the parent unit's UNIT_TARGET
+--    (the target's or focus's own target changing: a mob turning on someone
+--    else, a tank swap) repaints them at once, so the occupant never waits
+--    out a tick. The ticker frame is hidden -- and therefore completely idle
+--    -- whenever neither frame is shown.
 --  - Same-frame dedupe: each (frame, channel) paint is stamped with a global
 --    generation + GetTime pair; stacked triggers inside one frame collapse to
 --    one paint (heal prediction adds one trailing next-frame paint for a
 --    deduped repeat, see predFlush). The player's power value channel is
 --    never stamped: its events only mark the frame, and one flush pass
---    paints it (see valFlush).
+--    paints it (see valFlush). The text channel is not stamped either: its
+--    painter collapses per zone (PaintText in EUI_UnitFrames_Text.lua).
 -------------------------------------------------------------------------------
 
 local ADDON_NAME, ns = ...
 local EllesmereUI = _G.EllesmereUI
 if not EllesmereUI then return end
 
+local issecretvalue = _G.issecretvalue
 local UnitExists, UnitGUID, GetTime = UnitExists, UnitGUID, GetTime
 local CreateFrame = CreateFrame
 
@@ -41,7 +46,7 @@ ns.Engine = Engine
 
 -------------------------------------------------------------------------------
 --  Painter registry: channel -> fn(frame, unit, event). Registered once by the
---  main file. A channel with no painter is simply never scheduled.
+--  owning file. A channel with no painter is simply never scheduled.
 -------------------------------------------------------------------------------
 local painters = {}
 
@@ -89,7 +94,7 @@ local CHANNEL_EVENTS = {
     -- free (Blizzard's CUF needs health-driven prediction repaints only
     -- because its bars compute widths in Lua). Max range changes still ride
     -- UNIT_MAXHEALTH; the event-less shield clear rides the belt.
-    absorb   = { "UNIT_HEALTH", "UNIT_MAXHEALTH",
+    absorb   = { "UNIT_MAXHEALTH",
                  "UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_HEAL_ABSORB_AMOUNT_CHANGED",
                  "UNIT_MAX_HEALTH_MODIFIERS_CHANGED" },
     portrait = { "UNIT_PORTRAIT_UPDATE", "UNIT_MODEL_CHANGED", "UNIT_CONNECTION" },
@@ -106,11 +111,16 @@ local CHANNEL_EVENTS = {
 -- power change (UNIT_POWER_UPDATE is throttled), and moves only the bar value
 -- and the power text through the value flush below; the power channel keeps
 -- the full paint on its own events.
+local BORDER_COLOR_EVENTS = { "UNIT_FACTION", "UNIT_FLAGS", "UNIT_NAME_UPDATE", "UNIT_PORTRAIT_UPDATE", "UNIT_MODEL_CHANGED" }
 local OPTIN_EVENTS = {
-    healpred = { "UNIT_HEAL_PREDICTION", "UNIT_HEALTH", "UNIT_MAXHEALTH",
+    healpred = { "UNIT_HEAL_PREDICTION", "UNIT_MAXHEALTH",
                  "UNIT_HEAL_ABSORB_AMOUNT_CHANGED", "UNIT_MAX_HEALTH_MODIFIERS_CHANGED" },
     absglow  = { "UNIT_HEALTH" },
+    maxhp    = { "UNIT_MAX_HEALTH_MODIFIERS_CHANGED", "UNIT_MAXHEALTH" },
     powerval = { "UNIT_POWER_FREQUENT" },
+    bordercolor = BORDER_COLOR_EVENTS,
+    borderclassification = { "UNIT_CLASSIFICATION_CHANGED", unpack(BORDER_COLOR_EVENTS) },
+    textclassification = { "UNIT_CLASSIFICATION_CHANGED" },
 }
 
 -- Events consumed by the castbar channel; routed raw (event identity matters
@@ -121,80 +131,82 @@ local CASTBAR_EVENTS = {
     "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_INTERRUPTIBLE",
     "UNIT_SPELLCAST_NOT_INTERRUPTIBLE",
     "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_CHANNEL_STOP",
+    "UNIT_SPELLCAST_EMPOWER_START", "UNIT_SPELLCAST_EMPOWER_UPDATE", "UNIT_SPELLCAST_EMPOWER_STOP",
 }
 
 -------------------------------------------------------------------------------
---  Castbar driver (3.3.5). Owns the cast state machine for frame.Castbar and
---  calls the bar's Post* hooks. Cast state is re-read from the client's
---  UnitCastingInfo / UnitChannelInfo (native shape: rank at position 2), so
---  the driver never depends on event payloads: a STOP/FAILED/INTERRUPTED only
---  ends the bar once the client no longer reports the cast. The fill and the
---  time text run from the bar's OnUpdate.
+--  Castbar driver. Owns the cast state machine for frame.Castbar and calls
+--  the bar's Post* hooks with the same shapes the old element wiring used, so
+--  every existing hook runs unchanged. The bar itself stays hidden while
+--  idle, and its OnUpdate only exists to serve the time text and the
+--  post-interrupt hold -- the fill animation is engine-driven through
+--  SetTimerDuration (secret-safe by construction; Lua never reads the clock).
+--
+--  Event payload note: 12.1 delivers the cast identifier used for
+--  cross-checking at the FOURTH event argument (and interrupt/empower stops
+--  carry their extras before it); the positional reads below mirror the
+--  field-proven live behavior exactly.
 -------------------------------------------------------------------------------
 do
-    local NativeCasting, NativeChannel = _G.UnitCastingInfo, _G.UnitChannelInfo
-    local GetTime = GetTime
-    local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
-
-    -- Duration view handed to CustomTimeText (the hook's retail shape).
-    local function MakeDuration(element)
-        local d = element._euiDur
-        if not d then
-            d = {}
-            function d.GetRemainingDuration()
-                local r = (element.endTime or 0) - GetTime()
-                return r > 0 and r or 0
-            end
-            function d.GetElapsedDuration()
-                local e = GetTime() - (element.startTime or 0)
-                return e > 0 and e or 0
-            end
-            function d.GetTotalDuration()
-                return (element.endTime or 0) - (element.startTime or 0)
-            end
-            element._euiDur = d
-        end
-        return d
-    end
+    local UnitCastingInfo, UnitChannelInfo = UnitCastingInfo, UnitChannelInfo
+    local FALLBACK_ICON = 136243
 
     local function ResetCastState(element)
-        element.casting, element.channeling = nil, nil
+        element.casting, element.channeling, element.empowering = nil, nil, nil
         element.notInterruptible, element.spellID, element.castID = nil, nil, nil
         element.spellName = nil
+        element._craftExtra = nil
+        -- Empower stage pips outlive the cast otherwise (the old element
+        -- wiring hid them in its reset).
+        if element.Pips then
+            for _, pip in next, element.Pips do pip:Hide() end
+        end
     end
 
+    -- The time text shows tenths, so it repaints only when the shown tenth
+    -- can have changed, not every frame. A readable remaining time waits
+    -- exactly until its shown value rounds down to the next tenth; a secret
+    -- one (another unit's cast in instanced combat) cannot be read, so it
+    -- repaints on a fixed 0.05 s grid, two passes per tenth, so no tenth is
+    -- skipped. _euiTimeWait is the time left until the next repaint;
+    -- StartCast and UpdateCast zero it so a new or changed cast paints on
+    -- its next frame.
+    local floor = math.floor
+    local SECRET_TIME_STEP = 0.05
+
     local function CastOnUpdate(self, elapsed)
-        if self.casting or self.channeling then
-            local now = GetTime()
-            local total = (self.endTime or 0) - (self.startTime or 0)
-            if total <= 0 then total = 1 end
-            self:SetMinMaxValues(0, total)
-            if self.casting then
-                self:SetValue(math.min(now - self.startTime, total))
-            else
-                self:SetValue(math.max(self.endTime - now, 0))
+        if self.casting or self.channeling or self.empowering then
+            local wait = (self._euiTimeWait or 0) - elapsed
+            if wait > 0 then
+                self._euiTimeWait = wait
+                return
             end
+            -- Stay on the grid (a late frame shortens the next wait); start
+            -- over after a hitch longer than one step.
+            wait = wait + SECRET_TIME_STEP
+            if wait <= 0 then wait = SECRET_TIME_STEP end
             if self.Time then
-                local dur = MakeDuration(self)
-                if (self.delay or 0) ~= 0 then
-                    if self.CustomDelayText then
-                        self:CustomDelayText(dur)
+                local durationObject = self:GetTimerDuration()
+                if durationObject then
+                    local rem = durationObject:GetRemainingDuration()
+                    if (self.delay or 0) ~= 0 then
+                        if self.CustomDelayText then
+                            self:CustomDelayText(durationObject)
+                        else
+                            self.Time:SetFormattedText("%.1f|cffff0000%s%.2f|r",
+                                rem, self.channeling and "-" or "+", self.delay)
+                        end
+                    elseif self.CustomTimeText then
+                        self:CustomTimeText(durationObject)
                     else
-                        self.Time:SetFormattedText("%.1f|cffff0000%s%.2f|r",
-                            dur.GetRemainingDuration(), self.channeling and "-" or "+", self.delay)
+                        self.Time:SetFormattedText("%.1f", rem)
                     end
-                elseif self.CustomTimeText then
-                    self:CustomTimeText(dur)
-                else
-                    self.Time:SetFormattedText("%.1f", dur.GetRemainingDuration())
+                    if not issecretvalue(rem) then
+                        wait = rem - (floor(rem * 10 + 0.5) - 0.5) / 10
+                    end
                 end
             end
-            if now > self.endTime + 0.5 then
-                -- No stop event arrived (out of range, unit swap): let it go.
-                if self.PostCastStop then self:PostCastStop(self.__owner and self.__owner._euiUnit) end
-                ResetCastState(self)
-                self:Hide()
-            end
+            self._euiTimeWait = wait
         elseif (self.holdTime or 0) > 0 then
             self.holdTime = self.holdTime - elapsed
         else
@@ -203,16 +215,32 @@ do
         end
     end
 
-    -- Full (re)derivation of the current cast: cast-start events and every
-    -- identity repaint (target swap, show, force) land here.
+    -- Full (re)derivation of the current cast: real cast-start events and
+    -- every identity repaint (target swap, show, force) land here, matching
+    -- the old full-update behavior on those paths.
     local function StartCast(frame, element, unit, event)
-        local name, _, text, texture, startMS, endMS, isTradeSkill, castID, notInterruptible = NativeCasting(unit)
+        local direction = Enum.StatusBarTimerDirection.ElapsedTime
+        local duration
+        local name, text, texture, startTime, endTime, isTradeSkill, _, notInterruptible, spellID, castID =
+            UnitCastingInfo(unit)
         if name then
-            element.casting, element.channeling = true, nil
+            element.casting = true
+            element.channeling, element.empowering = nil, nil
+            duration = UnitCastingDuration(unit)
         else
-            name, _, text, texture, startMS, endMS, isTradeSkill, notInterruptible = NativeChannel(unit)
-            castID = nil
-            if name then element.channeling, element.casting = true, nil end
+            local isEmpowered
+            name, text, texture, startTime, endTime, isTradeSkill, notInterruptible, spellID, isEmpowered, _, castID =
+                UnitChannelInfo(unit)
+            if isEmpowered then
+                element.empowering = true
+                element.casting, element.channeling = nil, nil
+                duration = UnitEmpoweredChannelDuration(unit)
+            else
+                element.channeling = true
+                element.casting, element.empowering = nil, nil
+                duration = UnitChannelDuration(unit)
+                direction = Enum.StatusBarTimerDirection.RemainingTime
+            end
         end
 
         if not name or (isTradeSkill and element.hideTradeSkills) then
@@ -225,18 +253,43 @@ do
             return
         end
 
+        -- WoW Forever reports the generic "Channeling" as a channel's display
+        -- text; the spell name is the first return.
+        if element.channeling and EllesmereUI.IS_FOREVER then text = name end
+        text = EllesmereUI.CleanCastName(text)
+
         element.delay = 0
         element.holdTime = 0
-        element.notInterruptible = notInterruptible and true or false
+        element._euiTimeWait = 0
+        element.notInterruptible = notInterruptible
         element.castID = castID
-        element.spellName = name
-        element.spellID = nil
-        element.startTime = startMS / 1000
-        element.endTime = endMS / 1000
+        element.spellID = spellID
+        element.spellName = text
 
-        if element.Icon then element.Icon:SetTexture(texture or FALLBACK_ICON) end
+        if unit == "player" then
+            -- Cast clock endpoints are only readable for the player.
+            element.startTime = startTime / 1000
+            if element.empowering then
+                element.endTime = (endTime + GetUnitEmpowerHoldAtMaxTime(unit)) / 1000
+            else
+                element.endTime = endTime / 1000
+            end
+        end
+
+        element:SetTimerDuration(duration, element.smoothing, direction)
+
+        if element.Icon then
+            element.Icon:SetTexture(texture or FALLBACK_ICON)
+        end
         if element.Spark then element.Spark:Show() end
-        if element.Text then element.Text:SetText(text or name) end
+        -- Full Craft Time (player only): batch countdown and " (n/N)" count.
+        if unit == "player" and (element._fullCraft or element._craftExtra) then
+            EllesmereUI.SetCraftBatch(element, element._fullCraft and element.casting and isTradeSkill,
+                spellID, castID, (endTime - startTime) / 1000)
+        end
+        if element.Text then
+            element.Text:SetText(element._craftExtra and (text .. element._craftCountSuffix) or text)
+        end
         if element.Time then element.Time:SetText() end
 
         local safeZone = element.SafeZone
@@ -246,56 +299,96 @@ do
             safeZone:SetPoint(isHoriz and "TOP" or "LEFT")
             safeZone:SetPoint(isHoriz and "BOTTOM" or "RIGHT")
             if element.channeling then
-                safeZone:SetPoint(isHoriz and "LEFT" or "BOTTOM")
+                safeZone:SetPoint(element:GetReverseFill() and (isHoriz and "RIGHT" or "TOP")
+                    or (isHoriz and "LEFT" or "BOTTOM"))
             else
-                safeZone:SetPoint(isHoriz and "RIGHT" or "TOP")
+                safeZone:SetPoint(element:GetReverseFill() and (isHoriz and "LEFT" or "BOTTOM")
+                    or (isHoriz and "RIGHT" or "TOP"))
             end
-            local ratio = (select(3, GetNetStats())) / (endMS - startMS)
+            local zoneEnd = endTime
+            if element.empowering then zoneEnd = zoneEnd + GetUnitEmpowerHoldAtMaxTime(unit) end
+            local ratio = (select(4, GetNetStats())) / (zoneEnd - startTime)
             if ratio > 1 then ratio = 1 end
             safeZone[isHoriz and "SetWidth" or "SetHeight"](safeZone,
                 element[isHoriz and "GetWidth" or "GetHeight"](element) * ratio)
         end
 
+        if element.empowering and element.UpdatePips then
+            element:UpdatePips(UnitEmpoweredStagePercentages(unit))
+        end
+
         if element.PostCastStart then element:PostCastStart(unit) end
         element:Show()
-        CastOnUpdate(element, 0)
     end
 
-    local function UpdateCast(frame, element, unit, event)
-        if not element:IsShown() then return end
-        local name, startMS, endMS, _
+    local function UpdateCast(frame, element, unit, event, castID)
+        if not element:IsShown() or not castID or element.castID ~= castID then return end
+        local direction = Enum.StatusBarTimerDirection.ElapsedTime
+        local duration, name, startTime, _
         if event == "UNIT_SPELLCAST_DELAYED" then
-            name, _, _, _, startMS, endMS = NativeCasting(unit)
+            name, _, _, startTime = UnitCastingInfo(unit)
+            duration = UnitCastingDuration(unit)
         else
-            name, _, _, _, startMS, endMS = NativeChannel(unit)
+            name, _, _, startTime = UnitChannelInfo(unit)
+            if event == "UNIT_SPELLCAST_EMPOWER_UPDATE" then
+                duration = UnitEmpoweredChannelDuration(unit)
+            else
+                duration = UnitChannelDuration(unit)
+                direction = Enum.StatusBarTimerDirection.RemainingTime
+            end
         end
         if not name then return end
-        local startTime = startMS / 1000
-        local delta = element.channeling and (element.startTime - startTime) or (startTime - element.startTime)
-        if delta < 0 then delta = 0 end
-        element.delay = (element.delay or 0) + delta
-        element.startTime, element.endTime = startTime, endMS / 1000
+        if unit == "player" then
+            -- Delay accumulates only for the player (readable clock).
+            startTime = startTime / 1000
+            local delta
+            if element.channeling then
+                delta = element.startTime - startTime
+            else
+                delta = startTime - element.startTime
+            end
+            if delta < 0 then delta = 0 end
+            element.delay = (element.delay or 0) + delta
+            -- The next pushback is measured from this one's start, so each
+            -- adds only its own delay.
+            element.startTime = startTime
+        end
+        element._euiTimeWait = 0
+        element:SetTimerDuration(duration, element.smoothing, direction)
         if element.PostCastUpdate then element:PostCastUpdate(unit) end
     end
 
-    -- The client still reports a cast of the kind the bar shows: the event
-    -- belonged to another (queued/failed) attempt, keep the bar.
-    local function StillRunning(element, unit)
-        if element.casting then return NativeCasting(unit) ~= nil end
-        if element.channeling then return NativeChannel(unit) ~= nil end
-        return false
-    end
-
-    local function StopCast(frame, element, unit, event)
-        if not element:IsShown() or StillRunning(element, unit) then return end
+    local function StopCast(frame, element, unit, event, a, b, c)
+        local castID, interruptedBy, empowerComplete
+        if event == "UNIT_SPELLCAST_STOP" then
+            castID = a
+        elseif event == "UNIT_SPELLCAST_EMPOWER_STOP" then
+            empowerComplete, interruptedBy, castID = a, b, c
+        else -- UNIT_SPELLCAST_CHANNEL_STOP
+            interruptedBy, castID = a, b
+        end
+        if not element:IsShown() or not castID or element.castID ~= castID then return end
         if element.Spark then element.Spark:Hide() end
-        if element.PostCastStop then element:PostCastStop(unit) end
+        if interruptedBy then
+            if element.Text then element.Text:SetText(INTERRUPTED) end
+            element.holdTime = element.timeToHold or 0
+            element:SetMinMaxValues(0, 1)
+            element:SetValue(1)
+            if element.PostCastInterrupted then element:PostCastInterrupted(unit, interruptedBy) end
+        else
+            if element.PostCastStop then element:PostCastStop(unit, empowerComplete) end
+        end
         ResetCastState(element)
     end
 
-    local function FailCast(frame, element, unit, event)
-        if not element:IsShown() or not (element.casting or element.channeling)
-            or StillRunning(element, unit) then return end
+    local function FailCast(frame, element, unit, event, a, b)
+        local castID, interruptedBy
+        if event == "UNIT_SPELLCAST_INTERRUPTED" then
+            interruptedBy, castID = a, b
+        else -- UNIT_SPELLCAST_FAILED
+            castID = a
+        end
+        if not element:IsShown() or not castID or element.castID ~= castID then return end
         if element.Text then
             element.Text:SetText(event == "UNIT_SPELLCAST_FAILED" and FAILED or INTERRUPTED)
         end
@@ -303,30 +396,48 @@ do
         element.holdTime = element.timeToHold or 0
         element:SetMinMaxValues(0, 1)
         element:SetValue(1)
-        if event == "UNIT_SPELLCAST_INTERRUPTED" then
-            if element.PostCastInterrupted then element:PostCastInterrupted(unit) end
+        if interruptedBy then
+            if element.PostCastInterrupted then element:PostCastInterrupted(unit, interruptedBy) end
         else
             if element.PostCastFail then element:PostCastFail(unit) end
         end
         ResetCastState(element)
     end
 
-    local function CastbarPainter(frame, unit, event)
+    -- The castbar channel painter. Real events arrive as
+    -- (frame, unit, event, eventUnit, e2, e3, e4, e5, e6): the cast
+    -- identifier the handlers cross-check sits at event argument FOUR, with
+    -- the interrupt/empower extras leading it -- the positions the live
+    -- behavior is proven against. Identity repaints arrive with pseudo-event
+    -- names and re-derive the current cast in full.
+    local function CastbarPainter(frame, unit, event, _, e2, e3, e4, e5, e6)
         local element = frame.Castbar
         if not element then return end
         if not Engine.ElementOn(frame, "Castbar") then return end
         if not element._euiCastDriver then
             element._euiCastDriver = true
+            -- One-time per-element state the old wiring seeded on enable:
+            -- the pip registry (the module's UpdatePips indexes it, and an
+            -- empower cast crashed StartCast before PostCastStart without
+            -- it -- taking the icon/text/target updates down with it).
+            element.Pips = element.Pips or {}
             element:SetScript("OnUpdate", CastOnUpdate)
         end
-        if event == "UNIT_SPELLCAST_START" or event == "UNIT_SPELLCAST_CHANNEL_START" then
+        if event == "UNIT_SPELLCAST_START"
+            or event == "UNIT_SPELLCAST_CHANNEL_START"
+            or event == "UNIT_SPELLCAST_EMPOWER_START" then
             StartCast(frame, element, unit, event)
-        elseif event == "UNIT_SPELLCAST_DELAYED" or event == "UNIT_SPELLCAST_CHANNEL_UPDATE" then
-            UpdateCast(frame, element, unit, event)
-        elseif event == "UNIT_SPELLCAST_STOP" or event == "UNIT_SPELLCAST_CHANNEL_STOP" then
-            StopCast(frame, element, unit, event)
-        elseif event == "UNIT_SPELLCAST_FAILED" or event == "UNIT_SPELLCAST_INTERRUPTED" then
-            FailCast(frame, element, unit, event)
+        elseif event == "UNIT_SPELLCAST_DELAYED"
+            or event == "UNIT_SPELLCAST_CHANNEL_UPDATE"
+            or event == "UNIT_SPELLCAST_EMPOWER_UPDATE" then
+            UpdateCast(frame, element, unit, event, e4)
+        elseif event == "UNIT_SPELLCAST_STOP"
+            or event == "UNIT_SPELLCAST_CHANNEL_STOP"
+            or event == "UNIT_SPELLCAST_EMPOWER_STOP" then
+            StopCast(frame, element, unit, event, e4, e5, e6)
+        elseif event == "UNIT_SPELLCAST_FAILED"
+            or event == "UNIT_SPELLCAST_INTERRUPTED" then
+            FailCast(frame, element, unit, event, e4, e5)
         elseif event == "UNIT_SPELLCAST_INTERRUPTIBLE"
             or event == "UNIT_SPELLCAST_NOT_INTERRUPTIBLE" then
             if not element:IsShown() then return end
@@ -371,6 +482,7 @@ end
 -- for the same reason).
 local IDENTITY_EVENTS = {
     UNIT_NAME_UPDATE = true, UNIT_LEVEL = true, UNIT_CONNECTION = true, UNIT_FACTION = true,
+    UNIT_CLASSIFICATION_CHANGED = true,
 }
 
 -- Heal prediction's trailing flush: a same-frame repeat can carry state the
@@ -420,7 +532,9 @@ local function Paint(frame, channel, event)
     local stamps = frame._euiPaintStamps
     if not stamps then stamps = {}; frame._euiPaintStamps = stamps end
     -- Castbar events are never deduped: each event name is a distinct edge.
-    if channel ~= "castbar" and not IDENTITY_EVENTS[event] then
+    -- The text painter collapses per zone instead (a value event repaints only
+    -- the zones reading that value, so a channel stamp would eat the others).
+    if channel ~= "castbar" and channel ~= "text" and not IDENTITY_EVENTS[event] then
         local key = stamps[channel]
         if key == gen then
             if channel == "healpred" then
@@ -430,6 +544,12 @@ local function Paint(frame, channel, event)
             return
         end
         stamps[channel] = gen
+        -- A painter that returns false leaves the channel open for the rest of
+        -- this hardware frame: a later event of the frame still reaches it (the
+        -- 2D portrait, whose art comes with UNIT_PORTRAIT_UPDATE, which can land
+        -- after UNIT_MODEL_CHANGED in one frame: a shapeshift sends both).
+        if fn(frame, frame._euiUnit, event) == false then stamps[channel] = key end
+        return
     end
     fn(frame, frame._euiUnit, event)
 end
@@ -475,6 +595,22 @@ local function TrackerOnEvent(self, event, unitToken, ...)
     if not frame or not frame:IsShown() then return end
     local chans = self._euiChannelsByEvent[event]
     if not chans then return end
+    -- Boss slots re-sort mid-encounter (a new add takes boss2, the old one
+    -- moves to boss3) and no event promises to name the move: the unit
+    -- events of the new occupant kept painting health and casts under the
+    -- old occupant's name. A GUID change on any event is the repaint edge.
+    -- An unreadable GUID skips the probe (the engage repaint still runs).
+    if self._euiGuidGuard then
+        local guid = UnitGUID(frame._euiUnit)
+        if guid ~= nil and not issecretvalue(guid) then
+            local old = self._euiGuid
+            self._euiGuid = guid
+            if old ~= nil and old ~= guid then
+                Engine.RepaintAll(frame, "UnitChanged")
+                return
+            end
+        end
+    end
     for i = 1, #chans do
         local ch = chans[i]
         if ch == "castbar" then
@@ -492,7 +628,7 @@ local function TrackerOnEvent(self, event, unitToken, ...)
             local power = frame.Power
             local want = power and power._euiPTok
             local pt = ...
-            if want == nil or pt == want then
+            if want == nil or issecretvalue(pt) or pt == want then
                 valPending[frame] = true
                 valFlush:Show()
             end
@@ -530,6 +666,9 @@ function Engine.Attach(frame, unit, channels)
     t._euiFrame = frame
     attached[frame] = { unit = unit, channels = channels }
     unitFrames[unit] = frame
+    t._euiGuidGuard = unit:match("^boss%d$") and true or nil
+    -- A boss frame: the slot takeover event is listened to from here on.
+    if t._euiGuidGuard then Engine.WatchBossSlots() end
     -- Unit-watch shows happen while events were being dropped (hidden frames
     -- skip dispatch), so a freshly shown frame repaints in full.
     if not frame._euiEngineShowHook then
@@ -633,6 +772,10 @@ local function GuidChanged(frame)
     local unit = frame._euiUnit
     local guid = UnitExists(unit) and UnitGUID(unit) or nil
     local old = frame._euiLastGuid
+    if issecretvalue and (issecretvalue(guid) or issecretvalue(old)) then
+        frame._euiLastGuid = guid
+        return true
+    end
     if guid ~= old then
         frame._euiLastGuid = guid
         return true
@@ -690,6 +833,12 @@ end
 --  APIs; the click/menu surface uses the suite's own macro-proxy menu
 --  (AttachSecureUnitMenu), the proven path around the 12.1 togglemenu bug.
 -------------------------------------------------------------------------------
+
+-- Everything we spawn parents here: one state driver hides the whole set
+-- during pet battles.
+local petBattleHider = CreateFrame("Frame", "EllesmereUIUnitFrames_Hider", UIParent, "SecureHandlerStateTemplate")
+petBattleHider:SetAllPoints(UIParent)
+RegisterStateDriver(petBattleHider, "visibility", "[petbattle] hide; show")
 
 -- The live unit a secure button is presenting: the modified unit with the
 -- pet-vs-vehicle distinction resolved (a pet button whose real unit is not
@@ -749,6 +898,7 @@ end
 
 local function Frame_EnableElement(self, elementName)
     local off = self._euiElementsOff
+    local wasOff = off and off[elementName]
     if off then off[elementName] = nil end
     -- Match the old enable semantics: an immediate refresh of that element.
     local channel = ELEMENT_CHANNEL[elementName]
@@ -756,6 +906,24 @@ local function Frame_EnableElement(self, elementName)
         local fn = painters[channel]
         if fn then fn(self, self._euiUnit, "ForceUpdate") end
     elseif channel then
+        -- A channel with no unit events (the raid marker) is attached only
+        -- when its element existed at spawn: one turned on later joins the
+        -- frame's repaint list here, so a target or focus swap, a show and
+        -- every other full repaint paint it too.
+        local info = attached[self]
+        if info and not CHANNEL_EVENTS[channel] then
+            local chans = info.channels
+            local listed = false
+            for i = 1, #chans do
+                if chans[i] == channel then listed = true break end
+            end
+            if not listed then chans[#chans + 1] = channel end
+        end
+        -- A paint earlier in this frame (the settings reload repaints every
+        -- frame first) skipped the element while it was off: its stamp must
+        -- not eat this one.
+        local stamps = self._euiPaintStamps
+        if wasOff and stamps then stamps[channel] = nil end
         Paint(self, channel, "ForceUpdate")
     end
     -- The player's power value channel follows the Power element.
@@ -769,18 +937,61 @@ local function Frame_DisableElement(self, elementName)
     if elementName == "Power" then ns.UF_PowerValSync(self) end
 end
 
+-- Player frame pings match Blizzard's PlayerFrame: off the portrait they
+-- call out the player's health instead of just the name. A Health Bar Overlay
+-- portrait lies over the health bar itself (bd._isBarOverlay): no portrait spot.
+local function Player_OverPortrait(self)
+    local pt = self.Portrait and self.Portrait.backdrop
+    return pt and not pt._isBarOverlay and pt:IsVisible() and pt:IsMouseOver()
+end
+
+-- Self Ping Only (player.pingSelfOnly) pings the whole frame like the portrait.
+local function Player_HealthPing(self)
+    if self._euiUnit ~= "player" or Player_OverPortrait(self) then return false end
+    local s = ns.db and ns.db.profile.player
+    return not (s and s.pingSelfOnly)
+end
+
+local function Player_GetAllowRadialWheel(self)
+    return not Player_HealthPing(self)
+end
+
+local function Player_GetTargetInfo(self)
+    return {
+        guid = UnitGUID("player"),
+        isPlayerResource = Player_HealthPing(self),
+    }
+end
+
 --- Spawns one secure unit button. The caller styles it and attaches engine
 --- channels afterward; RegisterUnitWatch owns show/hide from here on.
 function Engine.SpawnUnitFrame(unit, name)
-    -- The live token lives in `_euiUnit`; the secure `unit` attribute drives the button.
-    local frame = CreateFrame("Button", name, UIParent, "SecureUnitButtonTemplate")
+    -- Contextual pings: TEMPLATE-PURE, and the button must NEVER carry a
+    -- `.unit` FIELD. Blizzard's ping mixin reads `self.unit or
+    -- self:GetAttribute("unit")` inside PingManager's secure gather, and an
+    -- addon-written field is a tainted read that turns a secret GUID
+    -- "inaccessible" to the securecopy at the secure boundary (hard error +
+    -- wedged listener); the attribute is the sanctioned channel and keeps
+    -- the whole chain secure, so secrets pass and enemy pings work exactly
+    -- like the default frames (field-proven 2026-08-20). Hence the live
+    -- token lives in `_euiUnit`, and GetIsPingable/GetTargetInfo are never
+    -- overridden for a unit that can be secret (raw override = securecopy
+    -- error, secrecy-guarded override = pings dead in all restricted
+    -- content; both field-failed). The player frame is the one exception:
+    -- it only reads the player's own GUID, which is never secret.
+    local frame = CreateFrame("Button", name, petBattleHider,
+        "SecureUnitButtonTemplate, PingableUnitFrameTemplate")
     frame._euiBaseUnit = unit
     frame._euiUnit = unit
     frame.IsElementEnabled = Frame_IsElementEnabled
     frame.EnableElement = Frame_EnableElement
     frame.DisableElement = Frame_DisableElement
+    if unit == "player" then
+        frame.GetAllowRadialWheel = Player_GetAllowRadialWheel
+        frame.GetTargetInfo = Player_GetTargetInfo
+    end
     frame:SetAttribute("unit", unit)
-    frame:SetAttribute("*type1", "target")
+    EllesmereUI.SetLeftClickTarget(frame)
     frame:SetAttribute("toggleForVehicle", true)
     EllesmereUI.AttachSecureUnitMenu(frame)
     -- The secure environment rewrites the unit attribute on vehicle and pet
@@ -834,13 +1045,42 @@ globalFrame:RegisterEvent("PLAYER_FOCUS_CHANGED")
 globalFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 globalFrame:RegisterEvent("RAID_TARGET_UPDATE")
 globalFrame:RegisterEvent("INSTANCE_ENCOUNTER_ENGAGE_UNIT")
+-- A unit turning targetable can take a boss slot with no engage event (an add becoming
+-- boss 2; Blizzard's own boss frames update on this event too). Listened to once a boss
+-- frame is attached (Engine.Attach), and not on WoW Forever.
+function Engine.WatchBossSlots()
+    if EllesmereUI.IS_FOREVER then return end
+    globalFrame:RegisterEvent("UNIT_TARGETABLE_CHANGED")
+end
+-- One identity repaint of the boss frames on screen, on the next frame, however many
+-- events asked for it in this one.
+local BOSS_TOKENS = { "boss1", "boss2", "boss3", "boss4", "boss5" }
+local bossSettlePending = false
+local function BossSettleRun()
+    bossSettlePending = false
+    for i = 1, 5 do
+        local f = unitFrames[BOSS_TOKENS[i]]
+        if f and f:IsShown() then Engine.RepaintAll(f, "UnitChanged") end
+    end
+end
+local function BossSettle()
+    if bossSettlePending then return end
+    bossSettlePending = true
+    C_Timer.After(0, BossSettleRun)
+end
 -- 2D portrait art streams in AFTER the paint that asked for it (loading
 -- screens, vehicle transitions); this unitless event is the only trigger
 -- that follows, so it fans the portrait painter out to every shown frame
 -- (rare event, bounded fan-out -- the old element wiring registered it
 -- unconditionally on every portrait frame).
 globalFrame:RegisterEvent("PORTRAITS_UPDATED")
-globalFrame:SetScript("OnEvent", function(self, event)
+-- The target's and the focus's own target changing: their small frames
+-- repaint on the event instead of waiting out the poll tick. (A cast they
+-- begin is no trigger: the unit's target field changes a moment after the
+-- cast starts, or not at all, so a repaint at the cast would paint the old
+-- occupant.)
+globalFrame:RegisterUnitEvent("UNIT_TARGET", "target", "focus")
+globalFrame:SetScript("OnEvent", function(self, event, unit)
     if event == "PLAYER_TARGET_CHANGED" then
         local f = unitFrames.target
         if f then Engine.RepaintAll(f, event) end
@@ -851,10 +1091,40 @@ globalFrame:SetScript("OnEvent", function(self, event)
         if f then Engine.RepaintAll(f, event) end
         local fot = unitFrames.focustarget
         if fot then fot._euiLastGuid = nil; pollAccum = POLL_INTERVAL end
+    elseif event == "UNIT_TARGET" then
+        local f = (unit == "target" and unitFrames.targettarget) or (unit == "focus" and unitFrames.focustarget) or nil
+        if f and f:IsShown() and UnitExists(f._euiUnit) then
+            -- The whole occupant changed, so the repaint is an identity one
+            -- (the text painter paints only its target zones for the event
+            -- name itself, which would leave the old name under the new
+            -- color). The poll's GUID memo takes the new occupant, so its
+            -- next tick does not repeat this paint.
+            f._euiLastGuid = UnitGUID(f._euiUnit)
+            Engine.RepaintAll(f, "UnitChanged")
+        end
     elseif event == "INSTANCE_ENCOUNTER_ENGAGE_UNIT" then
-        for i = 1, MAX_BOSS_FRAMES do
-            local f = unitFrames["boss" .. i]
+        for i = 1, 5 do
+            local f = unitFrames[BOSS_TOKENS[i]]
             if f and f:IsShown() then Engine.RepaintAll(f, event) end
+        end
+        -- The slots can still be settling when the event lands (one occupant
+        -- moves down while the new one moves in): one next-frame pass reads
+        -- the final order.
+        BossSettle()
+    elseif event == "UNIT_TARGETABLE_CHANGED" then
+        -- A targetable flip can re-sort the boss slots, and the trackers' GUID probe
+        -- is blind where the game hides unit identity. Whatever token reports the
+        -- flip (the slot itself, the unit's nameplate, the target), the boss frames
+        -- on screen take the one next-frame repaint; with none on screen nothing is
+        -- asked for. No other frame is touched.
+        if not bossSettlePending then
+            for i = 1, 5 do
+                local f = unitFrames[BOSS_TOKENS[i]]
+                if f and f:IsShown() then
+                    BossSettle()
+                    break
+                end
+            end
         end
     elseif event == "RAID_TARGET_UPDATE" then
         local fn = painters.raidicon

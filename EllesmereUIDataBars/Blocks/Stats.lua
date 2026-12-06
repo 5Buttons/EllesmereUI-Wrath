@@ -1,10 +1,9 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -- Blocks\Stats.lua
 -- FPS, latency, durability and combat block factories.
 
 local ADDON_NAME, ns = ...
 local L = ns.L
-local MEDIA = ns.MEDIA
 local K = ns.BlockKit
 
 -- Upvalues
@@ -80,11 +79,11 @@ local function MakeStatBlock(blockCfg, slot, content, barCtx, opts)
 
     local frame = CreateFrame("Button", nil, content)
     frame:SetSize(60, 20); frame:EnableMouse(true); frame:RegisterForClicks("AnyUp")
-    -- Icon is optional: blocks without opts.texture are text-only.
+    -- Icon is optional: blocks without opts.hasIcon are text-only.
     local icon
-    if opts.texture then
+    if opts.hasIcon then
         icon = frame:CreateTexture(nil, "OVERLAY")
-        icon:SetTexture(opts.texture); icon:SetPoint("LEFT")
+        icon:SetPoint("LEFT")
     end
     local text = frame:CreateFontString(nil, "OVERLAY")
     AttachTextOffset(inst, text)
@@ -124,6 +123,9 @@ local function MakeStatBlock(blockCfg, slot, content, barCtx, opts)
         local str = lastVal .. opts.suffix()
 
         local iconSz = 0
+        if icon then
+            K.SetBlockIcon(icon, blockCfg)
+        end
         if icon and d.showIcon ~= false then
             iconSz = fontSize + (opts.iconExtra or 0)
         end
@@ -311,8 +313,8 @@ ns.BlockFactories.fps = function(blockCfg, slot, content, barCtx)
             sysLastMemScanTime = now
             UpdateAddOnMemoryUsage()
             local count = 0
-            for i = 1, GetNumAddOns() do
-                local _, name = GetAddOnInfo(i)
+            for i = 1, C_AddOns.GetNumAddOns() do
+                local _, name = C_AddOns.GetAddOnInfo(i)
                 local mem = GetAddOnMemoryUsage(i)
                 if mem > 0 then
                     count = count + 1
@@ -368,7 +370,6 @@ end
 -- LATENCY. Own factory, not MakeStatBlock: shows one OR two links (home/world/both), each
 -- with its own house/globe icon, which the single-icon stat helper cannot do. Bar keeps the
 -- block color; green/yellow/red criticality is tooltip-only (GetLatColor).
-local LAT_ICON = { home = MEDIA .. "home_latency.tga", world = MEDIA .. "world_latency.tga" }
 
 -- home | world | both. Falls back to the useWorldLatency boolean. Shared by the block and its options row, which must agree on what "selected" means.
 function ns.LatencyMode(s)
@@ -403,7 +404,7 @@ ns.BlockFactories.ms = function(blockCfg, slot, content, barCtx)
         ns.Tip_Begin(content)
         local inKB, outKB, home, world = GetNetStats()
         home = floor(home); world = floor(world)
-        -- The tooltip is the full quality read: the colours the bar does not carry, plus bandwidth that is on no bar at all.
+        -- The tooltip is the full quality read: the colors the bar does not carry, plus bandwidth that is on no bar at all.
         local hr, hg, hb = GetLatColor(home)
         local wr, wg, wb = GetLatColor(world)
         local ms = ns.GetMSSuffix()
@@ -450,7 +451,7 @@ ns.BlockFactories.ms = function(blockCfg, slot, content, barCtx)
                 s.text:SetTextColor(tr, tg, tb, 1)
                 s.text:Show()
                 if showIcon then
-                    s.icon:SetTexture(LAT_ICON[link])
+                    K.SetBlockIcon(s.icon, blockCfg, link)
                     s.icon:SetVertexColor(ir, ig, ib, 1)
                     s.icon:SetSize(iconSz, iconSz)
                     s.icon:Show()
@@ -562,7 +563,7 @@ ns.BlockFactories.durability = function(blockCfg, slot, content, barCtx)
 
     return MakeStatBlock(blockCfg, slot, content, barCtx, {
         hbPrefix = "durability",
-        texture  = ns.MICROMENU_MEDIA .. "menu-professions.tga",
+        hasIcon  = true,
         iconExtra = 7,
         -- Durability only moves on damage/repair edges the game announces, so
         -- the block samples on those events alone -- no heartbeat, and with no

@@ -1,4 +1,4 @@
-if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+if EUI_CLIENT_BLOCKED then return end -- pre-12.1 client failsafe (EllesmereUI_ClientGate.lua)
 -- Blocks\Bags.lua
 -- Bag space block factory.
 
@@ -26,8 +26,9 @@ local AttachTextOffset     = K.AttachTextOffset
 local BlockColorOf         = K.BlockColorOf
 local IconColorOf          = K.IconColorOf
 
--- Backpack + four bag slots.
+-- Backpack + four bag slots; the reagent bag is opt-in per block.
 local LAST_BAG    = NUM_BAG_SLOTS or 4
+local REAGENT_BAG = Enum.BagIndex.ReagentBag
 
 -- Low space text color default (soft red, matches durability's low tint).
 local LOW_R, LOW_G, LOW_B = 1, 0.35, 0.35
@@ -42,7 +43,6 @@ ns.BlockFactories.bags = function(blockCfg, slot, content, barCtx)
     -- BAG_UPDATE_DELAYED: one event per batch of bag changes, not one per bag.
     inst.events = { "BAG_UPDATE_DELAYED", "PLAYER_ENTERING_WORLD" }
 
-    local BAG_TEX = ns.MICROMENU_MEDIA .. "menu-bags.tga"
     local mouseOver = false
 
     local function D() return blockCfg.settings or {} end
@@ -54,9 +54,12 @@ ns.BlockFactories.bags = function(blockCfg, slot, content, barCtx)
     button:RegisterForClicks("AnyUp")
 
     local icon = button:CreateTexture(nil, "OVERLAY")
-    icon:SetTexture(BAG_TEX)
     local bagText = button:CreateFontString(nil, "OVERLAY")
     AttachTextOffset(inst, bagText)
+
+    local function IncludeBag(bag)
+        return bag ~= REAGENT_BAG or D().reagent == true
+    end
 
     -- Returns free, total across the counted bags. Only general-purpose bags
     -- (family 0, as Blizzard's own free-space checks count): a quiver, soul
@@ -70,6 +73,10 @@ ns.BlockFactories.bags = function(blockCfg, slot, content, barCtx)
                 free = free + (nFree or 0)
             end
         end
+        if IncludeBag(REAGENT_BAG) then
+            total = total + (C_Container.GetContainerNumSlots(REAGENT_BAG) or 0)
+            free = free + (C_Container.GetContainerNumFreeSlots(REAGENT_BAG) or 0)
+        end
         return free, total
     end
 
@@ -79,6 +86,7 @@ ns.BlockFactories.bags = function(blockCfg, slot, content, barCtx)
 
     function inst:Refresh()
         local s = D()
+        K.SetBlockIcon(icon, blockCfg)
         local barCfg = BC()
         local barH = barCtx.GetThickness()
         local fontSize = max(9, floor(CONTENT_BASE * 0.4333 + 0.5))
@@ -182,6 +190,7 @@ ns.BlockFactories.bags = function(blockCfg, slot, content, barCtx)
         ns.Tip_AddLine(L["BAGS"], 1, 1, 1)
         ns.Tip_AddLine(" ")
         for bag = 0, LAST_BAG do AddBagRow(bag) end
+        if IncludeBag(REAGENT_BAG) then AddBagRow(REAGENT_BAG) end
         ns.Tip_AddLine(" ")
         ns.Tip_AddDouble(L["FREE"], free .. "/" .. total, 1, 1, 1, 1, 1, 1)
         ns.Tip_AddLine(" ")
