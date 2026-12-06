@@ -2010,15 +2010,10 @@ initFrame:SetScript("OnEvent", function(self)
         -------------------------------------------------------------------
         --  One section per block
         -------------------------------------------------------------------
-        local blocks = cfg.blocks
-        if EllesmereUI.IS_FOREVER then
-            -- Hidden blocks get no section (see BlockHidden); the rest keep
-            -- bar order.
-            local shown = {}
-            for i = 1, #blocks do
-                if not BlockHidden(blocks[i]) then shown[#shown + 1] = blocks[i] end
-            end
-            blocks = shown
+        -- Hidden blocks get no section (see BlockHidden); the rest keep bar order.
+        local blocks = {}
+        for i = 1, #cfg.blocks do
+            if not BlockHidden(cfg.blocks[i]) then blocks[#blocks + 1] = cfg.blocks[i] end
         end
         local blockHoverRegions = {}   -- { id, rgn } Width % control regions
         for i = 1, #blocks do
@@ -3201,25 +3196,13 @@ initFrame:SetScript("OnEvent", function(self)
                     { key = "social",  label = "Social" },
                     { key = "char",    label = "Character" },
                     { key = "spell",   label = "Spellbook" },
+                    { key = "talent",  label = "Talents" },
                     { key = "ach",     label = "Achievements" },
                     { key = "quest",   label = "Quests" },
-                    { key = "lfg",     label = "Group Finder" },
+                    { key = "lfg",     label = "Dungeon Finder" },
                     { key = "pvp",     label = "PvP" },
-                    { key = "housing", label = "Housing" },
-                    { key = "journal", label = "Adventure Journal" },
-                    { key = "pet",     label = "Collections" },
-                    { key = "shop",    label = "Shop" },
                     { key = "help",    label = "Help" },
                 }
-                -- WoW Forever has a separate Talents button, right after the Spellbook.
-                if EllesmereUI.IS_FOREVER then
-                    for i, el in ipairs(MM_ELEMENTS) do
-                        if el.key == "spell" then
-                            table.insert(MM_ELEMENTS, i + 1, { key = "talent", label = "Talents" })
-                            break
-                        end
-                    end
-                end
                 local mmRow
                 mmRow, h = W:DualRow(parent, y,
                     { type = "dropdown", text = "Menu Elements",
