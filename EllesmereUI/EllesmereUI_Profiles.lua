@@ -176,12 +176,9 @@ local KEY_PREFIX_FOLDER = {
 local AB_BAREWORD = {
     MainBar=true, Bar2=true, Bar3=true, Bar4=true, Bar5=true,
     StanceBar=true, PetBar=true, XPBar=true, RepBar=true,
-    ExtraActionButton=true, EncounterBar=true, QueueStatus=true,
+    QueueStatus=true,
     MicroBar=true, BagBar=true,
 }
--- WoW Forever never registers the House Favor bar: classify it statically
--- there so its anchor and size-match links keep travelling in exports.
-if EllesmereUI.IS_FOREVER == true then AB_BAREWORD.FavorBar = true end
 local UF_BAREWORD = {
     player=true, target=true, focus=true, pet=true, targettarget=true,
     focustarget=true, boss=true, classPower=true,

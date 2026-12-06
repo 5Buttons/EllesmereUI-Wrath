@@ -1302,13 +1302,13 @@ local function ValidateStoredLinks()
     local function ufKey(key)
         return resolveFolder ~= nil and resolveFolder(key) == "EllesmereUIUnitFrames"
     end
-    -- WoW Forever never builds the House Favor bar or the Battle Res and
+    -- WoW Forever never builds the Battle Res and
     -- Bloodlust icons: a link whose CHILD is one of them stays for the other
     -- client on the same terms (its other end live, a unit frame key, or
     -- another such key).
     local function clientAbsent(key)
         return EllesmereUI.IS_FOREVER == true
-            and (key == "FavorBar" or key == "EUI_BattleRes" or key == "EUI_Bloodlust")
+            and (key == "EUI_BattleRes" or key == "EUI_Bloodlust")
     end
     local function LinkGone(childKey, targetKey)
         local childGone, targetGone = MissingForGood(childKey), MissingForGood(targetKey)
