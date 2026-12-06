@@ -4210,27 +4210,6 @@ initFrame:SetScript("OnEvent", function(self)
                     },
                 })
             end
-            -- Inline cog: Show Cooldown Numbers (right). Holds the charge-spell recharge toggle
-            -- (our feature, DB-saved); dimmed when the CVar is off, since no numbers show then.
-            do
-                local rgn = zoomIbgRow._rightRegion
-                EllesmereUI.BuildInlineCog(rgn, {
-                    title = "Cooldown Numbers",
-                    anchorTo = rgn._control,
-                    disabled = function() return not GetCVarBool("countdownForCooldowns") end,
-                    disabledTooltip = "Show Cooldown Numbers",
-                    rows = {
-                        { type="toggle", label="Charge Recharge Numbers",
-                          tooltip="Show the recharge countdown on charge spells while a charge is still banked. When off, the recharge timer only appears at 0 charges (Blizzard default).",
-                          get=function() return EAB.db.profile.showChargeRechargeNumbers ~= false end,
-                          set=function(v)
-                              EAB.db.profile.showChargeRechargeNumbers = v
-                              EAB:RefreshChargeRechargeNumbers()
-                          end },
-                    },
-                })
-            end
-
             local slotBgRow
             slotBgRow, h = W:DualRow(parent, y,
                 EllesmereUI.BlizzStyle.Gate("actionbars", { type="slider", text="Icon Background", min=0, max=100, step=1,
