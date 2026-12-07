@@ -196,7 +196,7 @@ local function SkinRow(btn)
     local ht = btn:GetHighlightTexture()
     if ht then ht:SetTexture(nil); ht:SetTexture(1, 1, 1, 0.08); ht:ClearAllPoints(); ht:SetAllPoints(btn) end
     local pt = btn:GetPushedTexture()
-    if pt then pt:SetAtlas(nil); pt:SetTexture(nil); pt:SetTexture(1, 1, 1, 0.04); pt:ClearAllPoints(); pt:SetAllPoints(btn) end
+    if pt then pt:SetTexture(nil); pt:SetTexture(1, 1, 1, 0.04); pt:ClearAllPoints(); pt:SetAllPoints(btn) end
 end
 
 -- Bare secure container row (no click hooks) parented under host. Returns

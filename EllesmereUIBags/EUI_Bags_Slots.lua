@@ -184,7 +184,6 @@ local function GetOrCreateReagentSlot(idx)
     if ht then ht:ClearAllPoints(); ht:SetAllPoints(btn) end
     local pt = btn:GetPushedTexture()
     if pt then
-        pt:SetAtlas(nil)
         pt:SetTexture("Interface\\AddOns\\EllesmereUIBags\\Media\\highlight-3.tga")
         pt:SetTexCoord(0, 1, 0, 1)
         pt:ClearAllPoints(); pt:SetAllPoints(btn)

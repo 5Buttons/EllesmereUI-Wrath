@@ -34,6 +34,9 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --  wizard ends with makes the modules read them. Frames are built once, at
 --  the step's first show, the card shapes pooled; nothing is registered,
 --  hooked or animated.
+--
+--  3.3.5: no Edit Mode. A new install gets the four sets only; the Edit Mode
+--  card stays for a resume, as "Keep my current layout" (it writes nothing).
 -------------------------------------------------------------------------------
 local EllesmereUI = _G.EllesmereUI
 if not EllesmereUI then return end
@@ -1103,8 +1106,9 @@ local function BuildLayoutStep(host, st, cx)
         local list, moved
         local shown = obstacles
         if c.key == "editmode" then
-            -- Not for a new profile (owner 2026-11-30): it has no captures.
-            c.offered = not st.newProfile
+            -- Not for a new profile (owner 2026-11-30): it has no captures. 3.3.5 has
+            -- no Edit Mode: only "Keep my current layout" (a resume) is offered.
+            c.offered = st.resume and not st.newProfile or false
             list = c.offered and Layout.CapturedRects(st, Wd, Hd) or {}
         else
             local res = Layout.Resolve(c.key, st, Wd, Hd, obstacles)
