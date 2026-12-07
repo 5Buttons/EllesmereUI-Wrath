@@ -544,9 +544,9 @@ local function StartAddon()
         hooksecurefunc("ToggleAllBags", StyleCheck)
         hooksecurefunc("ToggleBackpack", StyleCheck)
     else
+    -- The suite's own callers (micro menu, minimap); 3.3.5's bag keys go
+    -- through Blizzard's bag functions below.
     ToggleAllBags = SmartToggleBags
-    -- Hook ToggleBackpack/ToggleBag via hooksecurefunc (avoids tainting the global)
-    hooksecurefunc("ToggleBackpack", SmartToggleBags)
 
     -- Hide Blizzard bag frames by reparenting to a hidden container (never write .Show/.Hide onto Blizzard frames -- causes taint).
     local _blizzBagHidden = CreateFrame("Frame")
@@ -573,7 +573,7 @@ local function StartAddon()
     -- let back out of the hidden container while it shows.
     local KEYRING = Enum.BagIndex and Enum.BagIndex.Keyring
     local function IsKeyringFrame(f)
-        return KEYRING ~= nil and f:IsShown() and f.MatchesBagID ~= nil and f:MatchesBagID(KEYRING)
+        return KEYRING ~= nil and f:IsShown() and f:GetID() == KEYRING
     end
 
     local function KillBlizzard()
@@ -592,12 +592,12 @@ local function StartAddon()
     ns.BlizzardBagsParked = true
 
     local keyringHooked = setmetatable({}, { __mode = "k" })
-    hooksecurefunc("ToggleBag", function(id)
-        if KEYRING and id == KEYRING then
-            -- Blizzard just opened or closed it; only an open one comes out.
-            local f = ContainerFrameUtil_GetShownFrameForID and ContainerFrameUtil_GetShownFrameForID(KEYRING)
-            if f then
-                f:SetParent(ContainerFrameContainer or UIParent)
+    local function UnparkKeyring()
+        -- Blizzard just opened or closed it; only an open one comes out.
+        for i = 1, NUM_CONTAINER_FRAMES or 13 do
+            local f = _G["ContainerFrame" .. i]
+            if f and IsKeyringFrame(f) then
+                f:SetParent(UIParent)
                 if not keyringHooked[f] then
                     keyringHooked[f] = true
                     -- The frames are shared: once closed (its own shown flag
@@ -607,45 +607,60 @@ local function StartAddon()
                     end)
                 end
             end
-            return
         end
-        SmartToggleBags()
-    end)
+    end
 
-    -- Window that auto-opened the bags (merchant, mail, auction house, ...)
-    local bagsOpener
-    hooksecurefunc("OpenAllBags", function(frame)
-        -- Blizzard's OpenBackpack can call ToggleBackpack first, which already
-        -- flipped our window this frame: read its state from before that.
-        -- (With Relaxed Animations on, the reopen of that flip does not fade
-        -- in: the escape registry skips a window hidden in the same frame.)
-        local wasVisible = EUI_Bags:IsVisible()
-        if _lastToggleTime == GetTime() then wasVisible = _visibleBeforeToggle end
-        local open = wasVisible or ns.BagAutoWindowOn("bagAutoOpenWindows", ns.BagAutoWindowKey(frame))
-        if open and not EUI_Bags:IsVisible() then
-            ToggleEUI()
-        elseif not open and EUI_Bags:IsVisible() then
-            CloseBags()
+    -- 3.3.5: Blizzard's bag frames stay parked but keep their open state, and
+    -- our window mirrors it: it shows while one of the bags 0-4 is open there.
+    -- Blizzard's own logic so decides every open and close: the B key
+    -- (OpenAllBags, a toggle), the backpack and bag buttons, the merchant's and
+    -- mailbox's OpenBackpack / CloseBackpack, CloseAllWindows. A close or open
+    -- of ours (close button, Escape, the bank's auto-open) is passed back.
+    local function AnyBlizzBagOpen()
+        for bag = 0, NUM_BAG_SLOTS do
+            if IsBagOpen(bag) then return true end
         end
-        if open and not wasVisible then bagsOpener = frame end
+        return false
+    end
+    local mirroring = false
+    local function Mirror()
+        if mirroring then return end
+        KillBlizzard()
+        if BP().enhancedBags == false then return end
+        local want = AnyBlizzBagOpen()
+        if want == (EUI_Bags:IsShown() and true or false) then return end -- 3.3.5: IsShown is 1/nil
+        -- An error must not leave the flag set (the bags would stop following).
+        mirroring = true
+        local ok, err = pcall(want and ToggleEUI or CloseBags)
+        mirroring = false
+        if not ok then geterrorhandler()(err) end
+    end
+    for _, fn in ipairs({ "ToggleBackpack", "OpenBackpack", "CloseBackpack", "OpenAllBags",
+                          "CloseAllBags", "OpenBag", "CloseBag" }) do
+        hooksecurefunc(fn, Mirror)
+    end
+    hooksecurefunc("ToggleBag", function(id)
+        if KEYRING and id == KEYRING then UnparkKeyring(); return end
+        Mirror()
+    end)
+    EUI_Bags:HookScript("OnShow", function()
+        if mirroring or AnyBlizzBagOpen() then return end
+        mirroring = true
+        local ok, err = pcall(OpenBackpack)
+        mirroring = false
+        if not ok then geterrorhandler()(err) end
         KillBlizzard()
     end)
-    -- Close with that window. A close that names no window (frame nil) counts
-    -- as the opener's only while the opener no longer shows: MailFrame_Hide
-    -- hides the mailbox, then passes an undefined `self` (nil). Any other nil
-    -- close leaves the bags alone.
-    hooksecurefunc("CloseAllBags", function(frame)
-        if not frame and bagsOpener and not bagsOpener:IsShown() then frame = bagsOpener end
-        if not frame or frame ~= bagsOpener then return end
-        bagsOpener = nil
-        if EUI_Bags:IsShown() and ns.BagAutoWindowOn("bagAutoCloseWindows", ns.BagAutoWindowKey(frame)) then
-            CloseBags()
-        end
-    end)
-    -- Closed by hand: a later open is the player's, so it stays open.
     -- Alt-Z also fires OnHide but leaves IsShown true.
     EUI_Bags:HookScript("OnHide", function(self)
-        if not self:IsShown() then bagsOpener = nil end
+        if mirroring or self:IsShown() then return end
+        mirroring = true
+        local ok, err = pcall(function()
+            CloseBackpack()
+            for bag = 1, NUM_BAG_SLOTS do CloseBag(bag) end
+        end)
+        mirroring = false
+        if not ok then geterrorhandler()(err) end
     end)
     end -- not ns.PadUIStandDown()
 
@@ -780,7 +795,7 @@ local function StartAddon()
                 end
             end
         end
-        for slot = INVSLOT_FIRST_EQUIPPED, CONTAINER_BAG_OFFSET + NUM_TOTAL_EQUIPPED_BAG_SLOTS do
+        for slot = INVSLOT_FIRST_EQUIPPED, CONTAINER_BAG_OFFSET + NUM_BAG_SLOTS do -- 3.3.5: four bag slots, no reagent bag
             local itemID = GetInventoryItemID("player", slot)
             if itemID then
                 if not counts[itemID] then order[#order + 1] = itemID end

@@ -10,8 +10,9 @@
 --
 --  Rule: shim what has a real 3.3.5 equivalent or a safe constant answer.
 --  Retail systems with no equivalent (cooldown viewer, damage meter, edit
---  mode, bank tabs, duration objects) stay nil so the suite's own feature
---  checks ("if C_X and C_X.Fn then") skip them.
+--  mode, duration objects) stay nil so the suite's own feature checks
+--  ("if C_X and C_X.Fn then") skip them. Bank tabs are the WoW Forever model:
+--  the bank (-1) and its bag slots (5-11), see C_Bank below.
 --------------------------------------------------------------------------------
 if not EUI_CLIENT_335 then return end
 local C = EUI_COMPAT
@@ -50,6 +51,7 @@ local Enum = {
         Consumable = 0, Container = 1, Weapon = 2, Gem = 3, Armor = 4, Reagent = 5,
         Projectile = 6, Tradegoods = 7, Recipe = 9, Quiver = 11, Questitem = 12,
         Key = 13, Miscellaneous = 15, Glyph = 16,
+        Profession = 19, Housing = 20, -- retail only: no 3.3.5 item has them
     },
     ItemWeaponSubclass = {
         Axe1H = 0, Axe2H = 1, Bows = 2, Bow = 2, Guns = 3, Gun = 3, Mace1H = 4, Mace2H = 5,
@@ -59,13 +61,23 @@ local Enum = {
     ItemArmorSubclass = {
         Generic = 0, Cloth = 1, Leather = 2, Mail = 3, Plate = 4, Shield = 6,
         Libram = 7, Idol = 8, Totem = 9, Sigil = 10,
+        Cosmetic = 5, -- retail only: no 3.3.5 item has it
     },
-    ItemBind = { None = 0, OnAcquire = 1, OnEquip = 2, OnUse = 3, Quest = 4 },
+    -- Retail binds past Quest never occur on 3.3.5 (BoA is a flag there, not a bind type).
+    ItemBind = { None = 0, OnAcquire = 1, OnEquip = 2, OnUse = 3, Quest = 4,
+        ToWoWAccount = 7, ToBnetAccount = 8, ToBnetAccountUntilEquipped = 9 },
+    -- Character bank tabs as on WoW Forever: tab 1 is the bank, tabs 2-8 its bag slots.
     BagIndex = {
         Backpack = 0, Bag_1 = 1, Bag_2 = 2, Bag_3 = 3, Bag_4 = 4,
         Bank = -1, Keyring = -2, BankBag_1 = 5, BankBag_2 = 6, BankBag_3 = 7,
         BankBag_4 = 8, BankBag_5 = 9, BankBag_6 = 10, BankBag_7 = 11,
+        CharacterBankTab_1 = -1, CharacterBankTab_2 = 5, CharacterBankTab_3 = 6, CharacterBankTab_4 = 7,
+        CharacterBankTab_5 = 8, CharacterBankTab_6 = 9, CharacterBankTab_7 = 10, CharacterBankTab_8 = 11,
     },
+    BankType = { Character = 0, Guild = 1, Account = 2 },
+    -- Tab deposit filters (retail values); 3.3.5 bank bags have none.
+    BagSlotFlags = { DisableAutoSort = 1, ClassEquipment = 2, ClassConsumables = 4, ClassProfessionGoods = 8,
+        ClassJunk = 16, ClassQuestItems = 32, ExcludeJunkSell = 64, ClassReagents = 128 },
     StatusBarFillStyle = { Standard = 0, Center = 1, Reverse = 2, StandardNoRangeFill = 3 },
     SpellBookSpellBank = { Player = 0, Pet = 1 },
     SpellBookItemType = { None = 0, Spell = 1, FutureSpell = 2, PetAction = 3, Flyout = 4 },
@@ -82,7 +94,7 @@ local Enum = {
         Vendor = 12, PetitionVendor = 13, GuildTabardVendor = 14, TalentMaster = 15,
         MailInfo = 17, Auctioneer = 21, StableMaster = 22,
         -- Retail-only interactions: never reported.
-        AccountBanker = -68, ItemUpgrade = -32,
+        AccountBanker = -68, CharacterBanker = -69, ItemUpgrade = -32,
     },
     TooltipDataType = { Item = 0, Spell = 1, Unit = 2, Corpse = 3, Object = 4, Currency = 5,
         BattlePet = 6, UnitAura = 7, AzeriteEssence = 8, CompanionPet = 9, Mount = 10,
@@ -686,13 +698,59 @@ local function ItemID(item)
     if type(item) == "string" then return tonumber(match(item, "item:(%d+)")) or tonumber(item) end
 end
 
+-- Retail's numeric item class / subclass IDs from 3.3.5's localized type
+-- strings. GetAuctionItemClasses lists the classes in a fixed order (client
+-- s_auctionClasses: 2,4,1,0,16,7,6,11,9,3,15,12); weapon and armor subclasses
+-- in ItemSubClass.dbc order without the hidden ones. Reagent and Key are not
+-- auction classes: their enUS names only.
+local AUCTION_CLASS_IDS = { 2, 4, 1, 0, 16, 7, 6, 11, 9, 3, 15, 12 }
+local AUCTION_SUBCLASS_IDS = {
+    [2] = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 10, 13, 14, 15, 16, 18, 19, 20 },
+    [4] = { 0, 1, 2, 3, 4, 6, 7, 8, 9, 10 },
+}
+local classByName, subByName
+local function BuildClassNames()
+    classByName, subByName = { Reagent = 5, Key = 13 }, {}
+    local names = { GetAuctionItemClasses() }
+    if #names ~= #AUCTION_CLASS_IDS then return end
+    for i, name in ipairs(names) do
+        local classID = AUCTION_CLASS_IDS[i]
+        classByName[name] = classID
+        local ids = AUCTION_SUBCLASS_IDS[classID]
+        if ids then
+            local subs = { GetAuctionItemSubClasses(i) }
+            if #subs == #ids then
+                local map = {}
+                for j, sub in ipairs(subs) do map[sub] = ids[j] end
+                subByName[classID] = map
+            end
+        end
+    end
+end
+local function ClassIDs(itemType, subType)
+    if not itemType then return nil end
+    if not classByName then BuildClassNames() end
+    local classID = classByName[itemType]
+    local subs = classID and subByName[classID]
+    return classID, subs and subs[subType] or nil
+end
+C.ItemClassIDs = ClassIDs
+
 local CItem = NS("C_Item")
-CItem.GetItemInfo = function(item) return GetItemInfo(item) end
+-- Retail appends classID, subclassID and bindType (unknown on 3.3.5) to the 11 returns.
+CItem.GetItemInfo = function(item)
+    local name, link, quality, level, minLevel, itemType, subType, stack, equipLoc, icon, price = GetItemInfo(item)
+    if not name then return nil end
+    local classID, subclassID = ClassIDs(itemType, subType)
+    return name, link, quality, level, minLevel, itemType, subType, stack, equipLoc, icon, price,
+        classID, subclassID, nil
+end
 CItem.GetItemInfoInstant = function(item)
     local id = ItemID(item)
     if not id then return nil end
     local _, _, _, _, _, itemType, subType, _, equipLoc, icon = GetItemInfo(id)
-    return id, itemType, subType, equipLoc, icon or (GetItemIcon and GetItemIcon(id)), nil, nil
+    local classID, subclassID = ClassIDs(itemType, subType)
+    return id, itemType, subType, equipLoc, icon or (GetItemIcon and GetItemIcon(id)), classID, subclassID
 end
 CItem.GetItemIconByID = function(id) return GetItemIcon and GetItemIcon(id) or select(10, GetItemInfo(id)) end
 CItem.GetItemNameByID = function(id) return (GetItemInfo(id)) end
@@ -715,6 +773,74 @@ CItem.RequestLoadItemDataByID = noop
 CItem.GetDetailedItemLevelInfo = function(item) local _, _, _, ilvl = GetItemInfo(item); return ilvl, nil, ilvl end
 CItem.IsBoundToAccountUntilEquip = retFalse
 CItem.DoesItemExistByID = function(id) return GetItemInfo(id) ~= nil end
+CItem.GetItemFamily = function(item) return GetItemFamily(item) end
+
+-- C_EquipmentSet over 3.3.5's name-keyed set API. A set's ID here is its
+-- index (GetEquipmentSetInfo), stable until a set is added or removed.
+local CEquip = NS("C_EquipmentSet")
+CEquip.GetNumEquipmentSets = function() return GetNumEquipmentSets() end
+CEquip.GetEquipmentSetIDs = function()
+    local ids = {}
+    for i = 1, GetNumEquipmentSets() do ids[i] = i end
+    return ids
+end
+CEquip.GetEquipmentSetInfo = function(id)
+    local name, icon = GetEquipmentSetInfo(id)
+    if not name then return nil end
+    return name, icon, id
+end
+CEquip.GetEquipmentSetID = function(name)
+    for i = 1, GetNumEquipmentSets() do
+        if GetEquipmentSetInfo(i) == name then return i end
+    end
+end
+CEquip.GetItemIDs = function(id)
+    local name = GetEquipmentSetInfo(id)
+    return name and GetEquipmentSetItemIDs(name) or nil
+end
+CEquip.GetItemLocations = function(id)
+    local name = GetEquipmentSetInfo(id)
+    return name and GetEquipmentSetLocations(name) or nil
+end
+
+-- ItemLocation (retail ItemLocationMixin): a bag slot or a worn slot. Only
+-- what the suite calls; the C_Item functions below take one.
+local LocMixin = {}
+LocMixin.__index = LocMixin
+function LocMixin:Clear() self.bagID, self.slotIndex, self.equipmentSlotIndex = nil, nil, nil end
+function LocMixin:SetBagAndSlot(bag, slot) self.bagID, self.slotIndex, self.equipmentSlotIndex = bag, slot, nil end
+function LocMixin:SetEquipmentSlot(slot) self.bagID, self.slotIndex, self.equipmentSlotIndex = nil, nil, slot end
+function LocMixin:GetBagAndSlot() return self.bagID, self.slotIndex end
+function LocMixin:GetEquipmentSlot() return self.equipmentSlotIndex end
+function LocMixin:IsBagAndSlot() return self.bagID ~= nil and self.slotIndex ~= nil end
+function LocMixin:IsEquipmentSlot() return self.equipmentSlotIndex ~= nil end
+function LocMixin:IsValid() return self:IsBagAndSlot() or self:IsEquipmentSlot() end
+LocMixin.HasAnyLocation = LocMixin.IsValid
+local function NewLoc() return setmetatable({}, LocMixin) end
+Def("ItemLocation", {
+    CreateEmpty = function() return NewLoc() end,
+    CreateFromBagAndSlot = function(_, bag, slot) local l = NewLoc(); l:SetBagAndSlot(bag, slot); return l end,
+    CreateFromEquipmentSlot = function(_, slot) local l = NewLoc(); l:SetEquipmentSlot(slot); return l end,
+})
+local function LocLink(loc)
+    if not (loc and loc.IsValid and loc:IsValid()) then return nil end
+    if loc:IsBagAndSlot() then return GetContainerItemLink(loc.bagID, loc.slotIndex) end
+    return GetInventoryItemLink("player", loc.equipmentSlotIndex)
+end
+CItem.DoesItemExist = function(loc) return LocLink(loc) ~= nil end
+CItem.GetItemLink = function(loc) return LocLink(loc) end
+CItem.GetItemID = function(loc) return ItemID(LocLink(loc)) end
+CItem.GetCurrentItemLevel = function(loc)
+    local link = LocLink(loc)
+    return link and select(4, GetItemInfo(link)) or nil
+end
+CItem.IsLocked = function(loc)
+    if not (loc and loc:IsValid()) then return false end
+    if loc:IsBagAndSlot() then return select(3, GetContainerItemInfo(loc.bagID, loc.slotIndex)) and true or false end
+    return IsInventoryItemLocked(loc.equipmentSlotIndex) and true or false
+end
+-- No item GUIDs on 3.3.5: "" is the retail answer for an item that has none.
+CItem.GetItemGUID = function() return "" end
 
 local CCont = NS("C_Container")
 CCont.GetContainerNumSlots = function(bag) return GetContainerNumSlots(bag) end
@@ -772,6 +898,50 @@ CCont.ToggleAllBags = function() OpenAllBags() end
 -- 3.3.5's OpenAllBags toggles: it closes them when all are open.
 DefMissing("ToggleAllBags", function() OpenAllBags() end)
 
+-- C_Bank, the WoW Forever model: the character bank is tab 1 (container -1)
+-- plus one tab per bought bank bag slot (containers 5-11). Buying a tab is
+-- buying the next bag slot (PurchaseSlot, behind Blizzard's confirmation).
+-- No warband bank, no gold deposit, no tab names or filters.
+local CBank = NS("C_Bank")
+local CHAR, NUM_BANK_BAGS = 0, 7
+local function BankTabs() return 1 + (GetNumBankSlots() or 0) end
+CBank.FetchMaxNumBankTabs = function(t) return t == CHAR and 1 + NUM_BANK_BAGS or 0 end
+CBank.FetchPurchasedBankTabData = function(t)
+    if t ~= CHAR then return {} end
+    local out = { { ID = 1, bankType = CHAR, name = BANK, depositFlags = 0 } }
+    for i = 2, BankTabs() do
+        local inv = BankButtonIDToInvSlotID(i - 1, 1)
+        out[i] = { ID = i, bankType = CHAR, name = GetBagName(i + 3) or BANK_BAG,
+            icon = GetInventoryItemTexture("player", inv), depositFlags = 0 }
+    end
+    return out
+end
+CBank.HasMaxBankTabs = function(t)
+    if t ~= CHAR then return true end
+    local _, full = GetNumBankSlots()
+    return full and true or false
+end
+CBank.CanPurchaseBankTab = function(t) return t == CHAR and not CBank.HasMaxBankTabs(t) end
+CBank.FetchNextPurchasableBankTabData = function(t)
+    if not CBank.CanPurchaseBankTab(t) then return nil end
+    local cost = GetBankSlotCost(GetNumBankSlots())
+    return { tabCost = cost, canAfford = GetMoney() >= cost }
+end
+CBank.PurchaseBankTab = function() StaticPopup_Show("CONFIRM_BUY_BANK_SLOT") end
+CBank.FetchBankLockedReason = function(t) if t ~= CHAR then return 1 end end
+CBank.CanViewBank = function(t) return t == CHAR end
+CBank.CanDepositMoney = retFalse
+CBank.CanWithdrawMoney = retFalse
+CBank.DoesBankTypeSupportMoneyTransfer = retFalse
+CBank.DoesBankTypeSupportAutoDeposit = retFalse
+CBank.FetchDepositedMoney = retNil -- nil: no warband gold (GoldLedger hides its line)
+CBank.DepositMoney = noop
+CBank.WithdrawMoney = noop
+CBank.AutoDepositItemsIntoBank = noop
+CBank.IsItemAllowedInBankType = retFalse
+CBank.UpdateBankTabSettings = noop
+CBank.CloseBankFrame = function() CloseBankFrame() end
+
 -- Item (the retail ItemMixin, only what the suite calls). 3.3.5 has no
 -- GET_ITEM_INFO_RECEIVED: an uncached item is asked for through a hidden
 -- tooltip and polled until GetItemInfo answers (10 s at most, then dropped).
@@ -816,6 +986,52 @@ function ItemObj:ContinueOnItemLoad(fn)
     itemWaiting[#itemWaiting + 1] = { self.id, fn, GetTime() + 10 }
     itemPoller:Show()
 end
+-- C_TooltipInfo: the tooltip's lines read back from a hidden scanning
+-- tooltip ({ lines = { { leftText, leftColor, rightText, rightColor } } },
+-- colors as { r, g, b }). No dataInstanceID: 3.3.5 has no TOOLTIP_DATA_UPDATE.
+-- No GetUnit: the unit scans stay off (nameplates feature-check it).
+local scanTip
+local function ScanLines(set)
+    if not scanTip then
+        scanTip = CreateFrame("GameTooltip", "EUI_TooltipInfoScan", UIParent, "GameTooltipTemplate")
+    end
+    scanTip:SetOwner(UIParent, "ANCHOR_NONE")
+    scanTip:ClearLines()
+    set(scanTip)
+    local n = scanTip:NumLines()
+    if not n or n == 0 then scanTip:Hide(); return nil end
+    local lines = {}
+    for i = 1, n do
+        local l, r = _G["EUI_TooltipInfoScanTextLeft" .. i], _G["EUI_TooltipInfoScanTextRight" .. i]
+        local row = {}
+        if l then
+            row.leftText = l:GetText()
+            local cr, cg, cb = l:GetTextColor()
+            row.leftColor = { r = cr, g = cg, b = cb }
+        end
+        if r and r:IsShown() then
+            row.rightText = r:GetText()
+            local cr, cg, cb = r:GetTextColor()
+            row.rightColor = { r = cr, g = cg, b = cb }
+        end
+        lines[i] = row
+    end
+    scanTip:Hide()
+    return { lines = lines }
+end
+local CTip = NS("C_TooltipInfo")
+CTip.GetHyperlink = function(link) return ScanLines(function(t) t:SetHyperlink(link) end) end
+CTip.GetBagItem = function(bag, slot)
+    -- The bank's own slots are inventory slots on 3.3.5.
+    if bag == -1 then
+        return ScanLines(function(t) t:SetInventoryItem("player", BankButtonIDToInvSlotID(slot)) end)
+    end
+    return ScanLines(function(t) t:SetBagItem(bag, slot) end)
+end
+CTip.GetInventoryItem = function(unit, slot)
+    return ScanLines(function(t) t:SetInventoryItem(unit, slot) end)
+end
+
 Def("Item", {
     CreateFromItemID = function(_, id) return NewItem(tonumber(id)) end,
     CreateFromItemLink = function(_, link) return NewItem(ItemID(link), link) end,

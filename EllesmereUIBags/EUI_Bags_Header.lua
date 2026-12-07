@@ -888,30 +888,10 @@ local function CreateHeader()
         C_Timer.After(3, UnlockSort)
     end
 
-    -- MultiBag sort defers to Blizzard's native sort (insecure-callable, no taint; BAG_UPDATE
-    -- storm drives our refresh). Sort to Bottom rides their fill direction (right-to-left = start
-    -- at backpack = our top), floating free slots to our top. Real Blizzard CVar (also drives their Clean Up); set only while the option is on, re-asserted each sort.
-    -- Hold on: a held window repaints without gaps; each click's timer ends its sort (clicks overlap)
-    local function BlizzSortDone()
-        UnlockSort()
-        ns.Hold.EndSort("bags")
-    end
-    local function DoBlizzardSort()
-        if InCombatLockdown() then return end
-        PlaySound(SOUNDKIT.UI_BAG_SORTING_01)
-        LockSort()
-        local hold = ns.Hold.On("bags")
-        if hold and ns.Hold.BeginSort("bags") then EUI_Bags:RefreshInventory() end
-        if BP().bagSortToBottom and C_Container.SetSortBagsRightToLeft then
-            C_Container.SetSortBagsRightToLeft(false)
-        end
-        C_Container.SortBags()
-        C_Timer.After(3, hold and BlizzSortDone or UnlockSort)
-    end
-
     sort:SetScript("OnClick", function()
         if sortLocked or (InCombatLockdown() and SortMovesItems()) then return end
-        if selectedCategoryIndex == -1 then
+        -- 3.3.5 has no Blizzard bag sort (C_Container.SortBags): MultiBag sorts as OneBag does.
+        if selectedCategoryIndex == -1 or selectedCategoryIndex == -2 then
             if EllesmereUIDB and EllesmereUIDB.bagSortWarningDismissed then
                 DoPhysicalSort()
             else
@@ -927,25 +907,6 @@ local function CreateHeader()
                             EllesmereUIDB.bagSortWarningDismissed = true
                         end
                         DoPhysicalSort()
-                    end,
-                })
-            end
-        elseif selectedCategoryIndex == -2 then
-            if EllesmereUIDB and EllesmereUIDB.bagMultiSortWarningDismissed then
-                DoBlizzardSort()
-            else
-                EUI:ShowConfirmPopup({
-                    title       = "MultiBag Sort",
-                    message     = "MultiBag uses Blizzard's built-in sorting system, which reorganizes the items in your default Blizzard bags. The changes persist even if you disable EllesmereUI Bags.",
-                    confirmText = "Sort",
-                    cancelText  = "Cancel",
-                    checkbox    = "Don't show me again",
-                    onConfirm   = function(dontShowAgain)
-                        if dontShowAgain then
-                            if not EllesmereUIDB then EllesmereUIDB = {} end
-                            EllesmereUIDB.bagMultiSortWarningDismissed = true
-                        end
-                        DoBlizzardSort()
                     end,
                 })
             end
