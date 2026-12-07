@@ -140,6 +140,7 @@ local SYNTH = {
     PLAYER_INTERACTION_MANAGER_FRAME_HIDE = true,
     GLOBAL_MOUSE_DOWN = true, GLOBAL_MOUSE_UP = true,
     PLAYER_STARTED_MOVING = true, PLAYER_STOPPED_MOVING = true,
+    INVENTORY_SEARCH_UPDATE = true,   -- C_Container.SetItemSearch (Compat_API)
 }
 if not C.HAS_AWESOME then
     SYNTH.NAME_PLATE_CREATED = true

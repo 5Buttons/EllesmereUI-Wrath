@@ -282,11 +282,10 @@ end
 function EllesmereUI.ShowIconPicker(opts)
     if not picker then Build() end
     if not gameIcons then
+        -- 3.3.5: the macro icon lists by index (texture paths; spell icons, then items).
         gameIcons = {}
-        GetLooseMacroIcons(gameIcons)
-        GetLooseMacroItemIcons(gameIcons)
-        GetMacroIcons(gameIcons)
-        GetMacroItemIcons(gameIcons)
+        for i = 1, GetNumMacroIcons() do gameIcons[#gameIcons + 1] = GetMacroIconInfo(i) end
+        for i = 1, GetNumMacroItemIcons() do gameIcons[#gameIcons + 1] = GetMacroItemIconInfo(i) end
     end
     local p = picker
     local lead = opts.lead or NONE
