@@ -60,6 +60,11 @@ return {
         ev("UPDATE_INVENTORY_DURABILITY")
         ev("MERCHANT_SHOW")
         ev("MERCHANT_CLOSED")
+        -- A gossip window with one quest to turn in, one new quest and an option:
+        -- Dialog Keys reads GossipTitleButton1..3 after GossipFrameUpdate.
+        G.GetGossipAvailableQuests = function() return "New Quest", 80, false, false, false end
+        G.GetGossipActiveQuests = function() return "Done Quest", 80, false, 1 end
+        G.GetGossipOptions = function() return "Tell me more", "gossip" end
         ev("GOSSIP_SHOW")
         ev("GOSSIP_CLOSED")
         ev("QUEST_DETAIL")
@@ -73,6 +78,8 @@ return {
         ev("CINEMATIC_START")
         ev("CINEMATIC_STOP")
         ev("UI_ERROR_MESSAGE", "Not enough rage")
+        H.expect(not G.UIErrorsFrame:IsEventRegistered("UI_ERROR_MESSAGE"),
+            "Hide Error Messages left UIErrorsFrame on UI_ERROR_MESSAGE")
         ev("CHAT_MSG_SYSTEM", "Deadmines has been reset.")
         ev("PLAYER_LEVEL_UP", 80)
         ev("ZONE_CHANGED_NEW_AREA")

@@ -445,17 +445,16 @@ end
 
 -------------------------------------------------------------------------------
 --  Unspent Talents (persistent)
---  Same check and trigger events as Blizzard's own talent micro button alert
---  (C_ClassTalents.HasUnspent*), evaluated once after a burst of events.
+--  3.3.5a: unspent points from GetUnspentTalentPoints (the active talent
+--  group), evaluated once after a burst of events.
 --  The line stays up while points are unspent, until the talent window opens
---  (Blizzard's PlayerSpellsFrame.TalentTab.Show, an EventRegistry callback); it
+--  (PlayerTalentFrame's OnShow, Blizzard_TalentUI is load-on-demand); it
 --  comes back when new points appear (a level-up), and waits for combat to end
 --  before showing. One that came due while Unlock Mode was open shows once it
 --  closes.
 -------------------------------------------------------------------------------
 do
-    -- Blizzard's own trigger events for its talent alert.
-    local EVENTS = { "PLAYER_ENTERING_WORLD", "PLAYER_TALENT_UPDATE", "PLAYER_SPECIALIZATION_CHANGED", "PLAYER_LEVEL_CHANGED" }
+    local EVENTS = { "PLAYER_ENTERING_WORLD", "PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED", "PLAYER_LEVEL_UP" }
 
     local watcher
     local installed = false
@@ -464,8 +463,7 @@ do
     local dirty = false
 
     local function HasUnspent()
-        if not C_SpecializationInfo.CanPlayerUseTalentUI() then return false end
-        return (C_ClassTalents.HasUnspentTalentPoints() or C_ClassTalents.HasUnspentHeroTalentPoints()) and true or false
+        return (GetUnspentTalentPoints() or 0) > 0
     end
 
     local function Line()
@@ -514,9 +512,11 @@ do
                     if not active and installed then MarkDirty() end
                 end)
                 -- Opening the talents counts as seeing the alert.
-                EventRegistry:RegisterCallback("PlayerSpellsFrame.TalentTab.Show", function()
-                    if installed then Line().Dismiss() end
-                end, "EUI_TalentAlert")
+                EventUtil.ContinueOnAddOnLoaded("Blizzard_TalentUI", function()
+                    PlayerTalentFrame:HookScript("OnShow", function()
+                        if installed then Line().Dismiss() end
+                    end)
+                end)
             end
             MarkDirty()
         elseif not on and installed then
@@ -533,7 +533,7 @@ do
     watcher = CreateFrame("Frame")
     watcher:SetScript("OnEvent", function(_, event)
         -- A level-up brings new points: a dismissed alert shows again.
-        if event == "PLAYER_LEVEL_CHANGED" then dismissed = false end
+        if event == "PLAYER_LEVEL_UP" then dismissed = false end
         MarkDirty()
     end)
 

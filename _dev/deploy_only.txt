@@ -6,3 +6,4 @@ EllesmereUILocales
 EllesmereUIUnitFrames
 EllesmereUIRaidFrames
 EllesmereUIActionBars
+EllesmereUIQoL

@@ -103,12 +103,6 @@ qolFrame:RegisterEvent("PLAYER_LOGIN")
 qolFrame:SetScript("OnEvent", function(self)
     self:UnregisterEvent("PLAYER_LOGIN")
 
-    -- Environment Ping keybind (EllesmereUI._applyEnvPing, further down):
-    -- nothing is built unless a key is saved.
-    if EllesmereUIDB.envPingKey then EllesmereUI._applyEnvPing() end
-    -- Transparent World Map Sidebars (EllesmereUI._applyMapSidebars, further down;
-    -- not on WoW Forever): nothing is built while off.
-    if EllesmereUIDB.mapSidebarsClear and EllesmereUI._applyMapSidebars then EllesmereUI._applyMapSidebars() end
     -- Self Combat Text (EllesmereUIQoL_SelfCombatText.lua): nothing is built while off.
     ns.SCT_Refresh()
     -- Dialog Keys (EllesmereUIQoL_DialogKeys.lua): nothing is built while off.
@@ -570,10 +564,10 @@ qolFrame:SetScript("OnEvent", function(self)
         local trainBtn = nil
         local hooked = false
 
+        -- 3.3.5a: the free primary profession slots are the second of
+        -- UnitCharacterPoints (Blizzard_TrainerUI reads them so too).
         local function FreeProfessionSlots()
-            if not GetProfessions then return 2 end
-            local a, b = GetProfessions()
-            return 2 - (a and 1 or 0) - (b and 1 or 0)
+            return select(2, UnitCharacterPoints("player")) or 0
         end
 
         -- Purchasable given current funds/slots? Returns ok, cost, takesProfSlot.
@@ -581,7 +575,9 @@ qolFrame:SetScript("OnEvent", function(self)
             if not GetTrainerServiceInfo or not GetTrainerServiceCost then return false, 0, false end
             local _, kind = GetTrainerServiceInfo(i)
             if kind ~= "available" then return false, 0, false end
-            local cost, takesProfSlot = GetTrainerServiceCost(i)
+            -- moneyCost, talent points, profession slots
+            local cost, _, profCost = GetTrainerServiceCost(i)
+            local takesProfSlot = (profCost or 0) > 0
             cost = cost or 0
             if cost > wallet then return false, 0, false end
             if takesProfSlot and freeSlots <= 0 then return false, 0, false end
@@ -600,11 +596,9 @@ qolFrame:SetScript("OnEvent", function(self)
             return n, gold
         end
 
-        -- Forever pet trainer (Beast Training): purchase is protected for addons.
-        local function IsPetTrainer()
-            return C_Trainer and C_Trainer.GetTrainerType and Enum.TrainerType
-                and C_Trainer.GetTrainerType() == Enum.TrainerType.Pet
-        end
+        -- 3.3.5a: the hunter pet trainer has no buy list here (its
+        -- skills are trained at the beast's own window).
+        local function IsPetTrainer() return false end
 
         local function RefreshButton()
             if not trainBtn then return end
@@ -621,7 +615,7 @@ qolFrame:SetScript("OnEvent", function(self)
             if not ClassTrainerFrame or not ClassTrainerTrainButton then return end
             if trainBtn then trainBtn:Show(); RefreshButton(); return end
 
-            trainBtn = CreateFrame("Button", "EUI_TrainAllButton", ClassTrainerFrame, "MagicButtonTemplate")
+            trainBtn = CreateFrame("Button", "EUI_TrainAllButton", ClassTrainerFrame, "UIPanelButtonTemplate")
             trainBtn:SetText("Train All")
             trainBtn:SetHeight(ClassTrainerTrainButton:GetHeight() or 22)
             trainBtn:SetWidth(80)
@@ -1076,7 +1070,7 @@ qolFrame:SetScript("OnEvent", function(self)
             -- active (title, level, lowLevel, complete).
             if GetNumGossipOptions() ~= 1 then return end
             local text = GetGossipOptions()
-            local key = (GetGossipText() or "") .. " " .. (text or "")
+            local key = (GetGossipText() or "") .. "\0" .. (text or "")
             if picked[key] then return end
 
             -- Trivial quests only stay ignorable if Quest Tracker auto-accept also ignores them.
@@ -2324,60 +2318,6 @@ do
 end
 
 -------------------------------------------------------------------------------
---  Environment Ping keybind: while the key is held, a left click in the world
---  sends "/ping [@cursor]" (SendMacroPing's point branch: the spot under the
---  cursor, never a unit, whatever the Ping Target setting; no CVar is written).
---  The hold button owns the BUTTON1 claim and must stay a separate frame from
---  the ping button: a click routed to the frame the held key is bound to
---  swallows that key's up edge, and the claim would never be released.
---  Nothing is built until a key is bound (applied at login by qolFrame).
--------------------------------------------------------------------------------
-do
-    local holdBtn, pingBtn, bindOwner, holdBase
-
-    local function Release() ClearOverrideBindings(holdBtn) end
-
-    local function Build()
-        pingBtn = CreateFrame("Button", "EUI_EnvPingButton", UIParent, "SecureActionButtonTemplate")
-        pingBtn:RegisterForClicks("AnyDown")
-        pingBtn:SetAttribute("useOnKeyDown", true)
-        pingBtn:SetAttribute("type", "macro")
-        pingBtn:SetAttribute("macrotext", (SLASH_PING1 or "/ping") .. " [@cursor]")
-        -- A key-up lost to alt-tab or a loading screen would leave every left
-        -- click pinging: once the key is up, a ping releases the claim.
-        pingBtn:SetScript("PostClick", function()
-            if holdBase and IsKeyDown(holdBase) then return end
-            if InCombatLockdown() then ns.CombatQueue.Defer("EnvPingRelease", Release) else Release() end
-        end)
-        holdBtn = CreateFrame("Button", "EUI_EnvPingHoldButton", UIParent, "SecureHandlerClickTemplate")
-        holdBtn:RegisterForClicks("AnyDown", "AnyUp")
-        holdBtn:SetFrameRef("ping", pingBtn)
-        holdBtn:SetAttribute("_onclick", [[
-            if down then
-                self:SetBindingClick(true, "BUTTON1", self:GetFrameRef("ping"))
-            else
-                self:ClearBindings()
-            end
-        ]])
-        bindOwner = CreateFrame("Frame")
-    end
-
-    function EllesmereUI._applyEnvPing()
-        if InCombatLockdown() then
-            ns.CombatQueue.Defer("EnvPing", EllesmereUI._applyEnvPing)
-            return
-        end
-        local key = EllesmereUIDB.envPingKey
-        if not (key or bindOwner) then return end
-        if not bindOwner then Build() end
-        ClearOverrideBindings(bindOwner)
-        Release()
-        holdBase = key and key:match("[^%-]+$")
-        if key then SetOverrideBindingClick(bindOwner, true, key, "EUI_EnvPingHoldButton") end
-    end
-end
-
--------------------------------------------------------------------------------
 --  Durability Warning
 --  Its settings are per profile (EllesmereUI.QoLExtrasGet / QoLExtrasSet).
 -------------------------------------------------------------------------------
@@ -3012,13 +2952,14 @@ do
 
         local function CreateCoordFrame()
             if coordFrame then return end
-            local mapLoaded = IsAddOnLoaded("Blizzard_WorldMap")
-            if not mapLoaded or not WorldMapFrame then return end
+            -- 3.3.5a: the map is FrameXML's WorldMapButton, always loaded.
+            local canvas = WorldMapButton
+            if not canvas then return end
 
-            coordFrame = CreateFrame("Frame", nil, WorldMapFrame.ScrollContainer)
-            coordFrame:SetFrameStrata("HIGH")
+            coordFrame = CreateFrame("Frame", nil, canvas)
+            coordFrame:SetFrameLevel(canvas:GetFrameLevel() + 10)
             coordFrame:SetSize(1, 1)
-            coordFrame:SetPoint("BOTTOM", WorldMapFrame.ScrollContainer, "BOTTOM", 0, 10)
+            coordFrame:SetPoint("BOTTOM", canvas, "BOTTOM", 0, 10)
 
             local PP = EllesmereUI.PanelPP
             local fp = EllesmereUI.GetFontPath("extras")
@@ -3053,22 +2994,13 @@ do
                 elapsed = elapsed + dt
                 if elapsed < 0.05 then return end
                 elapsed = 0
-                local mapID = WorldMapFrame:GetMapID()
-                if not mapID then
-                    cursorFS:SetText("")
-                    playerFS:SetText("")
-                    divider:Hide()
-                    return
-                end
-                -- Player position (hidden in instances)
-                local playerPos = C_Map.GetPlayerMapPosition(mapID, "player")
+                -- Player position on the map shown (0, 0 when not on it or
+                -- in an instance)
                 local hasPlayer = false
-                if playerPos then
-                    local px, py = playerPos:GetXY()
-                    if px and py and px > 0 and py > 0 then
-                        playerFS:SetText("P: " .. format("%.0f, %.0f", px * 100, py * 100))
-                        hasPlayer = true
-                    end
+                local px, py = GetPlayerMapPosition("player")
+                if px and py and px > 0 and py > 0 then
+                    playerFS:SetText("P: " .. format("%.0f, %.0f", px * 100, py * 100))
+                    hasPlayer = true
                 end
                 if hasPlayer then
                     divider:Show()
@@ -3079,7 +3011,7 @@ do
                 end
 
                 local cText = "0, 0"
-                local child = WorldMapFrame.ScrollContainer.Child
+                local child = WorldMapButton
                 if child and child:IsMouseOver() then
                     local cx, cy = child:GetSize()
                     if cx and cx > 0 and cy and cy > 0 then
@@ -3123,228 +3055,60 @@ do
             end
         end
 
-        -- WorldMapFrame is load-on-demand; hook when it loads
-        if IsAddOnLoaded("Blizzard_WorldMap") then
-            EllesmereUI._applyMapCoords()
-        else
-            local loader = CreateFrame("Frame")
-            loader:RegisterEvent("ADDON_LOADED")
-            loader:SetScript("OnEvent", function(self, _, addonName)
-                if addonName == "Blizzard_WorldMap" then
-                    self:UnregisterEvent("ADDON_LOADED")
-                    EllesmereUI._applyMapCoords()
-                end
-            end)
-        end
+        EllesmereUI._applyMapCoords()
     end
 end
 
 -------------------------------------------------------------------------------
---  Transparent World Map Sidebars: the black beside the maximized world map goes
---  to the chosen opacity (clear by default) and, with Click Through on
---  (mapSidebarsClickThrough, on by default), lets the mouse through to the
---  world. Blizzard only shows and hides BlackoutFrame, so the change holds
---  until turned off. Not offered on WoW Forever: Forever Essentials has its
---  own map background option there.
--------------------------------------------------------------------------------
-
--------------------------------------------------------------------------------
 --  Hide Error Messages -- hides red error lines ("Not enough rage", etc.)
---  while a keep list of useful errors stays up. Hidden message types go into
---  UIErrorsFrame's own per-type switch (SetMessageTypeEnabled), which Blizzard
---  checks before it adds a line or plays its sound, so a hidden error stays
---  silent. Never switched: the kept types, the voice chat window's types (that
---  window hands its errors to the frame itself, outside the frame's event
---  handler) and every type already hidden (Blizzard's defaults, other addons'
---  picks). The types the game sends as yellow info lines are left on too,
---  until one arrives as a red error while the option is on. While the switch
---  is in place, a listener on our own frame shows what a type switch cannot:
---  a kept error text under a switched-off type, and a yellow line of a
---  switched-off type. The switch entries are never written back during a
---  session (Blizzard's repeat-flash code would then run tainted), so turning
---  the option off takes effect at the next reload, which the options row
---  offers; nothing new is switched while the option is off. With the option
---  off at login nothing is written and nothing stays registered.
+--  while a keep list of useful errors stays up.
+--  3.3.5a: UI_ERROR_MESSAGE carries only the text, and UIErrorsFrame_OnEvent
+--  adds every one. While the option is on UIErrorsFrame stops listening to
+--  it (yellow UI_INFO_MESSAGE lines are untouched) and a frame of our own
+--  adds the kept texts in Blizzard's red. Turning it off gives the event
+--  back at once.
 -------------------------------------------------------------------------------
 do
-    -- A text no line on screen can hold: asking Blizzard whether a type shows
-    -- with it never flashes or refreshes a line already up.
-    local PROBE = "\0"
-
+    local KEEP = {
+        "ERR_INV_FULL", "ERR_QUEST_LOG_FULL", "ERR_RAID_GROUP_ONLY",
+        "ERR_PARTY_LFG_BOOT_LIMIT", "ERR_PARTY_LFG_BOOT_NOT_ELIGIBLE_S",
+        "ERR_PARTY_LFG_BOOT_DUNGEON_COMPLETE", "ERR_PARTY_LFG_BOOT_IN_PROGRESS",
+        "ERR_PARTY_LFG_BOOT_LOOT_ROLLS", "ERR_PARTY_LFG_TELEPORT_IN_COMBAT",
+        "ERR_PET_SPELL_DEAD", "ERR_PLAYER_DEAD", "ERR_ALREADY_PICKPOCKETED",
+        "SPELL_FAILED_TARGET_NO_POCKETS",
+    }
+    local keepText
     local active = false
-    local switched = {}     -- [messageType] = true: switched off here
-    local roleOf            -- [messageType] = "keep" | "info" | "voice"
-    local throttled         -- [messageType] = true: a repeat refreshes the line
-    local keepText          -- [message] = true: kept error texts
-    local typeCount
     local f = CreateFrame("Frame")
 
-    -- Reads every message type's name once. The client numbers its types
-    -- from 1 with no gaps; the scan stops at the first index with no name.
-    local function ScanTypes()
-        local KEEP = {
-            "ERR_INV_FULL", "ERR_QUEST_LOG_FULL", "ERR_RAID_GROUP_ONLY",
-            "ERR_PARTY_LFG_BOOT_LIMIT", "ERR_PARTY_LFG_BOOT_NOT_ELIGIBLE_S",
-            "ERR_PARTY_LFG_BOOT_DUNGEON_COMPLETE", "ERR_PARTY_LFG_BOOT_IN_PROGRESS",
-            "ERR_PARTY_LFG_BOOT_LOOT_ROLLS", "ERR_PARTY_LFG_TELEPORT_IN_COMBAT",
-            "ERR_PET_SPELL_DEAD", "ERR_PLAYER_DEAD", "ERR_ALREADY_PICKPOCKETED",
-        }
-        -- Sent as yellow UI_INFO_MESSAGE lines (quest progress, discoveries,
-        -- trades, flight paths and the like). The switch is per type, not per
-        -- event, so one of these is switched only once it arrives as a red
-        -- error while the option is on.
-        local INFO = {
-            "ERR_TAXINOSUCHPATH", "ERR_TAXINOTENOUGHMONEY", "ERR_TAXITOOFARAWAY",
-            "ERR_TAXINOVENDORNEARBY", "ERR_TAXINOTVISITED", "ERR_TAXIPLAYERMOVING",
-            "ERR_TAXINOTSTANDING", "ERR_NEWTAXIPATH", "ERR_TRADE_CANCELLED",
-            "ERR_TRADE_COMPLETE", "ERR_USE_SPELL_FOCUS",
-            "ERR_QUEST_OBJECTIVE_COMPLETE_S", "ERR_QUEST_UNKNOWN_COMPLETE",
-            "ERR_QUEST_ADD_KILL_SII", "ERR_QUEST_ADD_FOUND_SII",
-            "ERR_QUEST_ADD_ITEM_SII", "ERR_QUEST_ADD_PLAYER_KILL_SII",
-            "ERR_QUEST_PET_BATTLE_VICTORIES_PVP_II", "ERR_ZONE_EXPLORED",
-            "ERR_DUEL_CANCELLED", "ERR_FISH_NOT_HOOKED", "ERR_FISH_ESCAPED",
-            "ERR_SPELL_FAILED_NOTUNSHEATHED", "ERR_SPELL_FAILED_LEVEL_REQUIREMENT",
-            "ERR_MAIL_SENT", "ERR_PVP_KILL_HONORABLE", "ERR_PVP_KILL_DISHONORABLE",
-            "ERR_PVP_TOGGLE_ON", "ERR_PVP_TOGGLE_OFF", "ERR_PVP_WARMODE_TOGGLE_ON",
-            "ERR_PVP_WARMODE_TOGGLE_OFF", "ERR_GROUP_JOIN_BATTLEGROUND_DESERTERS",
-            "ERR_GROUP_JOIN_BATTLEGROUND_DEAD", "ERR_SOLO_JOIN_TRAINING_GROUND",
-            "ERR_LFG_JOINED_TRAINING_GROUNDS_QUEUE", "ERR_BN_FRIEND_REQUEST_SENT",
-            "ERR_BN_BROADCAST_THROTTLE", "ERR_BATTLETAG_FRIEND_SUCCESS",
-            "ERR_REPORT_SUBMITTED_SUCCESSFULLY",
-            "ERR_SUGGESTION_SUBMITTED_SUCCESSFULLY", "ERR_BUG_SUBMITTED_SUCCESSFULLY",
-        }
-        -- The types whose repeat of the same text refreshes the line already
-        -- up instead of adding one (UIErrorsFrame's own list).
-        local THROTTLED = {
-            "ERR_SPELL_FAILED_TOTEMS", "ERR_SPELL_FAILED_EQUIPPED_ITEM",
-            "ERR_SPELL_ALREADY_KNOWN_S", "ERR_SPELL_FAILED_SHAPESHIFT_FORM_S",
-            "ERR_SPELL_FAILED_ALREADY_AT_FULL_MANA", "ERR_OUT_OF_MANA",
-            "ERR_SPELL_OUT_OF_RANGE", "ERR_SPELL_FAILED_S", "ERR_SPELL_FAILED_REAGENTS",
-            "ERR_SPELL_FAILED_REAGENTS_GENERIC", "ERR_SPELL_FAILED_NOTUNSHEATHED",
-            "ERR_SPELL_UNLEARNED_S", "ERR_SPELL_FAILED_EQUIPPED_SPECIFIC_ITEM",
-            "ERR_SPELL_FAILED_ALREADY_AT_FULL_POWER_S",
-            "ERR_SPELL_FAILED_EQUIPPED_ITEM_CLASS_S",
-            "ERR_SPELL_FAILED_ALREADY_AT_FULL_HEALTH", "ERR_SPELL_FAILED_CANT_FLY_HERE",
-            "ERR_GENERIC_NO_VALID_TARGETS", "ERR_ITEM_COOLDOWN", "ERR_CANT_USE_ITEM",
-            "ERR_SPELL_FAILED_ANOTHER_IN_PROGRESS",
-        }
-        local role, repeats = {}, {}
-        keepText = {}
-        for i = 1, #KEEP do
-            local name = KEEP[i]
-            role[name] = "keep"
-            local text = _G[name]
-            if type(text) == "string" then keepText[text] = true end
-        end
-        -- The pickpocket line arrives as a plain spell failure, so it is kept
-        -- by its text alone.
-        if type(SPELL_FAILED_TARGET_NO_POCKETS) == "string" then
-            keepText[SPELL_FAILED_TARGET_NO_POCKETS] = true
-        end
-        for i = 1, #INFO do role[INFO[i]] = "info" end
-        for i = 1, #THROTTLED do repeats[THROTTLED[i]] = true end
-        roleOf, throttled = {}, {}
-        local count = 0
-        for i = 1, 8191 do
-            local ok, name = pcall(GetGameMessageInfo, i)
-            if not (ok and name) then break end
-            roleOf[i] = role[name]
-            throttled[i] = repeats[name]
-            count = i
-        end
-        typeCount = count
-        -- The voice chat window's types, from its own status-code map.
-        if Voice_GetGameErrorFromStatusCode and Enum.VoiceChatStatusCode then
-            for _, code in pairs(Enum.VoiceChatStatusCode) do
-                local messageType = Voice_GetGameErrorFromStatusCode(code)
-                if type(messageType) == "number" then roleOf[messageType] = "voice" end
-            end
-        end
-    end
-
-    -- Switches one type off when it shows now; a type already hidden keeps
-    -- the entry it has.
-    local function SwitchOff(frame, messageType)
-        local ok, shown = pcall(frame.ShouldDisplayMessageType, frame, messageType, PROBE)
-        if ok and shown then
-            frame:SetMessageTypeEnabled(messageType, false)
-            switched[messageType] = true
-        end
-    end
-
-    -- Shows a line of a switched-off type as UIErrorsFrame does: a repeat of
-    -- a throttled type only restarts the fade of the same line already up;
-    -- anything else is added under its type with the type's voice or sound.
-    -- Nothing is drawn while Blizzard holds its messages back, or once
-    -- another addon has switched the type back on (Blizzard then drew the
-    -- line itself).
-    local function ShowLine(messageType, message, r, g, b)
-        local frame = UIErrorsFrame
-        local ok, shown = pcall(frame.ShouldDisplayMessageType, frame, messageType, PROBE)
-        if not ok then return end
-        if shown then
-            switched[messageType] = nil
-            return
-        end
-        if frame:GetMessagesSuppressed() then return end
-        if throttled[messageType] then
-            local fs = frame:GetFontStringByID(messageType)
-            if fs then
-                local text = fs:GetText()
-                if text == message then
-                    frame:ResetMessageFadeByID(messageType)
-                    return
+    local function ApplyHideErrorMessages()
+        local on = EllesmereUIDB and EllesmereUIDB.hideErrorMessages and true or false
+        if on == active or not UIErrorsFrame then return false end
+        active = on
+        if on then
+            if not keepText then
+                keepText = {}
+                for i = 1, #KEEP do
+                    local text = _G[KEEP[i]]
+                    if type(text) == "string" then keepText[text] = true end
                 end
             end
+            UIErrorsFrame:UnregisterEvent("UI_ERROR_MESSAGE")
+            f:RegisterEvent("UI_ERROR_MESSAGE")
+        else
+            f:UnregisterEvent("UI_ERROR_MESSAGE")
+            UIErrorsFrame:RegisterEvent("UI_ERROR_MESSAGE")
         end
-        frame:AddMessage(message, r, g, b, 1.0, messageType)
-        local _, soundKitID, voiceID = GetGameMessageInfo(messageType)
-        if voiceID then
-            C_Sound.PlayVocalErrorSound(voiceID)
-        elseif soundKitID then
-            PlaySound(soundKitID)
-        end
-    end
-
-    local function Enable()
-        local frame = UIErrorsFrame
-        if not (frame and frame.SetMessageTypeEnabled) then return end
-        if not typeCount then ScanTypes() end
-        for messageType = 1, typeCount do
-            if not roleOf[messageType] then SwitchOff(frame, messageType) end
-        end
-        f:RegisterEvent("UI_ERROR_MESSAGE")
-        f:RegisterEvent("UI_INFO_MESSAGE")
-        active = true
-    end
-
-    -- Applies the option. Turning it off is left to the next reload: returns
-    -- true while the option is off and the switch is still in place.
-    local function ApplyHideErrorMessages()
-        local on = EllesmereUIDB and EllesmereUIDB.hideErrorMessages
-        if on and not active then Enable() end
-        return (active and not on) and true or false
+        return false
     end
     EllesmereUI._applyHideErrorMessages = ApplyHideErrorMessages
 
-    f:SetScript("OnEvent", function(self, event, messageType, message)
+    f:SetScript("OnEvent", function(self, event, message)
         if event == "PLAYER_LOGIN" then
             self:UnregisterEvent("PLAYER_LOGIN")
             ApplyHideErrorMessages()
-            return
-        end
-        if switched[messageType] then
-            if event == "UI_INFO_MESSAGE" then
-                ShowLine(messageType, message, YELLOW_FONT_COLOR:GetRGB())
-            elseif keepText[message] then
-                ShowLine(messageType, message, RED_FONT_COLOR:GetRGB())
-            end
-        elseif event == "UI_ERROR_MESSAGE" and roleOf[messageType] == "info"
-            and EllesmereUIDB and EllesmereUIDB.hideErrorMessages then
-            -- An info type that came as a red error while the option is on:
-            -- switched off too, so its later errors hide and its yellow lines
-            -- come through ShowLine.
-            SwitchOff(UIErrorsFrame, messageType)
+        elseif message and keepText[message] then
+            UIErrorsFrame:AddMessage(message, 1.0, 0.1, 0.1, 1.0)
         end
     end)
     f:RegisterEvent("PLAYER_LOGIN")
@@ -3353,167 +3117,34 @@ end
 -------------------------------------------------------------------------------
 --  Hide Tutorial Pop-ups
 -------------------------------------------------------------------------------
+--  3.3.5a: the game's tutorials are TutorialFrame and its alert button,
+--  started by TUTORIAL_TRIGGER, which the client sends only while the
+--  showTutorials CVar is on. On: the CVar goes off and an open tutorial
+--  closes. Off: the CVar comes back, if it was this option that cleared it.
 do
-    local function Enabled()
-        return EllesmereUIDB and EllesmereUIDB.hideTutorials
-    end
-
-    -- "i" circles are MainHelpPlateButtons, fingerprinted by a mixin method;
-    -- Blizzard_HelpPlate is load-on-demand, so resolve lazily and cache.
-    local fingerprint
-    local function GetFingerprint()
-        if not fingerprint and MainHelpPlateButtonMixin then
-            fingerprint = MainHelpPlateButtonMixin.ShowTooltip
-        end
-        return fingerprint
-    end
-
-    local hiddenByUs = setmetatable({}, { __mode = "k" })
-    local function HideButton(btn)
-        btn:SetAlpha(0)
-        btn:EnableMouse(false)
-        hiddenByUs[btn] = true
-    end
-
-    -- Hoisted out of the pcall: one reused function, not a closure per call
-    -- (runs on each panel open and each HelpTip show).
-    local function DoHideOpenTips()
-        for tip in HelpTip.framePool:EnumerateActive() do
-            if tip:IsShown() then
-                local info = tip.info
-                if info and info.cvarBitfield and info.bitfieldFlag then
-                    EllesmereUI.SetCVarBitfield(info.cvarBitfield, info.bitfieldFlag, true, "EllesmereUIQoL")
-                end
-                tip:Hide()
-            end
-        end
-    end
-    local function HideOpenTips()
-        if not (HelpTip and HelpTip.framePool and HelpTip.framePool.EnumerateActive) then return end
-        pcall(DoHideOpenTips)
-    end
-
-    local HideButtonsUnder
-    local function ScanChildren(depth, ...)
-        for i = 1, select("#", ...) do
-            HideButtonsUnder((select(i, ...)), depth)
-        end
-    end
-    -- Some Blizzard frame trees refuse GetChildren from insecure code with a usage
-    -- error (house editor list rows do). This walk runs inside a ShowUIPanel hooksecurefunc, so an uncaught
-    -- error would abort the panel's caller. pcall per node: a refusing frame
-    -- skips only its subtree, siblings still get scanned; ScanFrame is hoisted so pcall allocates nothing per node.
-    local function ScanFrame(root, depth)
-        ScanChildren(depth + 1, root:GetChildren())
-    end
-    -- scanCap: the deepest level a walk enters below its window (nil: the whole tree).
-    local scanCap
-    function HideButtonsUnder(root, depth)
-        if not root then return end
-        local fp = GetFingerprint()
-        if not fp then return end
-        depth = depth or 0
-        if root.ShowTooltip == fp then HideButton(root) end
-        if root.GetChildren and not (scanCap and depth >= scanCap) then pcall(ScanFrame, root, depth) end
-    end
-
-    -- A window's whole tree is walked on its first open only (the talent tree and
-    -- the friends list hold thousands of frames, and the walk ran on every open).
-    -- Blizzard declares each "i" button in its window's XML, built with the window,
-    -- one or two levels below it; a later open walks those two levels alone.
-    local SHALLOW = 2
-    local scannedRoots = setmetatable({}, { __mode = "k" })
-    local function ScanPanel(frame)
-        if scannedRoots[frame] then
-            scanCap = SHALLOW
-            HideButtonsUnder(frame)
-            scanCap = nil
-        else
-            scannedRoots[frame] = true
-            HideButtonsUnder(frame)
-        end
-    end
-
-    local function RestoreButtons()
-        for btn in pairs(hiddenByUs) do
-            btn:SetAlpha(1)
-            btn:EnableMouse(true)
-            hiddenByUs[btn] = nil
-        end
-        -- Turned on again, every window is walked whole at its next open.
-        wipe(scannedRoots)
-    end
-
-    -- Core hooks (HelpTip + ShowUIPanel) install once, only via ApplyHideTutorials; each body also gates on Enabled().
-    local coreHooked = false
-    local function InstallCoreHooks()
-        if coreHooked then return end
-        coreHooked = true
-        if HelpTip and HelpTip.Show then
-            hooksecurefunc(HelpTip, "Show", function()
-                if Enabled() then HideOpenTips() end
-            end)
-        end
-        if ShowUIPanel then
-            hooksecurefunc("ShowUIPanel", function(frame)
-                if Enabled() and frame then
-                    ScanPanel(frame)
-                    HideOpenTips()
-                end
-            end)
-        end
-    end
-
-    local tooltipHooked = false
-    local function InstallTooltipHook()
-        if tooltipHooked or not HelpPlateTooltip then return end
-        tooltipHooked = true
-        if HelpPlate and HelpPlate.ShowTutorialTooltip then
-            hooksecurefunc(HelpPlate, "ShowTutorialTooltip", function()
-                if Enabled() and HelpPlateTooltip then HelpPlateTooltip:Hide() end
-            end)
-        end
-        if HelpPlateTooltip.Init then
-            hooksecurefunc(HelpPlateTooltip, "Init", function(self)
-                if Enabled() then self:Hide() end
-            end)
-        end
-    end
-
     local weSetCVar = false
     local function ApplyHideTutorials()
-        if Enabled() then
-            InstallCoreHooks()
-            InstallTooltipHook()
-            pcall(EllesmereUI.SetCVar, "hideHelptips", "1", "EllesmereUIQoL")
+        if EllesmereUIDB and EllesmereUIDB.hideTutorials then
             pcall(EllesmereUI.SetCVar, "showTutorials", "0", "EllesmereUIQoL")
             weSetCVar = true
-            -- No global EnumerateFrames walk here (runs inside PLAYER_LOGIN): already-open
-            -- panels pick up their "i" buttons on the next ShowUIPanel.
-            HideOpenTips()
-        else
-            if weSetCVar then
-                pcall(EllesmereUI.SetCVar, "hideHelptips", "0", "EllesmereUIQoL")
-                pcall(EllesmereUI.SetCVar, "showTutorials", "1", "EllesmereUIQoL")
-                weSetCVar = false
+            if TutorialFrame_ClearQueue then TutorialFrame_ClearQueue() end
+            if TutorialFrame and TutorialFrame:IsShown() then HideUIPanel(TutorialFrame) end
+            if TutorialFrameAlertButton and TutorialFrameAlertButton:IsShown() then
+                TutorialFrameAlertButton:Hide()
+                if not InCombatLockdown() then UIParent_ManageFramePositions() end
             end
-            RestoreButtons()
+        elseif weSetCVar then
+            pcall(EllesmereUI.SetCVar, "showTutorials", "1", "EllesmereUIQoL")
+            weSetCVar = false
         end
     end
     EllesmereUI._applyHideTutorials = ApplyHideTutorials
 
     local f = CreateFrame("Frame")
     f:RegisterEvent("PLAYER_LOGIN")
-    f:RegisterEvent("ADDON_LOADED")
-    f:SetScript("OnEvent", function(_, event, addon)
-        if event == "ADDON_LOADED" then
-            -- Gated: nothing is hooked while the feature is off.
-            if addon == "Blizzard_HelpPlate" and Enabled() then
-                InstallTooltipHook()
-            end
-            return
-        end
-        ApplyHideTutorials()  -- PLAYER_LOGIN
+    f:SetScript("OnEvent", function(self)
+        self:UnregisterEvent("PLAYER_LOGIN")
+        ApplyHideTutorials()
     end)
 end
 
@@ -4440,7 +4071,7 @@ end
 --  Equipment Flyout item levels -- Blizzard's gear flyout (hover a character-
 --  sheet slot -> popup of same-slot bag/equipped items) only shows icons; when
 --  enabled, overlays each button with the item's level, colored by quality. Hooks
---  EquipmentFlyout_UpdateItems (after every flyout shape is populated) and reads EllesmereUIDB
+--  3.3.5a's PaperDollFrameItemFlyout_DisplayButton (one call per item button) and reads EllesmereUIDB
 --  live, so the toggle applies to the next flyout with no reload. Toggle: EllesmereUIDB.flyoutItemLevels (Quality of Life -> UI).
 --  EllesmereUIDB.flyoutItemStats adds the stat letters (EllesmereUI.GetItemStatLetters)
 --  centred along the bottom edge; flyoutItemStatsTertiary == true adds Leech/Avoidance/Speed.
@@ -4448,64 +4079,6 @@ end
 do
     local function FlyoutEnabled()
         return EllesmereUIDB and EllesmereUIDB.flyoutItemLevels
-    end
-
-    -- Item level + quality + link from a decoded bag/slot pair. Prefers the ItemLocation API (exact, no caching); falls back to the item link.
-    local function LevelFromSlot(isBags, bag, slot)
-        if isBags then
-            if ItemLocation then
-                local loc = ItemLocation:CreateFromBagAndSlot(bag, slot)
-                if loc and loc:IsValid() and C_Item.DoesItemExist(loc) then
-                    return C_Item.GetCurrentItemLevel(loc), C_Item.GetItemQuality(loc), C_Item.GetItemLink(loc)
-                end
-            end
-            local link = C_Container and C_Container.GetContainerItemLink(bag, slot)
-            if link then
-                return C_Item.GetDetailedItemLevelInfo(link), select(3, C_Item.GetItemInfo(link)), link
-            end
-            return
-        end
-        -- Equipped inventory slot.
-        if ItemLocation then
-            local loc = ItemLocation:CreateFromEquipmentSlot(slot)
-            if loc and loc:IsValid() and C_Item.DoesItemExist(loc) then
-                return C_Item.GetCurrentItemLevel(loc), C_Item.GetItemQuality(loc), C_Item.GetItemLink(loc)
-            end
-        end
-        local link = GetInventoryItemLink("player", slot)
-        if link then
-            local quality = GetInventoryItemQuality and GetInventoryItemQuality("player", slot)
-            return C_Item.GetDetailedItemLevelInfo(link), quality or select(3, C_Item.GetItemInfo(link)), link
-        end
-    end
-
-    -- Item level + quality + link for a flyout button. Handles all three flyout
-    -- shapes: modern buttons storing an ItemLocation object; retail packed location
-    -- via EquipmentManager_GetLocationData; older clients via EquipmentManager_UnpackLocation.
-    local function ButtonItemInfo(button, useItemLocation)
-        if useItemLocation and button.GetItemLocation then
-            local ok, loc = pcall(button.GetItemLocation, button)
-            if ok and loc and loc.IsValid and loc:IsValid() and C_Item.DoesItemExist(loc) then
-                return C_Item.GetCurrentItemLevel(loc), C_Item.GetItemQuality(loc), C_Item.GetItemLink(loc)
-            end
-        end
-
-        local location = button.location
-        if not location or type(location) ~= "number" then return end
-        if EQUIPMENTFLYOUT_FIRST_SPECIAL_LOCATION
-            and location >= EQUIPMENTFLYOUT_FIRST_SPECIAL_LOCATION then
-            return
-        end
-
-        if EquipmentManager_GetLocationData then
-            local ld = EquipmentManager_GetLocationData(location)
-            if not ld or ld.slot == nil then return end
-            return LevelFromSlot(ld.isBags, ld.bag, ld.slot)
-        elseif EquipmentManager_UnpackLocation then
-            local _, _, bags, voidStorage, slot, bag = EquipmentManager_UnpackLocation(location)
-            if voidStorage then return end
-            return LevelFromSlot(bags, bag, slot)
-        end
     end
 
     -- Item-level FontStrings live in an external weak-keyed table, NOT on the
@@ -4565,24 +4138,14 @@ do
         if fs then return EllesmereUI.PaintStatLetters(fs, ter, link, withTertiary, button) end
     end
 
-    -- The item link at a flyout button, read with no tables built: the
-    -- button's ItemLocation, else its numeric location decoded with the bit
-    -- layout EquipmentManager_GetLocationData uses. Nil for an empty or special
-    -- location.
+    -- The item link at a flyout button, read with no tables built: its
+    -- numeric location decoded with the bit layout of
+    -- EquipmentManager_UnpackLocation. Nil for an empty or special location.
     local band, rshift, lshift = bit.band, bit.rshift, bit.lshift
-    local function ButtonLink(button, useItemLocation)
-        if useItemLocation and button.GetItemLocation then
-            local ok, loc = pcall(button.GetItemLocation, button)
-            if ok and loc and loc.IsValid and loc:IsValid() and C_Item.DoesItemExist(loc) then
-                return C_Item.GetItemLink(loc)
-            end
-        end
+    local function ButtonLink(button)
         local location = button.location
         if type(location) ~= "number" or location < 0 then return end
-        if EQUIPMENTFLYOUT_FIRST_SPECIAL_LOCATION
-            and location >= EQUIPMENTFLYOUT_FIRST_SPECIAL_LOCATION then
-            return
-        end
+        if location >= PDFITEMFLYOUT_FIRST_SPECIAL_LOCATION then return end
         local slot = location
         local isBank = band(location, ITEM_INVENTORY_LOCATION_BANK) ~= 0
         if band(location, ITEM_INVENTORY_LOCATION_PLAYER) ~= 0 then
@@ -4595,7 +4158,7 @@ do
             local bag = rshift(slot, ITEM_INVENTORY_BAG_BIT_OFFSET)
             slot = slot - lshift(bag, ITEM_INVENTORY_BAG_BIT_OFFSET)
             if isBank then bag = bag + ITEM_INVENTORY_BANK_BAG_OFFSET end
-            return C_Container.GetContainerItemLink(bag, slot)
+            return GetContainerItemLink(bag, slot)
         end
         return GetInventoryItemLink("player", slot)
     end
@@ -4607,14 +4170,14 @@ do
     -- item data is redone.
     local _flyoutPaint = setmetatable({}, { __mode = "k" })  -- [button] = state
 
-    local function PaintButton(button, useItemLocation)
+    local function PaintButton(button)
         local showIlvl = FlyoutEnabled() and true or false
         -- Stat letters are retail-only (their rows are not built on WoW Forever).
         local showStats = false
         local withTertiary = EllesmereUIDB and EllesmereUIDB.flyoutItemStatsTertiary == true or false
         local link
         if (showIlvl or showStats) and button:IsShown() then
-            link = ButtonLink(button, useItemLocation)
+            link = ButtonLink(button)
         end
         local m = _flyoutPaint[button]
         if m and not m.pending and m.link == link and m.ilvl == showIlvl
@@ -4631,7 +4194,7 @@ do
             return
         end
 
-        local ilvl, quality = ButtonItemInfo(button, useItemLocation)
+        local _, _, quality, ilvl = GetItemInfo(link)
         m.pending = PaintStats(button, showStats and link or nil, withTertiary) and true or false
         if not showIlvl then
             if fs then fs:SetText("") end
@@ -4655,30 +4218,12 @@ do
         else
             fs:SetText("")
             -- No level yet while the item's data is still on the way.
-            if not C_Item.GetItemInfo(link) then m.pending = true end
-        end
-    end
-
-    local function RefreshFlyoutItemLevels()
-        local flyout = EquipmentFlyoutFrame
-        if not flyout or not flyout.buttons then return end
-        local source = flyout.button
-        local parent = source and source:GetParent()
-        local settings = parent and parent.flyoutSettings
-        local useItemLocation = settings and settings.useItemLocation == true
-        for _, button in ipairs(flyout.buttons) do
-            PaintButton(button, useItemLocation)
+            if not quality then m.pending = true end
         end
     end
 
     local function InstallHook()
-        if not EquipmentFlyout_UpdateItems then return end
-        -- Item-upgrade flyouts use ItemLocation objects and bypass
-        -- EquipmentFlyout_DisplayButton entirely. They also leave that ItemLocation
-        -- on pooled buttons when an ordinary numeric-location flyout reuses them.
-        -- Refresh after the shared update and follow the active flyout's mode, so
-        -- both paths repaint instead of inheriting the other's item or overlay.
-        hooksecurefunc("EquipmentFlyout_UpdateItems", RefreshFlyoutItemLevels)
+        hooksecurefunc("PaperDollFrameItemFlyout_DisplayButton", PaintButton)
     end
 
     local f = CreateFrame("Frame")

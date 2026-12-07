@@ -725,13 +725,31 @@ CCont.GetContainerItemInfo = function(bag, slot)
     local texture, count, locked, quality, readable, lootable, link = GetContainerItemInfo(bag, slot)
     if not texture then return nil end
     link = link or GetContainerItemLink(bag, slot)
-    if (not quality or quality < 0) and link then quality = select(3, GetItemInfo(link)) end
+    local sellPrice
+    if link then
+        local _, _, q, _, _, _, _, _, _, _, price = GetItemInfo(link)
+        if not quality or quality < 0 then quality = q end
+        sellPrice = price
+    end
     return {
         iconFileID = texture, stackCount = count or 1, isLocked = locked and true or false,
         quality = quality, isReadable = readable and true or false, hasLoot = lootable and true or false,
-        hyperlink = link, isFiltered = false, hasNoValue = false, itemID = ItemID(link), isBound = false,
+        hyperlink = link, isFiltered = false, hasNoValue = sellPrice == 0, itemID = ItemID(link), isBound = false,
     }
 end
+-- C_MerchantFrame.SellAllJunkItems: every grey with a sell price in the bags,
+-- sold one by one (UseContainerItem with a merchant open sells).
+Stub("C_MerchantFrame", "SellAllJunkItems", function()
+    for bag = 0, NUM_BAG_SLOTS do
+        for slot = 1, GetContainerNumSlots(bag) do
+            local link = GetContainerItemLink(bag, slot)
+            if link then
+                local _, _, q, _, _, _, _, _, _, _, price = GetItemInfo(link)
+                if q == 0 and price and price > 0 then UseContainerItem(bag, slot) end
+            end
+        end
+    end
+end)
 CCont.GetContainerItemCooldown = function(bag, slot) return GetContainerItemCooldown(bag, slot) end
 CCont.GetItemCooldown = function(id) return GetItemCooldown(id) end
 CCont.GetContainerItemQuestInfo = function(bag, slot)

@@ -11,10 +11,11 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --  can be turned off on their own.
 --  Confirm Popups (off by default) lets the dialog key press Yes on the
 --  popups in POPUPS: confirmations of something the player just asked for.
---  Retail and WoW Forever alike: Forever runs the same gossip, quest and
---  popup windows. There the quest text can fade in first, with Accept
---  disabled until it has; the dialog key presses Accept as the mouse does,
---  so a press during the fade does nothing.
+--  3.3.5a: the gossip rows are GossipTitleButton1..NUMGOSSIPBUTTONS (type
+--  "Active", "Available" or "Gossip"), the greeting quests QuestTitleButton1..
+--  MAX_NUM_QUESTS, the reward tiles QuestInfoItem1..MAX_NUM_ITEMS and a
+--  popup's Yes its <name>Button1; lists are re-read after GossipFrameUpdate,
+--  QuestFrameGreetingPanel_OnShow and QuestInfo_Display.
 --
 --  Taint (read before editing): every press is a real click on Blizzard's own
 --  button, made by the secure "click" action of a SecureActionButtonTemplate
@@ -34,8 +35,8 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --  returns (Party Mode and the Fishing helper rely on the same window).
 --  Anything that changes in combat waits for combat end on the CombatQueue.
 --
---  Cost: nothing is built until the first enable. The events and the gossip
---  list callback are registered only while on; the three secure hooks
+--  Cost: nothing is built until the first enable. The events are registered
+--  only while on; the three secure hooks
 --  (installed once) return at once while off, and the popup hooks are
 --  installed only once Confirm Popups is first turned on.
 -------------------------------------------------------------------------------
@@ -74,7 +75,6 @@ local keyed = {}        -- Sync scratch: [slot] = true when the slot holds at le
 local ready = {}        -- Sync scratch: [Blizzard button] = true on a quest ready to turn in
 local labels = setmetatable({}, { __mode = "k" })  -- [Blizzard button] = our number FontString on it (weak keys: nothing is written onto the button)
 local shown = {}        -- [Blizzard button] = true while its number shows
-local pickable = {}     -- [gossip row type] = "active" | "available" | "option"
 local popups = {}       -- StaticPopup1-4, hooked once Confirm Popups is first on
 local lockUntil = 0
 local syncQueued, expiry
@@ -193,49 +193,40 @@ local function ActiveWindow()
     if GossipFrame and GossipFrame:IsVisible() then return "gossip" end
 end
 
--- Gossip rows in view, numbered by Blizzard's own row index (quests, then
--- options). The dialog key takes the best rank, the lowest number within it.
-local topRank, topN, topBtn
-local function ConsiderGossipRow(frame, ed)
-    local n = ed and ed.index
-    local kind = n and pickable[ed.buttonType]
-    if not kind then return end
-    if n <= MAX_SLOT then want[n] = frame end
-    local info, rank = ed.info, nil
-    if kind == "active" then
-        if info and info.isComplete then rank = 1; ready[frame] = true end
-    elseif kind == "available" then
-        rank = 2
-    else
-        local status = info and info.status
-        if status == nil or status == Enum.GossipOptionStatus.Available then rank = 3 end
-    end
-    if rank and (not topRank or rank < topRank or (rank == topRank and n < topN)) then
-        topRank, topN, topBtn = rank, n, frame
-    end
-end
-
-local function GossipBox()
-    local panel = GossipFrame and GossipFrame.GreetingPanel
-    return panel and panel.ScrollBox
-end
-
+-- Gossip rows, numbered top to bottom (available quests, current quests,
+-- options: GossipFrameUpdate's order). The dialog key takes the best rank
+-- (a quest to turn in, a new quest, an option), the lowest number within it.
+local ACTIVE_FIELDS = 4  -- GetGossipActiveQuests: title, level, lowLevel, isComplete per quest
 local function GossipTargets()
-    local sb = GossipBox()
-    if not (sb and sb.ForEachFrame) then return end
-    topRank, topN, topBtn = nil, nil, nil
-    sb:ForEachFrame(ConsiderGossipRow)
+    local topRank, topN, topBtn
+    for n = 1, NUMGOSSIPBUTTONS do
+        local btn = _G["GossipTitleButton" .. n]
+        if not (btn and btn:IsShown()) then break end
+        if n <= MAX_SLOT then want[n] = btn end
+        local rank
+        if btn.type == "Active" then
+            if select((btn:GetID() - 1) * ACTIVE_FIELDS + 4, GetGossipActiveQuests()) then
+                rank = 1; ready[btn] = true
+            end
+        elseif btn.type == "Available" then
+            rank = 2
+        else
+            rank = 3
+        end
+        if rank and (not topRank or rank < topRank) then
+            topRank, topN, topBtn = rank, n, btn
+        end
+    end
     want[0] = topBtn or false
-    topBtn = nil
 end
 
 -- Greeting quests in Blizzard's order: current quests first, then available.
 local function GreetingTargets()
-    local pool = QuestFrameGreetingPanel.titleButtonPool
-    if not pool then return end
     local numActive = GetNumActiveQuests()
     local turnIn, turnInN, offer, offerN
-    for btn in pool:EnumerateActive() do
+    for i = 1, MAX_NUM_QUESTS do
+        local btn = _G["QuestTitleButton" .. i]
+        if not (btn and btn:IsShown()) then break end
         local id = btn:GetID()
         local isActive = btn.isActive == 1
         local n = isActive and id or numActive + id
@@ -261,11 +252,10 @@ local function QuestTargets(win)
         -- With several rewards a number key picks one (Blizzard's own pick and
         -- highlight); the dialog key then completes with it.
         local n = GetNumQuestChoices()
-        local rb = n > 1 and QuestInfoRewardsFrame and QuestInfoRewardsFrame.RewardButtons
-        if rb then
-            for i = 1, #rb do
-                local b = rb[i]
-                if b.type == "choice" and b:IsVisible() then
+        if n > 1 then
+            for i = 1, MAX_NUM_ITEMS do
+                local b = _G["QuestInfoItem" .. i]
+                if b and b.type == "choice" and b:IsVisible() then
                     local id = b:GetID()
                     if id >= 1 and id <= n and id <= MAX_SLOT then want[id] = b end
                 end
@@ -315,7 +305,8 @@ local function UpdateLabels()
         if btn and not shown[btn] then
             local choice = btn.type == "choice"
             local fs = Label(btn, choice and LABEL_SIZE or ROW_LABEL_SIZE)
-            local icon = btn.Icon or btn
+            local name = btn:GetName()  -- 3.3.5a icons: <row>GossipIcon / QuestIcon, <tile>IconTexture
+            local icon = _G[name .. "GossipIcon"] or _G[name .. "QuestIcon"] or _G[name .. "IconTexture"] or btn
             fs:ClearAllPoints()
             if choice then
                 fs:SetPoint("TOPLEFT", icon, "TOPLEFT", 2, -2)   -- reward tile: inside the item icon's corner
@@ -372,7 +363,7 @@ Sync = function()
     if enabled then
         local win, popup = ActiveWindow()
         if win == "popup" then
-            want[0] = popup:GetButton1() or false  -- Yes; the number keys stay the game's
+            want[0] = _G[popup:GetName() .. "Button1"] or false  -- Yes; the number keys stay the game's
         elseif win == "gossip" then
             GossipTargets()
         elseif win == "greeting" then
@@ -485,15 +476,13 @@ local function Build()
     built = true
     owner = CreateFrame("Frame")
     owner:SetScript("OnEvent", OnEvent)
-    if GOSSIP_BUTTON_TYPE_ACTIVE_QUEST then pickable[GOSSIP_BUTTON_TYPE_ACTIVE_QUEST] = "active" end
-    if GOSSIP_BUTTON_TYPE_AVAILABLE_QUEST then pickable[GOSSIP_BUTTON_TYPE_AVAILABLE_QUEST] = "available" end
-    if GOSSIP_BUTTON_TYPE_OPTION then pickable[GOSSIP_BUTTON_TYPE_OPTION] = "option" end
     -- Installed once, never removable; each returns at once while off.
     -- QUEST_LOG_UPDATE rebuilds call the greeting function directly, while the
     -- XML OnShow holds the original function, so both are hooked.
     hooksecurefunc("QuestFrameGreetingPanel_OnShow", OnListRefresh)
     QuestFrameGreetingPanel:HookScript("OnShow", OnListRefresh)
     hooksecurefunc("QuestInfo_Display", OnListRefresh)
+    hooksecurefunc("GossipFrameUpdate", OnListRefresh)
 end
 
 -- Login, the options toggle and the key picker share this path.
@@ -504,8 +493,6 @@ function EUI._applyDialogKeys()
             -- Nothing is bound in combat, so turning off needs no protected call.
             enabled = false
             for i = 1, #EVENTS do owner:UnregisterEvent(EVENTS[i]) end
-            local sb = GossipBox()
-            if sb and sb.UnregisterCallback then sb:UnregisterCallback(ScrollBoxListMixin.Event.OnUpdate, owner) end
             HideLabels()
         end
         -- Turning on, or a new key, waits for combat end.
@@ -516,13 +503,10 @@ function EUI._applyDialogKeys()
     if on and PopupsOn() then InstallPopupHooks() end
     if on ~= enabled then
         enabled = on
-        local sb = GossipBox()
         if on then
             for i = 1, #EVENTS do owner:RegisterEvent(EVENTS[i]) end
-            if sb and sb.RegisterCallback then sb:RegisterCallback(ScrollBoxListMixin.Event.OnUpdate, OnListRefresh, owner) end
         else
             for i = 1, #EVENTS do owner:UnregisterEvent(EVENTS[i]) end
-            if sb and sb.UnregisterCallback then sb:UnregisterCallback(ScrollBoxListMixin.Event.OnUpdate, owner) end
             lockUntil = 0
             for slot = 0, MAX_SLOT do heldAt[slot] = nil end
         end

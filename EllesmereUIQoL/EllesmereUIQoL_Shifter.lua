@@ -44,10 +44,21 @@ local PRELOADED = {
     "SettingsPanel",          -- the game options (Blizzard_Settings_Shared, loaded at startup)
     "PVPMatchScoreboard",     -- the battleground scoreboard (Blizzard_PVPMatch, loaded at startup)
     "PVPMatchResults",        -- the scoreboard's end-of-match window
+    -- 3.3.5a windows
+    "SpellBookFrame",
+    "QuestLogFrame",
+    "LFDParentFrame",
+    "LFRParentFrame",
+    "PVPParentFrame",
+    "TradeFrame",
+    "InterfaceOptionsFrame",
+    "VideoOptionsFrame",
 }
 
 local ADDON_FRAMES = {
     ["Blizzard_AchievementUI"]                     = { "AchievementFrame" },
+    ["Blizzard_AuctionUI"]                         = { "AuctionFrame" },          -- 3.3.5a
+    ["Blizzard_TalentUI"]                          = { "PlayerTalentFrame" },     -- 3.3.5a
     ["Blizzard_AlliedRacesUI"]                     = { "AlliedRacesFrame" },
     ["Blizzard_ArchaeologyUI"]                     = { "ArchaeologyFrame" },
     ["Blizzard_ArtifactUI"]                        = { "ArtifactFrame" },
@@ -86,7 +97,6 @@ local ADDON_FRAMES = {
     ["Blizzard_TradeSkillUI"]                      = { "TradeSkillFrame" },
     ["Blizzard_Transmog"]                          = { "TransmogFrame" },
     ["Blizzard_WeeklyRewards"]                     = { "WeeklyRewardsFrame" },
-    ["Blizzard_WorldMap"]                          = { "WorldMapFrame" },
     -- Midnight Housing
     ["Blizzard_HousingDashboard"]                  = { "HousingDashboardFrame" },
     ["Blizzard_HousingCornerstone"]                = { "HousingCornerstonePurchaseFrame" },
@@ -131,7 +141,7 @@ local KEYRING = Enum.BagIndex and Enum.BagIndex.Keyring
 local KEYRING_NAME = "Keyring"
 
 local function HoldsKeyring(frame)
-    if not (frame:IsShown() and frame.MatchesBagID and frame:MatchesBagID(KEYRING)) then return false end
+    if not (frame:IsShown() and frame:GetID() == KEYRING) then return false end  -- 3.3.5a: the window's ID is its bag
     local n = tonumber((frame:GetName() or ""):match("(%d+)$"))
     if not n then return false end
     for i = n + 1, NUM_CONTAINER_FRAMES or 0 do
@@ -249,7 +259,7 @@ local function SecureSetPoint(frame, point, relPoint, x, y)
     securePositioner:SetAttribute("rp", relPoint)
     securePositioner:SetAttribute("x", x)
     securePositioner:SetAttribute("y", y)
-    securePositioner:Execute([[
+    SecureHandlerExecute(securePositioner, [[
         local f = self:GetFrameRef("f")
         if not f then return end
         f:ClearAllPoints()
@@ -269,7 +279,7 @@ local function SecureSetPointParent(frame, point, relPoint, x, y)
     securePositioner:SetAttribute("rp", relPoint)
     securePositioner:SetAttribute("x", x)
     securePositioner:SetAttribute("y", y)
-    securePositioner:Execute([[
+    SecureHandlerExecute(securePositioner, [[
         local f = self:GetFrameRef("f")
         if not f then return end
         f:ClearAllPoints()
@@ -398,7 +408,7 @@ local function SecureSetScale(frame, scale)
     if InCombatLockdown() then return false end
     securePositioner:SetFrameRef("f", frame)
     securePositioner:SetAttribute("s", scale)
-    securePositioner:Execute([[
+    SecureHandlerExecute(securePositioner, [[
         local f = self:GetFrameRef("f")
         if f then f:SetScale(self:GetAttribute("s")) end
     ]])

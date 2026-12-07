@@ -56,7 +56,7 @@ local fsMT  = MT(probeParent:CreateFontString())
 local agObj = probeParent:CreateAnimationGroup()
 local agMT  = MT(agObj)
 local animMTs, animByType = {}, {}
-for _, t in ipairs({ "Animation", "Alpha", "Scale", "Translation", "Rotation" }) do
+for _, t in ipairs({ "Animation", "Alpha", "Scale", "Translation", "Rotation", "Path" }) do
     local ok, a = pcall(agObj.CreateAnimation, agObj, t)
     local idx = ok and MT(a)
     if type(idx) == "table" then animMTs[#animMTs + 1] = idx; animByType[t] = idx end
@@ -552,6 +552,8 @@ if alphaMT and alphaMT.SetChange then
     local function Update(anim)
         anim:SetChange((anim.__euiTo or 1) - (anim.__euiFrom or 0))
     end
+    -- Path: 3.3.5 names it SetCurve("NONE" | "SMOOTH").
+    AddMissingOne(animByType.Path, "SetCurveType", function(self, curve) self:SetCurve(curve) end)
     AddMissingOne(alphaMT, "SetFromAlpha", function(self, a) Track(self); self.__euiFrom = a; Update(self) end)
     AddMissingOne(alphaMT, "SetToAlpha", function(self, a) Track(self); self.__euiTo = a; Update(self) end)
     AddMissingOne(alphaMT, "GetFromAlpha", function(self) return self.__euiFrom or 0 end)
