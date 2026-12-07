@@ -1955,12 +1955,12 @@ function ns.NP_RestoreNameOnlyPlayer(nameplate, unit)
 end
 
 -------------------------------------------------------------------------------
---  NamePlateDriverFrame hooks -- suppress Blizzard UFs at the earliest moment
---  These fire synchronously inside Blizzard's nameplate creation, BEFORE
---  NAME_PLATE_UNIT_ADDED reaches any addon event handler.
+--  Plate added / removed -- suppress Blizzard UFs at the earliest moment
+--  (retail hooked NamePlateDriverFrame; 3.3.5 has none, so the manager calls
+--  these first in its NAME_PLATE_UNIT_ADDED / _REMOVED handler).
 -------------------------------------------------------------------------------
-hooksecurefunc(NamePlateDriverFrame, "OnNamePlateAdded", function(_, unit)
-    if not unit or unit == "preview" then return end
+-- 3.3.5: called by the manager on NAME_PLATE_UNIT_ADDED, before the plate is attached.
+function ns.NP_FriendlyOnPlateAdded(unit)
 
     local nameplate = C_NamePlate.GetNamePlateForUnit(unit)
     -- Pooled name string: drop the last occupant's composition and guild line.
@@ -2013,7 +2013,7 @@ hooksecurefunc(NamePlateDriverFrame, "OnNamePlateAdded", function(_, unit)
     if IsNameOnlyMode() and UnitIsPlayer(unit) then
         SetupNameOnlyPlayer(nameplate, unit)
     end
-end)
+end
 
 -- Markers In Front of Nameplates on a name-only player plate: copy Blizzard's marker
 -- above the plates; any other plate drops its copy. A player the game does not count
@@ -2031,9 +2031,8 @@ function ns.NP_SyncNameOnlyMarker(nameplate, unit)
     end
 end
 
-hooksecurefunc(NamePlateDriverFrame, "OnNamePlateRemoved", function(_, unit)
-    -- Guard: Blizzard settings panel can fire this with "preview" which is not a valid unit
-    if not unit or not unit:find("^nameplate") then return end
+-- 3.3.5: called by the manager on NAME_PLATE_UNIT_REMOVED, before anything else.
+function ns.NP_FriendlyOnPlateRemoved(unit)
     -- Blizzard has already detached the plate's UnitFrame by now (its name
     -- FontString went back to the pool with it), so the token the add hook
     -- recorded is what still finds the plate.
@@ -2045,7 +2044,7 @@ hooksecurefunc(NamePlateDriverFrame, "OnNamePlateRemoved", function(_, unit)
         ns.NP_DropNameOnlyMarker(nameplate)
     end
     RestoreBlizzardUF(unit, nameplate)
-end)
+end
 
 -------------------------------------------------------------------------------
 --  Frame pool for custom friendly plates
@@ -3349,31 +3348,6 @@ end
 --  PLAYER_LOGIN enables the system; PLAYER_ENTERING_WORLD does a follow-up
 --  sweep because some friendly nameplates may not be queryable yet at
 --  PLAYER_LOGIN time (the world isn't fully loaded).
--- Re-sweep after NamePlateDriverFrame.UpdateNamePlateOptions fires.
--- TRP3 hooks this and calls UpdateAllNamePlates which can reset our
--- suppression on friendly plates. Debounced to batch multiple calls.
-if IsAddOnLoaded("totalRP3") or EllesmereUI.AddOnExists("totalRP3") then
-    local _npOptsPending = false
-    hooksecurefunc(NamePlateDriverFrame, "UpdateNamePlateOptions", function()
-        if _npOptsPending then return end
-        _npOptsPending = true
-        C_Timer.After(0, function()
-            _npOptsPending = false
-            ns.UpdateFriendlyNameplateSystem()
-        end)
-    end)
-end
-
--- Blizzard re-applies the default nameplate font whenever UpdateNamePlateOptions
--- fires (CVar / display / nameplate-options changes), wiping our name-only size.
--- Re-assert it for everyone (the TRP3 branch above only runs when TRP3 is loaded).
--- Font objects only -- safe, debounced, no CVar feedback.
-if NamePlateDriverFrame and NamePlateDriverFrame.UpdateNamePlateOptions then
-    hooksecurefunc(NamePlateDriverFrame, "UpdateNamePlateOptions", function()
-        ScheduleNameSizeReapply(IsInInstance())
-    end)
-end
-
 -------------------------------------------------------------------------------
 -- Whether the "Recently Played With" bookkeeping can matter: with its entry
 -- off, the group roster is not tracked at all.

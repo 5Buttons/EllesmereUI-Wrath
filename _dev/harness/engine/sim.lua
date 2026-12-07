@@ -7,6 +7,8 @@ H.now = 1000
 H.events = {}
 H.KNOWN_EVENTS = {}
 for _, e in ipairs(H.api.events) do H.KNOWN_EVENTS[e] = true end
+-- events a client extension (DLL) adds, e.g. events = { "NAME_PLATE_UNIT_ADDED" }
+for _, e in ipairs(H.config.events or {}) do H.KNOWN_EVENTS[e] = true end
 
 -- Error collection -----------------------------------------------------------------------
 -- Every problem lands in H.problems, deduplicated by message. "origin" says whose

@@ -11,3 +11,4 @@ EllesmereUIDataBars
 EllesmereUIMinimap
 EllesmereUIChat
 EllesmereUIBags
+EllesmereUINameplates

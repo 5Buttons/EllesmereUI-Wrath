@@ -126,6 +126,7 @@ return {
                -- groups: party1..N / raid1..N (no gaps; the player among the raid entries) with
                -- leader, rank, subgroup, role, assignedRole, readyCheck, outOfRange; then fire
                -- PARTY_MEMBERS_CHANGED / RAID_ROSTER_UPDATE
+    events = nil,                               -- extra event names a client DLL adds (default: none)
     locale = "enUS",
     loginEvents = nil,                          -- default: SPELLS_CHANGED, PLAYER_LOGIN, PLAYER_ENTERING_WORLD, ...
     run = function(H)                           -- runs after login, outside the game env

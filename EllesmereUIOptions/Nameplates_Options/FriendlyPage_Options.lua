@@ -293,20 +293,6 @@ local function BuildFriendlyPage(pageName, parent, yOffset)
             if ns.NP_RefreshFriendlyMarkersInFront then ns.NP_RefreshFriendlyMarkersInFront() end
           end }
 
-    -- Show Realm Names: the fifth row of the first row's cog, retail only (WoW
-    -- Forever's names carry no realm). The friendly pass writes the CVar
-    -- Blizzard's own names follow; ours are recomposed.
-    local realmRow = false and
-        { type="toggle", label="Show Realm Names",
-          tooltip="Adds the realm to friendly players from other realms. While off, Blizzard shows (*) instead inside instances.",
-          disabled=friendlyPlayersOff, disabledTooltip=STYLE_REQ, rawTooltip=true,
-          get=function() return DBVal("friendlyShowRealmName") == true end,
-          set=function(v)
-            DB().friendlyShowRealmName = v and true or false
-            if ns.UpdateFriendlyNameplateSystem then ns.UpdateFriendlyNameplateSystem() end
-            if ns.RefreshFriendlyBelowName then ns.RefreshFriendlyBelowName() end
-          end }
-
     -- The health bar plate's two rows (the bar's size; its color and the health
     -- percent) are on the page only under the Nameplate style, and the name size
     -- row holds the slider of the style in use: a pick of the style builds the
@@ -323,7 +309,6 @@ local function BuildFriendlyPage(pageName, parent, yOffset)
     SearchWords("Friendly Nameplate Style", "FRIENDLY PLAYERS", "Show EUI Friendly Player Nameplates",
         "Make Friendly Nameplates Name Only", npSizeRow.label, npSizeRow.tooltip, bracketsRow.label, bracketsRow.tooltip,
         instNameOnlyRow.label, instNameOnlyRow.tooltip, markersRow.label,
-        realmRow and realmRow.label or "", realmRow and realmRow.tooltip or "",
         "Raid Marker", "Target Marker",
         unpack(OFF_PAGE))
     SearchWords("Name Color", "FRIENDLY PLAYERS", "Class Colored Names", "Class Color", "Custom Color",
@@ -945,7 +930,7 @@ local function BuildFriendlyPage(pageName, parent, yOffset)
     do
         EllesmereUI.BuildInlineCog(friendlyRow._leftRegion, {
             title = "Friendly Nameplate Settings",
-            rows = { npSizeRow, bracketsRow, instNameOnlyRow, markersRow, realmRow },
+            rows = { npSizeRow, bracketsRow, instNameOnlyRow, markersRow },
             quiet = true,
         })
     end

@@ -578,7 +578,8 @@ local frameCache = CreateFramePool("Frame", UIParent, nil, nil, false, function(
             local min, max = owner.cast:GetMinMaxValues()
             local val = owner.cast:GetValue()
             if max and max > 0 then
-                local remaining = max - val
+                -- a channel's bar holds the time left (Plate.lua fallback driver)
+                local remaining = owner._castIsChannel and val or (max - val)
                 if remaining < 0 then remaining = 0 end
                 owner.castTimer:SetFormattedText("%.1f", remaining)
             else
