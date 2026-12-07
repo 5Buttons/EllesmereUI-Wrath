@@ -93,7 +93,7 @@ return {
         H.call(EUI.QoLExtrasSet, "waypointArrow", { enabled = true })
         H.call(EUI._applyWaypointArrow)
         -- A small world map: the harness has no zone list (the player stands in
-        -- Orgrimmar, 321, at 0.5, 0.5).
+        -- Orgrimmar, 321, at 0.5, 0.5). IDs are WorldMapArea.dbc's (SetMapByID).
         local CONT = { { "Kalimdor", 13, { { "Durotar", 4 }, { "Orgrimmar", 321 } } },
                        { "Eastern Kingdoms", 14, { { "Elwynn Forest", 30 } } } }
         local shown = 321
@@ -106,7 +106,7 @@ return {
         G.SetMapZoom = function(c, z) shown = z and CONT[c][3][z][2] or CONT[c][2] end
         G.SetMapToCurrentZone = function() shown = 321 end
         G.SetMapByID = function(id) shown = id end
-        G.GetCurrentMapAreaID = function() return shown end
+        G.GetCurrentMapAreaID = function() return shown + 1 end  -- the client's: DBC ID + 1
         G.GetCurrentMapDungeonLevel = function() return 0 end
         G.GetPlayerMapPosition = function() if shown == 321 then return 0.5, 0.5 end return 0, 0 end
         local Pins = H.addonByName.ellesmereuiqol.ns.Pins

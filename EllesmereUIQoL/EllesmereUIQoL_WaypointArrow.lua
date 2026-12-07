@@ -145,7 +145,7 @@ local function Ghost() return UnitIsGhost("player") and true or false end
 local function ReadCorpse()
     local x, y = GetCorpseMapPosition()
     if x and (x > 0 or y > 0) then
-        corpseC, corpseE, corpseN = Pins.ToWorld(GetCurrentMapAreaID(), GetCurrentMapDungeonLevel(), x, y)
+        corpseC, corpseE, corpseN = Pins.ToWorld(Pins.CurrentArea(), GetCurrentMapDungeonLevel(), x, y)
         return
     end
     if WorldMapFrame and WorldMapFrame:IsShown() then return end
@@ -154,7 +154,7 @@ local function ReadCorpse()
     SetMapZoom(cont)
     x, y = GetCorpseMapPosition()
     if x and (x > 0 or y > 0) then
-        corpseC, corpseE, corpseN = Pins.ToWorld(GetCurrentMapAreaID(), 0, x, y)
+        corpseC, corpseE, corpseN = Pins.ToWorld(Pins.CurrentArea(), 0, x, y)
     end
     SetMapToCurrentZone()
 end
