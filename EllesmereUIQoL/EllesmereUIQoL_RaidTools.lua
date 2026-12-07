@@ -514,9 +514,12 @@ local function P()
 end
 ns.RaidToolsProfile = P
 
+-- 3.3.5a: held at "never" until the 3.3.5 rewrite (PLAN 9a): the client has
+-- no world markers (/wm, /cwm, the worldmarker action), no /tm, no raid
+-- target secure action, no countdown and no role poll, around which the
+-- panels are built.
 local function Mode()
-    local p = P()
-    return (p and p.mode) or "never"
+    return "never"
 end
 
 -- The Show as choice, normalized: any unset/unknown value preserves the

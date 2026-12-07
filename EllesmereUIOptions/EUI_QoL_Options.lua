@@ -1640,10 +1640,11 @@ initFrame:SetScript("OnEvent", function(self)
             })
         end
 
-        -- Row 5: Environment Ping keybind (left) | Show Coordinates on Map (+ cog)
+        -- Row 5: (Environment Ping is retail-only: /ping does not exist on 3.3.5a)
+        --        | Show Coordinates on Map (+ cog)
         local pingRow
         pingRow, h = W:DualRow(parent, y,
-            { type="label", text="Environment Ping" },
+            { type="label", text="" },
             { type="toggle", text="Show Coordinates on Map",
               getValue=function()
                   return EllesmereUIDB and EllesmereUIDB.mapCoords or false
@@ -1676,24 +1677,6 @@ initFrame:SetScript("OnEvent", function(self)
                 gap = 9, disabled = coordsOff, disabledTooltip = "Show Coordinates on Map",
             })
         end
-        if not EllesmereUI._prebuilding then
-            local rgn = pingRow._leftRegion
-            local kbBtn, refresh = EllesmereUI.BuildKeybindButton(rgn, {
-                w = 140, h = 30, font = 13, mouse = true,
-                get = function() return EllesmereUIDB.envPingKey end,
-                set = function(v)
-                    -- The hold key cannot be the button it claims.
-                    local base = v and v:match("[^%-]+$")
-                    if base == "BUTTON1" or base == "BUTTON2" then return end
-                    EllesmereUIDB.envPingKey = v
-                    if EllesmereUI._applyEnvPing then EllesmereUI._applyEnvPing() end
-                end,
-                tooltip = "While held, left-click pings the environment only.", hint = true,
-            })
-            PP.Point(kbBtn, "RIGHT", rgn, "RIGHT", -20, 0)
-            EllesmereUI.RegisterWidgetRefresh(refresh)
-        end
-
         -- Auto-Accept Resurrection: right of Row 6, or its own row on WoW Forever.
         local resCfg = { type="toggle", text="Auto-Accept Resurrection",
             tooltip="Only from players out of combat. The cog adds combat resurrections.",
