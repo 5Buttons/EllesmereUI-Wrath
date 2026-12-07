@@ -8,3 +8,4 @@ EllesmereUIRaidFrames
 EllesmereUIActionBars
 EllesmereUIQoL
 EllesmereUIDataBars
+EllesmereUIMinimap

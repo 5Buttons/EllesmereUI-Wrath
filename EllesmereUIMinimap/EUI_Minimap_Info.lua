@@ -162,11 +162,14 @@ end
 local cachedCoordPrec, cachedCoordFmt
 local function UpdateCoords()
     if not coordFrame then return end
-    local mapID = C_Map.GetBestMapForUnit("player")
-    if not mapID then coordFrame:SetText(""); return end
-    local pos = C_Map.GetPlayerMapPosition(mapID, "player")
-    if not pos then coordFrame:SetText(""); return end
-    local x, y = pos:GetXY()
+    -- 3.3.5: the position on the map the world map shows; with it closed, the
+    -- player's own zone. Instances without a map read 0, 0.
+    local x, y = GetPlayerMapPosition("player")
+    if (not x or (x == 0 and y == 0)) and not (WorldMapFrame and WorldMapFrame:IsShown()) then
+        SetMapToCurrentZone()
+        x, y = GetPlayerMapPosition("player")
+    end
+    if not x or (x == 0 and y == 0) then coordFrame:SetText(""); return end
     local p = EBS.db and EBS.db.profile.minimap
     local prec = p and p.coordPrecision or 1
     if prec ~= cachedCoordPrec then
@@ -178,7 +181,7 @@ end
 
 -- Reactive zone coloring: tint by the current zone's PvP ruleset (friendly green, hostile/arena/combat red, sanctuary blue, contested/unknown yellow).
 local function GetZoneReactionColor()
-    local pvpType = C_PvP and C_PvP.GetZonePVPInfo and C_PvP.GetZonePVPInfo()
+    local pvpType = GetZonePVPInfo()
     if pvpType == "friendly" then
         return 0.05, 0.85, 0.03
     elseif pvpType == "sanctuary" then

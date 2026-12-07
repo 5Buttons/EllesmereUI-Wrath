@@ -230,6 +230,10 @@ local minimapDecorations = {
     "MinimapNorthTag",
     "MinimapCompassTexture",
     "TimeManagerClockButton",
+    -- 3.3.5 extras with no EUI counterpart.
+    "MiniMapWorldMapButton",
+    "MiniMapVoiceChatFrame",
+    "MinimapToggleButton",
 }
 
 local cachedAddonButtons = {}

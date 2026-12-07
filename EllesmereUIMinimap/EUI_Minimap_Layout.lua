@@ -60,39 +60,6 @@ local _greatVaultBtn = nil
 local _portalBtn = nil
 ns.MinimapRowButtons = function() return _greatVaultBtn, _portalBtn, flyoutToggle, flyoutPanel, _portalFlyout end -- Click to Edit Anything reads them (read only)
 
--- Outside the gamepad style our click opens the tracking menu. A press on ours while it is
--- open lets Blizzard's menu manager close it first, so that click must not reopen it.
-do
-    local opened, watch = false, nil
-    local function Done()
-        opened = false
-        if watch then watch:UnregisterEvent("GLOBAL_MOUSE_UP") end
-    end
-    local function MenuOpen(blizBtn) return blizBtn.menu ~= nil and blizBtn.menu:IsShown() end
-    -- After our click opened it: closed by something else (a release off ours) forgets it.
-    function EBS._TrackingMenuOpened(blizBtn, ours)
-        opened = MenuOpen(blizBtn)
-        if not opened then return end
-        if not watch then
-            watch = CreateFrame("Frame")
-            watch:SetScript("OnEvent", function()
-                if not MenuOpen(blizBtn) and not ours:IsMouseOver() then Done() end
-            end)
-        end
-        watch:RegisterEvent("GLOBAL_MOUSE_UP")
-    end
-    -- True when this click closed the menu our click opened (it is gone now).
-    function EBS._TrackingMenuClosedByPress(blizBtn)
-        if not opened or MenuOpen(blizBtn) then return false end
-        Done()
-        return true
-    end
-    -- Closed while the mouse was away (Escape): forgotten on the way back in.
-    function EBS._TrackingMenuForget(blizBtn)
-        if opened and not MenuOpen(blizBtn) then Done() end
-    end
-end
-
 local function BuildCustomIndicators(minimap)
     if _customIndicators.tracking then
         -- Re-apply accent to the friends icon: a later ApplyAll (e.g. PLAYER_ENTERING_WORLD, after
@@ -109,42 +76,14 @@ local function BuildCustomIndicators(minimap)
     _customIndicators.tracking = CreateIndicatorBtn("_tracking", minimap,
         "UI-HUD-Minimap-Tracking-Up", "UI-HUD-Minimap-Tracking-Mouseover", "UI-HUD-Minimap-Tracking-Down",
         function(self)
-            -- Gamepad UI: Blizzard's own button takes the click instead (SyncTrackingHotspot);
-            -- a press here closed its open menu, so it takes clicks again.
-            if EBS._TrackingHotspotActive() then
-                EBS._TrackingClickState()
-                return
-            end
-            local blizBtn = MinimapCluster and MinimapCluster.Tracking and MinimapCluster.Tracking.Button
-            if not blizBtn or not blizBtn.OpenMenu then return end
-
-            if blizBtn.menu and blizBtn.menu:IsShown() then
-                blizBtn.menu:Hide()
-                return
-            end
-            if EBS._TrackingMenuClosedByPress(blizBtn) then return end
-
-            -- Position hidden Blizzard button at our custom button
-            blizBtn:ClearAllPoints()
-            blizBtn:SetPoint("CENTER", self, "CENTER", 0, 0)
-            blizBtn:SetAlpha(0)
-            blizBtn:EnableMouse(false)
-            blizBtn:OpenMenu()
-
-            if blizBtn.menu then
-                blizBtn.menu:ClearAllPoints()
-                blizBtn.menu:SetPoint("TOPRIGHT", self, "TOPLEFT", -4, 0)
-            end
-            EBS._TrackingMenuOpened(blizBtn, self)
+            -- 3.3.5: Blizzard's tracking menu is MiniMapTracking's dropdown.
+            ToggleDropDownMenu(1, nil, MiniMapTrackingDropDown, "cursor")
         end)
     local trackBaseEnter = _customIndicators.tracking:GetScript("OnEnter")
     local trackBaseLeave = _customIndicators.tracking:GetScript("OnLeave")
     _customIndicators.tracking:SetScript("OnEnter", function(self)
         if trackBaseEnter then trackBaseEnter(self) end
         -- Before a press: follow a live switch of the gamepad style and settle the hotspot.
-        if EBS._TrackingHotspotActive() then EBS._TrackingClickState() end
-        local blizBtn = MinimapCluster and MinimapCluster.Tracking and MinimapCluster.Tracking.Button
-        if blizBtn then EBS._TrackingMenuForget(blizBtn) end
         if not GetFFD(self).freeMoveJustDragged and not EllesmereUI._clickToEditActive then
             EllesmereUI.ShowWidgetTooltip(self, "Tracking", { anchor = EBS._Grow.TT(), scale = GetCustomTooltipScale() })
         end
@@ -370,6 +309,10 @@ end
 
 -- Hide the Blizzard originals so they never render or intercept clicks
 local function HideBlizzardIndicators()
+    -- 3.3.5: the tracking button and the mail icon by their own names.
+    for _, f in ipairs({ _G.MiniMapTracking, _G.MiniMapTrackingButton, _G.MiniMapMailFrame }) do
+        f:SetAlpha(0); f:EnableMouse(false)
+    end
     local tracking = MinimapCluster and MinimapCluster.Tracking
     if tracking then
         tracking:SetAlpha(0); tracking:EnableMouse(false)
@@ -450,7 +393,7 @@ SyncCalendarInvites = function()
         SetInviteShown(cal, false)
         return
     end
-    local pending = C_Calendar.GetNumPendingInvites() or 0
+    local pending = CalendarGetNumPendingInvites() or 0
     -- Answering an invite lowers the count: the next new one must alert again.
     if pending < _inviteSeen then _inviteSeen = pending end
     if pending == 0 then

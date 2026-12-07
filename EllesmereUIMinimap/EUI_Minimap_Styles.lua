@@ -768,6 +768,34 @@ EBS._ApplyForeverDiel = function(minimap, mapSize)
     orb:Show()
 end
 
+-- 3.3.5, every look but Classic: the retail HUD +/- (cut by _dev/atlas335.py)
+-- on a 17px button, as retail's Minimap.ZoomIn/ZoomOut. The 3.3.5 stock art is
+-- a 32px yellow disc that fits neither the EUI nor the stock-retail look.
+EBS._HudZoomButton = function(btn, isIn)
+    btn:SetSize(17, 17)
+    local d = GetFFD(btn)
+    if d.hudSkin then return end
+    d.hudSkin = true
+    local base = isIn and "UI-HUD-Minimap-Zoom-In" or "UI-HUD-Minimap-Zoom-Out"
+    local function Dress(set, get, atlas)
+        local a = C_Texture.GetAtlasInfo(atlas)
+        if not a then return end
+        set(btn, a.file)
+        local tex = get(btn)
+        tex:SetTexCoord(a.leftTexCoord, a.rightTexCoord, a.topTexCoord, a.bottomTexCoord)
+        tex:ClearAllPoints()
+        tex:SetSize(a.width, a.height)
+        tex:SetPoint("CENTER")
+        return tex
+    end
+    Dress(btn.SetNormalTexture, btn.GetNormalTexture, base)
+    Dress(btn.SetPushedTexture, btn.GetPushedTexture, base .. "-Down")
+    local dis = Dress(btn.SetDisabledTexture, btn.GetDisabledTexture, base .. "-Down")
+    if dis then dis:SetDesaturated(true) end
+    local hl = Dress(btn.SetHighlightTexture, btn.GetHighlightTexture, base .. "-Mouseover")
+    if hl then hl:SetBlendMode("BLEND") end
+end
+
 -- Classic WoW UI: the stock zoom button wearing the vanilla button files at
 -- the vanilla 32px size, scaled with the map. Texture setters and SetSize
 -- only on this Blizzard button; the one-time skin is memoized in its lookup

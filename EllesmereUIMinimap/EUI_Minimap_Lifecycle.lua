@@ -202,11 +202,9 @@ end
 
 -- Blizzard's Toggle Minimap keybind (ToggleMinimap) hides the map with a plain Hide(),
 -- which our visibility passes would undo on their next run, so the key's state is kept
--- for the session. Blizzard ignores the key while a game rule disables the minimap, and
--- so does this; only the minimap's own visibility is re-applied, and only while the
+-- for the session. Only the minimap's own visibility is re-applied, and only while the
 -- module runs.
 hooksecurefunc("ToggleMinimap", function()
-    if C_GameRules.IsGameRuleActive(Enum.GameRule.MinimapDisabled) then return end
     SetMMKeyHidden(not Minimap:IsShown())
     local p = EBS.db and EBS.db.profile and EBS.db.profile.minimap
     if p and p.enabled then UpdateMinimapVisibility() end
@@ -237,25 +235,22 @@ do
     local PADDING     = 6
     local DIVIDER_H   = 9
 
+    -- 3.3.5 micro buttons; the guild is the Social frame's third tab.
     local menuItems = {
         { text = "Character",       microButton = "CharacterMicroButton" },
-        { text = "Talents",         microButton = "PlayerSpellsMicroButton" },
-        { text = "Professions",     microButton = "ProfessionMicroButton" },
+        { text = "Spellbook",       microButton = "SpellbookMicroButton" },
+        { text = "Talents",         microButton = "TalentMicroButton" },
         { divider = true },
         { text = "Group Finder",    microButton = "LFDMicroButton" },
-        { text = "Adventure Guide", microButton = "EJMicroButton", noForever = true },
-        { text = "Achievements",    microButton = "AchievementMicroButton",
-          forever = { text = "Legacy", microButton = "LegacyMicroButton" } },
-        { text = "Collections",     microButton = "CollectionsMicroButton" },
+        { text = "Achievements",    microButton = "AchievementMicroButton" },
         { text = "Quest Log",       microButton = "QuestLogMicroButton" },
+        { text = "PvP",             microButton = "PVPMicroButton" },
         { divider = true },
-        { text = "Friends",         microButton = "QuickJoinToastButton" },
-        { text = "Guild",           microButton = "GuildMicroButton" },
-        { text = "Housing",         microButton = "HousingMicroButton", noForever = true },
-        { text = "Calendar",        fn = function() if ToggleCalendar then ToggleCalendar() end end },
+        { text = "Friends",         microButton = "SocialsMicroButton" },
+        { text = "Guild",           fn = function() ToggleFriendsFrame(3) end },
+        { text = "Calendar",        fn = function() ToggleCalendar() end },
         { divider = true },
         { text = "Game Menu",       fn = function() ToggleFrame(GameMenuFrame) end },
-        { text = "Shop",            microButton = "StoreMicroButton" },
         { text = "Support",         microButton = "HelpMicroButton" },
     }
 
@@ -358,6 +353,7 @@ do
                 btn:EnableMouse(true)
                 btn:RegisterForClicks("AnyUp")
 
+                -- 3.3.5: no EnableMouse in a restricted snippet; dropping the action is enough.
                 -- Activate secure click from the restricted environment; without this,
                 -- addon-set attributes are not trusted. The restore branch MUST match
                 -- the transport above -- a mismatched type silently reverts the 12.1 macro transport on the first combat exit.
@@ -365,10 +361,8 @@ do
                 btn:SetAttribute("_onstate-combatlock", ([[
                     if newstate == 'combat' then
                         self:SetAttribute('*type1', nil)
-                        self:EnableMouse(false)
                     else
                         self:SetAttribute('*type1', '%s')
-                        self:EnableMouse(true)
                     end
                 ]]):format(secureType))
 
