@@ -27,7 +27,7 @@ local function Hint(msg) Say(CC.DIM .. msg .. "|r") end
 --  The world map's own map, kept: these lookups move it, then put it back.
 -------------------------------------------------------------------------------
 local function WithMap(fn)
-    local area, level = GetCurrentMapAreaID(), GetCurrentMapDungeonLevel()
+    local area, level = Pins.CurrentArea(), GetCurrentMapDungeonLevel()
     local a, b, c = fn()
     if WorldMapFrame and WorldMapFrame:IsShown() then
         SetMapByID(area)
@@ -60,11 +60,11 @@ local function BuildZones()
         local continents = { GetMapContinents() }
         for c = 1, #continents do
             SetMapZoom(c)
-            add(GetCurrentMapAreaID(), continents[c])
+            add(Pins.CurrentArea(), continents[c])
             local zones = { GetMapZones(c) }
             for z = 1, #zones do
                 SetMapZoom(c, z)
-                add(GetCurrentMapAreaID(), zones[z])
+                add(Pins.CurrentArea(), zones[z])
             end
         end
     end)
@@ -110,7 +110,7 @@ local function Candidate(spec)
     if not spec.zone then
         local area, level = WithMap(function()
             SetMapToCurrentZone()
-            return GetCurrentMapAreaID(), GetCurrentMapDungeonLevel()
+            return Pins.CurrentArea(), GetCurrentMapDungeonLevel()
         end)
         local m = area and Placeable(area, level)
         if m then return m end
@@ -120,7 +120,9 @@ local function Candidate(spec)
     end
     local id = spec.zone:match("^#?(%d+)$")
     if id then
-        local m = Placeable(tonumber(id))
+        -- A typed ID is GetCurrentMapAreaID's (what other addons show), the
+        -- map data's ID + 1.
+        local m = Placeable(tonumber(id) - 1)
         if m then return m end
         EUI.PrintError(EllesmereUI.Lf("Unknown map ID: %1$s", id))
         return

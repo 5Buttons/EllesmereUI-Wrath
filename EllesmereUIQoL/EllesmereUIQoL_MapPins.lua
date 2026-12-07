@@ -72,6 +72,11 @@ end
 
 function Pins.HasRect(area, level) return Rect(area, level) ~= nil end
 
+-- The map shown as its WorldMapArea.dbc ID: the key of the map data and what
+-- SetMapByID takes. GetCurrentMapAreaID answers that ID + 1 (Blizzard's own
+-- WorldMapFrame.lua calls SetMapByID(GetCurrentMapAreaID() - 1)).
+function Pins.CurrentArea() return GetCurrentMapAreaID() - 1 end
+
 -- yards and bearing (clockwise from north) from one world position to another.
 function Pins.Vector(c1, e1, n1, c2, e2, n2)
     if not (c1 and c2) or c1 ~= c2 then return end
@@ -98,7 +103,7 @@ local function ReadPlayer()
         x, y = GetPlayerMapPosition("player")
     end
     if x and (x > 0 or y > 0) then
-        local c, e, n = Pins.ToWorld(GetCurrentMapAreaID(), GetCurrentMapDungeonLevel(), x, y)
+        local c, e, n = Pins.ToWorld(Pins.CurrentArea(), GetCurrentMapDungeonLevel(), x, y)
         if c then pc, pe, pn = c, e, n end
     elseif not MapShown() then
         pc, pe, pn = nil, nil, nil  -- an instance, or a map without data
@@ -228,7 +233,7 @@ end
 local function DrawWorld()
     local parent = WorldMapButton
     if not parent then return end
-    local area, level = GetCurrentMapAreaID(), GetCurrentMapDungeonLevel()
+    local area, level = Pins.CurrentArea(), GetCurrentMapDungeonLevel()
     local w, h = parent:GetWidth(), parent:GetHeight()
     local n = 0
     if MapShown() then
