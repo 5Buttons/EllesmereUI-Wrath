@@ -1547,7 +1547,7 @@ local function RegisterUnlock()
         EUI.MakeUnlockElement({
             key      = UNLOCK_KEY,
             label    = "Threat Meter",
-            group    = "Forever Essentials",
+            group    = "Wrath Essentials",  -- 3.3.5a
             order    = 731,
             isHidden = function() return not Get("enabled") end,
             getFrame = function()

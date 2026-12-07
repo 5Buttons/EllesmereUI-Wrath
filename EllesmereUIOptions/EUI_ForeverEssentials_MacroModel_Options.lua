@@ -275,8 +275,8 @@ function B.Stances()
     }
     local names = {}
     for i = 1, GetNumShapeshiftForms() do
-        local _, _, _, spellID = GetShapeshiftFormInfo(i)
-        names[i] = (spellID and C_Spell.GetSpellName(spellID)) or EllesmereUI.Lf("Stance %d", i)
+        local _, name = GetShapeshiftFormInfo(i)   -- 3.3.5a: icon, name, isActive, isCastable
+        names[i] = name or EllesmereUI.Lf("Stance %d", i)
         items[#items + 1] = { value = tostring(i), label = i .. " - " .. names[i] }
     end
     for i = 1, #names - 1 do
@@ -541,7 +541,9 @@ MM.MAX_ACCOUNT = Constants.MacroConsts.MAX_ACCOUNT_MACROS
 MM.MAX_CHAR    = Constants.MacroConsts.MAX_CHARACTER_MACROS
 MM.MAX_LETTERS = 255    -- Blizzard's macro text box: 255 letters, invisible ones counted
 MM.MAX_NAME    = 16     -- Blizzard's macro name box: 16 letters
-MM.QUESTION    = 134400 -- INV_Misc_QuestionMark: the icon follows #showtooltip
+-- 3.3.5a: icons are texture paths (GetMacroInfo's); CreateMacro and EditMacro
+-- take an index into the game's macro icon list (GetMacroIconInfo) instead.
+MM.QUESTION    = "Interface\\Icons\\INV_Misc_QuestionMark" -- the icon follows #showtooltip
 
 -- First and last index of one list.
 local function Range(perChar)
@@ -592,10 +594,32 @@ function MM.NameTaken(name, perChar)
     return false
 end
 
--- The icon a macro keeps: a "?" macro keeps "?", where GetMacroInfo shows the
--- spell's icon (saving that back would freeze it).
+-- The icon a macro keeps: 3.3.5's GetMacroInfo returns the stored one (a "?"
+-- macro reads "?"; only its button shows the spell's icon).
 function MM.StoredIcon(i)
-    return C_Macro.GetSelectedMacroIcon(i) or select(2, GetMacroInfo(i))
+    return select(2, GetMacroInfo(i))
+end
+
+-- An icon's place in the game's macro icon list (lower-cased path = index),
+-- built on first save; 1 (the question mark) for one not in it.
+local iconIndex
+local function IconIndex(icon)
+    if type(icon) == "number" then return icon end
+    if not iconIndex then
+        iconIndex = {}
+        for n = 1, GetNumMacroIcons() do
+            local path = GetMacroIconInfo(n)
+            if path then
+                path = path:lower()
+                if not iconIndex[path] then iconIndex[path] = n end
+                local short = path:match("([^\\]+)$")
+                if short and not iconIndex[short] then iconIndex[short] = n end
+            end
+        end
+    end
+    if type(icon) ~= "string" then return 1 end
+    icon = icon:lower()
+    return iconIndex[icon] or iconIndex[icon:match("([^\\]+)$") or icon] or 1
 end
 
 -- Finds ref ({ index, name, body, perChar }) again: at its index while that
@@ -661,11 +685,11 @@ function MM.Save(ref, name, icon, body, perChar)
     icon = icon or MM.QUESTION
     local ok, new
     if i and ref.perChar == perChar then
-        ok, new = pcall(EditMacro, i, name, icon, body)
+        ok, new = pcall(EditMacro, i, name, IconIndex(icon), body)
     elseif MM.Free(perChar) <= 0 then
         return nil, EllesmereUI.L("No free macro slot")
     else
-        ok, new = pcall(CreateMacro, name, icon, body, perChar)
+        ok, new = pcall(CreateMacro, name, IconIndex(icon), body, perChar)
         -- A move: the copy exists, so the original goes, found again first:
         -- the game runs the macro event's handlers inside CreateMacro, and
         -- another addon's handler may change this list (the copy is in the

@@ -1,7 +1,7 @@
 if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 if not EllesmereUI then return end
 -------------------------------------------------------------------------------
---  EllesmereUIForeverEssentials_GatherSkill.lua  (WoW Forever only)
+--  EllesmereUIForeverEssentials_GatherSkill.lua  (3.3.5a port)
 --  Gathering Skill in Tooltips: on a herb or ore node's tooltip, the game's
 --  "Requires Herbalism" / "Requires Mining" line gains the skill the node
 --  needs ("Requires Mining (75)") and, when you can gather it, the color of
@@ -13,13 +13,15 @@ if not EllesmereUI then return end
 --  (Classic's rule), not read from game data.
 --
 --  World object tooltips carry no object ID, so a node is known by its name,
---  in the client's language whatever the options language. A herb node bears
---  its herb's name, read from the herb item, except the few some languages
---  name otherwise (HERB_NODES); those and the ore nodes come from the game
---  names (EllesmereUI.GameName: game data, never reworded; the client
---  language's file comes in with this module's TOC). Required skills: the
---  game's (Classic objects). Nodes WoW Forever added are left as the game
---  shows them until their skill is known.
+--  in the client's language whatever the options language: the English names
+--  below, and the client language's from the game names (EllesmereUI.GameName:
+--  game data, never reworded). Required skills: the game's, Classic through
+--  Northrend.
+--
+--  3.3.5a: no TooltipDataProcessor. A world object's tooltip is the game's
+--  own lines shown with no unit, item or spell: read on GameTooltip's OnShow.
+--  Corpses: OnTooltipSetUnit. Herb names are the node names, not read from the
+--  herb items (3.3.5 cannot ask the server for an uncached item).
 -------------------------------------------------------------------------------
 local _, module = ...
 
@@ -29,13 +31,23 @@ local F = module.Feature("gatherSkill", { enabled = false, skinning = false })
 local HERBALISM, MINING, SKINNING = 182, 186, 393  -- skill lines
 local HERBALISM_SPELL, MINING_SPELL = 2366, 2575
 
--- Herb item ID = the skill its node needs.
+-- Herb node name (English) = the skill it needs.
 local HERBS = {
-    [765] = 1, [2447] = 1, [2449] = 15, [785] = 50, [2450] = 70, [3820] = 85, [2453] = 100,
-    [3355] = 115, [3369] = 120, [3356] = 125, [3357] = 150, [3818] = 160, [3821] = 170,
-    [3358] = 185, [3819] = 195, [4625] = 205, [8831] = 210, [8836] = 220, [8838] = 230,
-    [8839] = 235, [8845] = 245, [8846] = 250, [13464] = 260, [13463] = 270, [13465] = 280,
-    [13466] = 285, [13467] = 290, [13468] = 300,
+    ["Peacebloom"] = 1, ["Silverleaf"] = 1, ["Earthroot"] = 15, ["Mageroyal"] = 50, ["Briarthorn"] = 70,
+    ["Stranglekelp"] = 85, ["Bruiseweed"] = 100, ["Wild Steelbloom"] = 115, ["Grave Moss"] = 120,
+    ["Kingsblood"] = 125, ["Liferoot"] = 150, ["Fadeleaf"] = 160, ["Goldthorn"] = 170,
+    ["Khadgar's Whisker"] = 185, ["Wintersbite"] = 195, ["Firebloom"] = 205, ["Purple Lotus"] = 210,
+    ["Arthas' Tears"] = 220, ["Sungrass"] = 230, ["Blindweed"] = 235, ["Ghost Mushroom"] = 245,
+    ["Gromsblood"] = 250, ["Golden Sansam"] = 260, ["Dreamfoil"] = 270, ["Mountain Silversage"] = 280,
+    ["Plaguebloom"] = 285, ["Icecap"] = 290, ["Black Lotus"] = 300,
+    -- Outland
+    ["Felweed"] = 300, ["Dreaming Glory"] = 315, ["Ragveil"] = 325, ["Terocone"] = 325,
+    ["Flame Cap"] = 335, ["Ancient Lichen"] = 340, ["Netherbloom"] = 350, ["Nightmare Vine"] = 365,
+    ["Mana Thistle"] = 375, ["Netherdust Bush"] = 350,
+    -- Northrend
+    ["Goldclover"] = 350, ["Firethorn"] = 360, ["Tiger Lily"] = 375, ["Talandra's Rose"] = 385,
+    ["Adder's Tongue"] = 400, ["Frozen Herb"] = 400, ["Lichbloom"] = 425, ["Icethorn"] = 435,
+    ["Frost Lotus"] = 450,
 }
 
 -- Ore node name (English; EllesmereUILocales/<code>_GameNames.lua hold the others) = the skill it needs.
@@ -47,21 +59,17 @@ local ORES = {
     ["Truesilver Deposit"] = 230, ["Ooze Covered Truesilver Deposit"] = 230, ["Dark Iron Deposit"] = 230,
     ["Small Thorium Vein"] = 245, ["Ooze Covered Thorium Vein"] = 245, ["Rich Thorium Vein"] = 275,
     ["Ooze Covered Rich Thorium Vein"] = 275, ["Hakkari Thorium Vein"] = 275,
-}
-
--- Herb nodes some languages name unlike their herb (English node name = herb
--- item ID); their names come from EllesmereUI.GameName.
-local HERB_NODES = {
-    ["Silverleaf"] = 765, ["Mageroyal"] = 785, ["Grave Moss"] = 3369, ["Khadgar's Whisker"] = 3358,
-    ["Firebloom"] = 4625, ["Purple Lotus"] = 8831, ["Gromsblood"] = 8846,
-    ["Mountain Silversage"] = 13465, ["Plaguebloom"] = 13466,
+    -- Outland
+    ["Fel Iron Deposit"] = 300, ["Nethercite Deposit"] = 275, ["Adamantite Deposit"] = 325,
+    ["Rich Adamantite Deposit"] = 350, ["Khorium Vein"] = 375,
+    -- Northrend
+    ["Cobalt Deposit"] = 350, ["Rich Cobalt Deposit"] = 375, ["Saronite Deposit"] = 400,
+    ["Rich Saronite Deposit"] = 425, ["Pure Saronite Deposit"] = 450, ["Titanium Vein"] = 450,
 }
 
 -- Localized node name, as Key writes it = { skill line, required skill };
--- built on first use, a herb whose item is not loaded yet added when it loads.
+-- built on first use.
 local nodes, hooked, unitHooked
-local missing = {}  -- herb item ID = true while its name is not loaded
-local events = CreateFrame("Frame")
 
 -- A node name as the lookup keys it: the client writes some apostrophes
 -- typographic (U+2019) and some straight, and the case of a word can differ.
@@ -69,39 +77,15 @@ local function Key(name)
     return (name:gsub("\226\128\153", "'"):lower())
 end
 
-local function AddHerb(itemID)
-    local name = C_Item.GetItemNameByID(itemID)
-    if not name then return false end
-    nodes[Key(name)] = { HERBALISM, HERBS[itemID] }
-    return true
-end
-
 local function Build()
     nodes = {}
-    for name, lvl in pairs(ORES) do
-        nodes[Key(EllesmereUI.GameName(name))] = { MINING, lvl }
-        nodes[Key(name)] = { MINING, lvl }
-    end
-    for name, itemID in pairs(HERB_NODES) do
-        nodes[Key(EllesmereUI.GameName(name))] = { HERBALISM, HERBS[itemID] }
-    end
-    for itemID in pairs(HERBS) do
-        if not AddHerb(itemID) then
-            missing[itemID] = true
-            C_Item.RequestLoadItemDataByID(itemID)
+    for list, line in pairs({ [ORES] = MINING, [HERBS] = HERBALISM }) do
+        for name, lvl in pairs(list) do
+            nodes[Key(EllesmereUI.GameName(name))] = { line, lvl }
+            nodes[Key(name)] = { line, lvl }
         end
     end
-    if next(missing) then events:RegisterEvent("ITEM_DATA_LOAD_RESULT") end
 end
-
-events:SetScript("OnEvent", function(self, _, itemID, success)
-    if missing[itemID] then
-        -- A herb that failed to load stays as the game shows it.
-        if success then AddHerb(itemID) end
-        missing[itemID] = nil
-        if not next(missing) then self:UnregisterEvent("ITEM_DATA_LOAD_RESULT") end
-    end
-end)
 
 -- The player's skill in a gathering skill line, nil without it.
 local function Skill(line)
@@ -123,10 +107,10 @@ local function OddsColor(skill, need)
     return 0.5, 0.5, 0.5
 end
 
-local function OnObjectTooltip(tooltip, data)
-    if tooltip ~= GameTooltip or not F.Enabled() then return end
-    local lines = data and data.lines
-    local title = lines and lines[1] and lines[1].leftText
+local function OnObjectTooltip(tooltip)
+    if not F.Enabled() or tooltip:GetUnit() or tooltip:GetItem() or tooltip:GetSpell() then return end
+    local first = GameTooltipTextLeft1
+    local title = first and first:GetText()
     if not title then return end
     if not nodes then Build() end
     local node = nodes[Key(title)]
@@ -137,11 +121,11 @@ local function OnObjectTooltip(tooltip, data)
         local fs = _G["GameTooltipTextLeft" .. i]
         local text = fs and fs:GetText()
         if text and text:find(skillName, 1, true) then
+            if text:find("%(%d+%)$") then return end  -- shown again: already done
             fs:SetText(("%s (%d)"):format(text, node[2]))
             local skill = Skill(node[1])
             if skill and skill >= node[2] then fs:SetTextColor(OddsColor(skill, node[2])) end
-            -- No Show() here: Blizzard shows the tooltip right after its
-            -- post-calls, from its own secure call.
+            tooltip:Show()  -- fit the longer line (no second OnShow on a shown frame)
             return
         end
     end
@@ -155,7 +139,7 @@ local function SkinningNeed(level)
 end
 
 local function OnUnitTooltip(tooltip)
-    if tooltip ~= GameTooltip or not (F.Enabled() and F.Get("skinning")) then return end
+    if not (F.Enabled() and F.Get("skinning")) then return end
     local _, unit = tooltip:GetUnit()
     if not unit then return end
     -- Only a corpse carries the line: a live unit stops here.
@@ -183,26 +167,16 @@ end
 -- one the first time Skinning is on with it; off, each returns at once and no
 -- event is registered.
 local function Apply()
-    if not F.Enabled() then
-        events:UnregisterAllEvents()
-        return
-    end
+    if not F.Enabled() then return end
     if F.Get("skinning") and not unitHooked then
         unitHooked = true
-        TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Unit, OnUnitTooltip)
-    end
-    -- Herbs that loaded while it was off.
-    if nodes and next(missing) then
-        for itemID in pairs(missing) do
-            if AddHerb(itemID) then missing[itemID] = nil end
-        end
-        if next(missing) then events:RegisterEvent("ITEM_DATA_LOAD_RESULT") end
+        GameTooltip:HookScript("OnTooltipSetUnit", OnUnitTooltip)
     end
     if hooked then return end
     hooked = true
     -- Nothing to load where the names came in with the module's TOC.
     EllesmereUI.LoadGameNames()
-    TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Object, OnObjectTooltip)
+    GameTooltip:HookScript("OnShow", OnObjectTooltip)
 end
 
 -- Options-page entry points.

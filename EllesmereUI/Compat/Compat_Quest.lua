@@ -31,6 +31,8 @@ env.Enum.QuestClassification = env.Enum.QuestClassification or {
 local K = rawget(env, "Constants")
 if not K then K = setmetatable({}, { __index = _G.Constants }); C.Def("Constants", K) end
 K.QuestWatchConsts = { MAX_QUEST_WATCHES = MAX_WATCHABLE_QUESTS or 25 }
+-- 3.3.5's macro window (Blizzard_MacroUI) holds 36 account and 18 character macros.
+K.MacroConsts = { MAX_ACCOUNT_MACROS = 36, MAX_CHARACTER_MACROS = 18 }
 
 local MAX_ENTRIES = 100   -- 25 quests and their headers
 

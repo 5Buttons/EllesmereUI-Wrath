@@ -517,11 +517,8 @@ end
 -- build keeps its stale plain TOC and shows as an out-of-date, incompatible row;
 -- disable it there (next session) so the login warning stops. Never on Forever,
 -- where the module is live. Zero cost once the stale TOC is gone.
-if EUI_CLIENT_FOREVER ~= true and EllesmereUI.AddOnExists
-   and EllesmereUI.AddOnExists("EllesmereUIForeverEssentials")
-   and EllesmereUI.AddOnEnableState("EllesmereUIForeverEssentials") > 0 then
-    DisableAddOn("EllesmereUIForeverEssentials")
-end
+-- 3.3.5a port: the module ships here as Wrath Essentials (a plain TOC), so it
+-- is never disabled.
 
 -- /rl reload shortcut -- only while no other addon owns it. A slash command
 -- runs inside the Enter keypress, where every client lets addon code reload.

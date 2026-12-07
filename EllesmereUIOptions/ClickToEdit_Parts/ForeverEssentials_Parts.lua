@@ -16,7 +16,7 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --  lines) hang from the map's scroll frame, an element only for them.
 --  The flight time and the early exit button sit outside the bar's box, so
 --  each is an element of its own. Read through one read-only export each:
---  module.FT_Bar, module.LF_Parts, module.MT_Pins, module.ZL_Texts.
+--  module.FT_Bar, module.LF_Parts, module.ZL_Texts.
 -------------------------------------------------------------------------------
 local FOLDER = "EllesmereUIForeverEssentials"
 if not EllesmereUI._ModuleNS[FOLDER] then return end   -- module not loaded (every client but WoW Forever)
@@ -46,9 +46,9 @@ local function OwnRegion(frame, otype) return RegionIn(otype, frame:GetRegions()
 --  Flight Timer (its bar through module.FT_Bar)
 -------------------------------------------------------------------------------
 local P_TRAVEL = "Travel"
--- The time sits left of the bar and the early exit button right of it,
--- outside the bar's box: each is an element of its own (module.FT_Bar).
-local timeFrames, exitFrames = {}, {}
+-- The time sits left of the bar, outside the bar's box: an element of its
+-- own (module.FT_Bar).
+local timeFrames = {}
 local function BarPiece(out, name)
     local fn = ns.FT_Bar
     local b = type(fn) == "function" and fn() or nil
@@ -57,7 +57,6 @@ local function BarPiece(out, name)
     return out
 end
 local function TimeFrames() return BarPiece(timeFrames, "time") end
-local function ExitFrames() return BarPiece(exitFrames, "exit") end
 local function Self(frame) return frame end
 
 local NAMES_NAV = Nav(P_TRAVEL, "DISPLAY", "Show Names")
@@ -227,37 +226,24 @@ end
 local STANCE_SECTION = "ACTIVE STANCE, FORM, ASPECT & AURA"
 
 -------------------------------------------------------------------------------
---  The world map's parts: the map's scroll frame is their element (never an
---  item itself); its own pins and lines are Blizzard's and have no part.
+--  The world map's parts: the map's button (3.3.5a: WorldMapButton, the
+--  frame the zone level texts sit over) is their element, never an item.
 -------------------------------------------------------------------------------
 local mapFrames = {}
 local function MapFrames()
     local n = 0
     local wm = rawget(_G, "WorldMapFrame")
-    local sc = wm and wm:IsShown() and rawget(wm, "ScrollContainer")
-    if sc then
-        local zl, mt = EUI._ZoneLevels, EUI._MapTravel
-        if (zl and (zl.Get("enabled") or zl.Get("fishing"))) or (mt and mt.Get("enabled")) then
+    local btn = wm and wm:IsShown() and rawget(_G, "WorldMapButton")
+    if btn then
+        local zl = EUI._ZoneLevels
+        if zl and (zl.Get("enabled") or zl.Get("fishing")) then
             n = 1
-            mapFrames[1] = sc
+            mapFrames[1] = btn
         end
     end
     for i = #mapFrames, n + 1, -1 do mapFrames[i] = nil end
     return mapFrames
 end
-local MARKERS_NAV = Nav(P_GENERAL, "WORLD MAP", "Show Map Markers")
-local function PinPart(i)
-    return {
-        id = "fe.mapPin" .. i, label = "Show Map Markers", element = "fe.worldmap",
-        find = function()
-            local pins = ns.MT_Pins
-            local p = type(pins) == "table" and pins[i]
-            return p and p:IsShown() and p or nil
-        end,
-        nav = MARKERS_NAV,
-    }
-end
-local PINS = 80
 
 local parts = {
     -- Flight Timer
@@ -285,8 +271,6 @@ local parts = {
     { id = "fe.flightSpark", label = "Show Spark", element = "EUI_FlightTimer",
       find = function(frame) return rawget(frame, "spark") end,
       nav = Nav(P_TRAVEL, "DISPLAY", "Show Spark") },
-    { id = "fe.flightExit", label = "Early Exit Button", element = "fe.flightExit", find = Self,
-      nav = Nav(P_TRAVEL, "DISPLAY", "Early Exit Button") },
 
     -- Threat Meter: the window
     { id = "fe.threatBg", label = "Background", element = "EUI_ThreatMeter",
@@ -385,7 +369,6 @@ for k = 1, JUNK_CELLS do
     parts[#parts + 1] = CellPart(k, "_icon", "Icon Size", "Icon Size")
     parts[#parts + 1] = CellPart(k, "_price", "Price Position", "Price Position")
 end
-for i = 1, PINS do parts[#parts + 1] = PinPart(i) end
 
 CTE.Register(FOLDER, {
     links = {
@@ -400,17 +383,15 @@ CTE.Register(FOLDER, {
         { key = "EUI_FishingBobber", nav = Nav(P_GENERAL, "FISHING", "Fishing Key") },
     },
     elements = {
-        -- The piece is the item: these two are holders.
+        -- The piece is the item: a holder.
         { id = "fe.flightTime", label = "Flight Timer", frames = TimeFrames, holder = true,
           nav = Nav(P_TRAVEL, "DISPLAY", "Show Time") },
-        { id = "fe.flightExit", label = "Flight Timer", frames = ExitFrames, holder = true,
-          nav = Nav(P_TRAVEL, "DISPLAY", "Early Exit Button") },
         { id = "fe.lootRow", label = "Loot Feed", frames = LootRows, nav = LootRowNav },
         -- A bar is its fill, a holder: the fill and its texts are the items.
         { id = "fe.threatRow", label = "Threat Meter", frames = ThreatRows, holder = true,
           nav = Nav(P_THREAT, "BARS", "Bar Height") },
         { id = "fe.worldmap", label = "World Map", frames = MapFrames, holder = true,
-          nav = Nav(P_GENERAL, "WORLD MAP", "Show Map Markers") },
+          nav = Nav(P_GENERAL, "WORLD MAP", "Show Zone Levels") },
     },
     parts = parts,
 })

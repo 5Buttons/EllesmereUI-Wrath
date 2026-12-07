@@ -727,7 +727,7 @@ local ADDON_ROSTER = {
     { folder = "EllesmereUIResourceBars",      display = "Resource & Cast Bars", search_name = "EllesmereUI Resource Bars Cast Bars" },
     { folder = "EllesmereUIAuraBuffReminders", display = "AuraBuff Reminders",   search_name = "EllesmereUI AuraBuff Reminders"      },
     { folder = "EllesmereUIQoL",               display = "Quality of Life",      search_name = "EllesmereUI Quality of Life"         },
-    { folder = "EllesmereUIForeverEssentials", display = "Forever Essentials",   search_name = "EllesmereUI Forever Essentials"      },
+    { folder = "EllesmereUIForeverEssentials", display = "Wrath Essentials",     search_name = "EllesmereUI Wrath Essentials"        }, -- 3.3.5a: shown as Wrath Essentials
     { folder = "EllesmereUIBlizzardSkin",      display = "Blizzard Skins+",      search_name = "EllesmereUI Blizzard Skins+",      syncFolder = "EllesmereUIDragonRiding", syncDisplay = "Dragon Riding" },
     { folder = "EllesmereUIFriends",           display = "Friends List",         search_name = "EllesmereUI Friends List"            },
     { folder = "EllesmereUIMythicTimer",       display = "Mythic+ Tools",        search_name = "EllesmereUI Mythic+ Tools Timer"     },
@@ -840,8 +840,8 @@ EllesmereUI.FOREVER_HIDDEN_ADDONS = {
 }
 -- The mirror: addons that load on WoW Forever alone (TOC
 -- "## AllowLoadGameType: camelot") leave the same lists on every other client.
+-- 3.3.5a port: empty. Forever Essentials ships here as Wrath Essentials.
 EllesmereUI.FOREVER_ONLY_ADDONS = {
-    EllesmereUIForeverEssentials = true,
 }
 -- Modules held back from the current release on every client: they leave the
 -- same lists and the packager does not ship their folder (.pkgmeta ignore);
