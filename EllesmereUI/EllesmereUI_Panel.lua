@@ -4589,6 +4589,15 @@ do
         -- 3.3.5a paths use backslashes).
         local caller = debugstack(2, 1, 0) or ""
         local callerFolder = caller:match("AddOns[/\\]([^/\\]+)[/\\]")
+        -- 3.3.5a: the client cuts a long source path to its last ~60
+        -- characters ("...s\EllesmereUIOptions\EllesmereUIDataBars_Options.lua"),
+        -- "AddOns\" included: then the first whole path segment that is one of
+        -- the suite's folders names it.
+        if not callerFolder then
+            for seg in caller:gmatch("[/\\]([^/\\:]+)[/\\]") do
+                if ALLOWED[seg] then callerFolder = seg; break end
+            end
+        end
         -- A suite page from one of our folders: accepted from the options addon
         -- inside the registration window, never from anywhere else. Standalone
         -- builds bundle the options files flat into the one addon.

@@ -372,9 +372,8 @@ end
 -- block color; green/yellow/red criticality is tooltip-only (GetLatColor).
 
 -- home | world | both. Falls back to the useWorldLatency boolean. Shared by the block and its options row, which must agree on what "selected" means.
+-- 3.3.5a: GetNetStats has one latency, shown once whatever a profile saved.
 function ns.LatencyMode(s)
-    if s.latencyMode then return s.latencyMode end
-    if s.useWorldLatency then return "world" end
     return "home"
 end
 
@@ -402,7 +401,7 @@ ns.BlockFactories.ms = function(blockCfg, slot, content, barCtx)
 
     local function MsTooltip()
         ns.Tip_Begin(content)
-        local inKB, outKB, home, world = GetNetStats()
+        local inKB, outKB, home = GetNetStats(); local world = home  -- 3.3.5a: one latency
         home = floor(home); world = floor(world)
         -- The tooltip is the full quality read: the colors the bar does not carry, plus bandwidth that is on no bar at all.
         local hr, hg, hb = GetLatColor(home)
@@ -430,7 +429,7 @@ ns.BlockFactories.ms = function(blockCfg, slot, content, barCtx)
         local n = #links
         local iconSz = showIcon and (fontSize + 2) or 0
 
-        local _, _, home, world = GetNetStats()
+        local _, _, home = GetNetStats(); local world = home  -- 3.3.5a: one latency
         local vals = { home = floor(home), world = floor(world) }
         local suffix = ns.GetMSSuffix()
 
@@ -507,7 +506,7 @@ ns.BlockFactories.ms = function(blockCfg, slot, content, barCtx)
 
     -- Latency only moves every ~30s (GetNetStats is cached), so re-lay-out only when the shown value, mode or icon state actually changes.
     local function Tick()
-        local _, _, home, world = GetNetStats()
+        local _, _, home = GetNetStats(); local world = home  -- 3.3.5a: one latency
         local sig = ns.LatencyMode(D()) .. (D().showIcon and "I" or "") .. floor(home) .. "/" .. floor(world)
         if sig == lastSig then return end
         lastSig = sig
