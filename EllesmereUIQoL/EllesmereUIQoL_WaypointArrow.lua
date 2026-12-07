@@ -1,28 +1,24 @@
 if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EllesmereUIQoL_WaypointArrow.lua
---  Waypoint Arrow: a movable arrow, in the style you pick, turned toward what
---  you track (a quest, a map pin, your corpse), with the distance under it.
---  Up is straight ahead of your character. The bearing comes from where the
---  destination and you are on the map and from the way you face. A target
---  with no map position falls back to the game's navigation frame
---  (C_Navigation.GetFrame), the spot on screen where the game puts it; that
---  frame is only read.
+--  Waypoint Arrow: a movable arrow, in the style you pick, turned toward the
+--  tracked map pin (EllesmereUIQoL_MapPins.lua) or, while you are a ghost,
+--  your corpse, with the distance under it. Up is straight ahead of your
+--  character. The bearing comes from where the destination and you are in
+--  world yards (the pins' map data) and from the way you face; on another
+--  continent there is none and the arrow hides.
 --  No event reports your facing or your position, so a frame shown only while
 --  something is tracked reads them: the facing each frame, the position 20
---  times a second (the rate of Show Coordinates on Map).
+--  times a second.
 -------------------------------------------------------------------------------
 local _, ns = ...
 
-local IsSecret = EllesmereUI.IsSecret
-local NS = Enum.NavigationState
-local ST = Enum.SuperTrackingType
-local MP = Enum.SuperTrackingMapPinType
+local Pins = ns.Pins
 local PI, TWO_PI = math.pi, 2 * math.pi
 
 -- The arrow's styles, all pointing up unrotated. Our own art is a 64px square,
--- white with a dark edge, so the vertex color (Paint) tints it; "blizzard" is
--- the game's own tracked-target arrow. The options list them in STYLE_ORDER.
+-- white with a dark edge, so the vertex color (Paint) tints it. The options
+-- list them in STYLE_ORDER.
 local ARROW_DIR = "Interface\\AddOns\\EllesmereUIQoL\\Media\\Arrows\\"
 local STYLES = {
     dart     = { label = "Dart",     file = "dart.tga" },
@@ -30,28 +26,17 @@ local STYLES = {
     swept    = { label = "Swept",    file = "swept.tga" },
     bold     = { label = "Bold",     file = "bold.tga" },
     slim     = { label = "Slim",     file = "slim.tga" },
-    blizzard = { label = "Blizzard", atlas = "Navigation-Tracked-Arrow" },
 }
-local STYLE_ORDER = { "dart", "arrow", "swept", "bold", "slim", "blizzard" }
+local STYLE_ORDER = { "dart", "arrow", "swept", "bold", "slim" }
 
 local BOX_PAD = 24           -- the box unlock mode moves is this much wider than the arrow
 local TEXT_H = 14            -- and this much taller again: the distance under the arrow
 local TICK = 0.05            -- seconds between position reads
 local NEAR = 5               -- yards: standing on the destination
-local ARRIVE_MARGIN = 5      -- yards past the arrival point before the arrow comes back
 -- On course: within about 9 degrees of dead ahead, until past about 11.
 local COURSE_IN, COURSE_OUT = 0.16, 0.20
 local DEFAULT_POS = { point = "CENTER", relPoint = "CENTER", x = 0, y = 220 }
 
--- Heard only while something is tracked (Sync). All but the first can move
--- the destination, the two quest ones that of a tracked quest only.
-local TRACKED_EVENTS = {
-    "NAVIGATION_DESTINATION_REACHED",
-    "SUPER_TRACKING_PATH_UPDATED",
-    "USER_WAYPOINT_UPDATED",
-    "QUEST_POI_UPDATE",
-    "QUEST_LOG_UPDATE",
-}
 
 -- Settings follow profiles, as every element Quality of Life draws on screen:
 -- the profile's own waypointArrow table (EllesmereUI.QoLExtrasGet / Set),
@@ -107,23 +92,16 @@ end
 local eventFrame = CreateFrame("Frame")
 local holder, arrow, text, driver
 local rangeFormat         -- the distance with a short unit (Build)
-local navFrame            -- the game's navigation frame while one exists
 local tracking            -- something is tracked: the driver runs
-local kind                -- its type at the last look for it (Resolve)
-local bestMap             -- your map at the last position read
-local destMap             -- the map the destination was found on: nil to look again, false for none
-local destX, destY        -- the destination on that map, 0..1
-local mapW, mapH          -- that map's size in yards
-local bearing             -- to the destination, clockwise from north; nil with no map position
-local dist                -- yards to it, from the map or else from the game; nil when unknown
+local corpseC, corpseE, corpseN  -- your corpse in world yards, read while you are a ghost
+local bearing             -- to the destination, clockwise from north; nil with no position
+local dist                -- yards to it; nil when unknown
 local away = true         -- not there yet: the arrow may show
 local sinceTick = 0       -- seconds since the last position read
 local shown, hasText = false, false  -- arrow and distance visibility applied
 local lastYards           -- distance written
 local lastRot             -- rotation applied
 local course              -- whether the last pass found you on course
-local arrivedAt           -- the distance when the game said you got there
-local spinRefresh         -- Party Mode spin (Build)
 local registered          -- the unlock element
 
 local function Place()
@@ -138,22 +116,8 @@ local function Layout()
     local boxW, boxH = BoxSize()
     holder:SetSize(boxW, boxH)
     local style, size = STYLES[Style()], Get("size")
-    local w, h = size, size
-    if style.atlas then
-        -- The game's art keeps its shape (it is not square) and is colored:
-        -- grey first, so the vertex color tints it too.
-        arrow:SetAtlas(style.atlas)
-        local info = C_Texture.GetAtlasInfo(style.atlas)
-        if info and info.width > 0 and info.height > 0 then
-            local k = size / math.max(info.width, info.height)
-            w, h = info.width * k, info.height * k
-        end
-    else
-        arrow:SetTexture(ARROW_DIR .. style.file)
-        arrow:SetTexCoord(0, 1, 0, 1)  -- an atlas shown before leaves its own
-    end
-    arrow:SetDesaturated(style.atlas ~= nil)
-    arrow:SetSize(w, h)
+    arrow:SetTexture(ARROW_DIR .. style.file)
+    arrow:SetSize(size, size)
     arrow:ClearAllPoints()
     arrow:SetPoint("CENTER", holder, "TOP", 0, -boxW / 2)
 end
@@ -172,125 +136,34 @@ local function Paint()
     end
 end
 
--- The position of the pin whose id field matches, in a map's list of pins.
-local function Listed(pins, field, id)
-    if not pins then return end
-    for i = 1, #pins do
-        if pins[i][field] == id then
-            local pos = pins[i].position
-            if pos then return pos.x, pos.y end
-            return
-        end
+local function Ghost() return UnitIsGhost("player") and true or false end
+
+-- Your corpse: GetCorpseMapPosition reads it on the map shown, which the pins
+-- keep on your zone while the world map is closed.
+local function ReadCorpse()
+    local x, y = GetCorpseMapPosition()
+    if x and (x > 0 or y > 0) then
+        corpseC, corpseE, corpseN = Pins.ToWorld(GetCurrentMapAreaID(), GetCurrentMapDungeonLevel(), x, y)
     end
 end
 
--- Where a tracked map pin is on a map: an area event, a flight point, a dig
--- site or a quest on offer.
-local function PinOnMap(mapID)
-    local pinType, id = C_SuperTrack.GetSuperTrackedMapPin()
-    if pinType == MP.AreaPOI then
-        local info = C_AreaPoiInfo.GetAreaPOIInfo(mapID, id)
-        local pos = info and info.position
-        if pos then return pos.x, pos.y end
-    elseif pinType == MP.TaxiNode then
-        return Listed(C_TaxiMap.GetTaxiNodesForMap(mapID), "nodeID", id)
-    elseif pinType == MP.DigSite then
-        return Listed(C_ResearchInfo.GetDigSitesForMap(mapID), "researchSiteID", id)
-    elseif pinType == MP.QuestOffer then
-        local info = C_QuestLine.GetQuestLineInfo(id, mapID)
-        if info then return info.x, info.y end
-        return C_TaskQuest.GetQuestLocation(id, mapID)
-    end
-end
-
--- Where what you track is on a map: x, y in 0..1, or nothing.
-local function OnMap(mapID)
-    if kind == ST.Corpse then
-        local pos = C_DeathInfo.GetCorpseMapPosition(mapID)
-        if pos then return pos.x, pos.y end
-        return
-    end
-    -- The next stop on the way (a portal, a cave mouth) comes before the
-    -- destination itself, as on the game's own marker.
-    local x, y = C_Navigation.GetNextWaypointForMap(mapID)
-    if x then return x, y end
-    if kind == ST.Quest then
-        local questID = C_SuperTrack.GetSuperTrackedQuestID()
-        if not questID or questID == 0 then return end
-        x, y = C_QuestLog.GetNextWaypointForMap(questID, mapID)
-        if x then return x, y end
-        local quests = C_QuestLog.GetQuestsOnMap(mapID)
-        if quests then
-            for i = 1, #quests do
-                if quests[i].questID == questID then return quests[i].x, quests[i].y end
-            end
-        end
-        return C_TaskQuest.GetQuestLocation(questID, mapID)  -- a world quest
-    elseif kind == ST.UserWaypoint then
-        local pos = C_Map.GetUserWaypointPositionForMap(mapID)
-        if pos then return pos.x, pos.y end
-    elseif kind == ST.MapPin then
-        return PinOnMap(mapID)
-    end
-end
-
--- The destination on your map, or on the first map above it that has it, up
--- to the continent: the map, x, y, and the map's size in yards.
-local function Resolve(mapID)
-    kind = C_SuperTrack.GetHighestPrioritySuperTrackingType()
-    while mapID do
-        local x, y = OnMap(mapID)
-        -- On this map: inside it, and not the 0, 0 a lookup can give for "not here".
-        if x and y and x >= 0 and x <= 1 and y >= 0 and y <= 1 and (x > 0 or y > 0) then
-            local w, h = C_Map.GetMapWorldSize(mapID)
-            if w and h and w > 0 and h > 0 then return mapID, x, y, w, h end
-        end
-        local info = C_Map.GetMapInfo(mapID)
-        mapID = info and info.mapType > Enum.UIMapType.Continent and info.parentMapID or nil
-        if mapID == 0 then mapID = nil end
-    end
-end
-
--- Every TICK, never per frame (GetPlayerMapPosition allocates): you against
--- the destination, whether you are there, and the distance text. The
--- destination is looked up again only when your map changes or an event says
--- it may have moved.
+-- Every TICK, never per frame: you against the destination, whether you are
+-- there, and the distance text.
 local function Tick()
-    local mapID = C_Map.GetBestMapForUnit("player")
-    if mapID ~= bestMap then
-        bestMap = mapID
-        destMap = nil
+    local c, e, n = Pins.ReadPlayer()
+    local tc, te, tn
+    if Ghost() then
+        ReadCorpse()
+        tc, te, tn = corpseC, corpseE, corpseN
+    else
+        local pin = Pins.Tracked()
+        if pin then tc, te, tn = pin.cont, pin.e, pin.n end
     end
-    if destMap == nil then
-        local oldX, oldY = destX, destY
-        destMap, destX, destY, mapW, mapH = Resolve(mapID)
-        if not destMap then
-            destMap = false
-        elseif destX ~= oldX or destY ~= oldY then
-            arrivedAt = nil  -- a new spot
-        end
-    end
-
-    bearing, dist = nil, nil
-    local pos = destMap and C_Map.GetPlayerMapPosition(destMap, "player")
-    local px, py = pos and pos.x, pos and pos.y
-    if px and py and (px ~= 0 or py ~= 0) then
-        -- Maps are north up: x grows east, y grows south.
-        local east, north = (destX - px) * mapW, (py - destY) * mapH
-        bearing = math.atan2(east, north)
-        dist = math.sqrt(east * east + north * north)
-    elseif navFrame then
-        local d = C_Navigation.GetDistance()
-        if not IsSecret(d) then dist = d end
-    end
-
-    -- Hidden once the game says you got there, until you walk back out a few
-    -- yards past that distance; and while you stand on the destination.
-    if arrivedAt and dist and dist > arrivedAt + ARRIVE_MARGIN then arrivedAt = nil end
-    away = not arrivedAt and not (dist and dist <= NEAR)
+    dist, bearing = Pins.Vector(c, e, n, tc, te, tn)
+    away = not (dist and dist <= NEAR)
 
     -- Rewritten only when the rounded distance changes; the number up to 999,
-    -- abbreviated above, as Blizzard_QuestNavigation writes it.
+    -- abbreviated above.
     if dist then
         local yards = math.floor(dist + 0.5)
         if yards ~= lastYards then
@@ -298,27 +171,6 @@ local function Tick()
             text:SetText(rangeFormat:format(yards < 1000 and tostring(yards) or AbbreviateNumbers(yards)))
         end
     end
-end
-
--- For a target with no map position: the direction the game's own edge arrow
--- shows, and whether the destination is ahead. Nothing while it cannot be read.
-local function ScreenTurn()
-    if not C_Navigation.HasValidScreenPosition() or C_Navigation.GetTargetState() == NS.Disabled then return end
-    -- The game's frame's geometry can be secret (its anchoring): no math on it,
-    -- the arrow waits hidden until a pass can read it.
-    local nx, ny = navFrame:GetCenter()
-    local scale = navFrame:GetEffectiveScale()
-    if IsSecret(nx) or IsSecret(ny) or IsSecret(scale) or not nx then return end
-    -- The game's frame lives at WorldFrame's scale, the arrow at UIParent's.
-    local cx, cy = UIParent:GetCenter()
-    local s = scale / UIParent:GetEffectiveScale()
-    local dx, dy = nx * s - cx, ny * s - cy
-    local edge = C_Navigation.WasClampedToScreen()
-    -- In view the destination is ahead whatever its height on screen, so only
-    -- its side counts: the direction one at the top edge would give.
-    if not edge then dy = UIParent:GetHeight() / 2 end
-    if dx == 0 and dy == 0 then return end
-    return math.atan2(dy, dx) - PI / 2, not edge and math.abs(dx) <= dy * (course and COURSE_OUT or COURSE_IN)
 end
 
 -- Each frame while something is tracked.
@@ -333,14 +185,11 @@ local function OnUpdate(_, elapsed)
     local rot, on
     if away then
         local facing = bearing and GetPlayerFacing()
-        if IsSecret(facing) then facing = nil end
         if facing then
             -- The facing is 0 to the north and grows counter-clockwise; the
             -- bearing grows clockwise.
             rot = -bearing - facing
             on = math.abs((rot + PI) % TWO_PI - PI) <= (course and COURSE_OUT or COURSE_IN)
-        elseif navFrame then
-            rot, on = ScreenTurn()
         end
     end
 
@@ -363,16 +212,6 @@ local function OnUpdate(_, elapsed)
         course = on
         if Get("onCourse") then Paint() end
     end
-end
-
--- Party Mode > Spinning > Waypoint Arrow: orbits the screen center, as unit
--- frames do. The engine sends it home when it leaves the list.
-local spinList = {}
-local spinGroups = { { pivot = UIParent, frames = spinList } }
-local function CollectSpin()
-    wipe(spinList)
-    if Enabled() then spinList[1] = holder end
-    return spinGroups
 end
 
 -- Built the first time the feature has something to show or to place.
@@ -398,8 +237,6 @@ local function Build()
 
     rangeFormat = EllesmereUI.L("%s yd")
     EllesmereUI.RegAccent({ type = "callback", fn = Paint })
-    spinRefresh = EllesmereUI.PartySpin_Create({ target = "waypointArrow", collect = CollectSpin })
-    spinRefresh()  -- Party Mode may already be on
 end
 
 -- The distance text's font (the Fonts page's Quality of Life face and
@@ -416,9 +253,10 @@ end
 -- and each time the target or the game's navigation frame comes or goes.
 -- fresh: a new target, nothing is known about it yet.
 local function Sync(fresh)
-    local track = Enabled() and (navFrame ~= nil or C_SuperTrack.IsSuperTrackingAnything())
+    local track = Enabled() and (Pins.Tracked() ~= nil or Ghost())
     if fresh or track ~= tracking then
-        bestMap, destMap, bearing, dist, arrivedAt = nil, nil, nil, nil, nil
+        bearing, dist = nil, nil
+        if not Ghost() then corpseC, corpseE, corpseN = nil, nil, nil end
         away = true
         sinceTick = TICK  -- the next frame reads the position
     end
@@ -432,16 +270,7 @@ local function Sync(fresh)
         text:Hide()
         shown, hasText = false, false
     end
-    if track ~= tracking then
-        tracking = track
-        for i = 1, #TRACKED_EVENTS do
-            if track then
-                eventFrame:RegisterEvent(TRACKED_EVENTS[i])
-            else
-                eventFrame:UnregisterEvent(TRACKED_EVENTS[i])
-            end
-        end
-    end
+    tracking = track
 end
 
 -- Unlock mode moves the arrow; the Size setting sizes it. Registered on first
@@ -485,17 +314,14 @@ end
 -- built, nothing running.
 local function Apply()
     if Enabled() then
-        eventFrame:RegisterEvent("NAVIGATION_FRAME_CREATED")
-        eventFrame:RegisterEvent("NAVIGATION_FRAME_DESTROYED")
-        eventFrame:RegisterEvent("SUPER_TRACKING_CHANGED")
+        eventFrame:RegisterEvent("PLAYER_DEAD")
+        eventFrame:RegisterEvent("PLAYER_ALIVE")
+        eventFrame:RegisterEvent("PLAYER_UNGHOST")
         RegisterMover()
-        navFrame = C_Navigation.GetFrame()
     else
         eventFrame:UnregisterAllEvents()
-        navFrame = nil
     end
     Sync(true)
-    if spinRefresh then spinRefresh() end
 end
 
 -- The style and the cog's Size; the Size also sizes the mover.
@@ -509,30 +335,18 @@ local function Restyle()
     end
 end
 
-eventFrame:SetScript("OnEvent", function(_, event, region)
+eventFrame:SetScript("OnEvent", function(_, event)
     if event == "PLAYER_LOGIN" then
         eventFrame:UnregisterEvent("PLAYER_LOGIN")
         Apply()
-    elseif event == "SUPER_TRACKING_CHANGED" then
+    else
+        -- Death and release: the corpse becomes (or stops being) the target.
         Sync(true)
-    elseif event == "NAVIGATION_FRAME_CREATED" then
-        navFrame = region
-        destMap = nil  -- the game has a destination now: look for it (again)
-        Sync()
-    elseif event == "NAVIGATION_FRAME_DESTROYED" then
-        navFrame = nil
-        Sync()
-    elseif event == "NAVIGATION_DESTINATION_REACHED" then
-        -- Every arrival counts, whatever the payload's isWaypoint says: the
-        -- game sets it on reaching the player's own map pin.
-        -- At the distance the arrow shows, or else the game's own.
-        local d = dist or C_Navigation.GetDistance()
-        if not IsSecret(d) then arrivedAt = d end
-    elseif kind == ST.Quest or (event ~= "QUEST_POI_UPDATE" and event ~= "QUEST_LOG_UPDATE") then
-        -- The route, the map pin or the tracked quest's spot may have moved:
-        -- look again.
-        destMap = nil
     end
+end)
+-- A pin tracked, removed or reached.
+Pins.Listen(function(what)
+    if what == "track" or what == "remove" then Sync(true) end
 end)
 
 -- Options-page entry points. A value equal to its default is not saved.

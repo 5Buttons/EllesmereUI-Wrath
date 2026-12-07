@@ -488,6 +488,8 @@ function G.GetMinimapZoneText() return "Orgrimmar" end
 function G.GetZonePVPInfo() return "sanctuary" end
 function G.GetPlayerMapPosition() return 0.5, 0.5 end
 function G.GetCurrentMapAreaID() return 321 end
+-- Radians, 0 = north, counter-clockwise (client: always a number); a scenario may set H.facing
+function G.GetPlayerFacing() return H.facing or 0 end
 function G.GetMoney() return 123456 end
 function G.GetGameTime() return 12, 0 end
 function G.GetActiveTalentGroup() return 1 end
