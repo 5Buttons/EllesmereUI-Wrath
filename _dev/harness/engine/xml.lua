@@ -64,7 +64,7 @@ local function parseXML(src, file)
             if close == "/" then
                 if #stack > 1 then stack[#stack] = nil end
             else
-                local node = { tag = tag, attrs = at, kids = {}, file = file }
+                local node = { tag = H.canonTag(tag), attrs = at, kids = {}, file = file }
                 top.kids[#top.kids + 1] = node
                 if selfclose ~= "/" then stack[#stack + 1] = node end
             end
@@ -221,6 +221,26 @@ local PART = {
     ThumbTexture = "SetThumbTexture", BarTexture = "SetStatusBarTexture",
 }
 local FONTPART = { NormalFont = "SetNormalFontObject", HighlightFont = "SetHighlightFontObject", DisabledFont = "SetDisabledFontObject" }
+
+-- The client matches element names case-insensitively (SStrCmpI): FrameXML's FriendsMicroButton
+-- has a <Fontstring>. Known names come back in the spelling this loader compares against.
+local CANON
+function H.canonTag(tag)
+    if not CANON then
+        CANON = {}
+        for _, n in ipairs({ "AbsDimension", "AbsValue", "Anchor", "Anchors", "AnimationGroup", "Animations",
+            "Attributes", "Attribute", "ButtonText", "Color", "Font", "FontHeight", "FontString", "Frames", "HitRectInsets",
+            "Include", "Layer", "Layers", "Offset", "Script", "Scripts", "ScrollChild", "Size", "TexCoords", "Texture",
+            "Ui", "Shadow", "Gradient", "MinColor", "MaxColor", "RelDimension", "Inset", "BackgroundInsets",
+            "EdgeSize", "TileSize", "Backdrop", "KeyValues", "KeyValue" }) do CANON[n:lower()] = n end
+        for t in pairs(H.FRAME_TYPES) do CANON[t:lower()] = t end
+        for t in pairs(TAG_TYPE) do if not CANON[t:lower()] then CANON[t:lower()] = t end end
+        for t in pairs(PART) do CANON[t:lower()] = t end
+        for t in pairs(FONTPART) do CANON[t:lower()] = t end
+        for t in pairs(ARGS) do CANON[t:lower()] = t end
+    end
+    return CANON[tag:lower()] or tag
+end
 
 function H.buildFrame(node, parent, typeOverride)
     local t = typeOverride or frameType(node.tag)

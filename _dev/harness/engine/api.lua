@@ -495,6 +495,10 @@ function G.GetGameTime() return 12, 0 end
 -- No currencies (token list) and the daily reset an hour away.
 function G.GetCurrencyListSize() return 0 end
 function G.GetQuestResetTime() return 3600 end
+-- No Real ID login: total and online friend counts are 0 (client: always two numbers).
+function G.BNGetNumFriends() return 0, 0 end
+function G.GetNumFriends() return 0, 0 end
+function G.BNGetNumFriendInvites() return 0 end
 -- weekday (1 = Sunday), month, day, year of the server's game time.
 function G.CalendarGetDate()
     local t = os.date("*t")

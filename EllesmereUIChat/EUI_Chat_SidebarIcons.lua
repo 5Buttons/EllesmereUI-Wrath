@@ -241,7 +241,8 @@ do
     local host  -- our sidebar icon, once attached
 
     local function Fwd(event, ...)
-        if host:GetScript(event) then ExecuteFrameScript(host, event, ...) end
+        local fn = host:GetScript(event)  -- 3.3.5: no ExecuteFrameScript
+        if fn then fn(host, ...) end
     end
     local function OnEnter(_, motion)
         host:LockHighlight()

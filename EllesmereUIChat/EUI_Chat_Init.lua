@@ -130,7 +130,7 @@ initFrame:SetScript("OnEvent", function(self)
         return false, WrapURLs(msg), ...
     end
     for _, ev in ipairs(URL_EVENTS) do
-        ChatFrameUtil.AddMessageEventFilter(ev, UrlFilter)
+        ChatFrame_AddMessageEventFilter(ev, UrlFilter)
     end
 
     ---------------------------------------------------------------------------
@@ -138,7 +138,7 @@ initFrame:SetScript("OnEvent", function(self)
     --      and an empty line shows as a blank row (a bare timestamp under
     --      Timestamp All Messages).
     ---------------------------------------------------------------------------
-    ChatFrameUtil.AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, msg)
+    ChatFrame_AddMessageEventFilter("CHAT_MSG_SYSTEM", function(_, _, msg)
         return msg == ""
     end)
 
@@ -814,7 +814,7 @@ initFrame:SetScript("OnEvent", function(self)
             fmt = nil
         elseif fmt == "__blizzard" then
             local ok, f = pcall(function()
-                return ChatFrameUtil and ChatFrameUtil.GetTimestampFormat and ChatFrameUtil.GetTimestampFormat()
+                return CHAT_TIMESTAMP_FORMAT  -- 3.3.5: set from Interface Options
             end)
             fmt = (ok and type(f) == "string" and f ~= "" and f ~= "none") and f or nil
         end
@@ -1177,6 +1177,14 @@ initFrame:SetScript("OnEvent", function(self)
     }) do
         local f = _G[frameName]
         if f then f:SetAlpha(0); f:EnableMouse(false) end
+    end
+    -- 3.3.5's Battle.net friends button sits on the chat frame; the sidebar's
+    -- friends button replaces it. Blizzard re-shows it with the chat, so it is
+    -- held hidden.
+    local fmb = _G.FriendsMicroButton
+    if fmb then
+        fmb:Hide()
+        hooksecurefunc(fmb, "Show", fmb.Hide)
     end
     -- Chat Menu: the menu button back over its icon, mouse on while shown.
     ECHAT.SeatChatMenu()
