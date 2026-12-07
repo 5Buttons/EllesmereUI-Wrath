@@ -285,6 +285,92 @@ AddMissingOne(sb, "SetStatusBarDesaturated", noop)
 AddMissingOne(sb, "SetColorFill", function(self, r, g, b, a) self:SetStatusBarColor(r, g, b, a) end)
 AddMissingOne(sb, "SetStatusBarAtlas", noop)
 
+-- Retail engine timers. StatusBar:SetTimerDuration(duration, interpolation,
+-- direction) fills the bar from a duration object (startTime, duration) with
+-- no Lua of the caller's per frame; a duration text binding writes the
+-- remaining time into a FontString through a formatter. Here one shared
+-- driver frame paints both each frame while any runs. A bar's own SetValue
+-- ends its timer (the caller took the bar back), as on retail; a finished
+-- timer is painted once more at its end and left static.
+local timedBars, textBindings = {}, {}
+local timerDriving = false
+local timerDriver = CreateFrame("Frame")
+timerDriver:Hide()
+
+local function PaintTimedBar(bar, t, now)
+    local d = t.d
+    local total = d.duration or 0
+    local el = now - (d.startTime or 0)
+    if el < 0 then el = 0 elseif el > total then el = total end
+    timerDriving = true
+    bar:SetMinMaxValues(0, total > 0 and total or 1)
+    bar:SetValue(t.dir == 1 and (total - el) or el)   -- Enum.StatusBarTimerDirection.RemainingTime = 1
+    timerDriving = false
+    return el >= total
+end
+
+local function PaintBinding(b, now)
+    local d = b.d
+    local rem = 0
+    if d and d.duration then
+        rem = (d.startTime or 0) + d.duration - now
+        if rem < 0 then rem = 0 end
+    end
+    b.fs:SetText(b.fmt and b.fmt(rem) or string.format("%.1f", rem))
+end
+
+timerDriver:SetScript("OnUpdate", function(self)
+    local now = GetTime()
+    local any = false
+    for bar, t in pairs(timedBars) do
+        if PaintTimedBar(bar, t, now) then timedBars[bar] = nil else any = true end
+    end
+    for b in pairs(textBindings) do
+        any = true
+        PaintBinding(b, now)
+    end
+    if not any then self:Hide() end
+end)
+
+AddMissingOne(sb, "SetTimerDuration", function(self, d, _, dir)
+    if not d then
+        timedBars[self] = nil
+        return
+    end
+    if not self.__euiTimerHooked then
+        self.__euiTimerHooked = true
+        hooksecurefunc(self, "SetValue", function(bar)
+            if not timerDriving then timedBars[bar] = nil end
+        end)
+    end
+    local t = { d = d, dir = dir or 0 }
+    timedBars[self] = t
+    if not PaintTimedBar(self, t, GetTime()) then timerDriver:Show() else timedBars[self] = nil end
+end)
+AddMissingOne(sb, "ClearTimerDuration", function(self) timedBars[self] = nil end)
+
+-- C_DurationUtil.CreateDurationTextBinding (Compat_API): SetFontString,
+-- SetDuration, SetFormatter (a function of the remaining seconds), SetEnabled.
+local Binding = {}
+Binding.__index = Binding
+local function SyncBinding(b)
+    if b.on and b.fs then
+        textBindings[b] = true
+        PaintBinding(b, GetTime())
+        timerDriver:Show()
+    else
+        textBindings[b] = nil
+    end
+end
+function Binding:SetFontString(fs) self.fs = fs; SyncBinding(self) end
+function Binding:SetDuration(d) self.d = d; SyncBinding(self) end
+function Binding:SetFormatter(fmt) self.fmt = fmt; SyncBinding(self) end
+function Binding:SetEnabled(on) self.on = on and true or false; SyncBinding(self) end
+function Binding:IsEnabled() return self.on end
+function C.NewDurationBinding()
+    return setmetatable({ on = true }, Binding)
+end
+
 --------------------------------------------------------------------------------
 --  Cooldown
 --------------------------------------------------------------------------------

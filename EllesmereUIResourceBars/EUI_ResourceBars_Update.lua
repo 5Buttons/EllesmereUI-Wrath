@@ -3391,34 +3391,31 @@ function ns.ArmTick()
     end
 end
 
--- Cast bar redraw without per-frame dispatch: a looping Animation fires OnLoop at the
--- redraw rate and the C engine sleeps between fires, so an active cast runs ZERO Lua at
--- frame rate (a per-frame accumulator gating the redraw would cost more than the redraw
--- itself: 0.14% floor vs 0.06% body). Host frame and group born HERE at file scope so
--- the work bills ResourceBars (frame-birth attribution). Self-stopping: the loop halts
--- the moment no cast state remains, covering every stop path without Stop calls in each
--- handler, at the cost of at most one no-op fire.
+-- Cast bar redraw at 20 Hz while a cast runs. 3.3.5: an OnUpdate throttle
+-- (retail used a looping Animation's OnLoop, which a parentless frame does not
+-- tick here). Host frame born HERE at file scope so the work bills
+-- ResourceBars. Self-stopping: the frame hides the moment no cast state
+-- remains, covering every stop path without Stop calls in each handler.
 do
     local host = CreateFrame("Frame")
-    local ag = host:CreateAnimationGroup()
-    ag:SetLooping("REPEAT")
-    local tick = ag:CreateAnimation("Animation")
-    -- 20 Hz redraw: the eased SetValue has the engine rendering intermediate fill
-    -- positions between redraws, so this rate governs only text/stage/safety
-    -- granularity, not fill smoothness.
-    tick:SetDuration(1 / 20)
-    ag:SetScript("OnLoop", function()
+    host:Hide()
+    local acc = 0
+    host:SetScript("OnUpdate", function(self, elapsed)
+        acc = acc + elapsed
+        if acc < 1 / 20 then return end
+        acc = 0
         if castBarFrame and (castBarFrame._casting or castBarFrame._channeling
            or castBarFrame._empowering) then
             UpdateCastBar()
         else
-            ag:Stop()
+            self:Hide()
         end
     end)
     -- Idempotent; safe to call from every cast event.
     ns.StartCastTick = function()
-        if not ag:IsPlaying() then
-            ag:Play()
+        if not host:IsShown() then
+            acc = 1
+            host:Show()
         end
     end
 end

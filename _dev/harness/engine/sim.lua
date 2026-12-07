@@ -284,10 +284,18 @@ function H.tick(dt)
     end
     for _, g in ipairs(done) do
         local st = H.state[g]
-        st.playing = false
-        H.playing[g] = nil
-        for _, a in ipairs(st.anims or {}) do H.fire(a, "OnFinished", false) end
-        H.fire(g, "OnFinished", false)
+        -- A looping group starts its next pass (OnLoop) instead of finishing.
+        local loop = st.kv and st.kv.GetLooping and st.kv.GetLooping[1]
+        if (loop == "REPEAT" or loop == "BOUNCE") and st.playing then
+            st.loopFwd = not st.loopFwd
+            st.playEnd = H.now + math.max(st.loopLen or 0.01, 0.01)
+            H.fire(g, "OnLoop", (loop == "BOUNCE" and not st.loopFwd) and "REVERSE" or "FORWARD")
+        else
+            st.playing = false
+            H.playing[g] = nil
+            for _, a in ipairs(st.anims or {}) do H.fire(a, "OnFinished", false) end
+            H.fire(g, "OnFinished", false)
+        end
     end
 end
 function H.run(seconds, step)

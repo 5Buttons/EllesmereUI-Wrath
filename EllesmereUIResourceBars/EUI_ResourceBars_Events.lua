@@ -3,8 +3,7 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --  EUI_ResourceBars_Events.lua
 --
 --  ApplySmoothing and ApplyAll, the roster and spec resolve timers, the
---  event handler, OnInitialize and OnEnable, the slash command and the
---  Party Mode spin.
+--  event handler, OnInitialize and OnEnable and the slash command.
 --  Reads the earlier Resource Bars files through ns and ns._internals.
 -------------------------------------------------------------------------------
 local _, ns = ...
@@ -478,11 +477,11 @@ local function OnEvent(self, event, ...)
     elseif event == "PLAYER_REGEN_ENABLED" then
         SetInCombat(false)
         UpdateVisibility()
-    elseif event == "PLAYER_TARGET_CHANGED" or event == "COMBO_TARGET_CHANGED" then
+    elseif event == "PLAYER_TARGET_CHANGED" or event == "UNIT_COMBO_POINTS" then
         if event == "PLAYER_TARGET_CHANGED" then UpdateVisibility() end
-        -- WoW Forever: combo points belong to the target, so a target swap, or
-        -- the points moving to a new target, changes the count with no power
-        -- event behind it. Skipped while the Class Resource is off.
+        -- 3.3.5: combo points belong to the target, so a target swap changes the
+        -- count with no event of its own; a change on the target is
+        -- UNIT_COMBO_POINTS (no power event). Skipped while the Class Resource is off.
         if cachedSecondary and cachedSecondary.onTarget then
             local sp = ERB.db and ERB.db.profile and ERB.db.profile.secondary
             if sp and sp.enabled ~= false and not IsSpecDisabled(sp) then UpdateSecondaryResource() end
@@ -797,9 +796,9 @@ function ERB:OnEnable()
     eventFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
     eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
     eventFrame:RegisterEvent("PLAYER_TARGET_CHANGED")
-    -- WoW Forever: combo points moving to a new target fire no power event
-    -- (only a rogue or druid ever raises it; the handler acts for onTarget).
-    eventFrame:RegisterEvent("COMBO_TARGET_CHANGED")
+    -- 3.3.5: combo points are no power type; their changes come as
+    -- UNIT_COMBO_POINTS (the handler acts for onTarget).
+    eventFrame:RegisterEvent("UNIT_COMBO_POINTS")
     eventFrame:RegisterEvent("GROUP_ROSTER_UPDATE")
     eventFrame:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
     eventFrame:RegisterEvent("PLAYER_SPECIALIZATION_CHANGED")
@@ -979,90 +978,9 @@ SlashCmdList.ERB = function(msg)
     EllesmereUI:ShowModule("EllesmereUIResourceBars")
 end
 
--------------------------------------------------------------------------------
---  Party Mode: spinning resource and power bars (EllesmereUI.PartySpin_Create).
---  Resource Bars: pips / runes orbit the class resource bar's centre.
---  Power Bars: the health and primary power bars orbit the screen centre.
--------------------------------------------------------------------------------
--- Wrapped in a function to keep its locals out of the main chunk.
-;(function()
 -- Party Mode visibility axis: no game event; the core fires its own edge.
 if EllesmereUI.RegisterVisEdge then
     EllesmereUI.RegisterVisEdge(function() UpdateVisibility() end)
 end
-do
-    -- The backdrop, gap fills and ticks are drawn on the bar and cannot turn,
-    -- and empty pips are transparent, so while spinning those layers fade out
-    -- and each pip gets its own backing. Restore puts the saved alphas back.
-    local resGroups, resList = {}, {}
-    local resGroup = { frames = resList }
-    local savedA = {}          -- texture -> alpha before we faded it
-    local backings = {}        -- pip/rune -> our backing texture
-
-    local function Fade(tex)
-        if tex and savedA[tex] == nil then
-            savedA[tex] = tex:GetAlpha()
-            tex:SetAlpha(0)
-        elseif tex then
-            tex:SetAlpha(0)    -- re-assert: a rebuild may have reset it
-        end
-    end
-    local function Back(piece)
-        local t = backings[piece]
-        if not t then
-            t = piece:CreateTexture(nil, "BACKGROUND", nil, -8)
-            t:SetAllPoints(piece)
-            t:SetTexture(0, 0, 0, 0.5)
-            backings[piece] = t
-        end
-        t:Show()
-    end
-
-    EllesmereUI.PartySpin_Create({
-        target = "resource",
-        collect = function()
-            wipe(resGroups); wipe(resList)
-            if secondaryFrame and not ns._erbArtOn then
-                for i = 1, #pips do
-                    local p = pips[i]
-                    if p and p:IsShown() then resList[#resList + 1] = p end
-                end
-                for i = 1, #runeFrames do
-                    local r = runeFrames[i]
-                    if r and r:IsShown() then resList[#resList + 1] = r end
-                end
-                resGroup.pivot = secondaryFrame
-                resGroups[1] = resGroup
-            end
-            return resGroups
-        end,
-        onClaim = function()
-            if not secondaryFrame or #resList == 0 then return end
-            Fade(secondaryFrame._barBg)
-            local gf = secondaryFrame._gapFills
-            if gf then for i = 1, #gf do Fade(gf[i]) end end
-            for i = 1, #secondaryPipTicks do Fade(secondaryPipTicks[i]) end
-            for i = 1, #resList do Back(resList[i]) end
-        end,
-        onRestore = function()
-            for tex, a in pairs(savedA) do tex:SetAlpha(a) end
-            wipe(savedA)
-            for _, t in pairs(backings) do t:Hide() end
-        end,
-    })
-
-    local powList = {}
-    local powGroups = { { pivot = UIParent, frames = powList } }
-    EllesmereUI.PartySpin_Create({
-        target = "power",
-        collect = function()
-            wipe(powList)
-            if healthBar then powList[#powList + 1] = healthBar end
-            if primaryBar then powList[#powList + 1] = primaryBar end
-            return powGroups
-        end,
-    })
-end
-end)()
 
 I.broken = false

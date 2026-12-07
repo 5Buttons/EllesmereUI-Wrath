@@ -76,8 +76,14 @@ local ALIAS = {
 
 -- Retail payloads: UNIT_SPELLCAST_* (unit, castGUID, spellID). 3.3.5 sends
 -- (unit, spellName, rank, lineID[, spellID]).
+-- Retail 12.x appends the cast bar ID (4th; 5th after interruptedBy on
+-- INTERRUPTED), which matches UnitCastingInfo's 10th return: the 3.3.5
+-- castID is both.
 local function xSpellcast(real, unit, _, _, lineID, spellID)
-    return unit, lineID, spellID
+    return unit, lineID, spellID, lineID
+end
+local function xInterrupted(real, unit, _, _, lineID, spellID)
+    return unit, lineID, spellID, nil, lineID
 end
 local function xSpellcastSent(real, unit, _, _, target, lineID)
     return unit, target, lineID, nil
@@ -120,7 +126,7 @@ local TRANSFORM = {
     UNIT_SPELLCAST_STOP = xSpellcast,
     UNIT_SPELLCAST_FAILED = xSpellcast,
     UNIT_SPELLCAST_FAILED_QUIET = xSpellcast,
-    UNIT_SPELLCAST_INTERRUPTED = xSpellcast,
+    UNIT_SPELLCAST_INTERRUPTED = xInterrupted,
     UNIT_SPELLCAST_DELAYED = xSpellcast,
     UNIT_SPELLCAST_SUCCEEDED = xSpellcast,
     UNIT_SPELLCAST_CHANNEL_START = xSpellcast,
@@ -141,6 +147,7 @@ local SYNTH = {
     GLOBAL_MOUSE_DOWN = true, GLOBAL_MOUSE_UP = true,
     PLAYER_STARTED_MOVING = true, PLAYER_STOPPED_MOVING = true,
     INVENTORY_SEARCH_UPDATE = true,   -- C_Container.SetItemSearch (Compat_API)
+    PLAYER_SWING = true, PLAYER_SWING_RANGE_UPDATE = true,   -- Compat_Swing
 }
 if not C.HAS_AWESOME then
     SYNTH.NAME_PLATE_CREATED = true

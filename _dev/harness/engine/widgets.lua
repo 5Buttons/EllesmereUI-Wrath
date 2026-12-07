@@ -374,6 +374,7 @@ function M.Play(self)
     st.playing = true
     st.playEnd = H.now + 0.01
     for _, a in ipairs(st.anims or {}) do st.playEnd = math.max(st.playEnd, H.now + (S[a].kv.GetDuration and S[a].kv.GetDuration[1] or 0)) end
+    st.loopLen = st.playEnd - H.now   -- one pass, for SetLooping("REPEAT"/"BOUNCE")
     H.fire(self, "OnPlay")
     H.playing[self] = true
 end
