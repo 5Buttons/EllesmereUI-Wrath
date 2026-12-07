@@ -194,7 +194,7 @@ local function BuildAutoLoggingPage(pageName, parent, yOffset)
         -- next time.
         { type    = "dropdown",
           text    = "Waypoint Arrow",
-          tooltip = "Points to your tracked quest or map pin.",
+          tooltip = "Points to your tracked map pin, or to your corpse while you are a ghost.",
           values  = arrowValues, order = arrowOrder,
           getValue = function()
               if ArrowGet("enabled") ~= true then return "none" end
@@ -212,7 +212,7 @@ local function BuildAutoLoggingPage(pageName, parent, yOffset)
           end },
         { type    = "toggle",
           text    = "Enable /way Command", undoReload = true,
-          tooltip = "Adds /way, which prints a map pin link.",
+          tooltip = "Adds /way, which places a map pin on the world map and minimap.",
           -- Off by default.
           getValue = function() return WayCfg().enabled == true end,
           setValue = function(v)
@@ -244,24 +244,6 @@ local function BuildAutoLoggingPage(pageName, parent, yOffset)
     -- Built after the three dots, so the swatches land left of them.
     EllesmereUI.BuildInlineSwatches(wayRow._leftRegion, ArrowSwatches(),
         { disabled = arrowOff, disabledTooltip = "Waypoint Arrow" })
-
-    -- The arrival message for hand-placed pins (off by default). The runtime
-    -- reads it live and listens for arrivals only while it or a /way list
-    -- needs them, so a change re-syncs that listener.
-    EllesmereUI.BuildInlineCog(wayRow._rightRegion, {
-        title = "/way Command",
-        disabled = function() return WayCfg().enabled ~= true end,
-        disabledTooltip = "Enable /way Command",
-        rows = {
-            { type="toggle", label="Hand-Placed Pin Arrival",
-              get=function() return WayCfg().manualArrival == true end,
-              set=function(v)
-                  SetWay("manualArrival", v or nil)
-                  local sync = EllesmereUI._ModuleNS["EllesmereUIQoL"].WaypointArrivalSync
-                  if sync then sync() end
-              end },
-        },
-    })
 
     _, h = W:DualRow(parent, y,
         { type    = "toggle",
