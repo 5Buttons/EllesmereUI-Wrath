@@ -139,12 +139,24 @@ end
 local function Ghost() return UnitIsGhost("player") and true or false end
 
 -- Your corpse: GetCorpseMapPosition reads it on the map shown, which the pins
--- keep on your zone while the world map is closed.
+-- keep on your zone while the world map is closed. A corpse in another zone
+-- is not on that map (0, 0): with the world map closed it is read on the
+-- continent map, then your zone is shown again.
 local function ReadCorpse()
     local x, y = GetCorpseMapPosition()
     if x and (x > 0 or y > 0) then
         corpseC, corpseE, corpseN = Pins.ToWorld(GetCurrentMapAreaID(), GetCurrentMapDungeonLevel(), x, y)
+        return
     end
+    if WorldMapFrame and WorldMapFrame:IsShown() then return end
+    local cont = GetCurrentMapContinent()
+    if not cont or cont < 1 then return end
+    SetMapZoom(cont)
+    x, y = GetCorpseMapPosition()
+    if x and (x > 0 or y > 0) then
+        corpseC, corpseE, corpseN = Pins.ToWorld(GetCurrentMapAreaID(), 0, x, y)
+    end
+    SetMapToCurrentZone()
 end
 
 -- Every TICK, never per frame: you against the destination, whether you are
@@ -153,7 +165,7 @@ local function Tick()
     local c, e, n = Pins.ReadPlayer()
     local tc, te, tn
     if Ghost() then
-        ReadCorpse()
+        if not corpseC then ReadCorpse() end  -- a corpse does not move
         tc, te, tn = corpseC, corpseE, corpseN
     else
         local pin = Pins.Tracked()
@@ -341,7 +353,9 @@ eventFrame:SetScript("OnEvent", function(_, event)
         Apply()
     else
         -- Death and release: the corpse becomes (or stops being) the target.
+        -- Once more a moment later, should the ghost state lag the event.
         Sync(true)
+        C_Timer.After(0.5, function() Sync(true) end)
     end
 end)
 -- A pin tracked, removed or reached.

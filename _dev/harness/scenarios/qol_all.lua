@@ -138,6 +138,27 @@ return {
         H.slash("/way clear")
         H.run(0.5)
         H.expect(#Pins.List() == 0, "/way clear left pins")
+        -- A ghost: the arrow points to the corpse (Orgrimmar 10, 10).
+        H.phase = "corpse arrow"
+        local ghost = false
+        G.UnitIsGhost = function(u) return u == "player" and ghost and 1 or nil end
+        G.GetCorpseMapPosition = function() if shown == 321 then return 0.1, 0.1 end return 0, 0 end
+        H.fireEvent("PLAYER_DEAD")
+        H.run(0.5)
+        ghost = true
+        H.fireEvent("PLAYER_ALIVE")
+        H.run(1)
+        local function arrowShown()
+            return #H.findAll(function(w)
+                return w.GetObjectType and w:GetObjectType() == "Texture" and H.visible(w)
+                    and tostring(w:GetTexture() or ""):find("dart.tga", 1, true) and w:GetWidth() >= 30
+            end) >= 1
+        end
+        H.expect(arrowShown(), "no arrow to the corpse while a ghost")
+        ghost = false
+        H.fireEvent("PLAYER_UNGHOST")
+        H.run(1)
+        H.expect(not arrowShown(), "the corpse arrow stayed after resurrection")
         H.slash("/qol")
         H.run(1)
         H.phase = "idle"
