@@ -863,8 +863,7 @@ EllesmereUI.HELD_BACK_ADDONS = {
 -- 3.3.5a port: modules this port does not ship (their profile data stays in
 -- the profile map, so Forever/retail profiles still import whole).
 EllesmereUI.PORT_UNSHIPPED_ADDONS = {
-    EllesmereUICooldownManager = true, EllesmereUIResourceBars = true,
-    EllesmereUIAuraBuffReminders = true, EllesmereUIForeverEssentials = true,
+    EllesmereUICooldownManager = true, EllesmereUIAuraBuffReminders = true, EllesmereUIForeverEssentials = true,
     EllesmereUIBlizzardSkin = true, EllesmereUIFriends = true,
     EllesmereUIMythicTimer = true, EllesmereUIQuestTracker = true,
     EllesmereUIDamageMeters = true, EllesmereUIQuickdraw = true,

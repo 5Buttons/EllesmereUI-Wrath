@@ -83,6 +83,16 @@ RaidFrames_Options\VisualBars_Options.lua
 RaidFrames_Options\EUI_RaidFrames_TextDisplay_Options.lua
 RaidFrames_Options\VisualIndicators_Options.lua
 EUI_RaidFrames_Options.lua
+ResourceBars_Options\HealthSection_Options.lua
+ResourceBars_Options\PowerSection_Options.lua
+ResourceBars_Options\ClassResourceSection_Options.lua
+ResourceBars_Options\BarDisplayPage_Options.lua
+ResourceBars_Options\CastBarPage_Options.lua
+ResourceBars_Options\TotemBarPage_Options.lua
+ResourceBars_Options\GCDBarPage_Options.lua
+ResourceBars_Options\SwingTimerPage_Options.lua
+ResourceBars_Options\MirrorTimerPage_Options.lua
+EUI_ResourceBars_Options.lua
 UnitFrames_Options\TextSlots_Options.lua
 UnitFrames_Options\MiniFrames_Options.lua
 UnitFrames_Options\SharedAppearance_Options.lua
@@ -104,6 +114,7 @@ EUI_Appearance_Adapters_Skins.lua
 EUI_ClickToEdit.lua
 ClickToEdit_Parts\UnitFrames_Parts.lua
 ClickToEdit_Parts\RaidFrames_Parts.lua
+ClickToEdit_Parts\ResourceBars_Parts.lua
 ClickToEdit_Parts\ActionBars_Parts.lua
 ClickToEdit_Parts\Minimap_Parts.lua
 ClickToEdit_Parts\Chat_Parts.lua
