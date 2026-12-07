@@ -193,6 +193,14 @@ local flyoutBlacklist = {
     MinimapZoomOut   = true,
     MinimapBackdrop  = true,
     GameTimeFrame    = true,
+    -- 3.3.5: Blizzard's own map buttons. The queue eyes stay on the map edge
+    -- (shown while queued); mail and tracking are replaced by our indicators.
+    MiniMapBattlefieldFrame = true,
+    MiniMapLFGFrame  = true,
+    MiniMapMailFrame = true,
+    MiniMapTracking  = true,
+    MiniMapRecordingButton = true,
+    MiniMapWorldMapButton = true,
     -- Core Blizzard feature button; keep on the map surface, not in the flyout.
     ExpansionLandingPageMinimapButton = true,
     -- Same for the addon compartment: it is parented to the Minimap so it can

@@ -31,7 +31,7 @@ local function GatherOnlineFriends()
     -- Notes are stored raw: the tooltip cleans only the rows it shows, and only with Show Notes on.
 
     if IsInGuild and IsInGuild() then
-        local total = GetNumGuildMembers() or 0
+        local total = GetNumGuildMembers(true) or 0  -- 3.3.5: the whole roster
         for i = 1, total do
             local name, _, _, level, _, zone, publicNote, _, online, _, classFile = GetGuildRosterInfo(i)
             if online and name then
@@ -723,16 +723,6 @@ local function GetServerTimeText()
     return format("%d:%02d %s", h, m, ampm)
 end
 
-local function GetWeeklyResetText()
-    if C_DateAndTime and C_DateAndTime.GetSecondsUntilWeeklyReset and SecondsToTime then
-        local secs = C_DateAndTime.GetSecondsUntilWeeklyReset()
-        if secs then
-            return SecondsToTime(secs, true, nil, 3)
-        end
-    end
-    return ""
-end
-
 local function HideCalendarTooltip()
     EllesmereUI.HideTooltipFrame(_calendarTT)
 end
@@ -760,7 +750,6 @@ local function ShowCalendarTooltip(anchor, lockoutEntries)
 
     local footerData = {
         { left = EllesmereUI.L("Server Time"), right = GetServerTimeText() },
-        { left = format("%s %s", WEEKLY or "Weekly", RESET or "Reset"), right = GetWeeklyResetText() },
     }
 
     local maxLeftW, maxRightW = 0, 0
@@ -831,23 +820,11 @@ end
 local LOCKOUT_TIER_ORDER = { lfr = 1, normal = 2, heroic = 3, mythic = 4 }
 
 -- Tier string + display label for one saved instance's difficulty.
-local function LockoutTierAndLabel(difficulty, fallbackLabel)
-    local tier, label = "normal", fallbackLabel
-    if GetDifficultyInfo and difficulty then
-        local d = { GetDifficultyInfo(difficulty) }
-        label = d[1] or fallbackLabel
-        if d[6] then
-            tier = "mythic"      -- displays as mythic
-        elseif d[3] or d[5] then
-            tier = "heroic"      -- is, or displays as, heroic
-        end
-    end
-    local du = _G.DifficultyUtil
-    if du and du.ID
-        and (difficulty == du.ID.RaidLFR or difficulty == du.ID.PrimaryRaidLFR) then
-        tier = "lfr"
-    end
-    return tier, label or ""
+-- 3.3.5: difficulty 1..4 is 10/25 normal, 10/25 heroic in raids and
+-- normal/heroic in dungeons; GetSavedInstanceInfo names it.
+local function LockoutTierAndLabel(difficulty, fallbackLabel, isRaid)
+    local heroic = (isRaid and (difficulty or 0) >= 3) or (not isRaid and difficulty == 2)
+    return heroic and "heroic" or "normal", fallbackLabel or ""
 end
 
 local function GetCalendarLockoutEntries()
@@ -857,20 +834,11 @@ local function GetCalendarLockoutEntries()
 
     local entries = {}
     for i = 1, GetNumSavedInstances() do
-        local name, _, _, difficulty, locked, extended, _, isRaid, _, difficultyName, numEncounters, encounterProgress =
+        -- 3.3.5: ten returns, no encounter counts.
+        local name, _, _, difficulty, locked, extended, _, isRaid, _, difficultyName =
             GetSavedInstanceInfo(i)
-        local held = name and (locked or extended)
-        -- Dungeon rows only matter when the hold tracks real encounters; raids always show.
-        if held and not isRaid and not (numEncounters and numEncounters > 0) then
-            held = false
-        end
-        if held then
-            local tier, diffLabel = LockoutTierAndLabel(difficulty, difficultyName)
-
-            local rightText = diffLabel
-            if numEncounters and numEncounters > 0 and encounterProgress and encounterProgress >= 0 then
-                rightText = format("%s %d/%d", diffLabel, encounterProgress, numEncounters)
-            end
+        if name and (locked or extended) then
+            local tier, rightText = LockoutTierAndLabel(difficulty, difficultyName, isRaid)
             entries[#entries + 1] = {
                 name = name,
                 tierOrder = LOCKOUT_TIER_ORDER[tier] or LOCKOUT_TIER_ORDER.normal,

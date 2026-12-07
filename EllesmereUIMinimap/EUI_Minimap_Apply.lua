@@ -260,6 +260,19 @@ local function ApplyMinimap()
             if EBS._HVRevealMapHover then EBS._HVRevealMapHover() end
         end)
         GetFFD(minimap).pingBlocker = blocker
+        -- 3.3.5 cannot pass clicks or the wheel through an overlay (the blocker
+        -- stays mouse-disabled), so the map itself takes them: middle = micro
+        -- menu, right = tracking menu, left = Blizzard's ping.
+        minimap:SetScript("OnMouseUp", function(self, btn)
+            if btn == "MiddleButton" then
+                EBS._MapMiddleClick()
+            elseif btn == "RightButton" then
+                ToggleDropDownMenu(1, nil, MiniMapTrackingDropDown, "cursor")
+            else
+                Minimap_OnClick(self)
+            end
+        end)
+        minimap:SetScript("OnMouseWheel", blocker:GetScript("OnMouseWheel"))
     end
 
     for _, name in ipairs(minimapDecorations) do
@@ -303,7 +316,8 @@ local function ApplyMinimap()
     -- way, with the crop mask cut for its size (EBS._MapCrop).
     minimap:SetSize(mapSize, mapSize)
     local crop, cropMask = EBS._MapCrop(p, mapSize)
-    local maskID = isCircle and 186178 or cropMask or 130937
+    -- 3.3.5 SetMaskTexture takes paths only (no file IDs).
+    local maskID = isCircle and "Textures\\MinimapMask" or cropMask or "Interface\\ChatFrame\\ChatFrameBackground"
     minimap:SetMaskTexture(maskID)
     -- Minimap button libraries and map pins read this global to place their
     -- buttons and pins on the map's edge; the 4:3 crop keeps square corners.
@@ -616,7 +630,8 @@ local function ApplyMinimap()
         zoomIn:SetParent(hideZoom and EBS._hiddenFrame or minimap)
         zoomIn:SetFrameLevel(minimap:GetFrameLevel() + 10)
         EBS._ZoomAnchor(zoomIn, true, minimap)
-        if EBS._MinimapClassic() then EBS._ClassicZoomButton(zoomIn, true, mapSize / 140) end
+        if EBS._MinimapClassic() then EBS._ClassicZoomButton(zoomIn, true, mapSize / 140)
+        else EBS._HudZoomButton(zoomIn, true) end
         zoomIn:EnableMouse(true)
         zoomIn:SetAlpha(1)
         -- Start in Blizzard's between-hovers state (hidden; hover handlers Show/Hide on map enter/leave) so it is not visible from /reload until hovered.
@@ -635,7 +650,8 @@ local function ApplyMinimap()
         zoomOut:SetParent(hideZoom and EBS._hiddenFrame or minimap)
         zoomOut:SetFrameLevel(minimap:GetFrameLevel() + 10)
         EBS._ZoomAnchor(zoomOut, false, minimap)
-        if EBS._MinimapClassic() then EBS._ClassicZoomButton(zoomOut, false, mapSize / 140) end
+        if EBS._MinimapClassic() then EBS._ClassicZoomButton(zoomOut, false, mapSize / 140)
+        else EBS._HudZoomButton(zoomOut, false) end
         zoomOut:EnableMouse(true)
         zoomOut:SetAlpha(1)
         -- Same between-hovers start as ZoomIn above
@@ -1142,37 +1158,16 @@ local function ApplyMinimap()
             fs:SetTextColor(1, 1, 1, 1)
             diffTextFrame._text = fs
             EBS._diffTextFS = fs
-            -- Difficulty ID -> suffix letter; count prefix rules alongside.
-            local SUFFIX = {
-                [1] = "N", [2] = "H", [23] = "M",                         -- dungeons
-                [14] = "N", [15] = "H", [16] = "M", [233] = "M",          -- raids
-                [3] = "N", [4] = "N", [5] = "H", [6] = "H",               -- legacy raids
-                [9] = "N", [148] = "N", [173] = "N", [174] = "H",
-                [7] = "LFR", [17] = "LFR", [205] = "F",
-            }
-            local FLEX = { [14] = true, [15] = true, [233] = true }       -- size = current group
-            local NOCOUNT = { [205] = true }                              -- letter only
-            local TW   = { [24] = true, [33] = true, [151] = true }
-            local EVT  = { [18] = true, [19] = true, [30] = true }
-            local PVP  = { [25] = true, [29] = true, [32] = true, [34] = true, [45] = true }
-            local SCEN = { [12] = "S", [38] = "S", [11] = "HS", [39] = "HS", [40] = "MS" }
-            local GARRISON = {
-                [1152] = true, [1153] = true, [1154] = true, [1158] = true,
-                [1159] = true, [1160] = true, [1330] = true, [1331] = true,
-            }
-            -- Difficulty (Reactive): letter colors by tier (normal/scenarios bronze like delves, heroic blue, mythic purple, keystones legendary orange).
-            local REACTIVE_HEX = {
-                N = "c69b6d", H = "0070dd", M = "a335ee",
-                S = "c69b6d", HS = "0070dd", MS = "a335ee",
-                LFR = "9d9d9d", F = "9d9d9d",
-                TW = "00ccff", EVT = "ffffff", PvP = "ffffff",
-            }
+            -- 3.3.5: difficulty 1/2 = normal/heroic in dungeons, 1..4 = 10/25 normal,
+            -- 10/25 heroic in raids; a dynamic raid (ICC, RS) reports heroic through
+            -- playerDifficulty 1 (as Blizzard's MiniMapInstanceDifficulty reads it).
+            local REACTIVE_HEX = { N = "c69b6d", H = "0070dd", PvP = "ffffff" }
             diffTextFrame._update = function(self)
                 local out = self._text
                 local mp2 = EBS.db and EBS.db.profile.minimap
                 if not (mp2 and mp2.diffTextEnabled) then out:SetText("") return end
-                local _, instanceType, diffID, _, maxPlayers, _, _, instanceID, groupSize = GetInstanceInfo()
-                if not diffID or diffID == 0 or instanceType == "none" or GARRISON[instanceID] then
+                local _, instanceType, diff, _, maxPlayers, playerDifficulty, isDynamic = GetInstanceInfo()
+                if not diff or diff == 0 or instanceType == "none" then
                     out:SetText("")
                     return
                 end
@@ -1183,37 +1178,17 @@ local function ApplyMinimap()
                     local _, _, _, h = GetDescColor(mp2)
                     hex = h
                 end
-                if diffID == 8 then
-                    -- Active keystone: key level after the colored M+
-                    if reactive then hex = "ff8000" end
-                    local lvl = C_ChallengeMode and C_ChallengeMode.GetActiveKeystoneInfo
-                        and C_ChallengeMode.GetActiveKeystoneInfo()
-                    out:SetFormattedText("|cff%sM+|r%s", hex, (lvl and lvl > 0) and lvl or "")
-                    return
-                end
-                if diffID == 208 then
-                    -- Delve: tier number from the scenario header widget
-                    if reactive then hex = "c69b6d" end
-                    local tier
-                    local ok, info = pcall(C_UIWidgetManager.GetScenarioHeaderDelvesWidgetVisualizationInfo, 6183)
-                    if ok and info and info.tierText then
-                        tier = tostring(info.tierText):match("%d+")
-                    end
-                    out:SetFormattedText("|cff%sT|r%s", hex, tier or "")
-                    return
-                end
                 local letter
-                if TW[diffID] then letter = "TW"
-                elseif EVT[diffID] then letter = "EVT"
-                elseif PVP[diffID] then letter = "PvP"
-                elseif SCEN[diffID] then letter = SCEN[diffID]
-                else letter = SUFFIX[diffID] end
-                if not letter then out:SetText("") return end
-                if reactive then hex = REACTIVE_HEX[letter] or "ffffff" end
-                local count
-                if SUFFIX[diffID] and not NOCOUNT[diffID] then
-                    count = FLEX[diffID] and groupSize or maxPlayers
+                if instanceType == "pvp" or instanceType == "arena" then
+                    letter = "PvP"
+                elseif instanceType == "raid" then
+                    local heroic = diff >= 3 or (isDynamic and playerDifficulty == 1)
+                    letter = heroic and "H" or "N"
+                else
+                    letter = diff == 2 and "H" or "N"
                 end
+                if reactive then hex = REACTIVE_HEX[letter] or "ffffff" end
+                local count = letter ~= "PvP" and maxPlayers or nil
                 out:SetFormattedText("%s|cff%s%s|r", (count and count > 0) and count or "", hex, letter)
             end
             diffTextFrame:SetScript("OnEvent", function(self) self._update(self) end)
@@ -1229,10 +1204,8 @@ local function ApplyMinimap()
         diffTextFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
         diffTextFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
         diffTextFrame:RegisterEvent("PLAYER_DIFFICULTY_CHANGED")
-        diffTextFrame:RegisterEvent("GROUP_ROSTER_UPDATE")
-        diffTextFrame:RegisterEvent("CHALLENGE_MODE_START")
-        diffTextFrame:RegisterEvent("CHALLENGE_MODE_COMPLETED")
-        diffTextFrame:RegisterEvent("CHALLENGE_MODE_RESET")
+        diffTextFrame:RegisterEvent("PARTY_MEMBERS_CHANGED")
+        diffTextFrame:RegisterEvent("RAID_ROSTER_UPDATE")
         diffTextFrame._update(diffTextFrame)
     elseif diffTextFrame then
         diffTextFrame:UnregisterAllEvents()
@@ -1243,8 +1216,9 @@ local function ApplyMinimap()
     -- circular, leaving the square skin's corners wheel-dead); Scroll to Zoom off leaves both wheel-disabled so the wheel falls through to camera zoom.
     do
         local blocker = GetFFD(minimap).pingBlocker
-        if blocker then blocker:EnableMouseWheel(p.scrollZoom and true or false) end
-        minimap:EnableMouseWheel(false)
+        -- 3.3.5: the map takes the wheel (see the blocker above).
+        if blocker then blocker:EnableMouseWheel(false) end
+        minimap:EnableMouseWheel(p.scrollZoom and true or false)
     end
 
     if not GetFFD(minimap).active then
