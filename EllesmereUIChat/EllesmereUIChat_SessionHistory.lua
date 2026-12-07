@@ -187,10 +187,8 @@ end
 local function EffectiveTimestampFormat()
     local fmt = TimestampFormatFromDB()
     if fmt then return fmt end
-    if ChatFrameUtil and ChatFrameUtil.GetTimestampFormat then
-        local ok, f = pcall(ChatFrameUtil.GetTimestampFormat)
-        if ok and f then return f end
-    end
+    -- 3.3.5: Blizzard's own stamp format, set from Interface Options.
+    if CHAT_TIMESTAMP_FORMAT then return CHAT_TIMESTAMP_FORMAT end
     if GetCVar then
         local cvar = GetCVar("showTimestamps")
         if cvar and cvar ~= "" and cvar ~= "none" then return cvar end

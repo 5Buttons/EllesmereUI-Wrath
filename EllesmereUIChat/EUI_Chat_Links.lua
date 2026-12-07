@@ -105,12 +105,16 @@ local function ShowCopyPopup(text)
         bg:SetAllPoints()
         EUI.MakeBorder(popup, 1, 1, 1, 0.15, EUI.PanelPP)
 
-        -- Blizzard template: scrolling + selection built in
-        local textBox = CreateFrame("Frame", nil, popup, "ScrollingEditBoxTemplate")
+        -- 3.3.5: plain ScrollFrame + multiline EditBox (no ScrollingEditBoxTemplate)
+        local textBox = CreateFrame("ScrollFrame", "EUIChatCopyScroll", popup, "UIPanelScrollFrameTemplate")
         textBox:SetPoint("TOPLEFT", popup, "TOPLEFT", 20, -20)
-        textBox:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", -20, 60)
+        textBox:SetPoint("BOTTOMRIGHT", popup, "BOTTOMRIGHT", -40, 60)
 
-        local editBox = textBox:GetEditBox()
+        local editBox = CreateFrame("EditBox", nil, textBox)
+        editBox:SetMultiLine(true)
+        editBox:SetAutoFocus(false)
+        editBox:SetWidth(POPUP_W - 60)
+        editBox:SetHeight(POPUP_H - 80)
         editBox:SetFont(GetFont(), 12, EUI.GetFontOutlineFlag("chat") or "")
         editBox:SetTextColor(1, 1, 1, 0.75)
         editBox:SetScript("OnEscapePressed", function(self)
@@ -123,93 +127,11 @@ local function ShowCopyPopup(text)
                 self:HighlightText()
             end
         end)
-
-        -- Thin interactive scrollbar reading from the template's ScrollBox
-        local scrollBox = textBox:GetScrollBox()
-        local track = CreateFrame("Button", nil, popup)
-        track:SetWidth(8)
-        track:SetPoint("TOPRIGHT", textBox, "TOPRIGHT", 2, -2)
-        track:SetPoint("BOTTOMRIGHT", textBox, "BOTTOMRIGHT", 2, 2)
-        track:SetFrameLevel(popup:GetFrameLevel() + 5)
-        track:EnableMouse(true)
-        track:RegisterForClicks("AnyUp")
-
-        local thumb = track:CreateTexture(nil, "ARTWORK")
-        thumb:SetTexture(1, 1, 1, 0.27)
-        thumb:SetWidth(4)
-        thumb:SetHeight(40)
-        thumb:SetPoint("TOP", track, "TOP", 0, 0)
-
-        local _sbDragging = false
-        local _sbDragOffsetY = 0
-
-        local function UpdateThumb()
-            if not scrollBox then thumb:Hide(); return end
-            local ext = scrollBox:GetVisibleExtentPercentage()
-            if not ext or ext >= 1 then thumb:Hide(); return end
-            thumb:Show()
-            local trackH = track:GetHeight()
-            local thumbH = max(20, trackH * ext)
-            thumb:SetHeight(thumbH)
-            local pct = scrollBox:GetScrollPercentage() or 0
-            thumb:ClearAllPoints()
-            thumb:SetPoint("TOP", track, "TOP", 0, -(pct * (trackH - thumbH)))
-        end
-
-        local function SetScrollFromY(cursorY)
-            local trackH = track:GetHeight()
-            local ext = scrollBox:GetVisibleExtentPercentage() or 1
-            local thumbH = max(20, trackH * ext)
-            local maxTravel = trackH - thumbH
-            if maxTravel <= 0 then return end
-            local trackTop = track:GetTop()
-            if not trackTop then return end
-            local scale = track:GetEffectiveScale()
-            local localY = trackTop - (cursorY / scale) - _sbDragOffsetY
-            local pct = max(0, min(1, localY / maxTravel))
-            scrollBox:SetScrollPercentage(pct)
-        end
-
-        track:SetScript("OnMouseDown", function(self, button)
-            if button ~= "LeftButton" then return end
-            local _, cursorY = GetCursorPosition()
-            local scale = self:GetEffectiveScale()
-            local trackTop = self:GetTop()
-            if not trackTop then return end
-            local thumbTop = thumb:GetTop()
-            local thumbBot = thumb:GetBottom()
-            if thumbTop and thumbBot then
-                local localCursor = cursorY / scale
-                if localCursor <= thumbTop and localCursor >= thumbBot then
-                    _sbDragOffsetY = thumbTop - localCursor
-                    _sbDragging = true
-                    return
-                end
-            end
-            -- Not on the thumb: jump to the clicked position
-            _sbDragOffsetY = (thumb:GetHeight() or 20) / 2
-            _sbDragging = true
-            SetScrollFromY(cursorY)
+        editBox:SetScript("OnCursorChanged", ScrollingEdit_OnCursorChanged)
+        editBox:SetScript("OnUpdate", function(self, elapsed)
+            ScrollingEdit_OnUpdate(self, elapsed, textBox)
         end)
-        track:SetScript("OnMouseUp", function() _sbDragging = false end)
-
-        -- Polls only while the popup is open (hidden frame otherwise)
-        local pollFrame = CreateFrame("Frame")
-        pollFrame:Hide()
-        local _lastPct, _lastExt = -1, -1
-        pollFrame:SetScript("OnUpdate", function()
-            if _sbDragging then
-                local _, cursorY = GetCursorPosition()
-                SetScrollFromY(cursorY)
-            end
-            local ext = scrollBox:GetVisibleExtentPercentage() or 1
-            local pct = scrollBox:GetScrollPercentage() or 0
-            if ext == _lastExt and pct == _lastPct then return end
-            _lastExt, _lastPct = ext, pct
-            UpdateThumb()
-        end)
-        dimmer:HookScript("OnShow", function() _lastPct, _lastExt = -1, -1; pollFrame:Show() end)
-        dimmer:HookScript("OnHide", function() _sbDragging = false; pollFrame:Hide() end)
+        textBox:SetScrollChild(editBox)
 
         popup._textBox = textBox
         popup._editBox = editBox
@@ -246,7 +168,7 @@ local function ShowCopyPopup(text)
     end
 
     local popup = copyDimmer._popup
-    popup._textBox:SetText(text)
+    popup._editBox:SetText(text)
     popup._editBox._readOnlyText = text
     ECHAT.HostPopup(copyDimmer)
     copyDimmer:Show()
@@ -255,7 +177,8 @@ local function ShowCopyPopup(text)
         -- Open at the newest lines: cursor to the end, then pin the scroll there
         popup._editBox:SetCursorPosition(#text)
         popup._editBox:HighlightText()
-        popup._textBox:GetScrollBox():ScrollToEnd(true)
+        popup._textBox:UpdateScrollChildRect()
+        popup._textBox:SetVerticalScroll(popup._textBox:GetVerticalScrollRange())
     end)
 end
 

@@ -367,7 +367,7 @@ local function SkinChatFrame(cf)
                 end
                 local _, numOnline = BNGetNumFriends()
                 local wowOnline = C_FriendList.GetNumOnlineFriends() or 0
-                local total = numOnline + wowOnline
+                local total = (numOnline or 0) + wowOnline
                 if total ~= fcLast then
                     fcLast = total
                     friendsCount:SetText(total)
@@ -721,7 +721,7 @@ local function SkinChatFrame(cf)
                 UIErrorsFrame:AddMessage(ERR_NOT_IN_COMBAT, 1.0, 0.3, 0.3, 1.0)
                 return
             end
-            ToggleGuildFrame()
+            ToggleFriendsFrame(3) -- 3.3.5: Guild is FriendsFrame's 3rd tab
         end)
         end
 
@@ -742,7 +742,7 @@ local function SkinChatFrame(cf)
         if voiceBtn then
         voiceBtn:SetScript("OnClick", function()
             if InCombatLockdown() then return end
-            ToggleChannelFrame()
+            ToggleFriendsFrame(4) -- 3.3.5: Chat channels are FriendsFrame's 4th tab
         end)
         -- Blizzard Style: the headset while a voice channel is active.
         if ECHAT.SB_KIT and ECHAT.SB_KIT.voiceState then ECHAT.SB_WatchVoice(voiceBtn) end
@@ -882,6 +882,16 @@ local function SkinChatFrame(cf)
     if btnFrame then
         btnFrame:SetAlpha(0)
         btnFrame:EnableMouse(false)
+        -- 3.3.5: its Up/Down/Bottom scroll buttons sit (invisible, alpha 0) right
+        -- over our sidebar and swallow its hover/clicks: park them in a hidden frame.
+        if not ECHAT._scrollBtnPark then
+            ECHAT._scrollBtnPark = CreateFrame("Frame")
+            ECHAT._scrollBtnPark:Hide()
+        end
+        for _, suffix in ipairs({ "UpButton", "DownButton", "BottomButton" }) do
+            local b = _G[name .. "ButtonFrame" .. suffix]
+            if b then b:SetParent(ECHAT._scrollBtnPark) end
+        end
         -- Empty the border/background textures so btnFrame's own hover/undock
         -- alpha fades (0.2-1, never fully off) have nothing left to draw. The
         -- minimize button is left alone: a separate child object, Blizzard

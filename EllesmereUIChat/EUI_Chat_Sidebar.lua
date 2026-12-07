@@ -525,7 +525,8 @@ local function BoxUp(box)
     if GetCVar("chatStyle") ~= "im" then return true end
     local focused = box:HasFocus()
     if focused then return true end
-    return box == ChatFrameUtil.GetActiveWindow() and not box:ShouldDeactivateChatOnEditFocusLost()
+    -- 3.3.5: losing the focus always deactivates the box (ChatEdit_OnEditFocusLost).
+    return false
 end
 
 local function DockedEditBoxShown()
