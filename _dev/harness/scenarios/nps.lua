@@ -48,7 +48,7 @@ local function NativePlate(name, level, hp, hpMax, r, g, b, elite)
         icons[i] = t
     end
     if elite then icons[3]:Show() end
-    return p, hb
+    return p, hb, icons
 end
 
 return {
@@ -84,7 +84,7 @@ return {
         H.phase = "plates appear"
         local p1, hb1 = NativePlate("Frostbrood Vanquisher", 82, 80000, 100000, 1, 0, 0, true)
         local p2 = NativePlate("Thrall", 80, 30000, 30000, 0, 0.44, 0.87)   -- shaman class color
-        local p3 = NativePlate("Stormwind Guard", 80, 50000, 50000, 0, 1, 0)
+        local p3, _, icons3 = NativePlate("Stormwind Guard", 80, 50000, 50000, 0, 1, 0)
         natives[p1], natives[p2], natives[p3] = true, true, true
         H.run(1)
         H.out(("  tokens: %s %s %s"):format(tostring(p1.unit), tostring(p2.unit), tostring(p3.unit)))
@@ -143,6 +143,75 @@ return {
         H.units.target = nil
         H.fireEvent("PLAYER_TARGET_CHANGED")
         H.run(0.5)
+        -- The plate keeps the target's GUID, and with it the auras last scanned.
+        H.phase = "remembered GUID"
+        local guid1 = "0xF130007F0000A001"
+        H.expect(G.EUI_ENV.UnitGUID(p1.unit) == guid1, "the former target's plate forgot its GUID")
+        H.expect(not G.EUI_ENV.UnitIsUnit(p1.unit, "target"), "the former target's plate still resolves to the target")
+        local function iconShown(icon)
+            return #H.findAll(function(w)
+                return w.GetObjectType and w:GetObjectType() == "Texture" and H.visible(w) and w:GetTexture() == icon
+            end)
+        end
+        H.out("  former target's debuff icons shown: " .. iconShown(H.auras.target[1].icon))
+        H.expect(iconShown(H.auras.target[1].icon) >= 1, "the former target's plate lost its debuff")
+
+        -- Combat log: an aura and a cast on the unresolved plate, by its GUID.
+        local SWP_ICON = "Interface\\Icons\\Spell_Shadow_ShadowWordPain"
+        local nativeSpellInfo = G.GetSpellInfo
+        G.GetSpellInfo = function(id)
+            if id == 48125 then return "Shadow Word: Pain", "", SWP_ICON, 0, false, 0, 0, 0, 30 end
+            if id == 70123 then return "Blistering Cold", "", "Interface\\Icons\\Spell_Frost_ChillingBlast", 0, false, 0, 2000, 0, 30 end
+            return nativeSpellInfo(id)
+        end
+        local me = G.UnitGUID("player")
+        local NPC = 0x00000A48
+        H.phase = "combat log aura"
+        H.fireEvent("COMBAT_LOG_EVENT_UNFILTERED", 0, "SPELL_AURA_APPLIED", me, "Tester", 0x511,
+            guid1, "Frostbrood Vanquisher", NPC, 48125, "Shadow Word: Pain", 32, "DEBUFF")
+        H.run(0.5)
+        H.out("  combat log debuff icons shown: " .. iconShown(SWP_ICON))
+        H.expect(iconShown(SWP_ICON) >= 1, "a debuff from the combat log is not shown on the plate")
+        H.fireEvent("COMBAT_LOG_EVENT_UNFILTERED", 0, "SPELL_AURA_REMOVED", me, "Tester", 0x511,
+            guid1, "Frostbrood Vanquisher", NPC, 48125, "Shadow Word: Pain", 32, "DEBUFF")
+        H.run(0.5)
+        H.expect(iconShown(SWP_ICON) == 0, "a debuff removed in the combat log stays shown")
+        H.phase = "combat log cast"
+        H.fireEvent("COMBAT_LOG_EVENT_UNFILTERED", 0, "SPELL_CAST_START", guid1, "Frostbrood Vanquisher", NPC,
+            "", nil, 0, 70123, "Blistering Cold", 16)
+        H.run(0.5)
+        H.out("  combat log cast shown: " .. ours("Blistering Cold"))
+        H.expect(ours("Blistering Cold") >= 1, "a cast from the combat log is not shown on the plate")
+        H.fireEvent("COMBAT_LOG_EVENT_UNFILTERED", 0, "SPELL_CAST_SUCCESS", guid1, "Frostbrood Vanquisher", NPC,
+            "", nil, 0, 70123, "Blistering Cold", 16)
+        H.run(1.5)
+        H.expect(ours("Blistering Cold") == 0, "a cast ended in the combat log stays shown")
+        G.GetSpellInfo = nativeSpellInfo
+
+        -- Raid icon on the plate; the combat log's skull flag names its GUID.
+        H.phase = "raid icon"
+        local icon3 = icons3[2]
+        icon3:SetTexture("Interface\\TargetingFrame\\UI-RaidTargetingIcons")
+        icon3:SetTexCoord(0.75, 1, 0.25, 0.5)
+        icon3:Show()
+        H.run(0.3)
+        H.expect(G.EUI_ENV.GetRaidTargetIndex(p3.unit) == 8, "the plate's raid icon is not read as the skull")
+        H.fireEvent("COMBAT_LOG_EVENT_UNFILTERED", 0, "SPELL_AURA_APPLIED", me, "Tester", 0x511,
+            "0xF130000D0B000042", "Stormwind Guard", 0x08000A18, 48125, "Shadow Word: Pain", 32, "DEBUFF")
+        H.run(0.3)
+        H.expect(G.EUI_ENV.UnitGUID(p3.unit) == "0xF130000D0B000042", "the marked plate's GUID is not taken from the combat log")
+
+        -- Focus: an enemy player's plate resolves to it by name.
+        H.phase = "focus"
+        H.units.focus = { name = "Thrall", isPlayer = true, class = "Shaman", classFile = "SHAMAN", classId = 7,
+                          health = 30000, healthMax = 30000, canAttack = true, reaction = 2 }
+        H.fireEvent("PLAYER_FOCUS_CHANGED")
+        H.run(0.3)
+        H.expect(G.EUI_ENV.UnitIsUnit(p2.unit, "focus"), "the focus's plate is not resolved")
+        H.units.focus = nil
+        H.fireEvent("PLAYER_FOCUS_CHANGED")
+        H.run(0.3)
+
         H.phase = "plates leave"
         p2:Hide(); p3:Hide()
         H.run(0.5)
