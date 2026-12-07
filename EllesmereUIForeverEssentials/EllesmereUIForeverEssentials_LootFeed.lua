@@ -1077,9 +1077,15 @@ end
 -- Rank-capped at 1: a class line sharing the name (Feral Combat), never a skill-up.
 local function Levels(d) return d.maxRank > 1 end
 
+-- 3.3.5a: no C_SkillInfo. The skill list by index (GetSkillLineInfo); it
+-- carries no id, so every lookup scans it (a few dozen lines).
+local function SkillLineData(i)
+    local name, isHeader, _, rank, _, _, maxRank = GetSkillLineInfo(i)
+    if name and not isHeader then return { name = name, skillLineRank = rank, maxRank = maxRank or 0 } end
+end
+
 local function ShowSkill(skill, rank)
-    local d = Lookup(skillIDs, skill, C_SkillInfo.GetSkillLineInfoByID, C_SkillInfo.GetNumSkillLines,
-        C_SkillInfo.GetSkillLineInfo, "skillID", Levels)
+    local d = Lookup(skillIDs, skill, nil, GetNumSkillLines, SkillLineData, "skillID", Levels)
     local max = d and d.maxRank > 0 and (" / " .. d.maxRank) or ""
     Emit("skill:" .. skill, { icon = SKILL_ICON, text = skill, value = rank .. max, badge = rank,
         flat = skill .. " " .. EllesmereUI.COLOR_CODES.WHITE .. rank .. max .. "|r" })
@@ -1117,23 +1123,6 @@ local function OnLoot(text)
     end
 end
 
--- The game's own words for each Enum.EncounterLootDropRollState, English when it lacks one.
-local ROLL_LABELS = {
-    NeedMainSpec = { "NEED", "Need" }, NeedOffSpec = { "NEED", "Need" },
-    Transmog = { "TRANSMOGRIFY", "Transmog" }, Greed = { "GREED", "Greed" },
-}
-
-local function RollText(info)
-    local roll = info and Plain(info.roll, "number")
-    if not roll then return end
-    local state = Plain(info.state, "number")
-    for key, value in pairs(Enum.EncounterLootDropRollState or {}) do
-        local label = value == state and ROLL_LABELS[key]
-        if label then return (_G[label[1]] or label[2]) .. " " .. roll end
-    end
-    return tostring(roll)
-end
-
 -- A nil winner means everyone passed.
 local function ShowRoll(key, link, itemName, winner, class, roll, retried)
     local name, quality, icon, _
@@ -1161,26 +1150,99 @@ local function ShowRoll(key, link, itemName, winner, class, roll, retried)
         flat = roll and (text .. " (" .. roll .. ")") or text, badge = roll and roll:match("%d+") })
 end
 
--- The history updates a drop on every pick; it is shown once, when it has a winner or everyone passed.
-local shownDrops = {}
-local function OnDrop(encounterID, lootListID)
-    local key = "roll:" .. encounterID .. ":" .. lootListID
-    if shownDrops[key] then return end
-    local drop = C_LootHistory.GetSortedInfoForDrop(encounterID, lootListID)
-    local winner = drop and drop.winner
-    if not (winner or (drop and drop.allPassed == true)) then return end
-    shownDrops[key] = true
-    local raw = Plain(drop.itemHyperlink, "string")
-    local name = raw and raw:match("%[(.-)%]")
-    local link = raw and raw:find("|Hitem:", 1, true) and raw or nil
+-------------------------------------------------------------------------------
+--  Rolls (3.3.5a): no loot history API; the group loot lines in CHAT_MSG_LOOT
+--  tell it. Each "Need Roll - 87 for [item] by Name" is kept until the
+--  "Name won: [item]" line names the winner; with the game's loot spam off the
+--  win line carries the roll itself. The game's strings, any client language
+--  (positional %1$s forms included).
+-------------------------------------------------------------------------------
+local rollPats = {}
+local function RollArgs(key, text)
+    local c = rollPats[key]
+    if c == nil then
+        local fmt = _G[key]
+        c = false
+        if type(fmt) == "string" and fmt ~= "" then
+            local order, n = {}, 0
+            local pat = fmt:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0")
+            pat = pat:gsub("%%%%(%d)%%%$([sd])", function(i, t)
+                n = n + 1; order[n] = tonumber(i)
+                return t == "d" and "(%d+)" or "(.+)"
+            end)
+            pat = pat:gsub("%%%%([sd])", function(t)
+                n = n + 1; order[n] = n
+                return t == "d" and "(%d+)" or "(.+)"
+            end)
+            c = { pat = "^" .. pat .. "$", order = order }
+        end
+        rollPats[key] = c
+    end
+    if not c then return end
+    local caps = { text:match(c.pat) }
+    if caps[1] == nil then return end
+    local out = {}
+    for i, idx in ipairs(c.order) do out[idx] = caps[i] end
+    return out
+end
+
+local ROLL_KINDS = {
+    { "NEED", "Need", "LOOT_ROLL_ROLLED_NEED", "LOOT_ROLL_WON_NO_SPAM_NEED", "LOOT_ROLL_YOU_WON_NO_SPAM_NEED" },
+    { "GREED", "Greed", "LOOT_ROLL_ROLLED_GREED", "LOOT_ROLL_WON_NO_SPAM_GREED", "LOOT_ROLL_YOU_WON_NO_SPAM_GREED" },
+    { "ROLL_DISENCHANT", "Disenchant", "LOOT_ROLL_ROLLED_DE", "LOOT_ROLL_WON_NO_SPAM_DE",
+      "LOOT_ROLL_YOU_WON_NO_SPAM_DE" },
+}
+local rolled = {}   -- "item name:player" = roll text, until the win line
+local rollCount = 0
+
+local function ItemName(item) return item and item:match("%[(.-)%]") end
+
+local function RollWon(item, winner, roll)
+    local name = ItemName(item)
+    local link = item:find("|Hitem:", 1, true) and item or nil
     if link and name then rollLinks[name] = link end
-    local roll = RollText(winner)
-    if winner and winner.isSelf == true then
+    if name then
+        roll = roll or rolled[name .. ":" .. (winner or UnitName("player"))]
+        for k in pairs(rolled) do
+            if k:sub(1, #name + 1) == name .. ":" then rolled[k] = nil end
+        end
+    end
+    if not winner then
+        -- Your own win: its roll goes on the item's loot row.
         if name and roll then wins[name] = roll end
         return
     end
-    ShowRoll(key, link, name, winner and Plain(winner.playerName, "string"),
-        winner and Plain(winner.playerClass, "string"), roll)
+    rollCount = rollCount + 1
+    local class = select(2, UnitClass(winner))
+    ShowRoll("roll:" .. rollCount, link, name, winner, class, roll)
+end
+
+-- true when text was a roll line.
+local function OnRollLine(text)
+    for _, k in ipairs(ROLL_KINDS) do
+        local label = _G[k[1]] or k[2]
+        local a = RollArgs(k[3], text)          -- roll, item, player
+        if a then
+            local name = ItemName(a[2])
+            if name and a[3] then rolled[name .. ":" .. a[3]] = label .. " " .. a[1] end
+            return true
+        end
+        a = RollArgs(k[4], text)                -- winner, roll, item
+        if a then RollWon(a[3], a[1], label .. " " .. a[2]); return true end
+        a = RollArgs(k[5], text)                -- roll, item
+        if a then RollWon(a[2], nil, label .. " " .. a[1]); return true end
+    end
+    local a = RollArgs("LOOT_ROLL_YOU_WON", text)
+    if a then RollWon(a[1], nil); return true end
+    a = RollArgs("LOOT_ROLL_WON", text)
+    if a then RollWon(a[2], a[1]); return true end
+    a = RollArgs("LOOT_ROLL_ALL_PASSED", text)
+    if a then
+        local name = ItemName(a[1])
+        rollCount = rollCount + 1
+        ShowRoll("roll:" .. rollCount, a[1]:find("|Hitem:", 1, true) and a[1] or nil, name, nil, nil, nil)
+        return true
+    end
 end
 
 -- Money lines spell out each coin with the client's own "%d Gold" etc.
@@ -1216,8 +1278,15 @@ local function OnSkill(text)
 end
 
 -- tracked: the tracker counts these, so it listens while their rows are off.
+local function OnLootLine(text)
+    if OnRollLine(text) then
+        return
+    end
+    OnLoot(text)
+end
+
 local CHAT_EVENTS = {
-    CHAT_MSG_LOOT = { setting = "items", handler = OnLoot, tracked = true },
+    CHAT_MSG_LOOT = { setting = "items", handler = OnLootLine, tracked = true, rolls = true },
     CHAT_MSG_MONEY = { setting = "money", handler = OnMoney, tracked = true },
     CHAT_MSG_SYSTEM = { setting = "money", handler = OnSystem, tracked = true },
     CHAT_MSG_COMBAT_FACTION_CHANGE = { setting = "reputation", handler = OnFaction },
@@ -1233,10 +1302,6 @@ local function OnEvent(_, event, ...)
         local id, _, change = ...
         id, change = Plain(id, "number"), Plain(change, "number")
         if id and change and change > 0 then ShowCurrency(id, change) end
-    elseif event == "LOOT_HISTORY_UPDATE_DROP" then
-        local encounterID, lootListID = ...
-        encounterID, lootListID = Plain(encounterID, "number"), Plain(lootListID, "number")
-        if encounterID and lootListID then OnDrop(encounterID, lootListID) end
     elseif event == "MODIFIER_STATE_CHANGED" then
         local shift = IsShiftKeyDown()
         CatchWheel(shift)
@@ -1295,10 +1360,11 @@ local function Apply()
         events:SetScript("OnEvent", OnEvent)
     end
     for event, chat in pairs(CHAT_EVENTS) do
-        if Get(chat.setting) or (chat.tracked and Get("tracker")) then events:RegisterEvent(event) end
+        if Get(chat.setting) or (chat.tracked and Get("tracker")) or (chat.rolls and Get("rolls")) then
+            events:RegisterEvent(event)
+        end
     end
     if Get("currency") then events:RegisterEvent("CURRENCY_DISPLAY_UPDATE") end
-    if Get("rolls") and C_LootHistory then events:RegisterEvent("LOOT_HISTORY_UPDATE_DROP") end
     if Get("history") then
         Trim(History())
         events:RegisterEvent("MODIFIER_STATE_CHANGED")

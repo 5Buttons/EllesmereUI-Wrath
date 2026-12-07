@@ -516,6 +516,16 @@ function G.GetSpellInfo(id)
     return "Spell " .. tostring(id), "", "Interface\\Icons\\INV_Misc_QuestionMark", 0, false, 0, 0, 0, 0
 end
 function G.GetItemInfo() return nil end
+-- CGTooltip's quality tables (UIUtil/Tooltip.cpp): eight qualities, any other
+-- reads as 1 (common); r, g, b from the 0-255 bytes, then the "|cff" string.
+local QUALITY_COLORS = { [0] = "9d9d9d", "ffffff", "1eff00", "0070dd", "a335ee", "ff8000", "e6cc80", "e6cc80" }
+function G.GetItemQualityColor(q)
+    if type(q) ~= "number" then error("Usage: GetItemQualityColor(index)", 2) end
+    q = math.floor(q)
+    local hex = QUALITY_COLORS[q] or QUALITY_COLORS[1]
+    local function byte(i) return tonumber(hex:sub(i, i + 1), 16) * 0.00392156862745098 end
+    return byte(1), byte(3), byte(5), "|cff" .. hex
+end
 -- The auction house's item classes (enUS client order) and their subclasses.
 local AUCTION_CLASSES = { "Weapon", "Armor", "Container", "Consumable", "Glyph", "Trade Goods",
     "Projectile", "Quiver", "Recipe", "Gem", "Miscellaneous", "Quest" }

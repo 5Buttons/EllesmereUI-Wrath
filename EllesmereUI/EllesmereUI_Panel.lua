@@ -4593,9 +4593,22 @@ do
         -- characters ("...s\EllesmereUIOptions\EllesmereUIDataBars_Options.lua"),
         -- "AddOns\" included: then the first whole path segment that is one of
         -- the suite's folders names it.
+        -- The cut can fall on that segment's start ("...EllesmereUIOptions\" or
+        -- "...UIOptions\"): the first, "..."-led one names the one suite folder
+        -- it ends.
         if not callerFolder then
-            for seg in caller:gmatch("[/\\]([^/\\:]+)[/\\]") do
+            local first = true
+            for seg in caller:gmatch("([^/\\]+)[/\\]") do
                 if ALLOWED[seg] then callerFolder = seg; break end
+                local frag = first and seg:match("^%.%.%.(.+)$")
+                if frag then
+                    local hit
+                    for f in pairs(ALLOWED) do
+                        if f:sub(-#frag) == frag then hit = (hit == nil) and f or false end
+                    end
+                    if hit then callerFolder = hit; break end
+                end
+                first = false
             end
         end
         -- A suite page from one of our folders: accepted from the options addon

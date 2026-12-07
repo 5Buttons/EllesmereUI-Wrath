@@ -165,45 +165,24 @@ end
 
 _G._EUI_BuildForeverGeneralPage = function(pageName, parent, yOffset)
     local W = EllesmereUI.Widgets
-    -- 3.3.5a: no Classic Spellbook/Talents (the 3.3.5 windows are classic) and no LFG
-    -- zones; Quest Item Sparkles takes their place beside Auto Uprank.
-    local SU, LS = EllesmereUI._SpellUprank, EllesmereUI._LootSparkles
-    local MT = EllesmereUI._MapTravel
+    -- 3.3.5a: no Classic Spellbook/Talents (the 3.3.5 windows are classic), no LFG
+    -- zones, no Auto Uprank (3.3.5 swaps a new rank onto the bars itself: the
+    -- client's SMSG_SUPERCEDED_SPELL handler) and no Quest Item Sparkles (3.3.5
+    -- always shows them; the CVar is Retail's).
     local BLANK = EllesmereUI.BlankRowCfg
     local y = yOffset
     local _, h, hdr
     parent._showRowDivider = true
 
     ---------------------------------------------------------------------------
-    --  GENERAL: Auto Uprank Spells on Bars | Classic Windows (the vanilla
-    --  spellbook and talent window as one checkbox dropdown), then Most
-    --  Valuable Quest Reward (EllesmereUIForeverEssentials_QuestRewards.lua) |
-    --  Gathering Skill in Tooltips (EllesmereUIForeverEssentials_GatherSkill.lua;
-    --  its cog: Skinning), then Auto Summon Pet | Favorites per
-    --  Character, then Show Player Zones in LFG
-    --  (EllesmereUIForeverEssentials_LFGZones.lua) | Quest Item Sparkles
-    --  (EllesmereUIForeverEssentials_LootSparkles.lua). Every control reads and
-    --  writes its feature's own key and runs that feature's own apply.
+    --  GENERAL: Most Valuable Quest Reward
+    --  (EllesmereUIForeverEssentials_QuestRewards.lua) | Gathering Skill in
+    --  Tooltips (EllesmereUIForeverEssentials_GatherSkill.lua; its cog:
+    --  Skinning), then Auto Summon Pet. Every control
+    --  reads and writes its feature's own key and runs that feature's own apply.
     ---------------------------------------------------------------------------
     local QR, GS = EllesmereUI._QuestRewards, EllesmereUI._GatherSkill
     _, h = W:SectionHeader(parent, "GENERAL", y);  y = y - h
-
-    local generalRow
-    generalRow, h = W:DualRow(parent, y,
-        { type = "toggle", text = "Auto Uprank Spells on Bars",
-          getValue = function() return SU.Get("enabled") end,
-          setValue = function(v)
-              SU.Cfg().enabled = v
-              SU.Apply()
-          end },
-        { type = "toggle", text = "Quest Item Sparkles",
-          tooltip = "Makes lootable quest objects sparkle, like in retail.",
-          getValue = function() return LS.Get("enabled") end,
-          setValue = function(v)
-              LS.Cfg().enabled = v
-              LS.Apply()
-          end }
-    );  y = y - h
 
     local rewardRow
     rewardRow, h = W:DualRow(parent, y,
@@ -239,37 +218,19 @@ _G._EUI_BuildForeverGeneralPage = function(pageName, parent, yOffset)
         disabledTooltip = "Gathering Skill in Tooltips",
     })
 
-    -- Auto Summon Pet | Favorites per Character
-    -- (EllesmereUIForeverEssentials_PetSummon.lua), while the Pet Journal exists.
+    -- Auto Summon Pet (EllesmereUIForeverEssentials_PetSummon.lua). 3.3.5a: no
+    -- Pet Journal, so no Favorites per Character; the last pet out comes back.
     local PS = EllesmereUI._PetSummon
-    if PS and C_PetJournal then
-        _, h = W:DualRow(parent, y,
-            { type = "toggle", text = "Auto Summon Pet",
-              tooltip = "Resummons a random favorite pet; a pet you dismiss stays away.",
-              getValue = function() return PS.Get("enabled") end,
-              setValue = function(v)
-                  PS.Cfg().enabled = v
-                  PS.Apply(v)  -- turning it on also ends an earlier dismissal
-                  EllesmereUI:RefreshPage()  -- Favorites per Character's disabled state
-              end },
-            { type = "toggle", text = "Favorites per Character",
-              tooltip = "Set them from a pet's right-click menu in the Pet Journal.",
-              disabled = function() return not PS.Get("enabled") end,
-              disabledTooltip = "Auto Summon Pet",
-              -- This character's own setting, in the roster where the runtime reads
-              -- it (EllesmereUI.CharData "petSummon"); a read makes no table.
-              getValue = function()
-                  local c = EllesmereUI.CharData("petSummon")
-                  return c ~= nil and c.own == true
-              end,
-              setValue = function(v)
-                  local c = EllesmereUI.CharData("petSummon", true)
-                  if not c then return end
-                  c.own = v or nil
-                  PS.RefreshJournal()
-              end }
-        );  y = y - h
-    end
+    _, h = W:DualRow(parent, y,
+        { type = "toggle", text = "Auto Summon Pet",
+          tooltip = "Resummons your last companion pet; a pet you dismiss stays away.",
+          getValue = function() return PS.Get("enabled") end,
+          setValue = function(v)
+              PS.Cfg().enabled = v
+              PS.Apply(v)  -- turning it on also ends an earlier dismissal
+          end },
+        BLANK()
+    );  y = y - h
 
     ---------------------------------------------------------------------------
     --  NAME FORMAT (while a module with a Name Format is on)
@@ -334,10 +295,7 @@ _G._EUI_BuildForeverGeneralPage = function(pageName, parent, yOffset)
     ---------------------------------------------------------------------------
     --  WORLD MAP (Fade Map While Moving | Show the Game Behind the Map, then
     --  Reveal Unexplored Areas with its color in the cog | Show Zone Levels,
-    --  then Show Map Markers with its sets in the cog:
-    --  EllesmereUIForeverEssentials_MapTravel.lua | Show Fishing Skill:
-    --  EllesmereUIForeverEssentials_ZoneLevels.lua, then Show Waypoints in the
-    --  World alone: EllesmereUIForeverEssentials_InGameNavigation.lua)
+    --  then Show Fishing Skill: EllesmereUIForeverEssentials_ZoneLevels.lua)
     ---------------------------------------------------------------------------
     local MR = EllesmereUI._MapReveal
     local ZL = EllesmereUI._ZoneLevels
@@ -374,9 +332,7 @@ _G._EUI_BuildForeverGeneralPage = function(pageName, parent, yOffset)
                 { type = "slider", label = "Opacity", min = 0, max = 100, step = 5,
                   get = function() return MF.Get("dimOpacity") end,
                   set = function(v) SetFade("dimOpacity", v) end },
-                { type = "toggle", label = "Click Through",
-                  get = function() return MF.Get("dimClickThrough") == true end,
-                  set = function(v) SetFade("dimClickThrough", v) end },
+                -- 3.3.5a: no Click Through (the full-screen map frame keeps the mouse).
             },
             gap = 9,
             disabled = function() return not MF.Get("dim") end,
@@ -401,33 +357,15 @@ _G._EUI_BuildForeverGeneralPage = function(pageName, parent, yOffset)
           end }
     );  y = y - h
 
-    local markersRow
-    markersRow, h = W:DualRow(parent, y,
-        { type = "toggle", text = "Show Map Markers",
-          tooltip = "Click a marker to link it in chat.",
-          getValue = function() return MT.Get("enabled") end,
-          setValue = function(v)
-              MT.Cfg().enabled = v
-              MT.Apply()
-              EllesmereUI:RefreshPage()  -- the cog's disabled state
-          end },
+    -- 3.3.5a: no Map Markers (Retail map canvas) and no world waypoints.
+    _, h = W:DualRow(parent, y,
         { type = "toggle", text = "Show Fishing Skill",
           tooltip = "Red: too low. Yellow: fish may escape. Green: none do.",
           getValue = function() return ZL.Get("fishing") end,
           setValue = function(v)
               ZL.Cfg().fishing = v
               ZL.Apply()
-          end }
-    );  y = y - h
-
-    -- Show Waypoints in the World. Runtime in
-    -- EllesmereUIForeverEssentials_InGameNavigation.lua.
-    local NG = EllesmereUI._InGameNavigation
-    _, h = W:DualRow(parent, y,
-        { type = "toggle", text = "Show Waypoints in the World",
-          tooltip = "Marks your tracked quest or map pin in the world.",
-          getValue = function() return NG.Get("enabled") end,
-          setValue = function(v) NG.Set(v) end },
+          end },
         BLANK()
     );  y = y - h
 
@@ -446,30 +384,6 @@ _G._EUI_BuildForeverGeneralPage = function(pageName, parent, yOffset)
                   end },
             },
             disabled = revealOff, disabledTooltip = "Reveal Unexplored Areas",
-        })
-    end
-
-    -- Map Markers: one toggle; the cog picks the kinds, as the map's filter
-    -- menu does, all shown until turned off.
-    do
-        local TIPS = {
-            exits = "Arrows on zone maps point to the zone beyond.",
-            flights = "Includes flight points you have not found yet.",
-        }
-        local rows = {}
-        for _, key in ipairs(MT.Kinds) do
-            rows[#rows + 1] = { type = "toggle", label = MT.Labels[key], tooltip = TIPS[key],
-                get = function() return MT.Want(key) end,
-                set = function(v)
-                    MT.Cfg()[key] = v
-                    MT.Apply()
-                end }
-        end
-        EllesmereUI.BuildInlineCog(markersRow._leftRegion, {
-            title = "Map Markers",
-            rows = rows,
-            disabled = function() return not MT.Get("enabled") end,
-            disabledTooltip = "Show Map Markers",
         })
     end
 

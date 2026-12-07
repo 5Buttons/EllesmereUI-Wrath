@@ -684,7 +684,7 @@ EllesmereUI._ELEMENT_SETTINGS_MAP = {
     ["EUI_Bloodlust"]      = { module = "EllesmereUIQoL",             page = "QoL",   sectionName = "BLOODLUST TRACKER", highlightText = "Enable Bloodlust Icon" },
     ["EUI_WaypointArrow"]  = { module = "EllesmereUIQoL",             page = "QoL",   sectionName = "WAYPOINTS",         highlightText = "Waypoint Arrow" },
 
-    -- Forever Essentials (WoW Forever only): Junk Items sits on the General page
+    -- Wrath Essentials (3.3.5a; Forever Essentials upstream): Junk Items sits on the General page
     ["EUI_JunkList"]       = { module = "EllesmereUIForeverEssentials", page = "General", sectionName = "JUNK ITEMS", highlightText = "Enable Junk Items Window" },
 
     -- Mythic+ Tools

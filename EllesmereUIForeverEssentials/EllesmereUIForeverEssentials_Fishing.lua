@@ -191,7 +191,7 @@ local INDICATOR_SIZE = 40
 local ICON = "Interface\\Icons\\Trade_Fishing"  -- the Fishing profession
 
 local function IndicatorTip()
-    if reeling then return EllesmereUI.Lf("Bobber found: %s reels in", GetBindingText(F.Get("key"))) end
+    if reeling then return EllesmereUI.Lf("Bobber found: %s reels in", GetBindingText(F.Get("key"), "KEY_")) end
     return EllesmereUI.L("Bobber not found: keep it on screen, cast again, or right-click it to reel in.")
 end
 
@@ -232,7 +232,7 @@ local function UpdateIndicator()
     if reeling then r, g, b = 0.2, 1, 0.3 end
     EllesmereUI.PP.SetBorderColor(indicator, r, g, b, 1)
     indicator.icon:SetDesaturated(not reeling)
-    indicator.key:SetText(GetBindingText(F.Get("key"), true))
+    indicator.key:SetText(GetBindingText(F.Get("key"), "KEY_", true)) -- 3.3.5a: (name, prefix, abbreviate)
     indicator:Show()
     if indicator:IsMouseOver() then EllesmereUI.ShowWidgetTooltip(indicator, IndicatorTip()) end
 end

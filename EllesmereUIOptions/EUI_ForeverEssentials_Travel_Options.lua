@@ -139,7 +139,6 @@ _G._EUI_BuildFlightTimerPage = function(pageName, parent, yOffset)
               c.borderTexture = v
               c.borderTextureOffset, c.borderTextureOffsetY = nil, nil
               c.borderTextureShiftX, c.borderTextureShiftY = nil, nil
-              c.exitBorderOffset, c.exitBorderOffsetY = nil, nil
               local color, behind = EllesmereUI.GetBorderStyleSelectDefaults(v)
               c.borderR, c.borderG, c.borderB, c.borderBehind = color.r, color.g, color.b, behind
               local size = EllesmereUI.GetBorderDefaultSize(nil, v)
@@ -278,39 +277,17 @@ _G._EUI_BuildFlightTimerPage = function(pageName, parent, yOffset)
         gap = 9, disabledTooltip = "Show Time",
         disabled = function() return off() or FT.Get("timeText") == "none" end })
 
-    local exitRow
-    exitRow, h = W:DualRow(parent, y,
+    local namesRow
+    namesRow, h = W:DualRow(parent, y,
         { type = "toggle", text = "Show Names",
           disabled = off, disabledTooltip = "Flight Timer",
           getValue = function() return FT.Get("destText") ~= "none" end,
           setValue = function(v) Set("destText", not v and "none" or nil); EllesmereUI:RefreshPage() end },
-        { type = "toggle", text = "Early Exit Button",
-          tooltip = "Adds a button that lands you at the next flight point.",
-          disabled = off, disabledTooltip = "Flight Timer",
-          getValue = function() return FT.Get("earlyExit") end,
-          setValue = function(v) Set("earlyExit", v); EllesmereUI:RefreshPage() end }
+        EllesmereUI.BlankRowCfg()
     );  y = y - h
-    EllesmereUI.BuildInlineCog(exitRow._leftRegion, { title = "Name Text Settings", rows = TextCogRows("dest"),
+    EllesmereUI.BuildInlineCog(namesRow._leftRegion, { title = "Name Text Settings", rows = TextCogRows("dest"),
         gap = 9, disabledTooltip = "Show Names",
         disabled = function() return off() or FT.Get("destText") == "none" end })
-    local offsetX, offsetY = BorderOffsets("exitBorder", function()
-        return not FT.Get("exitBorder") or not FT.Get("exitBorderCustom") or FT.Get("borderSize") == 0 or SolidBorder()
-    end)
-    EllesmereUI.BuildInlineCog(exitRow._rightRegion, { title = "Early Exit Border Options",
-        disabled = function() return off() or not FT.Get("earlyExit") end,
-        disabledTooltip = "Early Exit Button",
-        rows = {
-            { type = "toggle", label = "Enable Border",
-              get = function() return FT.Get("exitBorder") end,
-              set = function(v) Set("exitBorder", v) end },
-            { type = "toggle", label = "Use Bar Border",
-              tooltip = "Matches the bar's border instead of the plain one.",
-              disabled = function() return not FT.Get("exitBorder") end,
-              disabledTooltip = "Enable Border",
-              get = function() return FT.Get("exitBorderCustom") end,
-              set = function(v) Set("exitBorderCustom", v) end },
-            offsetX, offsetY,
-        } })
 
     local separatorRow
     separatorRow, h = W:DualRow(parent, y,

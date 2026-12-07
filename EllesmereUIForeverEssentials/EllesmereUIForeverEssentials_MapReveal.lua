@@ -1,15 +1,17 @@
 if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 if not EllesmereUI then return end
 -------------------------------------------------------------------------------
---  EllesmereUIForeverEssentials_MapReveal.lua  (WoW Forever only)
+--  EllesmereUIForeverEssentials_MapReveal.lua  (3.3.5a rewrite)
 --  Reveal Unexplored Areas: draws the world map overlays the player has not
 --  explored yet, tinted with the chosen color.
 --
 --  The overlays are module.MapRevealData, the generated file listed before
---  this one (.tools/map-reveal-data.sh). A data provider reports map changes;
---  the textures live on a frame of our own under the canvas, so nothing of
---  Blizzard's map is hooked. They are not passed to AddMaskableTexture: that
---  table is walked with pairs() in secure code. Nothing is built while off.
+--  this one (_dev/gen_wrath_data.py, from the client's WorldMapOverlay.dbc),
+--  keyed by the map file GetMapInfo() names. They are drawn as
+--  WorldMapFrame_Update draws the explored ones (256 px tiles, the last one
+--  cut from a power-of-two file), on a frame of our own over
+--  WorldMapDetailFrame, after each WorldMapFrame_Update (a post-hook). Nothing
+--  is built while off.
 -------------------------------------------------------------------------------
 local _, module = ...
 
@@ -19,8 +21,7 @@ local F = module.Feature("worldMapReveal", {
     color = { r = 0.55, g = 0.55, b = 0.55, a = 1 },
 })
 
-local provider, layer, waiter
-local added = false
+local layer
 local textures, used = {}, 0
 local explored = {}
 
@@ -38,48 +39,44 @@ end
 
 local function Refresh()
     Clear()
-    local data = module.MapRevealData
-    local mapID = WorldMapFrame:GetMapID()
-    local overlays = data and mapID and data[C_Map.GetMapArtID(mapID)]
+    if not F.Enabled() or not layer then return end
+    local mapFile = GetMapInfo()
+    local overlays = mapFile and module.MapRevealData and module.MapRevealData[mapFile]
     if not overlays then return end
-    local layers = C_Map.GetMapArtLayers(mapID)
-    local art = layers and layers[1]
-    if not art then return end
-    local tw, th = art.tileWidth, art.tileHeight
 
+    -- The explored ones, by their texture's file name.
     wipe(explored)
-    local known = C_MapExplorationInfo.GetExploredMapTextures(mapID)
-    if known then
-        for i = 1, #known do
-            local id = known[i].fileDataIDs[1]
-            if id then explored[id] = true end
-        end
+    for i = 1, GetNumMapOverlays() do
+        local path = GetMapOverlayInfo(i)
+        if path and path ~= "" then explored[(path:match("([^\\/]+)$") or path):upper()] = true end
     end
 
     local col = F.Get("color")
     local cr, cg, cb, ca = col.r, col.g, col.b, col.a or 1
+    local base = "Interface\\WorldMap\\" .. mapFile .. "\\"
     for i = 1, #overlays do
         local o = overlays[i]
-        if not explored[o[5]] then
-            local w, h, x, y = o[1], o[2], o[3], o[4]
-            local cols, rows = math.ceil(w / tw), math.ceil(h / th)
+        local name, w, h, x, y = o[1], o[2], o[3], o[4], o[5]
+        if not explored[name:upper()] then
+            local cols, rows = math.ceil(w / 256), math.ceil(h / 256)
             for r = 1, rows do
-                local ph = r < rows and th or h - th * (rows - 1)
-                local fh = r < rows and th or FileSize(ph)
+                local ph = r < rows and 256 or (h % 256 == 0 and 256 or h % 256)
+                local fh = r < rows and 256 or FileSize(ph)
                 for c = 1, cols do
-                    local pw = c < cols and tw or w - tw * (cols - 1)
-                    local fw = c < cols and tw or FileSize(pw)
+                    local pw = c < cols and 256 or (w % 256 == 0 and 256 or w % 256)
+                    local fw = c < cols and 256 or FileSize(pw)
                     used = used + 1
                     local t = textures[used]
                     if not t then
                         t = layer:CreateTexture(nil, "ARTWORK")
                         textures[used] = t
                     end
-                    t:SetSize(pw, ph)
+                    t:SetWidth(pw)
+                    t:SetHeight(ph)
                     t:SetTexCoord(0, pw / fw, 0, ph / fh)
                     t:ClearAllPoints()
-                    t:SetPoint("TOPLEFT", x + tw * (c - 1), -(y + th * (r - 1)))
-                    t:SetTexture(o[4 + (r - 1) * cols + c], nil, nil, "TRILINEAR")
+                    t:SetPoint("TOPLEFT", x + 256 * (c - 1), -(y + 256 * (r - 1)))
+                    t:SetTexture(base .. name .. ((r - 1) * cols + c))
                     t:SetVertexColor(cr, cg, cb, ca)
                     t:Show()
                 end
@@ -89,53 +86,23 @@ local function Refresh()
 end
 
 local function Build()
-    layer = CreateFrame("Frame", nil, WorldMapFrame.ScrollContainer.Child)
+    layer = CreateFrame("Frame", nil, WorldMapDetailFrame)
     layer:SetAllPoints()
-    layer:SetFrameLevel(WorldMapFrame:GetPinFrameLevelsManager():GetValidFrameLevel("PIN_FRAME_LEVEL_MAP_EXPLORATION"))
-    layer:SetScript("OnEvent", Refresh)  -- MAP_EXPLORATION_UPDATED
-
-    provider = CreateFromMixins(MapCanvasDataProviderMixin)
-    provider.OnMapChanged = Refresh
-    provider.RefreshAllData = Refresh
-    provider.RemoveAllData = Clear
-    provider.OnShow = function() layer:RegisterEvent("MAP_EXPLORATION_UPDATED") end
-    provider.OnHide = function() layer:UnregisterEvent("MAP_EXPLORATION_UPDATED") end
-    provider.OnGlobalAlphaChanged = function(self) layer:SetAlpha(self:GetMap():GetGlobalAlpha()) end
+    -- Under the map's own overlays (WorldMapDetailFrame's ARTWORK) and pins:
+    -- the detail frame's own level; its textures draw in our ARTWORK too.
+    layer:SetFrameLevel(WorldMapDetailFrame:GetFrameLevel())
+    hooksecurefunc("WorldMapFrame_Update", Refresh)
 end
 
--- The world map loads on demand, so building may wait for it.
 local function Apply()
-    if not F.Enabled() then
-        if added then
-            WorldMapFrame:RemoveDataProvider(provider)
-            layer:UnregisterEvent("MAP_EXPLORATION_UPDATED")
-            added = false
-        end
-        if waiter then waiter:UnregisterEvent("ADDON_LOADED") end
-        return
+    if F.Enabled() then
+        if not layer then Build() end
+        layer:Show()
+        if WorldMapFrame:IsShown() then Refresh() end
+    else
+        Clear()
+        if layer then layer:Hide() end
     end
-    if not provider then
-        if not IsAddOnLoaded("Blizzard_WorldMap") then
-            if not waiter then
-                waiter = CreateFrame("Frame")
-                waiter:SetScript("OnEvent", function(self, _, name)
-                    if name ~= "Blizzard_WorldMap" then return end
-                    self:UnregisterEvent("ADDON_LOADED")
-                    Apply()
-                end)
-            end
-            waiter:RegisterEvent("ADDON_LOADED")
-            return
-        end
-        Build()
-    end
-    if not added then
-        WorldMapFrame:AddDataProvider(provider)
-        added = true
-        provider:OnGlobalAlphaChanged()
-        if WorldMapFrame:IsShown() then provider:OnShow() end
-    end
-    if WorldMapFrame:IsShown() then Refresh() end
 end
 
 -- Options-page entry points.

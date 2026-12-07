@@ -1,7 +1,7 @@
 if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 if not EllesmereUI then return end
 -------------------------------------------------------------------------------
---  EllesmereUIForeverEssentials_SimplifiedStats.lua  (WoW Forever only)
+--  EllesmereUIForeverEssentials_SimplifiedStats.lua  (3.3.5a port)
 --  Simpler stat lines on item tooltips.
 --
 --  shorten (off by default): rewrites the client's "Equip: Increases ..."
@@ -17,11 +17,15 @@ if not EllesmereUI then return end
 --  or "line" (left as the line's own color).
 --  Patterns and labels come from the client's own strings, so every locale
 --  works. The creature-type lines (_VS_) have no short label and stay as they
---  are. Works with or without the tooltip reskin. Options: Forever
+--  are. Works with or without the tooltip reskin.
+--  3.3.5a: the "Equip:" stat lines are ITEM_SPELL_TRIGGER_ONEQUIP .. " " ..
+--  ITEM_MOD_<stat> (the client's CGTooltip), so the rules come from those
+--  (TOOLTIP_ITEM_STAT_* are Forever's); the hook is each item tooltip's
+--  OnTooltipSetItem. No trainer recipes and no comparison stat-change lines
+--  (3.3.5 has neither in its tooltips). Options: Forever
 --  Essentials > General (EUI_ForeverEssentials_General_Options.lua).
 -------------------------------------------------------------------------------
 local _, module = ...
-if not (TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall) then return end
 
 -- Settings live in EllesmereUIDB.simplifiedStats; unset keys read these.
 local F = module.Feature("simplifiedStats",
@@ -87,8 +91,8 @@ local function BuildStatRules()
     local SP, HEAL, GRAY, AVOID = HUE.sp, HUE.healing, HUE.armor, HUE.avoid
     -- outs: { argument, sign, label global, hex }, one output line each.
     -- merge: a spell damage + healing rule that Merge folds into Spell Power.
-    local function Rule(key, outs, merge)
-        local fmt = _G["TOOLTIP_ITEM_STAT_" .. key]
+    local function Rule(key, outs, merge, fmt)
+        fmt = fmt or _G["TOOLTIP_ITEM_STAT_" .. key]
         if type(fmt) ~= "string" then return end
         local labels = {}
         for i, o in ipairs(outs) do
@@ -148,6 +152,28 @@ local function BuildStatRules()
     Pair("BLOCK_VALUE", "ITEM_MOD_BLOCK_VALUE_SHORT", AVOID)
     Pair("MANA_REGEN", "ITEM_MOD_POWER_REGEN0_SHORT", HUE.mp5)
     Pair("HEALTH_REGEN", "ITEM_MOD_HEALTH_REGEN_SHORT", HUE.hp5)
+    -- 3.3.5a: "Equip: " .. ITEM_MOD_<k> -> ITEM_MOD_<k>_SHORT (or the label named).
+    if equip then
+        for k, v in pairs({
+            SPELL_POWER = SP, SPELL_DAMAGE_DONE = SP, SPELL_HEALING_DONE = HEAL, SPELL_PENETRATION = HUE.spen,
+            ATTACK_POWER = HUE.ap, RANGED_ATTACK_POWER = HUE.ap, FERAL_ATTACK_POWER = HUE.ap,
+            ARMOR_PENETRATION_RATING = GRAY, RESILIENCE_RATING = GRAY, DEFENSE_SKILL_RATING = GRAY,
+            CRIT_RATING = HUE.crit, CRIT_MELEE_RATING = HUE.crit, CRIT_RANGED_RATING = HUE.crit,
+            CRIT_SPELL_RATING = HUE.crit, HIT_RATING = HUE.hit, HIT_MELEE_RATING = HUE.hit,
+            HIT_RANGED_RATING = HUE.hit, HIT_SPELL_RATING = HUE.hit, EXPERTISE_RATING = HUE.hit,
+            HASTE_RATING = HUE.haste, HASTE_MELEE_RATING = HUE.haste, HASTE_RANGED_RATING = HUE.haste,
+            HASTE_SPELL_RATING = HUE.haste, DODGE_RATING = AVOID, PARRY_RATING = AVOID,
+            BLOCK_RATING = AVOID, BLOCK_VALUE = AVOID, MANA_REGENERATION = HUE.mp5, HEALTH_REGEN = HUE.hp5,
+            CRIT_TAKEN_RATING = GRAY, CRIT_TAKEN_MELEE_RATING = GRAY, CRIT_TAKEN_RANGED_RATING = GRAY,
+            CRIT_TAKEN_SPELL_RATING = GRAY, HIT_TAKEN_RATING = GRAY, HIT_TAKEN_MELEE_RATING = GRAY,
+            HIT_TAKEN_RANGED_RATING = GRAY, HIT_TAKEN_SPELL_RATING = GRAY,
+        }) do
+            local long = _G["ITEM_MOD_" .. k]
+            if type(long) == "string" then
+                Rule(k, { { 1, "+", "ITEM_MOD_" .. k .. "_SHORT", v } }, nil, equip .. " " .. long)
+            end
+        end
+    end
     -- TOOLTIP_ITEM_STAT_SKILL_<k> -> ITEM_MOD_<v>_SHORT
     for k, v in pairs({
         ALCHEMY = "ALCHEMY", AXES = "AXES", BLACKSMITHING = "BLACKSMITHING", BOWS = "BOWS",
@@ -332,33 +358,10 @@ local function SimplifyStatsHook(tooltip)
     if changed then tooltip:Show() end
 end
 
-TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, SimplifyStatsHook)
-
--- Trainer recipes are spell tooltips carrying the crafted item's lines; other
--- spell tooltips stay out (a "30 Mana" cost reads like a stat line). The one
--- trainer window also serves class and pet trainers, whose spells stay out too.
-local TRADESKILLS = Enum.TrainerType and Enum.TrainerType.Tradeskills
-TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Spell, function(tooltip)
-    if not (F.Get("shorten") or F.Get("colors")) then return end
-    if not (tooltip and tooltip.GetPrimaryTooltipInfo) then return end
-    local ok, info = pcall(tooltip.GetPrimaryTooltipInfo, tooltip)
-    if not (ok and type(info) == "table" and info.getterName == "GetTrainerService") then return end
-    -- A trainer service shows only while a trainer window is open: ask its kind now.
-    if TRADESKILLS and C_Trainer and C_Trainer.GetTrainerType
-       and C_Trainer.GetTrainerType() == TRADESKILLS then
-        SimplifyStatsHook(tooltip)
-    end
-end)
-
--- The comparison tooltips' stat change lines ("If you replace this item...")
--- are added after the item post-call ran; rerun the pass once they are in.
--- Already rewritten lines no longer match, so the rerun leaves them alone.
-if TooltipComparisonManager and TooltipComparisonManager.SetItemTooltip then
-    hooksecurefunc(TooltipComparisonManager, "SetItemTooltip", function(mgr, isPrimaryTooltip)
-        local tips = mgr.tooltip and mgr.tooltip.shoppingTooltips
-        local tip = tips and tips[isPrimaryTooltip and 1 or 2]
-        if tip then SimplifyStatsHook(tip) end
-    end)
+-- 3.3.5a: each item tooltip's OnTooltipSetItem (its lines are in by then).
+for name in pairs(SHOWN_TIPS) do
+    local tip = _G[name]
+    if tip and tip.HookScript then tip:HookScript("OnTooltipSetItem", SimplifyStatsHook) end
 end
 
 -- Options-page entry points.

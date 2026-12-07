@@ -1,11 +1,13 @@
 if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 if not EllesmereUI then return end
 -------------------------------------------------------------------------------
---  EllesmereUIForeverEssentials_ActiveForm.lua  (WoW Forever only)
+--  EllesmereUIForeverEssentials_ActiveForm.lua  (3.3.5a port)
 --  One click-through icon for the active warrior stance, druid form, paladin
 --  aura or hunter aspect; hidden when none is active. Stances and forms read
 --  from the stance bar (GetShapeshiftFormInfo); aspects, and auras the game
 --  keeps off the stance bar, are matched by spell id on the player's buffs.
+--  3.3.5a: paladin auras are on the stance bar; GetShapeshiftFormInfo returns
+--  icon, name, isActive, isCastable (no spell id); hunter aspect ids are Wrath's.
 -------------------------------------------------------------------------------
 local _, module = ...
 
@@ -24,17 +26,17 @@ local DEFAULTS = {
 local F = module.Feature("activeForm", DEFAULTS, { point = "CENTER", relPoint = "CENTER", x = 0, y = -200 })
 local Get, Read, Enabled = F.Get, F.Read, F.Enabled
 
--- Every rank and variant in the Forever build (wago.tools SpellName, build
--- 1.60.1.70245).
+-- Every rank in 3.3.5a (Spell.dbc).
 local BUFF_SPELLS = {
     HUNTER = {
-        { 13165, 14318, 14319, 14320, 14321, 14322, 25296 },         -- Hawk
+        { 13165, 14318, 14319, 14320, 14321, 14322, 25296, 27044 },  -- Hawk
+        { 61846, 61847 },                                            -- Dragonhawk
         { 13163 },                                                   -- Monkey
         { 5118 },                                                    -- Cheetah
         { 13159 },                                                   -- Pack
-        { 13161, 1299445, 1299446, 1299447 },                        -- Beast
-        { 20043, 20190 },                                            -- Wild
-        { 34074, 415423, 415424, 415718 },                           -- Viper
+        { 13161 },                                                   -- Beast
+        { 20043, 20190, 27045, 49071 },                              -- Wild
+        { 34074 },                                                   -- Viper
     },
     PALADIN = {
         { 465, 10290, 643, 1032, 10291, 10292, 10293},               -- Devotion
@@ -136,13 +138,9 @@ local function CurrentIcon()
     local n = GetNumShapeshiftForms()
     if IsSecret(n) then return false end
     for i = 1, n do
-        local icon, isActive, _, spellID = GetShapeshiftFormInfo(i)
-        if IsSecret(isActive) then return false end
+        local icon, name, isActive = GetShapeshiftFormInfo(i)
         if isActive then
-            if spellID and not IsSecret(spellID) then
-                return C_Spell.GetSpellTexture(spellID) or icon
-            end
-            return icon
+            return (name and C_Spell.GetSpellTexture(name)) or icon
         end
     end
     return buffSpells and BuffIcon() or nil

@@ -763,6 +763,18 @@ CItem.GetItemInfoInstant = function(item)
 end
 CItem.GetItemIconByID = function(id) return GetItemIcon and GetItemIcon(id) or select(10, GetItemInfo(id)) end
 CItem.GetItemNameByID = function(id) return (GetItemInfo(id)) end
+-- Weapon (2) and armor (4) subclass names: 3.3.5 lists them by auction house
+-- class and position (GetAuctionItemSubClasses), not by id.
+local AH_SUBCLASS = {
+    [2] = { 1, { [0] = 1, 2, 3, 4, 5, 6, 7, 8, 9, nil, 10, nil, nil, 11, 12, 13, 14, nil, 15, 16, 17 } },
+    [4] = { 2, { [0] = 1, 2, 3, 4, 5, nil, 6, 7, 8, 9, 10 } },
+}
+CItem.GetItemSubClassInfo = function(classID, subClassID)
+    local c = AH_SUBCLASS[classID]
+    local pos = c and c[2][subClassID]
+    if not pos then return nil end
+    return (select(pos, GetAuctionItemSubClasses(c[1])))
+end
 CItem.GetItemQualityByID = function(id) return (select(3, GetItemInfo(id))) end
 CItem.GetItemMaxStackSizeByID = function(id) return (select(8, GetItemInfo(id))) end
 CItem.GetItemCount = function(...) return GetItemCount(...) end
@@ -858,6 +870,25 @@ local searchText = ""
 CCont.GetContainerNumSlots = function(bag) return GetContainerNumSlots(bag) end
 CCont.GetContainerNumFreeSlots = function(bag) return GetContainerNumFreeSlots(bag) end
 CCont.GetContainerItemLink = function(bag, slot) return GetContainerItemLink(bag, slot) end
+-- In an equipment set: the sets' saved locations (GetEquipmentSetLocations,
+-- unpacked as EquipmentManager.lua does). true and the set names, else false.
+CCont.GetContainerItemEquipmentSetInfo = function(bag, slot)
+    local names
+    for i = 1, GetNumEquipmentSets() do
+        local name = GetEquipmentSetInfo(i)
+        local locs = name and GetEquipmentSetLocations(name)
+        for _, loc in pairs(locs or {}) do
+            if type(loc) == "number" and loc > 1 then
+                local _, bank, bags, s, b = EquipmentManager_UnpackLocation(loc)
+                if bags and not bank and b == bag and s == slot then
+                    names = names and (names .. ", " .. name) or name
+                    break
+                end
+            end
+        end
+    end
+    return names ~= nil, names or ""
+end
 CCont.GetContainerItemID = function(bag, slot) return ItemID(GetContainerItemLink(bag, slot)) end
 CCont.GetContainerItemInfo = function(bag, slot)
     local texture, count, locked, quality, readable, lootable, link = GetContainerItemInfo(bag, slot)
@@ -1453,6 +1484,22 @@ Stub("C_Reputation", "GetWatchedFactionData", function()
     return { name = name, reaction = standing, currentReactionThreshold = barMin,
         nextReactionThreshold = barMax, currentStanding = value, factionID = 0 }
 end)
+-- 3.3.5 GetFactionInfo(index) has 13 returns and no faction id: a row read
+-- by index carries no factionID; one read by id carries the id asked for.
+local function FactionData(id, name, description, standing, barMin, barMax, value, atWar, canToggle, isHeader,
+                           collapsed, hasRep, watched, isChild)
+    if not name then return nil end
+    return { factionID = id, name = name, description = description, reaction = standing,
+        currentReactionThreshold = barMin, nextReactionThreshold = barMax, currentStanding = value,
+        atWarWith = atWar and true or false, canToggleAtWar = canToggle and true or false,
+        isHeader = isHeader and true or false, isCollapsed = collapsed and true or false,
+        isHeaderWithRep = hasRep and true or false, isWatched = watched and true or false,
+        isChild = isChild and true or false, hasBonusRepGain = false, canSetInactive = false,
+        isAccountWide = false }
+end
+Stub("C_Reputation", "GetNumFactions", function() return (GetNumFactions()) end)
+Stub("C_Reputation", "GetFactionDataByIndex", function(i) return FactionData(nil, GetFactionInfo(i)) end)
+Stub("C_Reputation", "GetFactionDataByID", function(id) return FactionData(id, GetFactionInfoByID(id)) end)
 Stub("C_Reputation", "IsMajorFaction", retFalse)
 Stub("C_Reputation", "IsFactionParagon", retFalse)
 Stub("C_Reputation", "IsFactionParagonForCurrentPlayer", retFalse)

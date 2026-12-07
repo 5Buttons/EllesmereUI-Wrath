@@ -1,7 +1,7 @@
 if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 if not EllesmereUI then return end
 -------------------------------------------------------------------------------
---  EllesmereUIForeverEssentials_FlightTimer.lua  (WoW Forever only)
+--  EllesmereUIForeverEssentials_FlightTimer.lua  (3.3.5a port)
 --  Route display with an ETA for flight-master flights: a thin track between
 --  the two ends, stops scrolling past a "you" marker. Route lengths come from
 --  the game's TaxiPath data (EllesmereUIForeverEssentials_FlightTimerData.lua);
@@ -11,6 +11,11 @@ if not EllesmereUI then return end
 --  up partway). The options page shows the same display flying a sample route
 --  on a loop. Flight Time on the Map (always on, whatever the timer's setting)
 --  puts the same estimate in a destination's tooltip on the flight map.
+--
+--  3.3.5a: the taxi map gives no node ids, so a slot's id is looked up by
+--  its name (EllesmereUI._FlightTimerNodes, enUS names: other client
+--  languages show elapsed time only), and a hop's ends are the slots at its
+--  line's ends. No early landing (the 3.3.5 server has none), no Frequent Flier.
 --
 --  Known issue: a reload, relog or crash mid-flight drops the bar for the rest
 --  of that flight. The client gives no destination or progress for a flight
@@ -32,9 +37,6 @@ local PIN_SIZE = 14
 local LOOKAHEAD = 60
 local WHITE = "Interface\\Buttons\\WHITE8x8"
 local STOP_ICON = "Interface\\Minimap\\Tracking\\FlightMaster"
--- Slow Fall's feather: "come down gently" reads as land here.
-local EXIT_ICON = "Interface\\Icons\\Spell_Magic_FeatherFall"
-local EXIT_SIZE = 28
 
 -- Preview: a real two-stop route per faction as node id / name pairs, played
 -- fast-forward in PREVIEW_SECONDS (the path the game flies between the ends).
@@ -54,22 +56,19 @@ local DEFAULTS = {
     bgR = 0.1, bgG = 0.1, bgB = 0.1, bgA = 0.8,
     borderSize = 1, borderR = 0, borderG = 0, borderB = 0,
     borderTexture = "solid", borderBehind = false,
-    exitBorderCustom = false,
-    -- Visibility controls retain the plain button border and white route marker.
-    exitBorder = true,
     showSeparator = true, separatorHeight = PIN_SIZE + 4, customSeparator = false,
     -- destText / timeText: "none" hides; any other value (older saves hold a
     -- side from the retired bar style) shows.
     destText = "show", destSize = 12, destX = 0, destY = 0,
     timeText = "show", timeSize = 12, timeX = 0, timeY = 0,
-    showTotal = false, earlyExit = true, fade = false,
+    showTotal = false, fade = false,
 }
 
 local BAR_TEXTURES, BAR_TEXTURE_NAMES, BAR_TEXTURE_ORDER = EllesmereUI.BuildBarTextureTables()
 
 local routes = EllesmereUI._FlightTimerRoutes
 local bar, events, ticker, hooked
-module.FT_Bar = function() return bar end -- read only: Click to Edit Anything's time and exit elements
+module.FT_Bar = function() return bar end -- read only: Click to Edit Anything's time element
 local pending   -- destination picked on the flight map, waiting for takeoff
 local flight    -- the flight in progress
 
@@ -93,14 +92,9 @@ local function Speed()
     return Read().speed or DEFAULT_SPEED
 end
 
--- Frequent Flier, node 110300 of the Adventure Legacy tree (1188), makes
--- flight path mounts 20% faster. Legacy perks are bought per character. Both
--- lookups may return nothing (a character with no config for the tree), so a
--- missing answer reads as no perk rather than erroring at takeoff.
+-- 3.3.5a: no Frequent Flier (a Retail legacy perk).
 local function SpeedMultiplier()
-    local configID = C_Traits.GetConfigIDByTreeID(1188)
-    local node = configID and C_Traits.GetNodeInfo(configID, 110300)
-    return (node and node.activeRank or 0) > 0 and 1.2 or 1
+    return 1
 end
 
 local function FormatTime(sec)
@@ -142,28 +136,41 @@ end
 -- Also returns every node on the way, start first, each with the yards flown
 -- to reach it (nil once a hop is missing), and the route's key: its node ids
 -- in order ("80:25:30"), nil when one is unknown.
+local nodeIDs = EllesmereUI._FlightTimerNodes
+
+-- The slot whose node sits at x, y on the taxi map (a hop line's end).
+local function SlotAt(x, y)
+    local best, dist
+    for i = 1, NumTaxiNodes() do
+        local nx, ny = TaxiNodePosition(i)
+        local d = nx and (nx - x) ^ 2 + (ny - y) ^ 2
+        if d and (not dist or d < dist) then best, dist = i, d end
+    end
+    return best
+end
+
 local function RouteInfo(slot)
     local hops = GetNumRoutes(slot)
-    if hops < 1 then return nil end
-    -- The taxi UI can open without a map id; no id means no route lookup.
-    local mapID = GetTaxiMapID and GetTaxiMapID()
-    local nodes = mapID and C_TaxiMap and C_TaxiMap.GetAllTaxiNodes(mapID)
-    local idBySlot = {}
-    for _, node in ipairs(nodes or idBySlot) do
-        idBySlot[node.slotIndex] = node.nodeID
-    end
+    if not hops or hops < 1 then return nil end
     local yards = 0
     local key
-    local points = { { name = TaxiNodeName(TaxiGetNodeSlot(slot, 1, true)), yards = 0 } }
+    local hopSlots = {}
     for hop = 1, hops do
-        local toSlot = TaxiGetNodeSlot(slot, hop, false)
-        local from = idBySlot[TaxiGetNodeSlot(slot, hop, true)]
-        local to = idBySlot[toSlot]
+        hopSlots[hop] = SlotAt(TaxiGetDestX(slot, hop), TaxiGetDestY(slot, hop))
+    end
+    local start = SlotAt(TaxiGetSrcX(slot, 1), TaxiGetSrcY(slot, 1))
+    local points = { { name = start and TaxiNodeName(start), yards = 0 } }
+    local fromSlot = start
+    for hop = 1, hops do
+        local toSlot = hopSlots[hop]
+        local from = fromSlot and nodeIDs[TaxiNodeName(fromSlot)]
+        local to = toSlot and nodeIDs[TaxiNodeName(toSlot)]
         if hop == 1 then key = from end
         key = key and to and (key .. ":" .. to)
         local hopYards = from and to and routes[from * 10000 + to]
         yards = yards and hopYards and yards + hopYards
-        points[#points + 1] = { name = TaxiNodeName(toSlot), yards = yards }
+        points[#points + 1] = { name = toSlot and TaxiNodeName(toSlot), yards = yards }
+        fromSlot = toSlot
     end
     return yards and yards > 0 and yards or nil, points, key
 end
@@ -258,7 +265,7 @@ local function LayoutRoute(b, fl)
     end
 
     -- Where each stop sits comes from its arrival time, known only with route
-    -- lengths and an ETA. After an early landing request the route ends at the
+    -- lengths and an ETA. After a missed landing (flight.early) the route ends at the
     -- next stop; stops already passed would keep sliding out, so the strip
     -- and "you" go entirely.
     local moving = points and fl.eta and fl.yards and not fl.early
@@ -327,32 +334,17 @@ local function LayoutRoute(b, fl)
     b.you.label:SetPoint("BOTTOM", b, "CENTER", 0, math.max(height, Get("trackHeight")) / 2 + 2)
 end
 
-local RequestLanding -- the early exit button's click; defined with the flight code
-
--- Separate hosts let size 0 hide the border without hiding the track or button.
-local function StyleBorder(owner, isExit)
+-- A separate host lets size 0 hide the border without hiding the track.
+local function StyleBorder(owner)
     local PP = EllesmereUI.PP
     local host = owner.travelBorder
-    if isExit and not Get("exitBorder") then
-        PP.HideBorder(owner)
-        if host then EllesmereUI.HideBorderStyle(host); host:Hide() end
-        return
-    end
     -- A saved style (including Solid) opts into exact sizing; old sizes stay capped.
-    local custom
-    if isExit then
-        custom = Get("exitBorderCustom")
-    else
-        custom = Read().borderTexture ~= nil or Get("borderSizePx")
-    end
+    local custom = Read().borderTexture ~= nil or Get("borderSizePx")
     if not custom then
         if host then EllesmereUI.HideBorderStyle(host); host:Hide() end
-        local size, r, g, b = 1, 0, 0, 0
-        if not isExit then
-            local cap = math.floor((Get("trackHeight") / (PP.mult or 1) - 1) / 2)
-            size = math.max(0, math.min(Get("borderSize"), cap))
-            r, g, b = Get("borderR"), Get("borderG"), Get("borderB")
-        end
+        local cap = math.floor((Get("trackHeight") / (PP.mult or 1) - 1) / 2)
+        local size = math.max(0, math.min(Get("borderSize"), cap))
+        local r, g, b = Get("borderR"), Get("borderG"), Get("borderB")
         if PP.GetBorders(owner) then
             PP.UpdateBorder(owner, size, r, g, b, 1)
         else
@@ -369,39 +361,9 @@ local function StyleBorder(owner, isExit)
     end
     host:SetFrameLevel(Get("borderBehind") and math.max(0, owner:GetFrameLevel() - 1) or owner:GetFrameLevel() + 1)
     local size, tex = Get("borderSize"), Get("borderTexture")
-    local prefix = isExit and "exitBorder" or "borderTexture"
     EllesmereUI.ApplyBorderStyle(host, size, Get("borderR"), Get("borderG"), Get("borderB"), 1, tex,
-        Get(prefix .. "Offset"), Get(prefix .. "OffsetY"), Get("borderTextureShiftX"), Get("borderTextureShiftY"),
+        Get("borderTextureOffset"), Get("borderTextureOffsetY"), Get("borderTextureShiftX"), Get("borderTextureShiftY"),
         nil, nil, nil, EllesmereUI.BorderPx(Get("borderSizePx"), size, tex))
-end
-
--- Early exit button right of the bar, built on first enable. Greyed out once a
--- landing is requested, as Blizzard's leave button does.
-local function StyleExit(b, fl)
-    local btn = b.exit
-    if not Get("earlyExit") then
-        if btn then btn:Hide() end
-        return
-    end
-    if not btn then
-        btn = CreateFrame("Button", nil, b)
-        btn:SetSize(EXIT_SIZE, EXIT_SIZE)
-        btn:SetPoint("LEFT", b, "RIGHT", PIN_SIZE / 2 + 6, 0)
-        btn:SetNormalTexture(EXIT_ICON)
-        btn:GetNormalTexture():SetTexCoord(0.08, 0.92, 0.08, 0.92) -- trim the icon frame
-        btn:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
-        btn:SetScript("OnClick", function() RequestLanding(b) end)
-        btn:SetScript("OnEnter", function(self)
-            EllesmereUI.ShowWidgetTooltip(self, EllesmereUI.L("Land at the next flight point"))
-        end)
-        btn:SetScript("OnLeave", function() EllesmereUI.HideWidgetTooltip() end)
-        b.exit = btn
-    end
-    StyleBorder(btn, true)
-    local done = fl and fl.early
-    btn:SetEnabled(not done)
-    btn:SetAlpha(done and 0.4 or 1)
-    btn:Show()
 end
 
 local function StyleBar(b, fl)
@@ -417,8 +379,7 @@ local function StyleBar(b, fl)
     track.bg:SetTexture(EllesmereUI.ResolveTexturePath(BAR_TEXTURES, Get("bgTexture"), WHITE))
     track.bg:SetVertexColor(Get("bgR"), Get("bgG"), Get("bgB"), Get("bgA"))
     StyleBorder(track)
-    -- The time sits left of the track, mirroring the early exit button on the
-    -- right; under the track is the stop names' lane.
+    -- The time sits left of the track; under the track is the stop names' lane.
     b.time:SetShown(Get("timeText") ~= "none")
     StyleFont(b.time, Get("timeSize"))
     b.time:ClearAllPoints()
@@ -441,7 +402,6 @@ local function StyleBar(b, fl)
     elseif spark then
         spark:Hide()
     end
-    StyleExit(b, fl)
 end
 
 -- An invisible box around the whole display, sized by StyleBar: the unlock
@@ -622,31 +582,6 @@ local function StartFlight(yards, points, key)
     if not ticker then ticker = C_Timer.NewTicker(1, UpdateText) end
 end
 
--- An early landing stops at the next node on the way: the timer and the
--- route end there instead. Nothing is learned from it.
--- Assumes the server lands at the very next node: a request made right on top
--- of one may land at the node after, and the bar then ends early.
-local function Retarget(b, fl)
-    fl.early = true
-    -- A learned time is the whole route's: the live speed paces the rest.
-    fl.learned = nil
-    local points = fl.points
-    if points and fl.yards and fl.eta then
-        -- The yards flown: summed from the live speed on a real flight, by the clock in the preview.
-        local flown = fl.flown or (GetTime() - fl.start) / fl.eta * fl.yards
-        for i, p in ipairs(points) do
-            if p.yards and p.yards > flown then
-                for j = #points, i + 1, -1 do points[j] = nil end
-                fl.eta = fl.eta * p.yards / fl.yards
-                fl.yards = p.yards
-                ArmTimer(b, fl)
-                break
-            end
-        end
-    end
-    StyleBar(b, fl)
-end
-
 -- Saves a route's time (secs: without Frequent Flier). The first flight is
 -- taken as it is; a later one within a tenth of the saved time moves it
 -- halfway (a landing edge jitters by a second), and one further off replaces
@@ -713,7 +648,7 @@ end
 --  length at the shared speed), whether or not the timer is on (both are
 --  learned only from flights the timer follows; until then the speed is the
 --  built-in one). The line goes in the Taxi frame, the flight map
---  WoW Forever's flight masters open (Blizzard_FlightMap is not covered).
+--  3.3.5's flight masters open.
 --  The hook is set up once at login and runs only on a destination's hover.
 -------------------------------------------------------------------------------
 local tipHooked = false
@@ -736,12 +671,6 @@ local function Apply()
     if Enabled() then
         if not hooked then
             hooksecurefunc("TakeTaxiNode", OnTakeTaxiNode)
-            hooksecurefunc("TaxiRequestEarlyLanding", function()
-                if flight then
-                    Retarget(bar, flight)
-                    UpdateText()
-                end
-            end)
             hooked = true
         end
         if not events then
@@ -779,10 +708,8 @@ end
 StartPreviewFlight = function()
     local v = preview
     local fl, points = v.flight, v.points
-    -- An early landing cuts the route short: refill it from the full one.
     for i, p in ipairs(v.route) do points[i] = p end
-    for i = #v.route + 1, #points do points[i] = nil end
-    fl.points, fl.yards, fl.start, fl.early = points, v.yards, GetTime(), nil
+    fl.points, fl.yards, fl.start = points, v.yards, GetTime()
     fl.eta = PREVIEW_SECONDS
     fl.lookahead = LOOKAHEAD * PREVIEW_SECONDS / (v.yards / Speed())
     ArmTimer(v.bar, fl)
@@ -808,23 +735,6 @@ local function PreviewHide()
     preview.bar.clip.glide:Stop()
 end
 
--- The preview's early exit button lands the sample flight at its next stop.
-local function PreviewLanding()
-    local fl = preview.flight
-    if fl.early then return end
-    Retarget(preview.bar, fl)
-    PreviewTick()
-end
-
-RequestLanding = function(b)
-    if b == bar then
-        -- The hook on TaxiRequestEarlyLanding retargets the bar.
-        if flight and not flight.early then TaxiRequestEarlyLanding() end
-    else
-        PreviewLanding()
-    end
-end
-
 -- force: draw while the header is still being built (not shown yet).
 RefreshPreview = function(force)
     local v = preview
@@ -834,9 +744,9 @@ end
 
 RefreshPreviewNow = function()
     local v = preview
-    -- Scaled down when the bar, the time on its left and the early exit
-    -- button on its right are wider than the header.
-    local w = Get("width") + 2 * (PIN_SIZE / 2 + 6 + EXIT_SIZE)
+    -- Scaled down when the bar and the time on its left (room kept on both
+    -- sides, centred) are wider than the header.
+    local w = Get("width") + 2 * (PIN_SIZE / 2 + 34)
     local pw = v.view:GetParent():GetWidth()
     local available = (pw > 0 and pw) or v.availableWidth or w + 40
     local scale = math.min(1, math.max(100, available - 40) / w)
