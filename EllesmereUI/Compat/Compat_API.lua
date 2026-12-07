@@ -843,6 +843,9 @@ end
 CItem.GetItemGUID = function() return "" end
 
 local CCont = NS("C_Container")
+-- 3.3.5 has no item search: SetItemSearch keeps the text (lowercased) and
+-- GetContainerItemInfo marks items whose name does not contain it isFiltered.
+local searchText = ""
 CCont.GetContainerNumSlots = function(bag) return GetContainerNumSlots(bag) end
 CCont.GetContainerNumFreeSlots = function(bag) return GetContainerNumFreeSlots(bag) end
 CCont.GetContainerItemLink = function(bag, slot) return GetContainerItemLink(bag, slot) end
@@ -851,16 +854,18 @@ CCont.GetContainerItemInfo = function(bag, slot)
     local texture, count, locked, quality, readable, lootable, link = GetContainerItemInfo(bag, slot)
     if not texture then return nil end
     link = link or GetContainerItemLink(bag, slot)
-    local sellPrice
+    local sellPrice, name
     if link then
-        local _, _, q, _, _, _, _, _, _, _, price = GetItemInfo(link)
+        local n, _, q, _, _, _, _, _, _, _, price = GetItemInfo(link)
         if not quality or quality < 0 then quality = q end
-        sellPrice = price
+        sellPrice, name = price, n
     end
+    local filtered = searchText ~= "" and not (name and strfind(strlower(name), searchText, 1, true))
     return {
         iconFileID = texture, stackCount = count or 1, isLocked = locked and true or false,
         quality = quality, isReadable = readable and true or false, hasLoot = lootable and true or false,
-        hyperlink = link, isFiltered = false, hasNoValue = sellPrice == 0, itemID = ItemID(link), isBound = false,
+        hyperlink = link, isFiltered = filtered and true or false, hasNoValue = sellPrice == 0,
+        itemID = ItemID(link), isBound = false,
     }
 end
 -- C_MerchantFrame.SellAllJunkItems: every grey with a sell price in the bags,
@@ -888,8 +893,13 @@ CCont.UseContainerItem = function(bag, slot, ...) return UseContainerItem(bag, s
 CCont.SplitContainerItem = function(bag, slot, n) return SplitContainerItem(bag, slot, n) end
 CCont.ContainerIDToInventoryID = function(bag) return ContainerIDToInventoryID(bag) end
 CCont.GetBagName = function(bag) return GetBagName(bag) end
--- No native search, sort or sort direction on 3.3.5.
-CCont.SetItemSearch = noop
+-- The search applies at once; INVENTORY_SEARCH_UPDATE (synthetic) tells the
+-- windows to repaint, as the retail client reports its own search.
+CCont.SetItemSearch = function(text)
+    searchText = strlower(strtrim(text or ""))
+    C.FireSynthetic("INVENTORY_SEARCH_UPDATE")
+end
+-- No native sort or sort direction on 3.3.5.
 CCont.SortBags = noop
 CCont.SortBank = noop
 CCont.SetSortBagsRightToLeft = noop

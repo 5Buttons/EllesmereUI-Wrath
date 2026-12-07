@@ -60,6 +60,11 @@ return {
             return it[2], link(it), it[3], it[4], 1, it[5], it[6], it[7], it[8], it[9], it[10]
         end,
         GetItemIcon = function(item) local it = find(item); return it and it[9] end,
+        -- The macro icon lists (client data): a few of each kind.
+        GetNumMacroIcons = function() return 40 end,
+        GetMacroIconInfo = function(i) return "Interface\\Icons\\Spell_Nature_Icon" .. i end,
+        GetNumMacroItemIcons = function() return 20 end,
+        GetMacroItemIconInfo = function(i) return "Interface\\Icons\\INV_Misc_Icon" .. i end,
         GetItemCount = function(item)
             local it = find(item)
             if not it then return 0 end
@@ -151,21 +156,41 @@ return {
             end
             return #hot
         end
-        local n = poke(main, "bags")
-        H.expect(n >= 6, "only " .. n .. " hoverable widgets in the bag window")
-
-        -- Search box
+        -- Search box: a name match stays, the rest dims or goes.
         local search = G.EUI_BagSearchBox
+        H.expect(search and H.visible(search), "the bag search box is not shown")
         if search and H.visible(search) then
             H.phase = "search"
+            -- Items drawn at full alpha, by icon: the match stays, the rest dims or goes.
+            local function shownIcons()
+                local out = {}
+                for _, w in ipairs(H.findAll(function(w)
+                    return w.GetObjectType and w:GetObjectType() == "Texture" and H.visible(w)
+                        and type(w:GetTexture()) == "string" and w:GetTexture():find("INV_[%w_]+$")
+                        and under(w, main)
+                end)) do
+                    local q, a = w, 1
+                    while q and q ~= main do a = a * (q:GetAlpha() or 1); q = q:GetParent() end
+                    if a > 0.5 then out[w:GetTexture():match("(INV_[%w_]+)$")] = true end
+                end
+                return out
+            end
             search:SetText("cloth")
             local f = search:GetScript("OnTextChanged")
             if f then H.call(f, search, true) end
             H.run(0.5)
+            local icons = shownIcons()
+            H.out(("  search 'cloth': linen %s, hearthstone %s"):format(
+                tostring(icons.INV_Fabric_Linen_01), tostring(icons.INV_Misc_Rune_01)))
+            H.expect(icons.INV_Fabric_Linen_01, "the search hides its match (Linen Cloth)")
+            H.expect(not icons.INV_Misc_Rune_01, "the search 'cloth' still shows the Hearthstone")
             search:SetText("")
             if f then H.call(f, search, true) end
             H.run(0.5)
         end
+
+        local n = poke(main, "bags")
+        H.expect(n >= 6, "only " .. n .. " hoverable widgets in the bag window")
 
         -- Merchant: OpenBackpack on show, CloseBackpack on hide (bags closed first)
         H.call(G.CloseAllBags)
@@ -209,6 +234,24 @@ return {
         ev("BAG_UPDATE", 0)
         ev("PLAYER_REGEN_ENABLED")
         H.call(G.CloseAllBags)
+
+        -- The icon picker (a custom category's icon): the game's macro icons.
+        H.phase = "icon picker"
+        local picked
+        local handle = H.call(EUI.ShowIconPicker, { onPick = function(icon) picked = icon end })
+        H.run(0.5)
+        local cells = H.findAll(function(w)
+            return w.value ~= nil and w.GetScript and w:HasScript("OnClick") and w:GetScript("OnClick") and H.visible(w)
+        end)
+        H.out(("  icon picker: %d icon cells shown"):format(#cells))
+        H.expect(#cells >= 20, "the icon picker shows only " .. #cells .. " icons")
+        if cells[1] then H.call(cells[1]:GetScript("OnClick"), cells[1], "LeftButton", false) end
+        H.run(0.3)
+        H.out("  icon picker: picked " .. tostring(picked))
+        if EUI.IconPickerShown and EUI.IconPickerShown() and EUI.CloseIconPicker then
+            H.call(EUI.CloseIconPicker, handle)
+        end
+        H.run(0.3)
 
         -- Options: every Bags page
         H.phase = "options"

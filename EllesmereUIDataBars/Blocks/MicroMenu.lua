@@ -838,20 +838,10 @@ ns.BlockFactories.micromenu = function(blockCfg, slot, content, barCtx)
     -- The guild emblem over the tinted tabard banner (Blizzard style in a guild),
     -- placed as Blizzard's guild button places it: 12x14, 2px up, on 32x40 art,
     -- here trimmed to its middle 2/3. Re-textured only when the banner repainted.
-    local function PaintGuildEmblem(icon, frame, painted, w, h)
-        if not icon._edbTint then
-            if guildEmblem then guildEmblem:Hide() end
-            return
-        end
-        if not guildEmblem then
-            guildEmblem = frame:CreateTexture(nil, "OVERLAY", nil, 1)
-            painted = true
-        end
-        if painted then SetSmallGuildTabardTextures("player", guildEmblem) end
-        guildEmblem:SetSize(w * 0.5625, h * 0.525)
-        guildEmblem:ClearAllPoints()
-        guildEmblem:SetPoint("CENTER", icon, "CENTER", 0, h * 0.075)
-        guildEmblem:Show()
+    -- 3.3.5: no small emblem art (SetSmallGuildTabardTextures; the client's emblems
+    -- are tabard halves only), so the banner shows without one.
+    local function PaintGuildEmblem()
+        if guildEmblem then guildEmblem:Hide() end
     end
 
     -- Blizzard style: a shown counter sits above its icon (new blocks seed the
