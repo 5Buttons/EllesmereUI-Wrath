@@ -865,8 +865,7 @@ EllesmereUI.HELD_BACK_ADDONS = {
 EllesmereUI.PORT_UNSHIPPED_ADDONS = {
     EllesmereUICooldownManager = true, EllesmereUIAuraBuffReminders = true, EllesmereUIForeverEssentials = true,
     EllesmereUIBlizzardSkin = true, EllesmereUIFriends = true,
-    EllesmereUIMythicTimer = true, EllesmereUIQuestTracker = true,
-    EllesmereUIDamageMeters = true, EllesmereUIQuickdraw = true,
+    EllesmereUIMythicTimer = true, EllesmereUIDamageMeters = true, EllesmereUIQuickdraw = true,
     EllesmereUIGroupFinder = true, EllesmereUIPartyMode = true,
     EllesmereUISimpleLootCouncil = true,
 }
