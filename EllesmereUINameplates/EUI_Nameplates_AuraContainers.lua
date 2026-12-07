@@ -1240,7 +1240,7 @@ end
 ------------------------------------------------------------------------------
 
 local function FlowDir(token)
-    local FD = AnchorUtil.FlowDirection
+    local FD = EllesmereUI.AuraKit.FlowDirection
     if token == "LEFT" then return FD.Left end
     if token == "UP" then return FD.Up end
     if token == "DOWN" then return FD.Down end
@@ -2513,13 +2513,9 @@ boot:SetScript("OnEvent", function(self, event)
         self:UnregisterEvent("PLAYER_LOGIN")
         AK = AK or EllesmereUI.AuraKit
         if not AK then return end
-        if AuraContainerSortMethod then
-            SORT_IMPORTANT = AuraContainerSortMethod.ImportantOnly
-            SORT_DEFAULT = AuraContainerSortMethod.Default
-        end
-        if AuraContainerSortDirection then
-            SORT_DIR = AuraContainerSortDirection.Normal
-        end
+        SORT_IMPORTANT = AK.SortMethod.ImportantOnly
+        SORT_DEFAULT = AK.SortMethod.Default
+        SORT_DIR = AK.SortDirection.Normal
         for i = 1, #KINDS do
             AK.styles["np:" .. KINDS[i]] = BuildNPStyle(KINDS[i])
         end

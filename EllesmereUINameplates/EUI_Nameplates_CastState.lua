@@ -439,47 +439,23 @@ local function SetupAuraCVars()
         ns.RefreshHitboxSize()
     end
     ApplyNamePlateClickArea()
-    -- Prevent Blizzard resetting nameplate sizes on display changes (jitter).
-    if NamePlateDriverFrame then
-        NamePlateDriverFrame:UnregisterEvent("DISPLAY_SIZE_CHANGED")
-        NamePlateDriverFrame:UnregisterEvent("CVAR_UPDATE")
-        hooksecurefunc(NamePlateDriverFrame, "UpdateNamePlateOptions", ApplyNamePlateClickArea)
-        -- Suppress Blizzard class resource bar setup on our nameplates
-        if NamePlateDriverFrame.SetupClassNameplateBars then
-            hooksecurefunc(NamePlateDriverFrame, "SetupClassNameplateBars", function(self)
-                if self.classNamePlatePowerBar then
-                    self.classNamePlatePowerBar:Hide()
-                    self.classNamePlatePowerBar:UnregisterAllEvents()
-                end
-                if self.classNamePlateMechanicFrame then
-                    self.classNamePlateMechanicFrame:Hide()
-                    self.classNamePlateMechanicFrame:UnregisterAllEvents()
-                end
-                if self.classNamePlateAlternatePowerBar then
-                    self.classNamePlateAlternatePowerBar:Hide()
-                    self.classNamePlateAlternatePowerBar:UnregisterAllEvents()
-                end
-            end)
-        end
-        -- Suppress the Blizzard UnitFrame before our NAME_PLATE_UNIT_ADDED fires
-        -- so its initial layout pass never affects nameplate bounds. Any other
-        -- unit gets back what an earlier enemy parked on this pooled UnitFrame.
-        hooksecurefunc(NamePlateDriverFrame, "OnNamePlateAdded", function(_, addedUnit)
-            if not addedUnit or addedUnit == "preview" then return end
-            local np = C_NamePlate.GetNamePlateForUnit(addedUnit)
-            if not np then return end
-            ns.NP_HideBehindCameraIcon(np.UnitFrame)
-            local enemy = UnitCanAttack("player", addedUnit)
-            if enemy then
-                ns.HideBlizzardFrame(np, addedUnit)
-            else
-                ns.NP_ReclaimBlizzardFrame(np.UnitFrame)
-            end
-            -- After Blizzard's own hit-test points, on the tick the unit is assigned.
-            ns.NP_ApplyHitBounds(np, enemy)
-        end)
-    end
     ns.ApplyNamePlateClickArea = ApplyNamePlateClickArea
+end
+
+-- 3.3.5: no NamePlateDriverFrame. The manager runs this first on NAME_PLATE_UNIT_ADDED:
+-- park the native parts before the plate's first layout pass; any other unit gets back
+-- what an earlier enemy parked on this plate.
+function ns.NP_OnNamePlateAdded(addedUnit)
+    local np = C_NamePlate.GetNamePlateForUnit(addedUnit)
+    if not np then return end
+    ns.NP_HideBehindCameraIcon(np.UnitFrame)
+    local enemy = UnitCanAttack("player", addedUnit)
+    if enemy then
+        ns.HideBlizzardFrame(np, addedUnit)
+    else
+        ns.NP_ReclaimBlizzardFrame(np.UnitFrame)
+    end
+    ns.NP_ApplyHitBounds(np, enemy)
 end
 
 --- Pet and minion nameplate CVars: the two pet toggles' own, never the login or

@@ -120,10 +120,9 @@ local function HideBlizzardFrame(nameplate, unit)
     -- the kept-alive SoftTargetFrame icon is driven by exactly those events
     -- (the OnEvent script itself stays -- Blizzard set it, and
     -- UnregisterAllEvents clears registrations only).
+    -- 3.3.5: the native plate has no soft targets; its parts are drawn by the client,
+    -- not by events, so the container's alpha 0 is what hides them.
     uf:UnregisterAllEvents()
-    uf:RegisterEvent("PLAYER_TARGET_CHANGED")
-    uf:RegisterEvent("PLAYER_SOFT_FRIEND_CHANGED")
-    uf:RegisterEvent("PLAYER_SOFT_ENEMY_CHANGED")
     -- The cast bar is its own frame with its own registrations (we render our own). It lives
     -- at CastBarsContainer.castBar; the driver's SetUnit re-registers it on reacquisition.
     local blizzCastBar = uf.castBar or (uf.CastBarsContainer and uf.CastBarsContainer.castBar)
@@ -252,18 +251,25 @@ castFallbackFrame:SetScript("OnUpdate", function(self, elapsed)
     local textAccum = self._textAccum + elapsed
     local doText = textAccum >= 0.1
     self._textAccum = doText and 0 or textAccum
+    -- 3.3.5 (no duration objects): the bar runs in seconds from the cast's start and end
+    -- times; a cast fills up with the time spent, a channel drains with the time left.
+    local now = GetTime() * 1000
     for plate in pairs(_fallbackPlates) do
-        if plate.isCasting and plate.unit and plate.nameplate then
-            local bc = plate.nameplate.UnitFrame and plate.nameplate.UnitFrame.castBar
-            if bc and bc:IsShown() then
-                plate.cast:SetMinMaxValues(bc:GetMinMaxValues())
-                plate.cast:SetValue(bc:GetValue())
+        if plate.isCasting and plate.unit then
+            local castName, _, _, startMS, endMS = UnitCastingInfo(plate.unit)
+            local channel = false
+            if type(castName) == "nil" then
+                castName, _, _, startMS, endMS = UnitChannelInfo(plate.unit)
+                channel = true
+            end
+            if castName and startMS and endMS and endMS > startMS then
+                local total = (endMS - startMS) / 1000
+                local spent = (now - startMS) / 1000
+                if spent < 0 then spent = 0 elseif spent > total then spent = total end
+                plate.cast:SetMinMaxValues(0, total)
+                plate.cast:SetValue(channel and (total - spent) or spent)
                 -- Keep spell name + target current in fallback mode.
-                if doText and plate.UpdateCastText then
-                    local castName = UnitCastingInfo(plate.unit)
-                    if type(castName) == "nil" then castName = UnitChannelInfo(plate.unit) end
-                    plate:UpdateCastText(castName)
-                end
+                if doText and plate.UpdateCastText then plate:UpdateCastText(castName) end
             else
                 if not plate._interrupted then
                     plate.cast:Hide()

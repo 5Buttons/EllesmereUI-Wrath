@@ -1556,8 +1556,49 @@ end)
 
 -- Nameplates: awesome_wotlk provides the real namespace (NS wraps it);
 -- without it the nameplate backend fills these in (Phase 5).
+--
+-- Retail plates carry Blizzard's unit frame as plate.UnitFrame, which the
+-- suite hides, parks and restores. A 3.3.5 plate draws its parts itself (two
+-- StatusBars, then threat, border, cast border, cast shield, cast icon,
+-- highlight, name, level, boss, raid and elite regions), so each plate gets a
+-- container frame holding them under the retail keys; every plate handed out
+-- has one, its unit set (UnitFrame.unit). Regions and frames reparent on 3.3.5.
+local function NativeUnitFrame(plate)
+    if not plate then return plate end
+    local uf = rawget(plate, "UnitFrame")
+    if not uf then
+        uf = CreateFrame("Frame", nil, plate)
+        uf:SetAllPoints(plate)
+        local health, cast = plate:GetChildren()
+        local threat, border, castBorder, castShield, castIcon, highlight, name, level, boss, raid, elite
+            = plate:GetRegions()
+        for _, part in ipairs({ health, cast, threat, border, castBorder, castShield, castIcon, highlight,
+                                 name, level, boss, raid, elite }) do
+            if part and part ~= uf then part:SetParent(uf) end
+        end
+        uf.healthBar, uf.castBar, uf.name, uf.levelText = health, cast, name, level
+        uf.aggroHighlight, uf.RaidTargetFrame, uf.ClassificationFrame = threat, raid, elite
+        uf.HealthBarsContainer = health and { healthBar = health } or nil
+        plate.UnitFrame = uf
+    end
+    uf.unit = plate.unit
+    return plate
+end
+C.NativeUnitFrame = NativeUnitFrame
 do
     local NP = NS("C_NamePlate")
+    if C.HAS_AWESOME then
+        local real = _G.C_NamePlate
+        NP.GetNamePlateForUnit = function(unit) return NativeUnitFrame(real.GetNamePlateForUnit(unit)) end
+        NP.GetNamePlates = function()
+            local list = real.GetNamePlates()
+            if list then for _, plate in pairs(list) do NativeUnitFrame(plate) end end
+            return list
+        end
+        if real.GetNamePlateByGUID then
+            NP.GetNamePlateByGUID = function(guid) return NativeUnitFrame(real.GetNamePlateByGUID(guid)) end
+        end
+    end
     if NP.GetNamePlates == nil then NP.GetNamePlates = function() return {} end end
     if NP.GetNamePlateForUnit == nil then NP.GetNamePlateForUnit = retNil end
     if NP.SetNamePlateSize == nil then NP.SetNamePlateSize = noop end

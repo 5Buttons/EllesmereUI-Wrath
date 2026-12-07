@@ -252,7 +252,6 @@ end
 factionFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 factionFrame:RegisterEvent("ZONE_CHANGED_NEW_AREA")
 factionFrame:RegisterEvent("PLAYER_DIFFICULTY_CHANGED")
-factionFrame:RegisterEvent("ROLE_CHANGED_INFORM")
 factionFrame:RegisterEvent("PLAYER_ROLES_ASSIGNED")
 factionFrame:RegisterEvent("GROUP_ROSTER_UPDATE")
 -- The cached tank-role verdict is spec-derived for the player (effective
@@ -269,7 +268,6 @@ factionFrame:SetScript("OnEvent", function(_, event, unit)
     if event == "PLAYER_ENTERING_WORLD"
     or event == "ZONE_CHANGED_NEW_AREA"
     or event == "PLAYER_DIFFICULTY_CHANGED"
-    or event == "ROLE_CHANGED_INFORM"
     or event == "PLAYER_ROLES_ASSIGNED"
     or event == "GROUP_ROSTER_UPDATE" then
         RefreshThreatContextAndPlateColors()
@@ -408,6 +406,8 @@ manager:SetScript("OnEvent", function(self, event, unit)
     if event == "NAME_PLATE_UNIT_ADDED" then
         local nameplate = C_NamePlate.GetNamePlateForUnit(unit)
         if not nameplate then return end
+        ns.NP_OnNamePlateAdded(unit)
+        ns.NP_FriendlyOnPlateAdded(unit)
         -- Re-added without a REMOVED: clear what this token or nameplate still holds.
         -- A friendly watcher left running would promote this unit a second time.
         local wasPending = pendingWatchers[unit]
@@ -476,6 +476,7 @@ manager:SetScript("OnEvent", function(self, event, unit)
             ns._cachedFocusPlate = plate
         end
     elseif event == "NAME_PLATE_UNIT_REMOVED" then
+        ns.NP_FriendlyOnPlateRemoved(unit)
         questMobCache[unit] = nil
         ns._questObjText[unit] = nil
         if ns._questObjectiveTypeEnabled then ns._questObjType[unit] = nil end
