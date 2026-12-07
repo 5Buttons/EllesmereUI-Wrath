@@ -251,11 +251,7 @@ ns.BlockFactories.currency = function(blockCfg, slot, content, barCtx)
                 end
                 return
             end
-            if C_CurrencyInfo and C_CurrencyInfo.OpenCurrencyPanel then
-                C_CurrencyInfo.OpenCurrencyPanel()
-            elseif ToggleCharacter then
-                ToggleCharacter("TokenFrame")
-            end
+            ToggleCharacter("TokenFrame")
         end
     end)
 

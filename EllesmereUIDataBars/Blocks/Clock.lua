@@ -348,17 +348,11 @@ ns.BlockFactories.clock = function(blockCfg, slot, content, barCtx)
         end
         ns.Tip_AddLine(" ")
         local dailyReset = 0
-        if GetQuestResetTime then dailyReset = GetQuestResetTime() or 0 end
+        dailyReset = GetQuestResetTime() or 0
         if dailyReset > 0 then
             ns.Tip_AddDouble(L["DAILY_RESET"], ns.FormatTimeLeft(dailyReset), 0.6, 0.6, 0.6, 1, 1, 1)
         end
-        local weeklyReset = 0
-        if C_DateAndTime and C_DateAndTime.GetSecondsUntilWeeklyReset then
-            weeklyReset = C_DateAndTime.GetSecondsUntilWeeklyReset() or 0
-        end
-        if weeklyReset > 0 then
-            ns.Tip_AddDouble(L["WEEKLY_RESET"], ns.FormatTimeLeft(weeklyReset), 0.6, 0.6, 0.6, 1, 1, 1)
-        end
+        -- 3.3.5 has no weekly reset query.
         if HasNewMail() then
             ns.Tip_AddLine(" ")
             ns.Tip_AddLine(L["YOU_HAVE_MAIL"], 1, 0.82, 0)

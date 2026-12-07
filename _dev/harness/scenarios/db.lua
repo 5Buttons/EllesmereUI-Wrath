@@ -56,6 +56,19 @@ return {
         ev("CVAR_UPDATE", "Sound_MasterVolume", "0.5")
         H.run(2)
 
+        -- The Micro Menu in Blizzard's icon style copies the micro buttons' art.
+        H.phase = "micromenu wow icons"
+        for _, bar in ipairs(ns.GetProfile().bars) do
+            for _, b in ipairs(bar.blocks) do
+                if b.type == "micromenu" then
+                    b.settings = b.settings or {}
+                    b.settings.iconStyle = "wow"
+                end
+            end
+        end
+        H.call(ns.ApplyBar, id)
+        H.run(1)
+
         -- Hover and click every block of the bar.
         local bar = G["EllesmereUIDataBarsBar" .. tostring(id)]
         H.expect(bar ~= nil and H.visible(bar), "the bar is not shown")

@@ -7,3 +7,4 @@ EllesmereUIUnitFrames
 EllesmereUIRaidFrames
 EllesmereUIActionBars
 EllesmereUIQoL
+EllesmereUIDataBars
