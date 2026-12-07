@@ -84,13 +84,6 @@ local function GoldOnMoney(_, money)
 end
 
 local function GoldOnEvent(_, event)
-    if event == "TOKEN_MARKET_PRICE_UPDATED" then
-        if C_WowTokenPublic and C_WowTokenPublic.GetCurrentMarketPrice then
-            local price = C_WowTokenPublic.GetCurrentMarketPrice()
-            goldLedger.tokenPrice = price
-        end
-        return
-    end
     for gi in pairs(goldInstances) do
         gi:QueueRefresh()
     end
@@ -103,7 +96,6 @@ local function UpdateGoldEvents()
             goldEventFrame:SetScript("OnEvent", GoldOnEvent)
         end
         goldEventFrame:RegisterEvent("BAG_UPDATE")
-        goldEventFrame:RegisterEvent("TOKEN_MARKET_PRICE_UPDATED")
         GL.Register("databars-gold", GoldOnMoney)
     else
         if goldEventFrame then goldEventFrame:UnregisterAllEvents() end
@@ -465,11 +457,7 @@ ns.BlockFactories.gold = function(blockCfg, slot, content, barCtx)
             -- session at zero.
             if mouseOver then goldButton:GetScript("OnEnter")(goldButton) end
         elseif button == "RightButton" then
-            if C_CurrencyInfo and C_CurrencyInfo.OpenCurrencyPanel then
-                C_CurrencyInfo.OpenCurrencyPanel()
-            elseif ToggleCharacter then
-                ToggleCharacter("TokenFrame")
-            end
+            ToggleCharacter("TokenFrame")
         elseif button == "LeftButton" then
             ToggleAllBags()
         end
@@ -481,9 +469,6 @@ ns.BlockFactories.gold = function(blockCfg, slot, content, barCtx)
             goldLedger.lastMoney = GL.Money()
             goldLedger.profit = 0
             goldLedger.spent = 0
-        end
-        if C_WowTokenPublic and C_WowTokenPublic.UpdateMarketPrice then
-            C_WowTokenPublic.UpdateMarketPrice()
         end
         goldInstances[self] = true
         UpdateGoldEvents()

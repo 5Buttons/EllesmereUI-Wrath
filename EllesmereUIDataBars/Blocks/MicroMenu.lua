@@ -63,7 +63,8 @@ local MM_ICON_FILE = {
 
 local mmButtonDefs = {
     { key = 'menu',    binding = 'TOGGLEGAMEMENU',    label = MAINMENU_BUTTON,                  special = true },
-    { key = 'guild',   binding = 'TOGGLEGUILD',       label = GUILD,                            info = true },
+    -- 3.3.5: no guild micro button; the guild is the Social frame's third tab.
+    { key = 'guild',   binding = 'TOGGLEGUILDTAB',    label = GUILD,                            info = true, special = true },
     { key = 'social',  binding = 'TOGGLESOCIAL',      label = SOCIAL_LABEL or SOCIAL_BUTTON,    info = true },
     { key = 'char',    binding = 'TOGGLECHARACTER0',  label = CHARACTER_BUTTON },
     -- Single combined button: PlayerSpellsMicroButton opens the merged
@@ -71,8 +72,8 @@ local mmButtonDefs = {
     { key = 'spell',   binding = 'TOGGLESPELLBOOK',   label = 'Spec / Talents / Spellbook', special = true },
     { key = 'ach',     binding = 'TOGGLEACHIEVEMENT', label = ACHIEVEMENTS },
     { key = 'quest',   binding = 'TOGGLEQUESTLOG',    label = QUEST_LOG },
-    { key = 'lfg',     binding = 'TOGGLEGROUPFINDER', label = DUNGEONS_BUTTON },
-    { key = 'pvp',     binding = 'TOGGLECHARACTER4',  label = PLAYER_V_PLAYER or PVP_OPTIONS or 'PvP', special = true },
+    { key = 'lfg',     binding = 'TOGGLELFGPARENT',   label = DUNGEONS_BUTTON },
+    { key = 'pvp',     binding = 'TOGGLECHARACTER4',  label = PLAYER_V_PLAYER or PVP_OPTIONS or 'PvP' },
     { key = 'housing', binding = 'TOGGLEHOUSINGDASHBOARD', label = HOUSING_MICRO_BUTTON or 'Housing' },
     { key = 'journal', binding = 'TOGGLEENCOUNTERJOURNAL', label = ADVENTURE_JOURNAL,            special = true },
     { key = 'pet',     binding = 'TOGGLECOLLECTIONS', label = COLLECTIONS },
@@ -90,8 +91,8 @@ end
 -- global wins). Spellbook/talents/journal MUST open via a secure click on the micro
 -- button -- addon-Lua opening taints the frame, and SetCooldown then rejects secrets inside Blizzard_SpellBookItem.
 local MM_MICRO_BUTTON_NAMES = {
-    guild   = "GuildMicroButton",
-    social  = "QuickJoinToastButton",
+    social  = "SocialsMicroButton",
+    pvp     = "PVPMicroButton",
     char    = "CharacterMicroButton",
     spell   = { "PlayerSpellsMicroButton", "SpellbookMicroButton" },
     journal = { "EJMicroButton" },
@@ -165,14 +166,9 @@ end
 -- Blizzard's guild button: in a guild with a tabard, the banner tinted with the
 -- tabard's background color (the block draws the emblem over it); otherwise
 -- the plain guild icon. The tint rides icon._edbTint for IconColor.
+-- 3.3.5: no guild micro button or tabard art: the suite's own guild icon.
 local function SetGuildArt(icon)
-    local tabard = select(10, GetGuildLogoInfo()) and C_GuildInfo.GetGuildTabardInfo("player")
-    if tabard and tabard.backgroundColor
-        and SetAtlasArt(icon, "UI-HUD-MicroMenu-GuildCommunities-GuildColor-Up") then
-        icon._edbTint = tabard.backgroundColor
-        return "micro"
-    end
-    return SetAtlasArt(icon, "UI-HUD-MicroMenu-GuildCommunities-Up") and "micro" or false
+    return false
 end
 
 -- Copies Blizzard's art for key onto icon: "micro" for padded art (micro
@@ -258,9 +254,15 @@ end
 
 local function OnlineCount(key)
     if key == "guild" then
-        if IsInGuild() then return select(2, GetNumGuildMembers()) or 0 end
+        -- 3.3.5: GetNumGuildMembers(true) is the whole roster, one number.
+        if not IsInGuild() then return end
+        local n = 0
+        for i = 1, GetNumGuildMembers(true) do
+            if select(9, GetGuildRosterInfo(i)) then n = n + 1 end
+        end
+        return n
     elseif key == "social" then
-        return (select(2, BNGetNumFriends()) or 0) + (C_FriendList.GetNumOnlineFriends() or 0)
+        return C_FriendList.GetNumOnlineFriends() or 0
     end
 end
 
@@ -292,14 +294,8 @@ do
     -- off (opt-in via Menu Elements). Professions uses the shared
     -- menu-professions art; in the Blizzard icon style both copy their own
     -- micro button's art like every other button.
-    MM_MICRO_BUTTON_NAMES.profession = "ProfessionMicroButton"
-    MM_MICRO_BUTTON_NAMES.legacy     = "LegacyMicroButton"
-    MM_ICON_FILE.legacy = "menu-legacy"
-    local extras = {
-        { key = 'profession', binding = 'TOGGLEPROFESSIONBOOK', label = PROFESSIONS_BUTTON or 'Professions',
-          icon = MM_MEDIA .. "menu-professions.tga" },
-        { key = 'legacy', binding = 'TOGGLELEGACYSYSTEM', label = LEGACY_BUTTON or 'Legacy' },
-    }
+    -- 3.3.5: no profession or legacy micro button.
+    local extras = {}
     for i, def in ipairs(mmButtonDefs) do
         if def.key == 'talent' then
             for j, extra in ipairs(extras) do
@@ -312,7 +308,8 @@ do
     end
     -- Achievements, PvP, Housing, Adventure Guide and Shop stay out of the
     -- Forever strip and options checklist. Saved settings keep their keys.
-    local FOREVER_OFF = { ach = true, pvp = true, housing = true, journal = true, shop = true }
+    -- 3.3.5 keeps Achievements and PvP; Collections does not exist.
+    local FOREVER_OFF = { housing = true, journal = true, shop = true, pet = true }
     for i = #mmButtonDefs, 1, -1 do
         local key = mmButtonDefs[i].key
         if FOREVER_OFF[key] then
@@ -389,6 +386,10 @@ mmClickFunctions.menu = function(_, button)
 end
 local function MMBlockedInCombat(button)
     return button ~= "LeftButton" or InCombatLockdown()
+end
+mmClickFunctions.guild = function(_, button)
+    if MMBlockedInCombat(button) then return end
+    ToggleFriendsFrame(3)
 end
 mmClickFunctions.spell = function(_, button)
     if MMBlockedInCombat(button) then return end
@@ -485,9 +486,8 @@ function ns.RefreshMicroMenuHider(force)
     ns.DeferUntilOOC("edb_mm_blizz", function()
         -- Build the target list without array holes (any of these globals may be absent on a given client).
         local targets = {}
-        if _G.MicroMenuContainer then targets[#targets + 1] = _G.MicroMenuContainer end
-        if _G.MainMenuBarMicroButtons then targets[#targets + 1] = _G.MainMenuBarMicroButtons end
-        if _G.MicroButtonAndBagsBar then targets[#targets + 1] = _G.MicroButtonAndBagsBar end
+        -- 3.3.5: Action Bars docks the micro buttons into its own EABMicroBar.
+        if _G.EABMicroBar then targets[#targets + 1] = _G.EABMicroBar end
         for i = 1, #targets do
             local hider = MMGetHider(targets[i])
             if hider then
@@ -612,15 +612,9 @@ local function MMOpenWhisper(charName, bnetName)
         if UIErrorsFrame then UIErrorsFrame:AddMessage(blocked, 1.0, 0.3, 0.3, 1.0) end
         return
     end
-    if bnetName and bnetName ~= "" then
-        local sendBN = (ChatFrameUtil and ChatFrameUtil.SendBNetTell) or ChatFrame_SendBNetTell
-        if sendBN then sendBN(bnetName, DEFAULT_CHAT_FRAME); return end
-    end
     if charName and charName ~= "" then
-        local sendTell = (ChatFrameUtil and ChatFrameUtil.SendTell) or ChatFrame_SendTell
-        -- Fix "Name-Realm-Realm" to "Name-Realm"
-        local target = EllesmereUI.BuildFullName(charName) or charName
-        if sendTell then sendTell(target, DEFAULT_CHAT_FRAME) end
+        -- 3.3.5: whispers go to the bare name (BuildFullName drops any realm).
+        ChatFrame_SendTell(EllesmereUI.BuildFullName(charName) or charName, DEFAULT_CHAT_FRAME)
     end
 end
 
@@ -633,68 +627,11 @@ local MM_TIP_MAX_ROWS = 30
 
 local function MMBuildSocialTip()
     local ar, ag, ab = ns.GetAccent()
-    local totalBN = BNGetNumFriends() or 0
     local totalWoW = C_FriendList.GetNumOnlineFriends() or 0
-    local playerFaction = UnitFactionGroup("player")
 
     ns.Tip_AddLine(" ")
 
-    -- Only people actually in WoW: app / other-game friends add nothing here. Same filter as the minimap tooltip (gameAccountInfo.clientProgram=="WoW").
     local shown, hidden = 0, 0
-
-    -- BNet friends in WoW. Indices are unsorted, so iterate all and filter.
-    for i = 1, totalBN do
-        local acc = C_BattleNet.GetFriendAccountInfo(i)
-        local ga  = acc and acc.gameAccountInfo
-        local inWoW = ga and ga.isOnline and ga.clientProgram == BNET_CLIENT_WOW
-        if inWoW and shown >= MM_TIP_MAX_ROWS then
-            hidden = hidden + 1
-        elseif inWoW then
-            local charName, realmName = ga.characterName, ga.realmName
-            local faction = ga.factionName
-            local icon    = FRIENDS_TEXTURE_ONLINE
-            if acc.isAFK or ga.isGameAFK  then icon = FRIENDS_TEXTURE_AFK end
-            if acc.isDND or ga.isGameBusy then icon = FRIENDS_TEXTURE_DND end
-            -- Left text carries NO |c codes so hover recolor (Tip_Show) shows; its blue rides the left-color args. Right column keeps its codes.
-            local left  = format("|T%s:16|t %s", icon, acc.accountName or "?")
-            -- A cross-faction BNet friend's characterName can be secret; format("%s", ...)
-            -- rejects it outright, so display text uses a nil'd-out copy. The real
-            -- charName below is kept whole for BuildFullName (invite/whisper). The
-            -- area name rides the same format call and the faction feeds a compare,
-            -- so a secret in either is dropped the same way: no area shown, and a
-            -- friend whose faction cannot be read is treated as not ours to invite.
-            local displayCharName, displayArea = charName, ga.areaName
-            local secretFaction = false
-            -- Character name in its class color when the class reads plain, else gold.
-            local nameText
-            local classID = ga.classID
-            local ci = displayCharName and classID
-                and C_CreatureInfo.GetClassInfo(classID)
-            if ci and ci.classFile then
-                local cc = EllesmereUI.GetClassColor(ci.classFile)
-                nameText = EllesmereUI.ColorText(displayCharName, cc.r, cc.g, cc.b)
-            else
-                nameText = format("|cffecd672%s|r", displayCharName or "?")
-            end
-            local right = format("%s %s", nameText, displayArea or "")
-            local bnetName   = acc.accountName
-            local sameFaction = (not secretFaction) and ((not faction) or (faction == playerFaction))
-            -- Fix "Name-Realm-Realm" to "Name-Realm"
-            local inviteName  = EllesmereUI.BuildFullName(charName, realmName)
-            ns.Tip_AddClickable(left, right, function(mouseButton)
-                if mouseButton == "LeftButton" then
-                    if IsShiftKeyDown() and sameFaction and inviteName then
-                        C_PartyInfo.InviteUnit(inviteName)
-                    else
-                        MMOpenWhisper(nil, bnetName)
-                    end
-                elseif mouseButton == "RightButton" and sameFaction and inviteName then
-                    MMOpenWhisper(inviteName, nil)
-                end
-            end, 0.51, 0.77, 1, 1, 1, 1)
-            shown = shown + 1
-        end
-    end
 
     -- WoW (non-BNet) friends.
     if totalWoW > 0 then
@@ -738,9 +675,7 @@ local function MMBuildSocialTip()
     end
     if hidden > 0 then ns.Tip_AddLine(EllesmereUI.Lf("...and %1$d more", hidden), 0.53, 0.53, 0.53) end
 
-    -- Left-click BNet-whispers (reaches them cross-realm/faction), right-click whispers the character directly: distinct actions, distinct labels.
     ns.Tip_AddLine(" ")
-    ns.Tip_AddDouble(L["LEFT_CLICK"],       L["WHISPER_BNET"], 1, 1, 1, ar, ag, ab)
     ns.Tip_AddDouble(L["SHIFT_LEFT_CLICK"], L["INVITE"],       1, 1, 1, ar, ag, ab)
     ns.Tip_AddDouble(L["RIGHT_CLICK"],      L["WHISPER"],      1, 1, 1, ar, ag, ab)
 end
@@ -772,7 +707,7 @@ local function MMBuildGuildTip(s)
     end
 
     local shown, hidden = 0, 0
-    for i = 1, GetNumGuildMembers() do
+    for i = 1, GetNumGuildMembers(true) do
         local name, _, _, level, _, zone, note, _, isOnline, status, class = GetGuildRosterInfo(i)
         if isOnline and shown >= MM_TIP_MAX_ROWS then
             hidden = hidden + 1
@@ -783,7 +718,7 @@ local function MMBuildGuildTip(s)
                 local cc = EllesmereUI.GetClassColor(class)
                 clr, clg, clb = cc.r, cc.g, cc.b
             end
-            local st  = (status == 1 and DEFAULT_AFK_MESSAGE) or (status == 2 and DEFAULT_DND_MESSAGE) or ""
+            local st  = status or ""  -- 3.3.5: "<AFK>" / "<DND>" text
             local cn  = name and name:match("[^-]+") or "?"
             -- Left plain (no |c): the class color rides the left-color args so the hover recolor to accent shows, like the M+ teleport rows.
             local left  = format("%s  %s %s", level or "", cn, st)

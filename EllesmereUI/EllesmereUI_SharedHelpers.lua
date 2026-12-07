@@ -1682,23 +1682,15 @@ do
     -- refuses counts as none. Readers: the Data Bars Dual Spec block and the
     -- Loadout Manager's spec group names (both list it in their stale-parent
     -- guards).
-    local NO_GROUPS = {}
+    -- 3.3.5: GetTalentTabInfo(tab, inspect, pet, group) -> name, icon, pointsSpent.
     local function ReadSpecGroup(group)
-        local configID = C_SpecializationInfo.GetCombatConfigIDForSpecGroup(group)
-        if not configID then return nil end
-        local _, _, list = EllesmereUI.ForeverTalentTrees(configID, true)
-        if not list or #list == 0 then return nil end
-        local ids = {}
-        for i = 1, #list do ids[i] = list[i].groupID end
-        local spent = {}
-        for _, g in ipairs(C_Traits.GetGroupCurrencyInfo(configID, ids) or NO_GROUPS) do
-            local c = g.currencyInfos and g.currencyInfos[1]
-            if c then spent[g.traitNodeGroupID] = c.spent end
-        end
+        local num = GetNumTalentTabs(false, false) or 0
+        if num == 0 or group > (GetNumTalentGroups(false, false) or 1) then return nil end
         local trees, lead, best = {}, nil, 0
-        for i = 1, #list do
-            local n = spent[list[i].groupID] or 0
-            trees[i] = { name = list[i].name, spent = n }
+        for i = 1, num do
+            local name, _, n = GetTalentTabInfo(i, false, false, group)
+            n = n or 0
+            trees[i] = { name = name, spent = n }
             if n > best then lead, best = i, n end
         end
         return { trees = trees, lead = lead }

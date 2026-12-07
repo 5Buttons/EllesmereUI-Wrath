@@ -60,21 +60,19 @@ local function PointsText(d)
 end
 
 local function ActiveGroup()
-    local SI = C_SpecializationInfo
-    return (SI and SI.GetActiveSpecGroup and SI.GetActiveSpecGroup()) or 1
+    return GetActiveTalentGroup(false, false) or 1
 end
 
 local function NumGroups()
-    return (GetNumSpecGroups and GetNumSpecGroups()) or 1
+    return GetNumTalentGroups(false, false) or 1
 end
 
 ns.BlockFactories.dualspec = function(blockCfg, slot, content, barCtx)
     local inst = { cfg = blockCfg, slot = slot, content = content, ctx = barCtx }
     inst.key = K.InstKey(barCtx, blockCfg)
-    -- Talent edits land as trait updates, a group switch as a talent update.
+    -- Talent edits land as point changes, a group switch as a talent update.
     -- K.RegisterInstEvents skips an event the client does not know.
     inst.events = { "PLAYER_ENTERING_WORLD", "ACTIVE_TALENT_GROUP_CHANGED",
-        "TRAIT_CONFIG_UPDATED", "TRAIT_TREE_CURRENCY_INFO_UPDATED",
         "PLAYER_TALENT_UPDATE", "CHARACTER_POINTS_CHANGED" }
 
     local _, classFile = UnitClass("player")
@@ -258,7 +256,7 @@ ns.BlockFactories.dualspec = function(blockCfg, slot, content, barCtx)
             EllesmereUI.PrintError(EllesmereUI.L("Cannot change specialization during combat."))
             return
         end
-        if not pcall(C_SpecializationInfo.SetActiveSpecGroup, target) then
+        if not pcall(SetActiveTalentGroup, target) then
             EllesmereUI.PrintError(EllesmereUI.L("Could not switch specialization."))
         end
     end
