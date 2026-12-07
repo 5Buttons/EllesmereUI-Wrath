@@ -717,21 +717,22 @@ local needSeed = false
 
 -- WC3 peon voice lines shipped with the game client (sound/creature/peon).
 -- FileDataIDs, not SoundKit ids, so PlaySoundKey routes them separately.
+-- 3.3.5a: the peon voice files by path (FileDataIDs do not play).
 local PEON_SOUNDS = {
-    { "peoncomplete", "Peon: Work Complete", 558132 },
-    { "peonready",    "Peon: Ready to Work", 558137 },
-    { "peonyes1",     "Peon: Yes 1",         558136 },
-    { "peonyes2",     "Peon: Yes 2",         558139 },
-    { "peonyes3",     "Peon: Yes 3",         558147 },
-    { "peonyes4",     "Peon: Yes 4",         558140 },
-    { "peonwhat1",    "Peon: What 1",        558141 },
-    { "peonwhat2",    "Peon: What 2",        558134 },
-    { "peonwhat3",    "Peon: What 3",        558143 },
-    { "peonwhat4",    "Peon: What 4",        558135 },
-    { "peonpissed1",  "Peon: Annoyed 1",     558133 },
-    { "peonpissed2",  "Peon: Annoyed 2",     558144 },
-    { "peonpissed3",  "Peon: Annoyed 3",     558142 },
-    { "peonpissed4",  "Peon: Annoyed 4",     558146 },
+    { "peoncomplete", "Peon: Work Complete", "Sound/Creature/Peon/PeonBuildingComplete1.wav" },
+    { "peonready",    "Peon: Ready to Work", "Sound/Creature/Peon/PeonReady1.wav" },
+    { "peonyes1",     "Peon: Yes 1",         "Sound/Creature/Peon/PeonYes1.wav" },
+    { "peonyes2",     "Peon: Yes 2",         "Sound/Creature/Peon/PeonYes2.wav" },
+    { "peonyes3",     "Peon: Yes 3",         "Sound/Creature/Peon/PeonYes3.wav" },
+    { "peonyes4",     "Peon: Yes 4",         "Sound/Creature/Peon/PeonYes4.wav" },
+    { "peonwhat1",    "Peon: What 1",        "Sound/Creature/Peon/PeonWhat1.wav" },
+    { "peonwhat2",    "Peon: What 2",        "Sound/Creature/Peon/PeonWhat2.wav" },
+    { "peonwhat3",    "Peon: What 3",        "Sound/Creature/Peon/PeonWhat3.wav" },
+    { "peonwhat4",    "Peon: What 4",        "Sound/Creature/Peon/PeonWhat4.wav" },
+    { "peonpissed1",  "Peon: Annoyed 1",     "Sound/Creature/Peon/PeonPissed1.wav" },
+    { "peonpissed2",  "Peon: Annoyed 2",     "Sound/Creature/Peon/PeonPissed2.wav" },
+    { "peonpissed3",  "Peon: Annoyed 3",     "Sound/Creature/Peon/PeonPissed3.wav" },
+    { "peonpissed4",  "Peon: Annoyed 4",     "Sound/Creature/Peon/PeonPissed4.wav" },
 }
 local peonFile = {}
 

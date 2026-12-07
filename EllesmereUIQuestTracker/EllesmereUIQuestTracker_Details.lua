@@ -164,7 +164,8 @@ local function TileEnter(self)
     if self.entry.currency then
         GameTooltip:SetQuestLogCurrency(self.entry.type, self.entry.index, questID)
     else
-        GameTooltip:SetQuestLogItem(self.entry.type, self.entry.index, questID)
+        -- 3.3.5a: reads the selected quest (EUI_COMPAT.WithQuestSelected).
+        EUI_COMPAT.WithQuestSelected(questID, GameTooltip.SetQuestLogItem, GameTooltip, self.entry.type, self.entry.index)
     end
     GameTooltip:Show()
 end
@@ -557,7 +558,7 @@ local ROUND_BODY = { roots = {}, textures = {} }
 local ROUND_RING = { roots = {}, style = "solid" }
 local function RoundWindow()
     local r = 0
-    if C_AddOns.IsAddOnLoaded("EllesmereUIBlizzardSkin") then
+    if IsAddOnLoaded("EllesmereUIBlizzardSkin") then
         r = math.floor(tonumber(EllesmereUIDB and EllesmereUIDB.blizzWinCornerRadius) or 0)
         if r < 1 then r = 0 end
     end

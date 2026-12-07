@@ -1734,6 +1734,8 @@ EllesmereUI.RefreshQuestTrackerRows = Queue
 -------------------------------------------------------------------------------
 local function Untrack(questID)
     local db = CharDB()
+    -- 3.3.5a: no Blizzard header to click; the game's watch list follows here.
+    if C_QuestLog.GetQuestWatchType(questID) then C_QuestLog.RemoveQuestWatch(questID) end
     db.ctUntracked[questID] = true
     db.ctPinned[questID] = nil
     Queue()
@@ -1765,6 +1767,16 @@ end
 function ToggleFocus(questID)
     local cur = C_SuperTrack.GetSuperTrackedQuestID()
     C_SuperTrack.SetSuperTrackedQuestID(cur == questID and 0 or questID)
+end
+
+-- 3.3.5a: the quest's details, as a WatchFrame click opens them: its header
+-- expanded first (that sorts the log again), then QuestLog_OpenToQuest.
+function EQT.OpenQuestLog(questID)
+    local i = C_QuestLog.GetLogIndexForQuestID(questID)
+    if not i then return end
+    ExpandQuestHeader(GetQuestSortIndex(i))
+    i = C_QuestLog.GetLogIndexForQuestID(questID)
+    if i then QuestLog_OpenToQuest(i) end
 end
 
 -- For the details window (Details.lua).
@@ -1802,6 +1814,9 @@ local function ShowMenu(owner, questID)
     if header then
         items[#items + 1] = { text = EllesmereUI.L("Open Quest Log"), noLoc = true,
             isDisabled = InCombatLockdown, clickButton = header }
+    else   -- 3.3.5a: the quest log is no protected panel
+        items[#items + 1] = { text = EllesmereUI.L("Open Quest Log"), noLoc = true,
+            onClick = function() EQT.OpenQuestLog(questID) end }
     end
     items[#items + 1] = { noLoc = true,
         text = CharDB().ctPinned[questID] and EllesmereUI.L("Unpin") or EllesmereUI.L("Pin to Top"),
@@ -1855,7 +1870,7 @@ function OnLineClick(self, button)
         -- modifier held folds the quest, as the title's arrow does. Unset
         -- reads as Open Quest Log, the default (as the options row reads it).
         if not IsModifierKeyDown() then
-            if Cfg("customQuestClick") == "details" then EQT.ShowQuestDetails(id) end
+            if Cfg("customQuestClick") == "details" then EQT.ShowQuestDetails(id) else EQT.OpenQuestLog(id) end
             return
         end
         CollapseQuest(self)
@@ -2271,7 +2286,7 @@ local worldReady = false -- the first PLAYER_ENTERING_WORLD has come
 -- login the right-side frames are still settling before that) and Edit Mode
 -- has placed its systems.
 local function BlizzardPlaced()
-    local otf = _G.ObjectiveTrackerFrame
+    local otf = _G.WatchFrame   -- 3.3.5a
     return worldReady and otf ~= nil and (not otf.IsInitialized or otf:IsInitialized())
 end
 
@@ -2279,7 +2294,7 @@ end
 -- Edit Mode has placed Blizzard's tracker, or while its rect cannot be read.
 local function BlizzardPanel()
     if not BlizzardPlaced() then return end
-    local otf = _G.ObjectiveTrackerFrame
+    local otf = _G.WatchFrame   -- 3.3.5a
     local left, top, w, h = otf:GetLeft(), otf:GetTop(), otf:GetWidth(), otf:GetHeight()
     local scale, ui = otf:GetEffectiveScale(), UIParent:GetEffectiveScale()
     if not (left and top and w and h and scale and ui) then return end
