@@ -77,6 +77,7 @@ EUI_QoL_AutoLogging_Options.lua
 EUI_QoL_Shifter_Options.lua
 EUI_QoL_RaidTools_Options.lua
 EUI_QoL_LootRolls_Options.lua
+EUI_QuestTracker_Options.lua
 EUI_RaidFrames_ManagerPages.lua
 RaidFrames_Options\FramesPages_Options.lua
 RaidFrames_Options\VisualBars_Options.lua
@@ -120,4 +121,5 @@ ClickToEdit_Parts\Minimap_Parts.lua
 ClickToEdit_Parts\Chat_Parts.lua
 ClickToEdit_Parts\DataBars_Parts.lua
 ClickToEdit_Parts\QoL_Parts.lua
+ClickToEdit_Parts\QuestTracker_Parts.lua
 ClickToEdit_Parts\Bags_Parts.lua

@@ -13,3 +13,4 @@ EllesmereUIChat
 EllesmereUIBags
 EllesmereUINameplates
 EllesmereUIResourceBars
+EllesmereUIQuestTracker
