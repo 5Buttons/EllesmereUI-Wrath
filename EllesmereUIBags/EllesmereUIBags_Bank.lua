@@ -82,6 +82,18 @@ end
 
 local SetInsetBorderColor = ns.SetInsetBorderColor
 
+-- 3.3.5: buying the next bank bag slot is not protected; Blizzard's
+-- CONFIRM_BUY_BANK_SLOT popup (C_Bank.PurchaseBankTab) asks and buys. Stands
+-- in for retail's BankPanelPurchaseButtonScriptTemplate.
+local function PurchaseButton(parent, bankType)
+    local b = CreateFrame("Button", nil, parent)
+    b:RegisterForClicks("LeftButtonUp")
+    b:SetScript("OnClick", function()
+        if bankType == Enum.BankType.Character then C_Bank.PurchaseBankTab(bankType) end
+    end)
+    return b
+end
+
 -------------------------------------------------------------------------------
 --  Bank Tab Discovery (Midnight 12.0+ uses CharacterBankTab / AccountBankTab enums)
 -------------------------------------------------------------------------------
@@ -327,31 +339,10 @@ sortBtn:SetScript("OnLeave", function(self)
     self.icon:SetAlpha(0.9)
     EUI.HideWidgetTooltip()
 end)
-sortBtn:SetScript("OnClick", function()
-    if bankSortLocked then return end
-    PlaySound(SOUNDKIT.UI_BAG_SORTING_01)
-    LockBankSort()
-    -- A held layout ends at once (no gaps); no hold until UnlockBankSort
-    if ns.Hold.BeginSort("bank") then EUI_Bank:RefreshBank() end
-    -- Bank cleanup is Blizzard's, and it reads the same fill-direction setting
-    -- the bags module's MultiBag sort uses. Right-to-left starts at the first
-    -- container (our top); clearing it packs items into the last slots instead.
-    -- Written only while Sort to Bottom is on, so an untouched setup keeps the
-    -- player's own cleanup direction.
-    if BP().bagSortToBottom and C_Container.SetSortBagsRightToLeft then
-        C_Container.SetSortBagsRightToLeft(false)
-    end
-    local isWarband = (_selectedView == -2 or _selectedView == -3)
-    if not isWarband and _selectedView > 0 and _allTabs[_selectedView] then
-        isWarband = _allTabs[_selectedView].isWarband
-    end
-    if isWarband then
-        C_Container.SortBank(Enum.BankType.Account)
-    else
-        C_Container.SortBank(Enum.BankType.Character)
-    end
-    C_Timer.After(3, UnlockBankSort)
-end)
+-- 3.3.5 has no bank cleanup (C_Container.SortBank): the button stays as the
+-- header's anchor, hidden and 1px wide, so the bags button takes its place.
+sortBtn:Hide()
+sortBtn:SetWidth(1)
 
 -- Close button (created after search/sort so it renders on top)
 local close = CreateFrame("Button", nil, header)
@@ -388,7 +379,9 @@ end
 local RefreshBankBags
 local bankBagsWindow
 do
-    local BANK_BAG_SLOTS = Enum.BagIndex.Characterbanktab
+    -- 3.3.5: the bag in tab slot N (2-8) sits in inventory slot
+    -- BankButtonIDToInvSlotID(N - 1, 1) and opens as container N + 3.
+    local function BagInvSlot(bagSlot) return BankButtonIDToInvSlotID(bagSlot - 1, 1) end
 
     local bagsWin = CreateFrame("Frame", nil, EUI_Bank)
     bankBagsWindow = bagsWin
@@ -429,7 +422,10 @@ do
     end)
 
     local function PickupBag(self)
-        if self.bought then C_Container.PickupContainerItem(BANK_BAG_SLOTS, self.bagSlot) end
+        if not self.bought then return end
+        -- A bag on the cursor goes in; otherwise the slot's bag comes out.
+        local inv = BagInvSlot(self.bagSlot)
+        if not PutItemInBag(inv) then PickupBagFromSlot(inv) end
     end
 
     local slots = {}
@@ -453,7 +449,7 @@ do
             SetInsetBorderColor(self, 1, 1, 1, 1)
             if self.hasBag then
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-                GameTooltip:SetBagItem(BANK_BAG_SLOTS, self.bagSlot)
+                GameTooltip:SetInventoryItem("player", BagInvSlot(self.bagSlot))
                 GameTooltip:Show()
             else
                 EUI.ShowWidgetTooltip(self, self.bought and BANK_BAG or BANK_BAG_PURCHASE)
@@ -485,8 +481,7 @@ do
             return
         end
         if not buyBtn then
-            buyBtn = CreateFrame("Button", nil, bagsWin, "BankPanelPurchaseButtonScriptTemplate")
-            buyBtn:SetAttribute("overrideBankType", Enum.BankType.Character)
+            buyBtn = PurchaseButton(bagsWin, Enum.BankType.Character)
             buyBtn:SetScript("OnEnter", function(self)
                 local s = self._slot
                 if not s then return end
@@ -529,14 +524,16 @@ do
             btn.bought = bought[bagSlot] ~= nil
             -- Tabs are bought in order: the first slot not bought is the next one.
             if not btn.bought and not nextSlot then nextSlot = btn end
-            local info = btn.bought and C_Container.GetContainerItemInfo(BANK_BAG_SLOTS, bagSlot)
+            local inv = BagInvSlot(bagSlot)
+            local tex = btn.bought and GetInventoryItemTexture("player", inv)
+            local info = tex and { iconFileID = tex, quality = GetInventoryItemQuality("player", inv) }
             btn.hasBag = info and true or false
             btn.icon:SetTexCoord(z, 1 - z, z, 1 - z)
             btn.icon:SetTexture(info and info.iconFileID or "Interface\\PaperDoll\\UI-PaperDoll-Slot-Bag")
             btn.icon:SetDesaturated(not btn.bought)
             btn.icon:SetAlpha(btn.bought and 1 or 0.35)
             if info then
-                btn.Count:SetText(C_Container.GetContainerNumFreeSlots(Enum.BagIndex.CharacterBankTab_1 + bagSlot - 1))
+                btn.Count:SetText(C_Container.GetContainerNumFreeSlots(bagSlot + 3))
                 btn.Count:Show()
             else
                 btn.Count:Hide()
@@ -1124,13 +1121,11 @@ do
     sidebar.separator = sidebarSep
 end
 
--- Secure purchase buttons: inherit BankPanelPurchaseButtonScriptTemplate so
--- PurchaseBankTab() runs in Blizzard's secure context, not ours.
+-- Purchase buttons laid over the sidebar's "buy tab" entries (PurchaseButton).
 local _purchaseBtnChar, _purchaseBtnWarband
 do
     local function MakeSecurePurchaseBtn(bankType)
-        local b = CreateFrame("Button", nil, sidebar, "BankPanelPurchaseButtonScriptTemplate")
-        b:SetAttribute("overrideBankType", bankType)
+        local b = PurchaseButton(sidebar, bankType)
         b:SetFrameStrata(sidebar:GetFrameStrata())
         b:SetFrameLevel(sidebar:GetFrameLevel() + 20)
         b:EnableMouse(true)
@@ -1279,8 +1274,7 @@ do
         visual:SetPoint("TOP", prompt, "CENTER", 0, -6)
         visual:EnableMouse(false)
         -- The click goes to Blizzard's purchase button laid over the visual one.
-        local buy = CreateFrame("Button", nil, prompt, "BankPanelPurchaseButtonScriptTemplate")
-        buy:SetAttribute("overrideBankType", Enum.BankType.Character)
+        local buy = PurchaseButton(prompt, Enum.BankType.Character)
         buy:SetAllPoints(visual)
         buy:SetFrameLevel(visual:GetFrameLevel() + 5)
         buy:SetScript("OnEnter", function() visual:GetScript("OnEnter")(visual) end)
@@ -3365,7 +3359,8 @@ function BuildBankSidebar()
         btn._count:SetTextColor(0.5, 0.5, 0.5)
         btn._count:SetPoint("RIGHT", btn, "RIGHT", -6, 0)
         btn:SetScript("OnEnter", function(self)
-            local showEditableTabTooltip = EUI.ShowWidgetTooltip and not self._isPurchaseTab and self._viewIdx and self._viewIdx > 0
+            -- 3.3.5: bank tabs are bags, with no name, icon or filters to edit.
+            local showEditableTabTooltip = false
 
             if not self._isSelected then self._bg:SetTexture(1, 1, 1, 0.06) end
             if (BP().bankSidebarCollapsed) and EUI.ShowWidgetTooltip then
@@ -3390,18 +3385,8 @@ function BuildBankSidebar()
             -- letting go of a drag isn't a click
             if self._didDrag then self._didDrag = false; return end
 
-            if button == "RightButton" and self._viewIdx and self._viewIdx > 0 then
-                local tabData = _allTabs[self._viewIdx]
-                if tabData then
-                    -- The bagID is the tab ID UpdateBankTabSettings expects:
-                    -- Enum.BagIndex.CharacterBankTab_* / AccountBankTab_*
-                    EnsureBankTabConfigFrame()
-                    if EUI_BankTabConfigFrame.OpenBankTabSettings then
-                        EUI_BankTabConfigFrame:OpenBankTabSettings(tabData, tabData.bagID)
-                    end
-                    return
-                end
-            end
+            -- 3.3.5: no tab settings (a bank tab is a bag), so a right click does nothing.
+            if button == "RightButton" then return end
 
             if button == "LeftButton" then
                 if self._catSel then

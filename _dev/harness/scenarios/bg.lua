@@ -1,0 +1,240 @@
+-- EllesmereUI 3.3.5 port, PLAN step 11: Bags load, a backpack with a few items, the bag
+-- events, opening the bags and the bank, a hover and a click on each widget, the options.
+-- Run from the repo root:  python _dev/harness/run.py _dev/harness/scenarios/bg.lua
+
+-- Backpack contents: slot -> item id. The rest of the bags stays empty.
+local ITEMS = {
+    [1] = { 6948, "Hearthstone", 1, 1, "Miscellaneous", "Junk", 1, "", "Interface\\Icons\\INV_Misc_Rune_01", 0 },
+    [2] = { 2589, "Linen Cloth", 1, 5, "Trade Goods", "Cloth", 20, "", "Interface\\Icons\\INV_Fabric_Linen_01", 13 },
+    [3] = { 33447, "Runic Healing Potion", 1, 75, "Consumable", "Potion", 20, "", "Interface\\Icons\\INV_Alchemy_Elixir_05", 1000 },
+    [4] = { 40384, "Betrayer of Humanity", 4, 226, "Weapon", "Two-Handed Axes", 1, "INVTYPE_2HWEAPON", "Interface\\Icons\\INV_Axe_82", 200000 },
+    [5] = { 4865, "Ruined Pelt", 0, 1, "Miscellaneous", "Junk", 10, "", "Interface\\Icons\\INV_Misc_Pelt_Wolf_Ruin_01", 5 },
+    [7] = { 43016, "Dragonfin Filet", 1, 80, "Consumable", "Food & Drink", 20, "", "Interface\\Icons\\INV_Misc_Fish_52", 0 },
+}
+local COUNT = { [2] = 17, [3] = 5, [5] = 3, [7] = 12 }
+local QCOLOR = { [0] = "ff9d9d9d", [1] = "ffffffff", [4] = "ffa335ee" }
+local function link(it)
+    return ("|c%s|Hitem:%d:0:0:0:0:0:0:0:80|h[%s]|h|r"):format(QCOLOR[it[3]], it[1], it[2])
+end
+local BYID = {}
+for _, it in pairs(ITEMS) do BYID[it[1]] = it end
+local function find(item)
+    if type(item) == "number" then return BYID[item] end
+    if type(item) == "string" then
+        local id = tonumber(item:match("item:(%d+)"))
+        if id then return BYID[id] end
+        for _, it in pairs(ITEMS) do if it[2] == item then return it end end
+    end
+end
+
+return {
+    framexml = "C:/Games/Chromiefresh/DetailsPortTools/framexml",
+    addonDirs = { "../../..", "C:/Games/Chromiefresh/Interface/AddOns" },
+    enable = { "!!!ClassicAPI", "EllesmereUI", "EllesmereUIOptions", "EllesmereUILocales", "EllesmereUIBags" },
+    tested = { "EllesmereUI", "EllesmereUIOptions", "EllesmereUIBags" },
+    savedVariables = { wtf = "C:/Games/Chromiefresh/WTF" },
+    player = { class = "Paladin", classFile = "PALADIN", classId = 2,
+               race = "Blood Elf", raceFile = "BloodElf", level = 80 },
+    stubs = {
+        -- texture, count, locked, quality, readable, lootable, link
+        GetContainerItemInfo = function(bag, slot)
+            local it = bag == 0 and ITEMS[slot]
+            if not it then return nil end
+            return it[9], COUNT[slot] or 1, nil, it[3], nil, nil, link(it)
+        end,
+        GetContainerItemLink = function(bag, slot)
+            local it = bag == 0 and ITEMS[slot]
+            return it and link(it) or nil
+        end,
+        GetContainerNumFreeSlots = function(bag)
+            if bag == 0 then return 10, 0 end
+            local n = ({ [-1] = 28, [-2] = 32 })[bag] or 0
+            return n, 0
+        end,
+        GetContainerItemCooldown = function() return 0, 0, 1 end,
+        GetContainerItemQuestInfo = function() return nil, nil, nil end,
+        -- name, link, quality, iLevel, reqLevel, class, subclass, maxStack, equipLoc, texture, sellPrice
+        GetItemInfo = function(item)
+            local it = find(item)
+            if not it then return nil end
+            return it[2], link(it), it[3], it[4], 1, it[5], it[6], it[7], it[8], it[9], it[10]
+        end,
+        GetItemIcon = function(item) local it = find(item); return it and it[9] end,
+        GetItemCount = function(item)
+            local it = find(item)
+            if not it then return 0 end
+            for slot, x in pairs(ITEMS) do if x == it then return COUNT[slot] or 1 end end
+            return 0
+        end,
+    },
+    run = function(H)
+        local G = H.G
+        local EUI = G.EllesmereUI
+        H.phase = "after login"
+        H.run(3)
+
+        local function ev(name, ...)
+            H.phase = "event " .. name
+            H.fireEvent(name, ...)
+            H.run(0.3)
+        end
+        ev("BAG_UPDATE", 0)
+        ev("BAG_UPDATE_COOLDOWN")
+        ev("ITEM_LOCK_CHANGED", 0, 2)
+        ev("PLAYER_MONEY")
+        ev("UNIT_INVENTORY_CHANGED", "player")
+
+        -- Open the bags the ways the game does: the B key, the backpack button, a bag key.
+        -- 3.3.5: B is OpenAllBags (a toggle), the backpack key ToggleBackpack.
+        local main = G.EUI_MainBagFrame
+        H.phase = "B key"
+        H.call(G.OpenAllBags)
+        H.run(0.5)
+        H.expect(main and H.visible(main), "the bag window is not shown after OpenAllBags")
+        H.call(G.OpenAllBags)
+        H.run(0.5)
+        H.expect(main and not H.visible(main), "the bag window stays open after a second OpenAllBags")
+        H.phase = "backpack key"
+        H.call(G.ToggleBackpack)
+        H.run(0.5)
+        H.expect(main and H.visible(main), "the bag window is not shown after ToggleBackpack")
+        H.call(G.ToggleBackpack)
+        H.run(0.5)
+        H.expect(main and not H.visible(main), "the bag window stays open after a second ToggleBackpack")
+        H.phase = "close button"
+        H.call(G.OpenAllBags)
+        H.run(0.5)
+        main:Hide()
+        H.run(0.2)
+        H.call(G.OpenAllBags)
+        H.run(0.5)
+        H.expect(main and H.visible(main), "B after closing with the close button does not reopen")
+        ev("BAG_UPDATE", 0)
+        H.run(1)
+        -- Categories come from the item classes (3.3.5: localized type strings).
+        for _, cat in ipairs({ "Weapons", "Consumables", "Trade Goods" }) do
+            local hits = H.findText("^" .. cat)
+            H.out(("  category %-12s %d label(s)"):format(cat, #hits))
+            H.expect(#hits > 0, "no visible \"" .. cat .. "\" category header")
+        end
+
+        -- Hover and click every widget of the open bag window.
+        local function under(w, root)
+            local q = w
+            while q do
+                if q == root then return true end
+                q = q.GetParent and q:GetParent()
+            end
+        end
+        local function poke(root, label)
+            if not (root and H.visible(root)) then return 0 end
+            local hot = H.findAll(function(w)
+                return w ~= root and w.GetScript and w.HasScript and w:HasScript("OnEnter")
+                    and w:GetScript("OnEnter") and H.visible(w) and under(w, root)
+            end)
+            H.out(("  %s: %d hoverable widgets"):format(label, #hot))
+            for i, w in ipairs(hot) do
+                local n = w:GetName() or (label .. " " .. i)
+                H.phase = "hover " .. n
+                H.call(w:GetScript("OnEnter"), w)
+                H.run(0.1)
+                local leave = w:GetScript("OnLeave")
+                if leave then H.call(leave, w) end
+                local click = w:HasScript("OnClick") and w:GetScript("OnClick")
+                -- Item buttons: a right click would use the item; left-click picks up / drops.
+                if click and w:GetObjectType() ~= "CheckButton" then
+                    H.phase = "click " .. n
+                    H.call(click, w, "LeftButton", false)
+                    H.run(0.1)
+                    if G.CursorHasItem and G.CursorHasItem() then H.call(G.ClearCursor) end
+                end
+            end
+            return #hot
+        end
+        local n = poke(main, "bags")
+        H.expect(n >= 6, "only " .. n .. " hoverable widgets in the bag window")
+
+        -- Search box
+        local search = G.EUI_BagSearchBox
+        if search and H.visible(search) then
+            H.phase = "search"
+            search:SetText("cloth")
+            local f = search:GetScript("OnTextChanged")
+            if f then H.call(f, search, true) end
+            H.run(0.5)
+            search:SetText("")
+            if f then H.call(f, search, true) end
+            H.run(0.5)
+        end
+
+        -- Merchant: OpenBackpack on show, CloseBackpack on hide (bags closed first)
+        H.call(G.CloseAllBags)
+        H.run(0.3)
+        H.phase = "merchant"
+        H.call(G.OpenBackpack)
+        H.run(0.5)
+        H.expect(H.visible(main), "OpenBackpack (merchant) does not open the bag window")
+        H.call(G.CloseBackpack)
+        H.run(0.5)
+        H.expect(not H.visible(main), "CloseBackpack (merchant) leaves the bag window open")
+        H.call(G.OpenAllBags)
+        H.run(0.5)
+
+        -- Bank
+        H.phase = "bank"
+        ev("BANKFRAME_OPENED")
+        H.run(1)
+        local bank = G.EUI_BankFrame
+        H.expect(bank and H.visible(bank), "the bank window is not shown after BANKFRAME_OPENED")
+        ev("PLAYERBANKSLOTS_CHANGED", 1)
+        poke(bank, "bank")
+        ev("BANKFRAME_CLOSED")
+        H.run(1)
+
+        -- Keyring
+        if G.EUI_BagsKeyringFrame then poke(G.EUI_BagsKeyringFrame, "keyring") end
+
+        -- Close
+        H.phase = "close bags"
+        H.call(G.CloseAllBags)
+        H.run(0.5)
+        H.call(G.ToggleBackpack)
+        H.run(0.5)
+        H.call(G.CloseAllWindows)
+        H.run(1)
+
+        -- Combat with the bags open
+        H.call(G.OpenAllBags)
+        ev("PLAYER_REGEN_DISABLED")
+        ev("BAG_UPDATE", 0)
+        ev("PLAYER_REGEN_ENABLED")
+        H.call(G.CloseAllBags)
+
+        -- Options: every Bags page
+        H.phase = "options"
+        H.slash("/eui")
+        H.run(1)
+        local modules = H.addonByName.ellesmereui.ns.modules or {}
+        local pages = 0
+        for key, m in pairs(modules) do
+            if key:find("Bags") then
+                H.call(EUI.SelectModule, EUI, key)
+                H.run(0.3)
+                for _, page in ipairs(m.pages or {}) do
+                    H.phase = "page " .. key .. " / " .. tostring(page)
+                    H.call(EUI.SelectPage, EUI, page)
+                    H.run(0.3)
+                    pages = pages + 1
+                    local c = H.countVisibleText(G.EllesmereUIFrame)
+                    H.out(("  %-28s %-30s %4d texts"):format(key, tostring(page), c))
+                    H.expect(c >= 5, ("page %s / %s shows only %d texts"):format(key, tostring(page), c))
+                end
+            end
+        end
+        H.expect(pages > 0, "no Bags option pages")
+        H.slash("/eui")
+        H.run(1)
+        H.phase = "idle"
+        H.run(10)
+    end,
+}

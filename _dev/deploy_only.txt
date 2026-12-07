@@ -10,3 +10,4 @@ EllesmereUIQoL
 EllesmereUIDataBars
 EllesmereUIMinimap
 EllesmereUIChat
+EllesmereUIBags

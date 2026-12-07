@@ -491,6 +491,9 @@ function G.GetCurrentMapAreaID() return 321 end
 -- Radians, 0 = north, counter-clockwise (client: always a number); a scenario may set H.facing
 function G.GetPlayerFacing() return H.facing or 0 end
 function G.GetMoney() return 123456 end
+-- No copper on the cursor or in a trade window (client: always a number).
+function G.GetCursorMoney() return 0 end
+function G.GetPlayerTradeMoney() return 0 end
 function G.GetGameTime() return 12, 0 end
 -- No currencies (token list) and the daily reset an hour away.
 function G.GetCurrencyListSize() return 0 end
@@ -513,6 +516,23 @@ function G.GetSpellInfo(id)
     return "Spell " .. tostring(id), "", "Interface\\Icons\\INV_Misc_QuestionMark", 0, false, 0, 0, 0, 0
 end
 function G.GetItemInfo() return nil end
+-- The auction house's item classes (enUS client order) and their subclasses.
+local AUCTION_CLASSES = { "Weapon", "Armor", "Container", "Consumable", "Glyph", "Trade Goods",
+    "Projectile", "Quiver", "Recipe", "Gem", "Miscellaneous", "Quest" }
+local AUCTION_SUBCLASSES = {
+    { "One-Handed Axes", "Two-Handed Axes", "Bows", "Guns", "One-Handed Maces", "Two-Handed Maces",
+      "Polearms", "One-Handed Swords", "Two-Handed Swords", "Staves", "Fist Weapons", "Miscellaneous",
+      "Daggers", "Thrown", "Crossbows", "Wands", "Fishing Poles" },
+    { "Miscellaneous", "Cloth", "Leather", "Mail", "Plate", "Shields", "Librams", "Idols", "Totems", "Sigils" },
+    { "Bag", "Soul Bag", "Herb Bag", "Enchanting Bag", "Engineering Bag", "Gem Bag", "Mining Bag",
+      "Leatherworking Bag", "Inscription Bag" },
+    { "Food & Drink", "Potion", "Elixir", "Flask", "Bandage", "Item Enhancement", "Scroll", "Other" },
+}
+function G.GetAuctionItemClasses() return unpack(AUCTION_CLASSES) end
+function G.GetAuctionItemSubClasses(i)
+    if type(i) ~= "number" then error("Usage: GetAuctionItemSubClasses(index)", 2) end
+    return unpack(AUCTION_SUBCLASSES[i] or {})
+end
 function G.GetScreenWidth() return 1920 * 768 / 1080 end
 function G.GetScreenHeight() return 768 end
 function G.GetScreenResolutions() return "1920x1080" end

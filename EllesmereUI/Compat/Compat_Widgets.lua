@@ -501,6 +501,8 @@ AddMissingOne(fsMT, "SetIndentedWordWrap", noop)
 AddMissingOne(fsMT, "SetNonSpaceWrap", noop)
 AddMissingOne(fsMT, "GetTextScale", function() return 1 end)
 AddMissingOne(fsMT, "IsTruncated", retFalse)
+-- 3.3.5's GetStringWidth already measures the whole text, whatever the width set.
+AddMissingOne(fsMT, "GetUnboundedStringWidth", function(self) return self:GetStringWidth() end)
 
 --------------------------------------------------------------------------------
 --  Animations
@@ -662,10 +664,50 @@ local function FilterTemplates(spec)
 end
 C.FilterTemplates = FilterTemplates
 
+-- Retail's ItemButton widget: a Button with the item-button methods. 3.3.5's
+-- ItemButtonTemplate names its parts after the button ($parentIconTexture,
+-- $parentCount, ...) and its SetItemButton* helpers find them by that name,
+-- so an unnamed item button gets one; the parts are mirrored onto the retail
+-- keys (icon, Count, Cooldown, ...).
+local ITEM_BUTTON_KEYS = {
+    icon = "IconTexture", Count = "Count", Stock = "Stock", NormalTexture = "NormalTexture",
+    Cooldown = "Cooldown", IconQuestTexture = "IconQuestTexture",
+}
+local ITEM_BUTTON_METHODS = {
+    SetItemButtonTexture = function(self, texture) SetItemButtonTexture(self, texture) end,
+    SetItemButtonCount = function(self, count) SetItemButtonCount(self, count) end,
+    SetItemButtonDesaturated = function(self, on) SetItemButtonDesaturated(self, on) end,
+    SetItemButtonTextureVertexColor = function(self, r, g, b) SetItemButtonTextureVertexColor(self, r, g, b) end,
+    -- Retail tints its IconBorder by quality; 3.3.5's template has none.
+    SetItemButtonQuality = function(self, quality)
+        local border = self.IconBorder
+        if not border then return end
+        if quality and quality > 1 then
+            local r, g, b = GetItemQualityColor(quality)
+            border:SetVertexColor(r, g, b)
+            border:Show()
+        else
+            border:Hide()
+        end
+    end,
+}
+local itemButtonSerial = 0
+
 C.Def("CreateFrame", function(frameType, name, parent, template, id)
+    local isItemButton = frameType == "ItemButton"
     frameType = TYPE_MAP[frameType] or frameType
     if type(template) == "string" then template = FilterTemplates(template) end
+    if isItemButton and not name and template then
+        itemButtonSerial = itemButtonSerial + 1
+        name = "EUIItemButton" .. itemButtonSerial
+    end
     local f = nativeCreateFrame(frameType, name, parent, template)
+    if isItemButton then
+        for key, suffix in pairs(ITEM_BUTTON_KEYS) do
+            if f[key] == nil and name then f[key] = _G[name .. suffix] end
+        end
+        for key, fn in pairs(ITEM_BUTTON_METHODS) do f[key] = fn end
+    end
     -- 3.3.5 SetFrameLevel moves a frame by at most 128 levels per call, and a new
     -- frame starts at 0: a child of a level-129+ parent stays at 128, BELOW its
     -- parent (a ScrollFrame then draws its content under the parent's background).
