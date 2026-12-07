@@ -251,10 +251,13 @@ local function FeedCountdown(e)
     local cd = countdowns[e]
     if not cd then return false end
     local slot, spell = TotemSlot(e), castSpell[e]
-    local obj = slot and spell and spell == ShownSpell(e) and GetTotemDuration(slot)
-    if obj then
-        cd:SetCooldownFromDurationObject(obj)
-        return true
+    if slot and spell and spell == ShownSpell(e) then
+        -- 3.3.5: GetTotemInfo gives start and duration (no duration object).
+        local have, _, start, dur = GetTotemInfo(slot)
+        if have and dur and dur > 0 then
+            cd:SetCooldown(start, dur)
+            return true
+        end
     end
     cd:Clear()
     return false

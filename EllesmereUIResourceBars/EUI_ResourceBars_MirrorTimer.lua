@@ -600,8 +600,12 @@ end
 local function ApplyBlizzard()
     -- No bar of ours on and nothing of Blizzard's hidden by us: nothing to do.
     if not (S.events or S.blizzHidden or next(S.barHidden)) then return end
-    local blizz = _G.MirrorTimerContainer
-    local list = blizz and blizz.mirrorTimers
+    -- 3.3.5: MirrorTimer1..MIRRORTIMER_NUMTIMERS, each with the timer it shows.
+    local list = {}
+    for i = 1, _G.MIRRORTIMER_NUMTIMERS or 3 do
+        local tf = _G["MirrorTimer" .. i]
+        if tf then list[#list + 1] = tf end
+    end
     local any = false
     if list then
         for _, tf in ipairs(list) do

@@ -591,6 +591,15 @@ local function NewDuration(start, duration)
     return setmetatable({ startTime = start, duration = duration }, Duration)
 end
 C.NewDuration = NewDuration
+function Duration:SetTimeFromEnd(endTime, duration)
+    self.duration = duration or 0
+    self.startTime = (endTime or 0) - self.duration
+end
+-- C_DurationUtil: an empty duration to fill (StatusBar:SetTimerDuration and
+-- the text binding, both in Compat_Widgets, paint from it).
+local CDU = NS("C_DurationUtil")
+CDU.CreateDuration = function() return setmetatable({ startTime = 0, duration = 0 }, Duration) end
+CDU.CreateDurationTextBinding = function() return C.NewDurationBinding() end
 function CSpell.GetSpellCooldownDuration(spell)
     local name = SpellName(spell)
     if not name then return nil end
@@ -1701,7 +1710,8 @@ end
 Def("UnitCastingInfo", function(unit)
     local name, _, text, texture, startMS, endMS, isTrade, castID, notInterruptible = nativeCasting(unit)
     if not name then return nil end
-    return name, text, texture, startMS, endMS, isTrade, castID, notInterruptible, CastSpellID(name)
+    -- 10th: retail 12.x's cast bar ID, the castID here (UNIT_SPELLCAST_* carry it too).
+    return name, text, texture, startMS, endMS, isTrade, castID, notInterruptible, CastSpellID(name), castID
 end)
 Def("UnitChannelInfo", function(unit)
     local name, _, text, texture, startMS, endMS, isTrade, notInterruptible = nativeChannel(unit)

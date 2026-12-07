@@ -1562,7 +1562,7 @@ shell:SetScript("OnEvent", function(self, event, a1, a2, a3)
         end
         UpdateRangeAll()
     else
-        -- WEAPON_SLOT_CHANGED / PLAYER_EQUIPMENT_CHANGED (off hand slot only) /
+        -- UNIT_INVENTORY_CHANGED / PLAYER_EQUIPMENT_CHANGED (off hand slot only) /
         -- UNIT_ATTACK_SPEED / PLAYER_ENTERING_WORLD
         if event == "PLAYER_EQUIPMENT_CHANGED" and a1 ~= OFFHAND_SLOT then return end
         if RefreshRows(cfg) then RestyleMarked(cfg) end
@@ -1598,7 +1598,8 @@ local function RegisterEvents()
     shell:RegisterEvent("PLAYER_SWING")
     shell:RegisterEvent("PLAYER_SWING_RANGE_UPDATE")
     shell:RegisterEvent("PLAYER_TARGET_CHANGED")
-    shell:RegisterEvent("WEAPON_SLOT_CHANGED")
+    -- 3.3.5: no WEAPON_SLOT_CHANGED; a weapon swap is an inventory change.
+    shell:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
     shell:RegisterEvent("PLAYER_ENTERING_WORLD")
     shell:RegisterEvent("PLAYER_DEAD")
     shell:RegisterUnitEvent("UNIT_ATTACK_SPEED", "player")
