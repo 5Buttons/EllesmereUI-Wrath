@@ -491,7 +491,7 @@ local EditModeOpen = EllesmereUI.EditModeOpen
 --- and the number of presets, or nil when that cannot be built (never save a
 --- short list).
 function EllesmereUI.EditModeLayoutsForSave()
-    local ok, info = pcall(C_EditMode.GetLayouts)
+    local ok, info = false, nil -- 3.3.5: no Edit Mode, no layouts to read
     if not ok or type(info) ~= "table" or type(info.layouts) ~= "table" then return nil end
     local mgr = EditModePresetLayoutManager
     local presets = mgr and mgr.GetCopyOfPresetLayouts and mgr:GetCopyOfPresetLayouts()
@@ -510,7 +510,7 @@ local LayoutsForSave = EllesmereUI.EditModeLayoutsForSave
 local function ListLayouts(acct, mine)
     local newA, newM = not acct.emKnown, mine ~= nil and not mine.emKnown
     if not (newA or newM) then return end
-    local ok, info = pcall(C_EditMode.GetLayouts)
+    local ok, info = false, nil -- 3.3.5: no Edit Mode, no layouts to read
     if not ok or type(info) ~= "table" or type(info.layouts) ~= "table" then return end
     local a, m = newA and {} or nil, newM and {} or nil
     for _, layout in ipairs(info.layouts) do

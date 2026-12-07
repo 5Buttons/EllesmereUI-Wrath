@@ -342,7 +342,6 @@ function EAB:ApplyPushedTextures()
                     if abStyle ~= "eui" then
                         if abStyle == "classic" then
                             -- Classic WoW UI: the vanilla depress art over the button.
-                            btn.PushedTexture:SetAtlas(nil)
                             btn.PushedTexture:SetTexture(ns.AB_CLASSIC.pushed)
                             btn.PushedTexture:SetTexCoord(0, 1, 0, 1)
                         elseif info.isStance or info.isPetBar then

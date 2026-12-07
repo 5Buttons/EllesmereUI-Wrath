@@ -66,7 +66,6 @@ end
 
 local function SetSquareTexture(texture, texPath)
     if not texture then return end
-    texture:SetAtlas(nil)
     texture:SetTexture(texPath)
     texture:SetTexCoord(0, 1, 0, 1)
     texture:ClearAllPoints()
@@ -226,7 +225,6 @@ function ns.AB_PaintClassicButton(btn, w, h)
     end
     local nt = btn.NormalTexture
     if nt then
-        nt:SetAtlas(nil)
         nt:SetTexture(fd.classicFilled and art.slot or art.empty)
         nt:SetTexCoord(0, 1, 0, 1)
         nt:ClearAllPoints()
@@ -235,7 +233,6 @@ function ns.AB_PaintClassicButton(btn, w, h)
     end
     local pt = btn.PushedTexture
     if pt then
-        pt:SetAtlas(nil)
         pt:SetTexture(art.pushed)
         pt:SetTexCoord(0, 1, 0, 1)
         pt:SetDrawLayer("OVERLAY", 7)
@@ -246,7 +243,6 @@ function ns.AB_PaintClassicButton(btn, w, h)
     end
     local ht = btn.HighlightTexture
     if ht then
-        ht:SetAtlas(nil)
         ht:SetTexture(art.hilight)
         ht:SetTexCoord(0, 1, 0, 1)
         ht:SetBlendMode("ADD")
@@ -255,7 +251,6 @@ function ns.AB_PaintClassicButton(btn, w, h)
     end
     local ct = btn.CheckedTexture
     if ct then
-        ct:SetAtlas(nil)
         ct:SetTexture(art.checked)
         ct:SetTexCoord(0, 1, 0, 1)
         ct:SetBlendMode("ADD")
@@ -264,7 +259,6 @@ function ns.AB_PaintClassicButton(btn, w, h)
     end
     local bd = btn.Border
     if bd then
-        bd:SetAtlas(nil)
         bd:SetTexture(art.equipped)
         bd:SetTexCoord(0, 1, 0, 1)
         bd:SetBlendMode("ADD")

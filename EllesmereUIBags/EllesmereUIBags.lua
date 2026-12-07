@@ -222,8 +222,9 @@ do
     f:RegisterEvent("PLAYER_LEVEL_CHANGED")
     -- A skill rank gates recipes and some items without a level change.
     f:RegisterEvent("SKILL_LINES_CHANGED")
-    -- A learned recipe turns its other copies (bank, alts' mail) into "Already known".
-    f:RegisterEvent("NEW_RECIPE_LEARNED")
+    -- A learned recipe turns its other copies (bank, alts' mail) into "Already known"
+    -- (3.3.5: a recipe is a spell learned into the profession's tab).
+    f:RegisterEvent("LEARNED_SPELL_IN_TAB")
     f:SetScript("OnEvent", function(_, event)
         if event == "SKILL_LINES_CHANGED" and InCombatLockdown() then
             -- A rank gained in a fight (weapon and defense skill, by the dozen while
