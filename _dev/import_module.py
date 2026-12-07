@@ -132,6 +132,8 @@ def main():
     subprocess.run([py, os.path.join(HERE, "fold.py"), "--truefield=EllesmereUI.IS_FOREVER,EUI.IS_FOREVER",
                     "--truename=IS_FOREVER,FOREVER", *luas])
     subprocess.run([py, os.path.join(HERE, "delcalls.py"), NOOPS, *luas])
+    # C_AddOns.* -> the native 3.3.5 calls (whole tree; idempotent)
+    subprocess.run([py, os.path.join(HERE, "addons_native.py"), os.path.dirname(HERE)])
     # 6. deploy list, unshipped set
     dl = read(os.path.join(HERE, "deploy_only.txt"))
     if folder not in dl.split("\n"):

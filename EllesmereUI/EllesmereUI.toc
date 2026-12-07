@@ -39,6 +39,7 @@ Compat\Compat_API.lua
 Compat\Compat_HealPrediction.lua
 Compat\Compat_NamePlates.lua
 Compat\Compat_Swing.lua
+Compat\Compat_Quest.lua
 
 
 # Lightweight addon framework (replaces Ace3)

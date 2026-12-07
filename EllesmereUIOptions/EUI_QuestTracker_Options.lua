@@ -114,7 +114,6 @@ initFrame:SetScript("OnEvent", function(self)
         parent._showRowDivider = true
         -- WoW Forever: our own tracker frame is the one in use (latched until reload).
         local CUSTOM = ns.UseCustomTracker()
-        local FOREVER = EllesmereUI.IS_FOREVER
         -- The EUI Quest Tracker page (WoW Forever); any other build of this
         -- function is Blizzard's tracker's page.
         local EUI_TAB = pageName == PAGE_EUI
@@ -360,7 +359,10 @@ initFrame:SetScript("OnEvent", function(self)
                 r, h = W:DualRow(parent, y,
                     { type="toggle", text="Enable EUI Quest Tracker", undoDeep=true,
                       tooltip="Replaces Blizzard's quest tracker with ours. Requires a UI reload.",
-                      getValue=function() return ns.CustomTrackerWanted(DB()) end,
+                      -- 3.3.5a: always on (Blizzard's WatchFrame is not skinned).
+                      disabled=function() return true end,
+                      disabledTooltip="Always on in the 3.3.5 port: Blizzard's tracker is not skinned.", rawTooltip=true,
+                      getValue=function() return true end,
                       setValue=function(v)
                           ns.SetCustomTrackerWanted(DB(), v)
                           EllesmereUI:ShowConfirmPopup({
@@ -1207,13 +1209,13 @@ initFrame:SetScript("OnEvent", function(self)
 
     _G._EBS_BuildQuestTrackerPage = BuildPage
 
-    local FOREVER = EllesmereUI.IS_FOREVER
     EllesmereUI:RegisterModule("EllesmereUIQuestTracker", {
         title       = "Quest Tracker",
         description = "Blizzard tracker skin, visibility rules, auto-accept/turn-in, quest-item hotkey.",
         -- WoW Forever: the EUI tracker's page first, then Blizzard's (the
         -- retail page's identity, relabelled).
-        pages       = { PAGE_EUI, PAGE_BLIZZ },
+        -- 3.3.5a: the EUI page only (no Blizzard tracker to skin).
+        pages       = { PAGE_EUI },
         tabLabels   = { [PAGE_BLIZZ] = "Blizzard Quest Tracker" },
         -- A Spec or Conditional Override entry saved under the old one-page
         -- layout's CUSTOM TRACKER section is listed, and opened by Go to

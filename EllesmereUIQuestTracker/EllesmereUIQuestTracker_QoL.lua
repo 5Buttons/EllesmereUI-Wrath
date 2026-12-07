@@ -53,13 +53,8 @@ end
 -- toggle waits for max level; WoW Forever has no older expansions.
 local function IsIgnoredQuest(questID, isTrivial)
     if isTrivial and Cfg("autoAcceptIgnoreTrivial") then return true end
-    if not Cfg("autoAcceptIgnoreOldExpansion") or not questID or questID == 0 then return false end
-    if EllesmereUI.IS_FOREVER or C_PlayerInfo.IsPlayerInChromieTime()
-        or UnitLevel("player") < GetMaxLevelForPlayerExpansion() then
-        return false
-    end
-    local expansion = GetQuestExpansion(questID)
-    return expansion ~= nil and expansion >= 0 and expansion < GetServerExpansionLevel()
+    -- 3.3.5a: one expansion, as on WoW Forever.
+    return false
 end
 
 -- Hold Shift to Enable runs the feature only while Shift is down; Hold Shift

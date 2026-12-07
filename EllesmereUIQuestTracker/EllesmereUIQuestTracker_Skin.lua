@@ -804,7 +804,6 @@ end
 -- showQuestDifficultyColor CVar is on, and an inline code beats SetTextColor.
 -- The focused title drops it; Blizzard sets every title again on the next
 -- update, so the color comes back once the focus moves on.
-local IS_FOREVER = EllesmereUI.IS_FOREVER
 local function StripTitleColorCodes(fs)
     local text = fs:GetText()
     if not text or not text:find("|c", 1, true) then return end
@@ -821,7 +820,9 @@ local function TitleDifficultyOn()
 end
 -- A quest's difficulty color for the player's level, or nil.
 local function QuestDifficultyRGB(questID)
-    local c = GetDifficultyColor(C_PlayerInfo.GetContentDifficultyQuestForPlayer(questID))
+    -- 3.3.5a: the level's color (GetQuestDifficultyColor, FrameXML).
+    local level = C_QuestLog.GetQuestDifficultyLevel(questID)
+    local c = level and GetQuestDifficultyColor(level)
     if c then return c.r, c.g, c.b end
 end
 
@@ -1624,6 +1625,14 @@ end
 -- managed frame container from our execution. Blocks are laid out before
 -- AddBlock, so the hook catches their lines and right-edge buttons too.
 function EQT.MuteBlizzardTracker()
+    -- 3.3.5a: Blizzard's tracker is WatchFrame (not protected): hidden, and
+    -- hidden again whenever something shows it.
+    local wf = _G.WatchFrame
+    if wf then
+        wf:Hide()
+        hooksecurefunc(wf, "Show", wf.Hide)
+        return
+    end
     local otf = _G.ObjectiveTrackerFrame
     if not otf then return end
     otf:SetAlpha(0)

@@ -162,7 +162,9 @@ end
 
 -- Stock mode: true for both stock styles (Blizzard's own tracker art and text).
 -- WoW Forever: our own tracker replaces Blizzard's. Latched like the style.
+-- 3.3.5a: always (Blizzard's WatchFrame is not skinned, EQT.MuteBlizzardTracker).
 function ns.UseCustomTracker()
+    do return true end
     local v = ns._customTracker
     if v == nil then
         local d = EnsureDB()
@@ -327,9 +329,8 @@ loader:RegisterEvent("PLAYER_LOGIN")
 -- before our addon, so ADDON_LOADED for it never fires. Seed _sawOT from
 -- IsAddOnLoaded (or the frame's existence) so init still triggers.
 local _sawSelf, _sawOT, _loggedIn = false, false, false
-if C_AddOns.IsAddOnLoaded("Blizzard_ObjectiveTracker") or _G.ObjectiveTrackerFrame then
-    _sawOT = true
-end
+-- 3.3.5a: no Blizzard_ObjectiveTracker; the custom tracker stands in for WatchFrame.
+_sawOT = true
 
 local function TryInit()
     if not (_sawSelf and _sawOT and _loggedIn) then return end
