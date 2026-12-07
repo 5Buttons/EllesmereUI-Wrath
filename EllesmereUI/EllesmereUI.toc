@@ -37,6 +37,7 @@ Compat\Compat_Timer.lua
 Compat\Compat_Events.lua
 Compat\Compat_API.lua
 Compat\Compat_HealPrediction.lua
+Compat\Compat_NamePlates.lua
 
 
 # Lightweight addon framework (replaces Ace3)

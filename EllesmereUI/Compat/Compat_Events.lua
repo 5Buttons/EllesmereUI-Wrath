@@ -244,10 +244,16 @@ local function UnitFilter(u1, u2, ...)
     return t
 end
 
+-- Shimmed frames by the client event they listen to, for C.FireUnitEvent.
+local realFrames = {}   -- [real event] = { [frame] = true } (weak keys)
+
 local function AddSub(self, st, real, name, xform, units)
     local subsR = st.subs[real]
     if not subsR then
         subsR = {}
+        local set = realFrames[real]
+        if not set then set = setmetatable({}, { __mode = "k" }); realFrames[real] = set end
+        set[self] = true
         -- Natively registered already (XML OnLoad etc.): keep that delivery.
         if st.nIsRegistered and st.nIsRegistered(self, real) then subsR[real] = { xform = TRANSFORM[real] } end
         st.subs[real] = subsR
@@ -265,6 +271,7 @@ local function RemoveSub(self, st, real, name)
     subsR[name] = nil
     if next(subsR) == nil then
         st.subs[real] = nil
+        if realFrames[real] then realFrames[real][self] = nil end
         st.nUnregister(self, real)
     end
 end
@@ -285,6 +292,17 @@ local function DoRegister(self, event, units)
         st.dropped[event] = true
     else
         AddSub(self, st, event, event, TRANSFORM[event], units)
+    end
+end
+
+-- Delivers a client event the client itself never sends with these arguments
+-- (the nameplate fallback's UNIT_* for nameplateN tokens) to every shimmed
+-- frame listening to it, through the same filters and transforms.
+function C.FireUnitEvent(real, ...)
+    local set = realFrames[real]
+    if not set then return end
+    for frame in pairs(set) do
+        if frame.__euiEv and frame.__euiEv.subs[real] then Dispatch(frame, real, ...) end
     end
 end
 
@@ -315,6 +333,9 @@ end
 
 local function Shim_UnregisterAllEvents(self)
     local st = self.__euiEv
+    for real in pairs(st.subs) do
+        if realFrames[real] then realFrames[real][self] = nil end
+    end
     wipe(st.subs)
     for event in pairs(st.synth) do
         local subs = synthSubs[event]
