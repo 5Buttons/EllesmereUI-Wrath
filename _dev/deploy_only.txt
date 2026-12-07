@@ -14,3 +14,4 @@ EllesmereUIBags
 EllesmereUINameplates
 EllesmereUIResourceBars
 EllesmereUIQuestTracker
+EllesmereUIForeverEssentials

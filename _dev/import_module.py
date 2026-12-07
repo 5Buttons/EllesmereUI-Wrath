@@ -94,7 +94,11 @@ def main():
             at = cur.index(base_toc[j]) + 1 if j >= 0 else len(cur)
             cur.insert(at, line)
     write(toc_path, "\n".join(cur))
-    # 2. TOCs
+    # 2. TOCs (a module with only a variant TOC keeps it as its main TOC; lines
+    # loaded per client or locale ([AllowLoad...]) are dropped)
+    tocs = [n for n in os.listdir(folder) if n.endswith(".toc")]
+    if folder + ".toc" not in tocs and len(tocs) == 1:
+        os.rename(os.path.join(folder, tocs[0]), os.path.join(folder, folder + ".toc"))
     for name in os.listdir(folder):
         if not name.endswith(".toc"):
             continue
@@ -103,7 +107,8 @@ def main():
             os.remove(p)
             continue
         lines = [l for l in read(p).split("\n")
-                 if not re.match(r"## (IconTexture|AllowLoadGameType|AllowLoad)\b", l)]
+                 if not re.match(r"## (IconTexture|AllowLoadGameType|AllowLoad)\b", l)
+                 and "[AllowLoad" not in l]
         lines = ["## Interface: 30300" if l.startswith("## Interface:") else l for l in lines]
         write(p, "\n".join(lines))
     # 3, 4. Lua headers, textures
