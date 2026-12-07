@@ -124,6 +124,8 @@ end)
 -- (a SecureHandler's _onattributechanged skips "_"-prefixed names on its own).
 AddMissing(frameMTs, "SetAttributeNoHandler", function(self, k, v) self:SetAttribute(k, v) end)
 AddMissing(frameMTs, "DoesClipChildren", retFalse)
+-- The frame the mouse is over and that takes its motion (3.3.5: GetMouseFocus).
+AddMissing(frameMTs, "IsMouseMotionFocus", function(self) return GetMouseFocus() == self end)
 AddMissing(frameMTs, "SetUsingParentLevel", noop)
 AddMissing(frameMTs, "SetIsFrameBuffer", noop)
 

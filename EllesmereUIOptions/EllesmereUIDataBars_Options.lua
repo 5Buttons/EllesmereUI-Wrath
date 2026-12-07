@@ -3081,12 +3081,8 @@ initFrame:SetScript("OnEvent", function(self)
                     MkToggle("Show Only In Combat", "onlyInCombat"),
                 }
             elseif b.type == "ms" then
+                -- 3.3.5a: GetNetStats has one latency, no Home / World choice.
                 typeRows = {
-                    { type = "dropdown", text = "Latency",
-                      values = { home = "Home", world = "World", both = "Both" },
-                      order = { "home", "world", "both" },
-                      getValue = function() return ns.LatencyMode(s) end,
-                      setValue = function(v) s.latencyMode = v; Apply() end },
                     -- Not MkToggle: the inline icon-color swatches below key
                     -- their disabled state off this toggle, so it has to
                     -- rebuild the page (house pattern for inline controls).

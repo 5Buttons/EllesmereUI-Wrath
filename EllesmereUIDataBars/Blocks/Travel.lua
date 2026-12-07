@@ -36,49 +36,28 @@ local ParkSecureFrame      = K.ParkSecureFrame
 -------------------------------------------------------------------------------
 --  TRAVEL (Hearthstone + M+ teleports; SECURE hearth button)
 -------------------------------------------------------------------------------
--- Static hearthstone pool (all expansions) shared by every instance.
-local HEARTHSTONE_IDS = {
-    -- Midnight
-    263933, 265100, 263489, 264367,
-    -- The War Within
-    257736, 246565, 245970, 228940, 212337, 209035, 208704, 210455,
-    -- Dragonflight
-    236687, 235016, 200630, 193588,
-    -- Shadowlands
-    190196, 190237, 188952, 184353, 182773, 180290, 183716, 172179,
-    -- Seasonal / Holiday
-    163045, 162973, 165669, 165670, 165802, 166746, 166747,
-    -- Legacy / Misc
-    6948, 64488, 28585, 93672, 142542, 142298, 168907, 54452,
-}
+-- 3.3.5a: one hearthstone, no toys. The travel entries below are WotLK's
+-- (9.3.4 port), each with its own cooldown, listed under the Hearthstone
+-- tooltip line when owned (an item in the bags or worn, a known spell).
+local HEARTHSTONE_IDS = { 6948 }
 
--- Standalone travel-cooldown entries listed under the Hearthstone tooltip line
--- when owned. Each has its OWN cooldown, separate from the shared hearthstone
--- one -- why Astral Recall is here, not the pool above, despite also returning
--- to the bind point. Spell IDs: Dalaran 222695, Arcantina 1255801, Garrison 171253.
 local TRAVEL_EXTRAS = {
-    140192,  -- Dalaran Hearthstone
-    253629,  -- Key to the Arcantina
-    110560,  -- Garrison Hearthstone
-    556,     -- Astral Recall (a spell, hence the per-entry kind probe below)
-    128353,  -- Admiral's Compass (a plain item, not a toy)
-    193753,  -- Dreamwalk (druid)
+    556,     -- Astral Recall (shaman)
     18960,   -- Teleport: Moonglade (druid)
     50977,   -- Death Gate (death knight)
-    193759,  -- Teleport: Hall of the Guardian (mage)
-    126892,  -- Zen Pilgrimage (monk)
-    1238686, -- Rootwalking (Haranir)
+    -- Kirin Tor rings (Dalaran teleport)
+    40585, 40586, 44934, 44935, 45688, 45689, 45690, 45691,
+    48954, 48955, 48956, 48957, 51557, 51558, 51559, 51560,
+    37863,   -- Direbrew's Remote
+    52251,   -- Jaina's Locket
 }
 local TRAVEL_EXTRA_SET = {}
 for _, id in ipairs(TRAVEL_EXTRAS) do TRAVEL_EXTRA_SET[id] = true end
--- Entries that are not toys.
-local TRAVEL_EXTRA_KIND = {
-    [556] = "spell", [193753] = "spell", [18960] = "spell", [50977] = "spell",
-    [193759] = "spell", [126892] = "spell", [1238686] = "spell",
-    [128353] = "item",
-}
--- Hidden while the player knows the replacement.
-local TRAVEL_EXTRA_SUPERSEDED_BY = { [18960] = 193753 }
+local TRAVEL_EXTRA_KIND = { [556] = "spell", [18960] = "spell", [50977] = "spell" }
+
+local function HasItem(id)
+    return (GetItemCount(id) or 0) > 0 or IsEquippedItem(id) and true or false
+end
 
 -- Hearthstones share one cooldown, so polling a single owned one suffices.
 -- Engine-level cache: the underlying cooldown is shared game-wide.
@@ -86,22 +65,13 @@ local travelPrimaryHearthId
 
 local function TravelIsUsable(id)
     if not id then return false end
-    -- A race-restricted hearthstone toy counts only on the races that can use it.
-    if not EllesmereUI.CanUseHearthToy(id) then return false end
-    if PlayerHasToy(id) then return true end
     if IsPlayerSpell(id) then return true end
-    return (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(id) or 0) > 0
+    return HasItem(id)
 end
 
 local function TravelExtraKind(id)
-    local sup = TRAVEL_EXTRA_SUPERSEDED_BY[id]
-    if sup and IsPlayerSpell(sup) then return nil end
-    local kind = TRAVEL_EXTRA_KIND[id]
-    if kind == "spell" then return IsPlayerSpell(id) and kind or nil end
-    if kind == "item" then
-        return (C_Item and C_Item.GetItemCount and C_Item.GetItemCount(id) or 0) > 0 and kind or nil
-    end
-    return PlayerHasToy(id) and "toy" or nil
+    if TRAVEL_EXTRA_KIND[id] == "spell" then return IsPlayerSpell(id) and "spell" or nil end
+    return HasItem(id) and "item" or nil
 end
 
 -- nil until the game has cached the name.
@@ -110,15 +80,7 @@ local function TravelEntryName(id)
         local info = C_Spell.GetSpellInfo(id)
         return info and info.name
     end
-    if C_ToyBox and C_ToyBox.GetToyInfo then
-        local _, tn = C_ToyBox.GetToyInfo(id)
-        if tn then return tn end
-    end
-    if C_Item and C_Item.GetItemNameByID then
-        local n = C_Item.GetItemNameByID(id)
-        if n then return n end
-    end
-    return nil
+    return (GetItemInfo(id))
 end
 
 -- Options-side exports.
@@ -295,7 +257,6 @@ local function TravelGetAvailableHearthstones()
 end
 
 local function TravelBuildMacro(id)
-    if PlayerHasToy(id) then return "/use item:" .. id end
     if IsPlayerSpell(id) then
         local info = C_Spell.GetSpellInfo(id)
         if info and info.name then return "/cast " .. info.name end
@@ -695,13 +656,7 @@ ns.BlockFactories.travel = function(blockCfg, slot, content, barCtx)
                     local sInfo = C_Spell.GetSpellInfo(entryId)
                     entryName = sInfo and sInfo.name
                 else
-                    if C_ToyBox and C_ToyBox.GetToyInfo then
-                        local _, tn = C_ToyBox.GetToyInfo(entryId)
-                        entryName = tn
-                    end
-                    if not entryName and C_Item and C_Item.GetItemInfo then
-                        entryName = C_Item.GetItemInfo(entryId)
-                    end
+                    entryName = GetItemInfo(entryId)
                 end
                 if entryName then
                     local tcd, tKnown = TravelGetRemainingCooldown(entryId, isSpell)

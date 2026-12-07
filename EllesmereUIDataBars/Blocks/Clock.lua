@@ -348,7 +348,7 @@ ns.BlockFactories.clock = function(blockCfg, slot, content, barCtx)
         end
         ns.Tip_AddLine(" ")
         local dailyReset = 0
-        if GetQuestResetTime then dailyReset = GetQuestResetTime() end
+        if GetQuestResetTime then dailyReset = GetQuestResetTime() or 0 end
         if dailyReset > 0 then
             ns.Tip_AddDouble(L["DAILY_RESET"], ns.FormatTimeLeft(dailyReset), 0.6, 0.6, 0.6, 1, 1, 1)
         end

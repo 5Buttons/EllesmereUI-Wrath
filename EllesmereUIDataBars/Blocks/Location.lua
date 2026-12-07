@@ -61,7 +61,6 @@ local COORD_TEMPLATE = {
     [2] = "88.88, 88.88",
 }
 
-local CONTINENT_MAP_TYPE = (Enum and Enum.UIMapType and Enum.UIMapType.Continent) or 2
 
 local function LocDisplayText(showSubZone)
     -- Two reads on purpose: the real zone name builds "Zone: Subzone", while
@@ -76,13 +75,14 @@ local function LocDisplayText(showSubZone)
     return zone
 end
 
+-- 3.3.5a: the position on the map shown, which is your zone while the
+-- world map is closed (a 0, 0 read there puts your zone back first).
 local function LocPlayerPosition()
-    if not (C_Map and C_Map.GetBestMapForUnit) then return nil end
-    local mapID = C_Map.GetBestMapForUnit("player")
-    if not mapID then return nil end
-    local pos = C_Map.GetPlayerMapPosition(mapID, "player")
-    if not pos then return nil end
-    local x, y = pos:GetXY()
+    local x, y = GetPlayerMapPosition("player")
+    if (not x or (x == 0 and y == 0)) and not (WorldMapFrame and WorldMapFrame:IsShown()) then
+        SetMapToCurrentZone()
+        x, y = GetPlayerMapPosition("player")
+    end
     -- Instances with no player map report flat 0,0 rather than nothing.
     if not (x and y) or (x == 0 and y == 0) then return nil end
     return x * 100, y * 100
@@ -94,16 +94,11 @@ local function LocCoordText(precision)
     return format(COORD_FMT[precision] or COORD_FMT[0], x, y)
 end
 
+-- 3.3.5a: the continent of the map shown, by its index in GetMapContinents.
 local function LocContinentName()
-    if not (C_Map and C_Map.GetBestMapForUnit) then return nil end
-    local mapID = C_Map.GetBestMapForUnit("player")
-    while mapID and mapID ~= 0 do
-        local info = C_Map.GetMapInfo(mapID)
-        if not info then return nil end
-        if info.mapType == CONTINENT_MAP_TYPE then return info.name end
-        mapID = info.parentMapID
-    end
-    return nil
+    local c = GetCurrentMapContinent()
+    if not c or c < 1 then return nil end
+    return (select(c, GetMapContinents()))
 end
 
 -- Status label. COLOR comes from ZoneReactionColor so the tooltip status line and the block's Dynamic text mode agree; labels are localized Blizz globals.

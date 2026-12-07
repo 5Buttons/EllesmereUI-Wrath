@@ -47,7 +47,7 @@ local SECONDARY_SLOT = { [185] = 1, [356] = 2, [129] = 3 }   -- Cooking, Fishing
 local function MakeProfessionBlock(blockCfg, slot, content, barCtx, secondary)
     local inst = { cfg = blockCfg, slot = slot, content = content, ctx = barCtx }
     inst.key = InstKey(barCtx, blockCfg)
-    inst.events = { "TRADE_SKILL_DETAILS_UPDATE", "SPELLS_CHANGED", "SKILL_LINES_CHANGED" }
+    inst.events = { "SPELLS_CHANGED", "SKILL_LINES_CHANGED" }
 
     local MEDIA_PROF = MEDIA .. "profession\\"
     local entries = { { data = {} }, { data = {} } }
@@ -199,15 +199,12 @@ local function MakeProfessionBlock(blockCfg, slot, content, barCtx, secondary)
         end
     end
 
-    local function OpenProf(prof)
-        if not prof or not prof.id or InCombatLockdown() then return end
-        local currInfo = C_TradeSkillUI and C_TradeSkillUI.GetBaseProfessionInfo and C_TradeSkillUI.GetBaseProfessionInfo()
-        if currInfo and currInfo.professionID == prof.id and _G.ProfessionsFrame and _G.ProfessionsFrame:IsShown() then
-            C_TradeSkillUI.CloseTradeSkill()
-        elseif prof.id then
-            C_TradeSkillUI.OpenTradeSkill(prof.id)
-        end
-    end
+    -- 3.3.5a: a left click casts the profession's spell, which opens its
+    -- window (Mining: Smelting). Herbalism, Skinning and Fishing have none.
+    local OPEN_SPELL = {
+        [171] = 2259, [164] = 2018, [333] = 7411, [202] = 4036, [773] = 45357, [755] = 25229,
+        [165] = 2108, [197] = 3908, [186] = 2656, [185] = 2550, [129] = 3273,
+    }
 
     local function Build()
         if built then return end
@@ -221,9 +218,10 @@ local function MakeProfessionBlock(blockCfg, slot, content, barCtx, secondary)
                 -- Right-click = Basic Campfire, cast securely.
                 f:SetAttribute("*type2", "spell")
                 f:SetAttribute("*spell2", CAMPFIRE_SPELL)
-            elseif _G.ProfessionMicroButton then
+            else
+                -- 3.3.5a: the professions sit in the spellbook.
                 f:SetAttribute("*type2", "click")
-                f:SetAttribute("*clickbutton2", _G.ProfessionMicroButton)
+                f:SetAttribute("*clickbutton2", _G.SpellbookMicroButton)
             end
             local icon = f:CreateTexture(nil, "OVERLAY")
             local text = f:CreateFontString(nil, "OVERLAY")
@@ -236,13 +234,6 @@ local function MakeProfessionBlock(blockCfg, slot, content, barCtx, secondary)
             entry.frame, entry.icon, entry.text, entry.bar, entry.bg = MakeProfFrame("EllesmereUIDataBarsProf" .. i .. "_" .. inst.key)
             AttachTextOffset(inst, entry.text)
             local frame = entry.frame
-            -- HookScript, NOT SetScript: SetScript("OnClick") would overwrite SecureActionButton_OnClick
-            -- and kill the secure *clickbutton2 passthrough to ProfessionMicroButton (right-click).
-            frame:HookScript("OnClick", function(_, button)
-                if button == "LeftButton" then
-                    OpenProf(entry.data)
-                end
-            end)
             frame:SetScript("OnEnter", function(f)
                 local txt, ic = entry.text, entry.icon
                 local ar, ag, ab = ns.GetAccent()
@@ -316,6 +307,10 @@ local function MakeProfessionBlock(blockCfg, slot, content, barCtx, secondary)
         if isSide then gap = 4 end
         for _, entry in ipairs(entries) do
             local frame = entry.frame
+            -- Out of combat here (above): the left click follows the profession shown.
+            local open = entry.data.idx and OPEN_SPELL[entry.data.id]
+            frame:SetAttribute("*type1", open and "spell" or nil)
+            frame:SetAttribute("*spell1", open)
             StyleProfFrame(entry.data, frame, entry.icon, entry.text, entry.bar, entry.bg)
             if entry.data.idx then
                 frame:ClearAllPoints()

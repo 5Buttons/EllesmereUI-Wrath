@@ -492,6 +492,14 @@ function G.GetCurrentMapAreaID() return 321 end
 function G.GetPlayerFacing() return H.facing or 0 end
 function G.GetMoney() return 123456 end
 function G.GetGameTime() return 12, 0 end
+-- No currencies (token list) and the daily reset an hour away.
+function G.GetCurrencyListSize() return 0 end
+function G.GetQuestResetTime() return 3600 end
+-- weekday (1 = Sunday), month, day, year of the server's game time.
+function G.CalendarGetDate()
+    local t = os.date("*t")
+    return t.wday, t.month, t.day, t.year
+end
 function G.GetActiveTalentGroup() return 1 end
 function G.GetNumTalentGroups() return 2 end
 function G.GetNumTalentTabs() return 3 end

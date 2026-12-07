@@ -768,7 +768,9 @@ CCont.SortBags = noop
 CCont.SortBank = noop
 CCont.SetSortBagsRightToLeft = noop
 CCont.GetSortBagsRightToLeft = retFalse
-CCont.ToggleAllBags = function() if ToggleAllBags then ToggleAllBags() else OpenAllBags() end end
+CCont.ToggleAllBags = function() OpenAllBags() end
+-- 3.3.5's OpenAllBags toggles: it closes them when all are open.
+DefMissing("ToggleAllBags", function() OpenAllBags() end)
 
 -- Item (the retail ItemMixin, only what the suite calls). 3.3.5 has no
 -- GET_ITEM_INFO_RECEIVED: an uncached item is asked for through a hidden
@@ -1366,6 +1368,60 @@ Stub("C_PlayerInfo", "GetGlidingInfo", function() return false, false, 0 end)
 Stub("C_PlayerInfo", "IsPlayerNPERestricted", retFalse)
 Stub("C_MythicPlus", "GetOwnedKeystoneLevel", retNil)
 Stub("C_MythicPlus", "GetOwnedKeystoneChallengeMapID", retNil)
+
+--------------------------------------------------------------------------------
+--  Professions: 3.3.5 has no GetProfessions / GetProfessionInfo. Both are
+--  read from the skill lines (GetSkillLineInfo), each line named by the
+--  profession's rank-1 spell (GetSpellInfo localizes it). Herbalism's line
+--  does not carry its spell's name ("Herb Gathering"): the one unnamed line
+--  under the Professions header (TRADE_SKILLS) is it. A collapsed header
+--  hides its lines, as it does in the skill window.
+--  Returns indices: prof1, prof2, archaeology (nil), fishing, cooking, firstAid.
+--------------------------------------------------------------------------------
+C.PROFESSION_SPELL = {
+    [171] = 2259, [164] = 2018, [333] = 7411, [202] = 4036, [773] = 45357, [755] = 25229,
+    [165] = 2108, [197] = 3908, [186] = 2575, [393] = 8613, [182] = 2366,
+    [185] = 2550, [129] = 3273, [356] = 7620,
+}
+local SECONDARY_PROF = { [185] = true, [129] = true, [356] = true }
+local profLines, profByName = {}, nil
+Def("GetProfessions", function()
+    if not profByName then
+        profByName = {}
+        for id, spell in pairs(C.PROFESSION_SPELL) do
+            local n = GetSpellInfo(spell)
+            if n then profByName[n] = id end
+        end
+    end
+    for k in pairs(profLines) do profLines[k] = nil end
+    local p1, p2, fish, cook, aid
+    local header
+    for i = 1, GetNumSkillLines() do
+        local name, isHeader, _, rank, _, mod, maxRank = GetSkillLineInfo(i)
+        if isHeader then
+            header = name
+        elseif name then
+            local id = profByName[name]
+            if not id and header == TRADE_SKILLS then id = 182 end
+            if id then
+                profLines[i] = { name, rank or 0, maxRank or 0, id, mod or 0 }
+                if id == 356 then fish = i
+                elseif id == 185 then cook = i
+                elseif id == 129 then aid = i
+                elseif not p1 then p1 = i
+                elseif not p2 then p2 = i end
+            end
+        end
+    end
+    return p1, p2, nil, fish, cook, aid
+end)
+-- name, icon, rank, maxRank, numAbilities, spellOffset, skillLine, modifier
+Def("GetProfessionInfo", function(index)
+    local l = profLines[index]
+    if not l then return end
+    local icon = select(3, GetSpellInfo(C.PROFESSION_SPELL[l[4]]))
+    return l[1], icon, l[2], l[3], 0, 0, l[4], l[5]
+end)
 
 --------------------------------------------------------------------------------
 --  Cast info: 3.3.5 returns a rank after the name, shifting every later field
