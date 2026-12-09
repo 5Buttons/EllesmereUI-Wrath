@@ -41,6 +41,9 @@ local function IsSuite(name)
     return false
 end
 
+-- 3.3.5 has no ScriptErrorsFrame to save errors from, so the error catchers stay on.
+local KEEP = { ["!BugGrabber"] = true, BugSack = true }
+
 -- Turns off every non-EllesmereUI addon on for this character and shows Lua errors; the caller reloads.
 function EllesmereUI.EnterDebugMode()
     if MyList() or type(EllesmereUIDB) ~= "table" then return end
@@ -48,7 +51,7 @@ function EllesmereUI.EnterDebugMode()
     local list = {}
     for i = 1, GetNumAddOns() do
         local name = GetAddOnInfo(i)
-        if name and not IsSuite(name)
+        if name and not IsSuite(name) and not KEEP[name]
            and EllesmereUI.AddOnEnableState(name, me) > 0 then
             list[#list + 1] = name
             DisableAddOn(name, me)
