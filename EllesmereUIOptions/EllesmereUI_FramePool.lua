@@ -2054,9 +2054,11 @@ function Pool._DevVerifyReset()
         { "Disable", get = "IsEnabled" }, { "SetMotionScriptsWhileDisabled", flip = "GetMotionScriptsWhileDisabled" },
         { "SetButtonState", v = { "PUSHED", true }, get = "GetButtonState" },
         { "SetPushedTextOffset", v = { 5, -5 }, get = "GetPushedTextOffset" },
-        { "SetNormalFontObject", v = function() return _G.GameFontNormal end, get = "GetNormalFontObject" },
-        { "SetHighlightFontObject", v = function() return _G.GameFontHighlight end, get = "GetHighlightFontObject" },
-        { "SetDisabledFontObject", v = function() return _G.GameFontDisable end, get = "GetDisabledFontObject" },
+        -- 3.3.5a: a font object cannot be cleared (SetNormalFontObject raises its
+        -- Usage error on nil), so a reused button keeps its last ones.
+        -- { "SetNormalFontObject", v = function() return _G.GameFontNormal end, get = "GetNormalFontObject" },
+        -- { "SetHighlightFontObject", v = function() return _G.GameFontHighlight end, get = "GetHighlightFontObject" },
+        -- { "SetDisabledFontObject", v = function() return _G.GameFontDisable end, get = "GetDisabledFontObject" },
     }
     local CHECK = { { "SetChecked", flip = "GetChecked" } }
     local EDIT = {
@@ -2076,7 +2078,10 @@ function Pool._DevVerifyReset()
     local BAR = {
         { "SetMinMaxValues", v = { 0, 10 }, get = "GetMinMaxValues" }, { "SetValue", v = { 5 }, get = "GetValue" },
         { "SetOrientation", v = { "VERTICAL" }, get = "GetOrientation" }, { "SetReverseFill", flip = "GetReverseFill" },
-        { "SetFillStyle", v = { "CENTER" }, get = "GetFillStyle" }, { "SetRotatesTexture", flip = "GetRotatesTexture" },
+        { "SetFillStyle", v = { "CENTER" }, get = "GetFillStyle" },
+        -- 3.3.5a: SetRotatesTexture crashes the client on a bar with no fill
+        -- texture yet (CSimpleStatusBar::SetRotatesTexture, no null check).
+        -- { "SetRotatesTexture", flip = "GetRotatesTexture" },
         { "SetStatusBarDesaturated", flip = "IsStatusBarDesaturated" },
         { "SetStatusBarColor", v = { 1, 0, 0, 1 }, get = "GetStatusBarColor" },
     }

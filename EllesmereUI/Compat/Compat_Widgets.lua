@@ -207,6 +207,7 @@ local nGetTex, nSetTex = sb.GetStatusBarTexture, sb.SetStatusBarTexture
 
 local function RF_Layout(self)
     local st = self.__euiRF
+    if not st then return end
     local tex = st.tex
     local mn, mx = self:GetMinMaxValues()
     local range = (mx or 0) - (mn or 0)
@@ -234,18 +235,35 @@ local function RF_Layout(self)
     end
 end
 
+-- Without its state (the options' frame pool wipes a reused bar's own keys but
+-- keeps keys that shadow a method) a bar is a native one again: each method
+-- then takes the native path.
+local nGetColor, nSetColor = sb.GetStatusBarColor, sb.SetStatusBarColor
 local function RF_SetValue(self, v) nSetValue(self, v); RF_Layout(self) end
 local function RF_SetMinMax(self, a, b) nSetMinMax(self, a, b); RF_Layout(self) end
 local function RF_SetOrientation(self, o) nSetOrientation(self, o); RF_Layout(self) end
-local function RF_GetTex(self) return self.__euiRF.tex end
-local function RF_SetTex(self, t, layer)
-    local tex = self.__euiRF.tex
-    if type(t) == "table" and t.GetTexture then t = t:GetTexture() end
-    tex:SetTexture(t)
-    if layer then tex:SetDrawLayer(layer) end
+local function RF_GetTex(self)
+    local st = self.__euiRF
+    if not st then return nGetTex(self) end
+    return st.tex
 end
-local function RF_SetColor(self, r, g, b, a) self.__euiRF.tex:SetVertexColor(r, g, b, a) end
-local function RF_GetColor(self) return self.__euiRF.tex:GetVertexColor() end
+local function RF_SetTex(self, t, layer)
+    local st = self.__euiRF
+    if not st then return nSetTex(self, t, layer) end
+    if type(t) == "table" and t.GetTexture then t = t:GetTexture() end
+    st.tex:SetTexture(t)
+    if layer then st.tex:SetDrawLayer(layer) end
+end
+local function RF_SetColor(self, r, g, b, a)
+    local st = self.__euiRF
+    if not st then return nSetColor(self, r, g, b, a) end
+    st.tex:SetVertexColor(r, g, b, a)
+end
+local function RF_GetColor(self)
+    local st = self.__euiRF
+    if not st then return nGetColor(self) end
+    return st.tex:GetVertexColor()
+end
 
 local function RF_Enable(self)
     local st = self.__euiRF
@@ -580,13 +598,21 @@ AddConstructor("CreateMaskTexture", function(self, name, layer)
     t.Show = noop
     return t
 end)
-AddConstructor("CreateLine", function(self, name, layer)
-    local t = self:CreateTexture(name, layer or "ARTWORK")
-    t.SetStartPoint = noop
-    t.SetEndPoint = noop
-    t.SetThickness = noop
-    return t
-end)
+-- A line is a texture with the line methods on a metatable of its own (texture
+-- methods behind it): instance fields would be wiped by the frame pool's reset.
+-- Nothing is drawn as a line; the thickness is kept for readers.
+local lineIdx = setmetatable({
+    SetStartPoint = noop, SetEndPoint = noop,
+    SetThickness = function(self, w) self.__euiThickness = w end,
+    GetThickness = function(self) return self.__euiThickness or 1 end,
+}, { __index = texMT })
+local lineMT = { __index = lineIdx }
+-- Always ours (not AddConstructor): a shim's line (!!!ClassicAPI) carries its
+-- methods as fields the pool's reset wipes. 3.3.5 has no CreateLine of its own.
+local function CreateLine(self, name, layer)
+    return setmetatable(self:CreateTexture(name, layer or "ARTWORK"), lineMT)
+end
+for i = 1, #frameMTs do frameMTs[i].CreateLine = CreateLine end
 
 --------------------------------------------------------------------------------
 --  FontString
@@ -607,21 +633,53 @@ AddMissingOne(fsMT, "GetUnboundedStringWidth", function(self) return self:GetStr
 --------------------------------------------------------------------------------
 AddMissingOne(agMT, "SetPlaying", function(self, on) if on then self:Play() else self:Stop() end end)
 
--- SetToFinalAlpha: 3.3.5 snaps alpha back when the group ends; re-apply the
--- last Alpha child's target alpha on finish.
+-- SetToFinalAlpha. 3.3.5 saves a region's alpha when a group with an Alpha
+-- animation starts (CSimpleFrame::AnimActivated, after the animations' OnPlay)
+-- and writes it back when the group ends (CScriptRegion::NotifyAnimEnd), which
+-- runs AFTER the group's OnFinished: a SetAlpha there is undone, so a fade-in
+-- ended at its start alpha (the confirm popup and wizard steps stayed at 0).
+-- The target alpha is set by a driver frame instead. Per tick the client runs
+-- each frame's OnUpdate and then its animations, strata by strata and level by
+-- level (CSimpleTop::OnLayerUpdate), so a driver on the top strata and level
+-- runs after every group that finished this tick and before the frame draws:
+-- no frame at the old alpha. The driver watches the group through hooks on its
+-- own Play/Stop (callers SetScript the group's OnFinished after this, which
+-- would drop a script hook): a group that stops playing without a Stop call has
+-- finished, and its region takes the target alpha.
+local keepPlaying = setmetatable({}, { __mode = "k" })  -- group -> true while playing
+local finalizer = CreateFrame("Frame")
+finalizer:SetFrameStrata("TOOLTIP")
+finalizer:SetFrameLevel(120)
+finalizer:Hide()
+local function TargetAlpha(g)
+    local to
+    for _, a in ipairs({ g:GetAnimations() }) do
+        if a:GetObjectType() == "Alpha" and a.GetToAlpha then to = a:GetToAlpha() end
+    end
+    return to
+end
+finalizer:SetScript("OnUpdate", function(self)
+    for g in pairs(keepPlaying) do
+        if not g:IsPlaying() then
+            keepPlaying[g] = nil
+            local to, region = TargetAlpha(g), g:GetParent()
+            if g.__euiKeepAlpha and region and to then region:SetAlpha(to) end
+        end
+    end
+    if not next(keepPlaying) then self:Hide() end
+end)
+local function KeepPlay(g)
+    if not g.__euiKeepAlpha then return end
+    keepPlaying[g] = true
+    finalizer:Show()
+end
+local function KeepStop(g) keepPlaying[g] = nil end
 SetOwn(agMT, "SetToFinalAlpha", function(self, keep)
     self.__euiKeepAlpha = keep and true or false
     if keep and not self.__euiKeepAlphaHooked then
         self.__euiKeepAlphaHooked = true
-        SafeHook(self, "OnFinished", function(g)
-            if not g.__euiKeepAlpha then return end
-            local to
-            for _, a in ipairs({ g:GetAnimations() }) do
-                if a:GetObjectType() == "Alpha" and a.GetToAlpha then to = a:GetToAlpha() end
-            end
-            local region = g:GetParent()
-            if region and to then region:SetAlpha(to) end
-        end)
+        hooksecurefunc(self, "Play", KeepPlay)
+        hooksecurefunc(self, "Stop", KeepStop)
     end
 end)
 
@@ -881,4 +939,136 @@ do
         local m = self:GetModel()
         return type(m) == "string" and m ~= "" and m or nil
     end)
+end
+
+--------------------------------------------------------------------------------
+--  SetToDefaults (Retail): an object's settings back to a new object's
+--------------------------------------------------------------------------------
+-- The options' frame pool (EllesmereUIOptions/EllesmereUI_FramePool.lua) resets
+-- reused widgets with it and checks only what it does not cover. 3.3.5 has no
+-- SetToDefaults: here each type's values are read once from a new probe of
+-- that type and put back through the setters, where they differ. Not covered:
+-- a button's font objects (SetNormalFontObject refuses nil on 3.3.5) and a
+-- status bar's fill texture (its colour lives on that texture, reset with it).
+do
+    local unpack, abs = unpack, math.abs
+    local FRAME = {
+        { "IsClampedToScreen", "SetClampedToScreen" }, { "GetClampRectInsets", "SetClampRectInsets" },
+        { "GetHitRectInsets", "SetHitRectInsets" }, { "IsMovable", "SetMovable" },
+        { "IsResizable", "SetResizable" }, { "GetID", "SetID" }, { "IsToplevel", "SetToplevel" },
+    }
+    local BUTTON = {
+        { "GetMotionScriptsWhileDisabled", "SetMotionScriptsWhileDisabled" },
+        { "GetButtonState", "SetButtonState" }, { "GetPushedTextOffset", "SetPushedTextOffset" },
+    }
+    local TEXT = {
+        { "GetJustifyH", "SetJustifyH" }, { "GetJustifyV", "SetJustifyV" }, { "GetSpacing", "SetSpacing" },
+        { "GetTextColor", "SetTextColor" }, { "GetIndentedWordWrap", "SetIndentedWordWrap" },
+    }
+    local BY_TYPE = {
+        Button = { FRAME, BUTTON },
+        CheckButton = { FRAME, BUTTON, { { "GetChecked", "SetChecked" } } },
+        EditBox = { FRAME, TEXT, {
+            { "GetMaxLetters", "SetMaxLetters" }, { "GetMaxBytes", "SetMaxBytes" },
+            { "IsNumeric", "SetNumeric" }, { "IsMultiLine", "SetMultiLine" },
+            { "GetTextInsets", "SetTextInsets" }, { "IsCountInvisibleLetters", "SetCountInvisibleLetters" },
+        } },
+        ScrollFrame = { FRAME, { { "GetVerticalScroll", "SetVerticalScroll" },
+            { "GetHorizontalScroll", "SetHorizontalScroll" } } },
+        StatusBar = { FRAME, { { "GetOrientation", "SetOrientation" } } },
+        Texture = { {
+            { "GetTexture", "SetTexture" }, { "GetVertexColor", "SetVertexColor" },
+            { "GetTexCoord", "SetTexCoord" }, { "IsDesaturated", "SetDesaturated" },
+            { "GetBlendMode", "SetBlendMode" }, { "GetHorizTile", "SetHorizTile" },
+            { "GetVertTile", "SetVertTile" },
+        } },
+        FontString = { TEXT, {
+            { "GetShadowColor", "SetShadowColor" }, { "GetShadowOffset", "SetShadowOffset" },
+            { "CanWordWrap", "SetWordWrap" }, { "CanNonSpaceWrap", "SetNonSpaceWrap" },
+        } },
+    }
+    local function Probe(kind)
+        if kind == "Texture" then return probeParent:CreateTexture() end
+        if kind == "FontString" then return probeParent:CreateFontString() end
+        local ok, f = pcall(CreateFrame, kind, nil, probeParent)
+        if ok and f then f:Hide(); return f end
+    end
+    -- { n, values... } of a getter that did not fail
+    local function Pack(ok, ...)
+        if ok then return { select("#", ...), ... } end
+    end
+    -- kind -> { { get =, set =, vals = { n, values... } }, ... }, read once from the probe
+    local lists = {}
+    local function ListFor(obj)
+        local kind = obj:GetObjectType()
+        local list = lists[kind]
+        if list then return list end
+        list = {}
+        local p = Probe(kind)
+        local idx = p and MT(p)
+        if idx then
+            for _, part in ipairs(BY_TYPE[kind] or { FRAME }) do
+                for _, pair in ipairs(part) do
+                    local get, set = idx[pair[1]], idx[pair[2]]
+                    local vals = get and set and Pack(pcall(get, p))
+                    if vals then
+                        list[#list + 1] = { get = get, set = set, vals = vals, text = pair[2] == "SetTextColor" }
+                    end
+                end
+            end
+        end
+        lists[kind] = list
+        return list
+    end
+    local function Same(x, y)
+        if x == y or (not x and not y) then return true end   -- 1/nil and true/false flags
+        if type(x) == "number" and type(y) == "number" then return abs(x - y) < 0.0001 end
+        return x == true and y == 1 or x == 1 and y == true
+    end
+    local function Differs(vals, ...)
+        for i = 1, vals[1] do
+            if not Same(vals[i + 1], (select(i, ...))) then return true end
+        end
+        return false
+    end
+    -- Text colour: a font string takes its font object's colour until the first
+    -- SetTextColor, which ends that for good (CSimpleFontString flag 0x4, set only
+    -- by the constructor). So the colour is never written where it is already
+    -- right, and one with a font object gets that object's colour.
+    local nGetFontObject = fsMT.GetFontObject
+    local function RestoreTextColor(self, d)
+        local fo = self:GetObjectType() == "FontString" and nGetFontObject(self)
+        if fo then
+            local r, g, b, a = fo:GetTextColor()
+            if Differs({ 4, r, g, b, a }, d.get(self)) then d.set(self, r, g, b, a) end
+        elseif Differs(d.vals, d.get(self)) then
+            d.set(self, unpack(d.vals, 2, d.vals[1] + 1))
+        end
+    end
+    local function Restore(self)
+        local list = ListFor(self)
+        for i = 1, #list do
+            local d = list[i]
+            local vals = d.vals
+            if d.text then
+                pcall(RestoreTextColor, self, d)
+            elseif Differs(vals, d.get(self)) then
+                pcall(d.set, self, unpack(vals, 2, vals[1] + 1))
+            end
+        end
+    end
+    local function FrameDefaults(self)
+        self:ClearAllPoints()
+        self:SetAlpha(1)
+        self:SetScale(1)
+        Restore(self)
+    end
+    local function RegionDefaults(self)
+        self:ClearAllPoints()
+        self:SetAlpha(1)
+        Restore(self)
+    end
+    for i = 1, #frameMTs do SetOwn(frameMTs[i], "SetToDefaults", FrameDefaults) end
+    SetOwn(texMT, "SetToDefaults", RegionDefaults)
+    SetOwn(fsMT, "SetToDefaults", RegionDefaults)
 end
