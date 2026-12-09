@@ -93,8 +93,10 @@ return {
         H.out(("  cast bar mid-cast: %.2f / %.2f, frame alpha %.2f"):format(cb:GetValue(), cmx,
             G.ERB_CastBarFrame:GetEffectiveAlpha()))
         -- The fill is the cast's progress (0..1), halfway after 1.5 of 3 seconds.
-        H.expect(cb:GetValue() > 0.3 and cb:GetValue() < 0.8,
+        H.expect(cb:GetValue() / cmx > 0.3 and cb:GetValue() / cmx < 0.8,
             "the cast bar does not run with the cast")
+        H.expect(cf._nativeFill, "the cast bar fill is not on the per-frame timer")
+        H.expect(not G.CastingBarFrame:IsVisible(), "Blizzard's cast bar shows next to the EUI one")
         me.cast = nil
         H.fireEvent("UNIT_SPELLCAST_SUCCEEDED", "player", "Hearthstone", "", 7)
         H.fireEvent("UNIT_SPELLCAST_STOP", "player", "Hearthstone", "", 7)

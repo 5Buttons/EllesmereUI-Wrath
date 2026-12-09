@@ -137,6 +137,9 @@ DefMissing("UnitClassBase", function(unit)
 end)
 DefMissing("GetNumClasses", function() return 11 end)
 DefMissing("GetServerTime", function() return time() end)
+-- 3.3.5a names the player/pet cast bars CastingBarFrame/PetCastingBarFrame; the
+-- suppression helpers (EllesmereUI_SharedHelpers) look for the Retail name.
+DefMissing("PlayerCastingBarFrame", CastingBarFrame)
 DefMissing("GetClassInfo", function(classID)
     local file = CLASS_BY_ID[classID]
     if not file then return nil end
