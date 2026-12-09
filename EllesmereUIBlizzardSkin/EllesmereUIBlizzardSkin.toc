@@ -1,0 +1,23 @@
+## Interface: 30300
+## Title: |cff0cd29fEllesmereUI|r Blizzard Skins+
+## Category: |cff0cd29fEllesmere|rUI
+## Group: EllesmereUI
+## Notes: Clean and beautiful visual refreshes for Blizzard UI elements.
+## Author: Ellesmere
+## Version: 10.0.7
+## Dependencies: EllesmereUI
+## SavedVariables: EllesmereUIBlizzardSkinDB
+
+# Main Luas
+# 3.3.5a: core scope only (tooltips, dialogs, chat bubbles, HUD tooltip bars). The window
+# skins (WindowEngine, WindowPacks, the *Forever files, MailAlts, MerchantBulkBuy) and
+# SkinAPI (needs WindowEngine) stay on disk unlisted until they are ported window by window.
+Core\EUI_BlizzardSkin_Core.lua
+Frames\Unmigrated\EUI_BlizzardSkin_TooltipSkin.lua
+Frames\Unmigrated\EUI_BlizzardSkin_Dialogs.lua
+Frames\Unmigrated\EUI_BlizzardSkin_TooltipAnchor.lua
+Frames\Unmigrated\EUI_BlizzardSkin_TooltipVisibility.lua
+Frames\Unmigrated\EUI_BlizzardSkin_HUD.lua
+# Chat bubbles: Blizzard's own bubbles stay on, we blank their chrome and draw a styled
+# frame on the frame that carries their position.
+Frames\Unmigrated\EllesmereUIBlizzardSkin_ChatBubbles.lua

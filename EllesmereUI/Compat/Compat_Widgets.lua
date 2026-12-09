@@ -718,6 +718,7 @@ local TEMPLATE_MAP = {
     CustomAuraContainerTemplate = false,
     CastingBarFrameStagePipTemplate = false,
     TooltipBackdropTemplate = false,
+    SharedTooltipTemplate = "GameTooltipTemplate",
     TooltipBorderedFrameTemplate = false,
     DefaultPanelTemplate = false,
     ButtonFrameTemplate = false,

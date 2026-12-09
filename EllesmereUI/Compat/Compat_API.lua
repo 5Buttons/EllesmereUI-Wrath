@@ -140,6 +140,11 @@ DefMissing("GetServerTime", function() return time() end)
 -- 3.3.5a names the player/pet cast bars CastingBarFrame/PetCastingBarFrame; the
 -- suppression helpers (EllesmereUI_SharedHelpers) look for the Retail name.
 DefMissing("PlayerCastingBarFrame", CastingBarFrame)
+-- Retail color/string globals the tooltip skin reads (values from Retail FrameXML).
+DefMissing("PLAYER_FACTION_COLORS", { [0] = EUI_ENV.CreateColor(0.90, 0.05, 0.07), [1] = EUI_ENV.CreateColor(0.29, 0.33, 0.91) })
+DefMissing("LIGHTGRAY_FONT_COLOR", EUI_ENV.CreateColor(0.6, 0.6, 0.6))
+DefMissing("MAP_LEGEND_RARE", "Rare")
+DefMissing("MAP_LEGEND_RAREELITE", "Rare Elite")
 DefMissing("GetClassInfo", function(classID)
     local file = CLASS_BY_ID[classID]
     if not file then return nil end
