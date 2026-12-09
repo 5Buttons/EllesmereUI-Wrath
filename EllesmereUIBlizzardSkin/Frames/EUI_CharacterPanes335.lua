@@ -62,12 +62,32 @@ local function Hover(btn, region)
     return h
 end
 
--- A +/- of text in place of 3.3.5's square buttons.
+-- A drawn +/- (retail's thin dash) in place of 3.3.5's square buttons. Kept
+-- with a SetText("-" / "+" / "") face so the callers read as before.
+-- local function Sign(parent, anchor, x)
+--     local fs = parent:CreateFontString(nil, "OVERLAY")
+--     fs:SetFontObject(Font(13))
+--     fs:SetPoint("LEFT", anchor or parent, "LEFT", x or 4, 0)
+--     return fs
+-- end
 local function Sign(parent, anchor, x)
-    local fs = parent:CreateFontString(nil, "OVERLAY")
-    fs:SetFontObject(Font(13))
-    fs:SetPoint("LEFT", anchor or parent, "LEFT", x or 4, 0)
-    return fs
+    local h = parent:CreateTexture(nil, "OVERLAY")
+    h:SetTexture(FLAT)
+    h:SetVertexColor(0.8, 0.8, 0.8, 1)
+    h:SetSize(9, 2)
+    h:SetPoint("LEFT", anchor or parent, "LEFT", x or 4, 0)
+    local v = parent:CreateTexture(nil, "OVERLAY")
+    v:SetTexture(FLAT)
+    v:SetVertexColor(0.8, 0.8, 0.8, 1)
+    v:SetSize(2, 9)
+    v:SetPoint("CENTER", h, "CENTER")
+    local sign = {}
+    function sign:SetText(t)
+        h:SetShown(t == "-" or t == "+")
+        v:SetShown(t == "+")
+    end
+    sign:SetText("")
+    return sign
 end
 
 -- A flat status bar: the fill flat, the track dark, a 1px black edge.
@@ -160,14 +180,16 @@ function ns335.UpdateReputation()
         if d and index <= numFactions then
             local _, _, _, _, _, _, atWar, _, isHeader, isCollapsed, hasRep, _, isChild = GetFactionInfo(index)
             local plain = not isHeader or hasRep
-            d.plate:SetShown(plain and true or false)
+            -- d.plate:SetShown(plain and true or false)
+            d.plate:Hide()
             d.war:SetShown(atWar and true or false)
             if isHeader and not isChild then
                 d.title:SetFontObject(Font(13))
             elseif isHeader then
                 d.title:SetFontObject(Font(12))
             else
-                d.title:SetFontObject(Font(11, 0.86, 0.86, 0.86))
+                -- d.title:SetFontObject(Font(11, 0.86, 0.86, 0.86))
+                d.title:SetFontObject(Font(12))
             end
             d.standing:SetFontObject(Font(10))
             if d.sign then
@@ -338,11 +360,12 @@ local function TokenRow(btn)
     Fade(btn.categoryLeft)
     Fade(btn.categoryRight)
     Fade(btn.expandIcon)
-    -- the stripe stays (every other row), as a faint flat band
-    if btn.stripe then
-        btn.stripe:SetTexture(FLAT)
-        btn.stripe:SetVertexColor(1, 1, 1, 0.03)
-    end
+    -- retail's list has no stripes
+    -- if btn.stripe then
+    --     btn.stripe:SetTexture(FLAT)
+    --     btn.stripe:SetVertexColor(1, 1, 1, 0.03)
+    -- end
+    if btn.stripe then btn.stripe:SetAlpha(0) end
     d.plate = Plate(btn)
     d.plate:SetPoint("TOPLEFT", btn, "TOPLEFT", 0, 0)
     d.plate:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 0, 1)
@@ -355,6 +378,13 @@ local function TokenRow(btn)
     btn:SetNormalFontObject(head)
     btn:SetHighlightFontObject(head)
     d.sign = Sign(btn, btn, 6)
+    -- headers read left, after the sign (3.3.5 centres the button text)
+    local label = btn:GetFontString()
+    if label then
+        label:ClearAllPoints()
+        label:SetPoint("LEFT", btn, "LEFT", 22, 0)
+        label:SetJustifyH("LEFT")
+    end
     return d
 end
 
@@ -365,7 +395,8 @@ function ns335.UpdateTokens()
         local d = TokenRow(btn)
         if btn:IsShown() then
             local header = btn.isHeader
-            d.plate:SetShown(not header)
+            -- d.plate:SetShown(not header)
+            d.plate:Hide()
             d.sign:SetText(header and (btn.isExpanded and "-" or "+") or "")
             -- headers have no icon: no empty framed box at the right
             if d.edge then d.edge.Show(not header) end
