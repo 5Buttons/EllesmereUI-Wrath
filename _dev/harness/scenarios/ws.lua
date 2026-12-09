@@ -68,10 +68,43 @@ return {
             end
         end
 
+        H.phase = "achievement search and points"
+        H.expect(G.AchievementFrameHeaderShield:GetAlpha() == 0, "points shield still drawn")
+        G.AchievementFrameHeaderPoints:SetText(24910)
+        H.expect(G.AchievementFrameHeaderPoints:GetText() == "24,910",
+            "points not formatted: " .. tostring(G.AchievementFrameHeaderPoints:GetText()))
+        local eb = G.EUIAchievementSearchBox
+        H.expect(eb, "no achievement search box")
+        if eb then
+            local oldList, oldNum, oldInfo = G.GetCategoryList, G.GetCategoryNumAchievements, G.GetAchievementInfo
+            G.GetCategoryList = function() return { 92, 96 } end
+            G.GetCategoryNumAchievements = function() return 2, 1 end
+            G.GetAchievementInfo = function(cat, i)
+                local names = { [92] = { "Shutout", "Nerf Engineering" }, [96] = { "Justly Rewarded", "Three Car Garage" } }
+                return cat * 10 + i, names[cat][i], 10, i == 1, 1, 1, 9, "", 0, "Interface\Icons\INV_Misc_QuestionMark"
+            end
+            H.call(eb.SetText, eb, "car")
+            H.call(eb.Refresh)
+            local n = 0
+            for _, c in ipairs({ eb:GetChildren() }) do
+                if c:GetObjectType() == "Frame" and c:IsShown() then
+                    for _, r in ipairs({ c:GetChildren() }) do if r:GetObjectType() == "Button" and r:IsShown() then n = n + 1 end end
+                end
+            end
+            H.out("  search 'car': " .. n .. " result(s)")
+            H.expect(n == 1, "search did not find exactly Three Car Garage (" .. n .. ")")
+            H.call(eb.SetText, eb, "")
+            H.call(eb.Refresh)
+            G.GetCategoryList, G.GetCategoryNumAchievements, G.GetAchievementInfo = oldList, oldNum, oldInfo
+        end
+
         H.phase = "achievement rows"
         local rows = G.AchievementFrameAchievementsContainer and G.AchievementFrameAchievementsContainer.buttons
         local row = rows and rows[1]
         H.out("  achievement rows: " .. tostring(rows and #rows))
+        for i, b in ipairs(rows or {}) do
+            H.expect(b.icon.frame:GetAlpha() == 0, "achievement row " .. i .. " keeps its bronze icon frame")
+        end
         if row then
             H.expect(WSkin.FFD[row] and WSkin.FFD[row].border, "achievement row has no house border")
             H.expect(not row:GetBackdrop(), "achievement row keeps its tooltip border")
