@@ -207,7 +207,12 @@ local function _GetUrlSubstitution()
     if not _urlSubstitution then
         local eg = EUI.ELLESMERE_GREEN or { r = 0.05, g = 0.82, b = 0.61 }
         local hex = EllesmereUI.HexColor(eg.r, eg.g, eg.b)
-        _urlSubstitution = hex .. "|H" .. addonName .. "url:%1|h[%1]|h|r"
+        -- 3.3.5a: SetItemRef hands any link type it does not know to
+        -- ItemRefTooltip:SetHyperlink, which raises "Unknown link type" before
+        -- the post-hook below runs. Its player branch returns quietly for an
+        -- empty name, so the URL rides a "player::" link instead.
+        -- _urlSubstitution = hex .. "|H" .. addonName .. "url:%1|h[%1]|h|r"
+        _urlSubstitution = hex .. "|Hplayer::" .. addonName .. "url:%1|h[%1]|h|r"
     end
     return _urlSubstitution
 end
@@ -347,7 +352,8 @@ hooksecurefunc("SetItemRef", function(link)
         if ECHAT.EngineQueueRebuildAll then ECHAT.EngineQueueRebuildAll() end
         return
     end
-    local url = link:match("^" .. addonName .. "url:(.+)$")
+    -- local url = link:match("^" .. addonName .. "url:(.+)$")
+    local url = link:match("^player::" .. addonName .. "url:(.+)$")
     if url then
         ShowUrlPopup(url)
     end

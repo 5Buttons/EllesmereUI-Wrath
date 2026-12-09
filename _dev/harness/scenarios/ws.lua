@@ -82,10 +82,13 @@ return {
         -- bottom tab lighter than the other (2026-12-09 report)
         local xd = WSkin.FFD[G.AchievementFrameCloseButton]
         H.expect(xd and xd.x and xd.x:GetTexture(), "achievement close button draws no X")
+        local _, _, _, cx, cy = G.AchievementFrameCloseButton:GetPoint(1)
+        H.expect(cy == 32, "achievement close X not at the shell top (" .. tostring(cy) .. ")")
         G.ShowUIPanel(G.AchievementFrame)
         H.call(G.AchievementFrameTab_OnClick, 2)
         local t1, t2 = WSkin.FFD[G.AchievementFrameTab1], WSkin.FFD[G.AchievementFrameTab2]
         H.expect(t2.selOverride and not t1.selOverride, "achievement tab selection not tracked")
+        H.expect(t2.painted == true and t1.painted == false, "active achievement tab not painted lighter")
         H.call(G.AchievementFrameTab_OnClick, 1)
         H.call(G.HideUIPanel, G.AchievementFrame)
         -- the retail pack's look (2026-12-09 screenshot): bordered category rows,
@@ -131,6 +134,24 @@ return {
         H.expect(G.CharacterBag0Slot:GetNormalTexture():GetAlpha() == 0, "bag slot keeps its 3.3.5 ring")
         H.expect(tostring(G.KeyRingButton:GetNormalTexture():GetTexture()):lower():find("bagslots2key", 1, true), "keyring keeps 3.3.5 art")
         if G.EABBagBar then H.expect(G.EABBagBar:GetWidth() == 188, "bag dock not resized") end
+        local fold = WSkin.FFD[G.MainMenuBarBackpackButton].fold
+        H.expect(fold and fold:IsShown(), "bag fold arrow missing")
+        if fold then
+            H.call(fold:GetScript("OnClick"), fold)
+            H.expect(G.CharacterBag0Slot:GetAlpha() == 0, "fold arrow does not fold the bags")
+            H.call(fold:GetScript("OnClick"), fold)
+            H.expect(G.CharacterBag0Slot:GetAlpha() == 1, "fold arrow does not open the bags")
+        end
+
+        H.phase = "game menu size"
+        H.call(G.ShowUIPanel, G.GameMenuFrame)
+        H.run(0.2)
+        H.expect(G.GameMenuButtonOptions:GetWidth() == 210, "game menu buttons not retail size")
+        H.expect(G.GameMenuFrame:GetWidth() == 258, "game menu frame not widened")
+        H.out("  game menu height " .. G.GameMenuFrame:GetHeight())
+        H.expect(G.GameMenuFrame:GetHeight() > 300, "game menu frame not grown")
+        H.call(G.HideUIPanel, G.GameMenuFrame)
+        H.run(0.2)
 
         H.phase = "friends tabs"
         H.call(G.ToggleFriendsFrame, 1)

@@ -194,6 +194,14 @@ do
         end
         NoBlackIn(f)
         Dynamic()
+        -- the close X to the shell's top right (the shell reaches 34 above
+        -- the frame, 4 in from its sides; Blizzard pins it to the frame's)
+        local cb = _G.AchievementFrameCloseButton
+        if cb then
+            cb:SetSize(24, 24)
+            cb:ClearAllPoints()
+            cb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, 32)
+        end
         if not hooked then
             hooked = true
             local again = WSkin.Debounce(function()
@@ -203,6 +211,45 @@ do
             hooksecurefunc("AchievementObjectives_DisplayCriteria", again)
             hooksecurefunc("AchievementFrameSummary_UpdateAchievements", again)
         end
+    end
+end
+
+-- The game menu at retail's size (2026-12-09 screenshot): 3.3.5 buttons are
+-- 144x21 under each other 1 px apart in a 195 px dialog. They become 210x30,
+-- 4 px apart (Blizzard's group gaps of 16 stay), the frame wraps them with
+-- 24 px sides. Runs on every show after Blizzard's and EUI's own re-anchoring
+-- (the EllesmereUI rows, Logout below them).
+local GameMenuBig
+do
+    local BW, BH, GAP, SIDE, TOP, FOOT = 210, 30, 4, 24, 40, 22
+    local function Layout(f)
+        -- height: the first row's drop plus every shown row and the step above it
+        local h = FOOT
+        for _, c in ipairs({ f:GetChildren() }) do
+            if c:GetObjectType() == "Button" and c:IsShown() and c:GetNumPoints() > 0 then
+                c:SetSize(BW, BH)
+                local p, r, rp, x, y = c:GetPoint(1)
+                if r == f then
+                    c:SetPoint(p, r, rp, 0, -TOP)
+                    h = h + TOP + BH
+                elseif p == "TOP" and rp == "BOTTOM" then
+                    -- the -1 between rows widens, group gaps stay
+                    if y and y > -10 then y = -GAP; c:SetPoint(p, r, rp, x, y) end
+                    h = h + BH - (y or 0)
+                end
+            end
+        end
+        f:SetWidth(BW + 2 * SIDE)
+        f:SetHeight(h)
+    end
+    local hooked
+    GameMenuBig = function(f)
+        Layout(f)
+        if hooked then return end
+        hooked = true
+        local again = function() Layout(f) end
+        f:HookScript("OnShow", again)
+        if _G.GameMenuButtonLogout then _G.GameMenuButtonLogout:HookScript("OnShow", again) end
     end
 end
 
@@ -284,7 +331,8 @@ local WINDOWS = {
         { "LFDParentFrame", { 11, 12, 3, 4 }, backdrops = true, icons = true },
         { "LFRParentFrame", { 11, 12, 3, 4 }, tabs = "LFRParentFrameTab", backdrops = true } } },
     { key = "gamemenu", frames = {
-        { "GameMenuFrame", nil, art = { "dialogbox-header" }, backdrops = true } } },
+        { "GameMenuFrame", nil, art = { "dialogbox-header" }, backdrops = true,
+          after = function(f) return GameMenuBig(f) end } } },
 }
 
 -- Windows with a shell of their own: a sweep from an outer window stops there
@@ -465,10 +513,13 @@ local function Tabs(prefix)
         local d = GetFFD(tab)
         -- The active tab gets a lighter block (the retail pack's look; the
         -- house underline alone hardly shows on these short tabs).
+        -- (the tab's block lives in the engine's frame data, not this file's)
         d.paintSel = d.paintSel or function(sel)
-            if d.bg then
-                if sel then d.bg:SetTexture(0.16, 0.16, 0.16, 1)
-                else d.bg:SetTexture(0.068, 0.056, 0.052, 1) end
+            local wd = WSkin.GetFFD(tab)
+            wd.painted = sel and true or false
+            if wd.bg then
+                if sel then wd.bg:SetTexture(0.16, 0.16, 0.16, 1)
+                else wd.bg:SetTexture(0.068, 0.056, 0.052, 1) end
             end
         end
         WSkin.Tab(tab, { paintSelection = d.paintSel })
@@ -821,6 +872,13 @@ local function Glow(btn, getter, path, c, size)
     end
 end
 
+-- The checked state (Blizzard sets it while a bag's container is open, and
+-- EllesmereUIBags opens them all) drew the gold ring for good: hover only.
+local function NoChecked(btn)
+    local t = btn.GetCheckedTexture and btn:GetCheckedTexture()
+    if t then t:SetAlpha(0) end
+end
+
 local function SkinBags()
     local pack = _G.MainMenuBarBackpackButton
     if pack then
@@ -832,7 +890,8 @@ local function SkinBags()
             Cell(icon, BAG_SHEET, BAG_MAIN)
         end
         Glow(pack, "GetHighlightTexture", BAG_SHEET, BAG_MAIN_HL)
-        Glow(pack, "GetCheckedTexture", BAG_SHEET, BAG_MAIN_HL)
+        -- Glow(pack, "GetCheckedTexture", BAG_SHEET, BAG_MAIN_HL)
+        NoChecked(pack)
         local count = _G.MainMenuBarBackpackButtonCount
         if count then
             count:ClearAllPoints()
@@ -866,7 +925,8 @@ local function SkinBags()
                 icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
             end
             Glow(slot, "GetHighlightTexture", BAG_SHEET, BAG_RING_HL, 40)
-            Glow(slot, "GetCheckedTexture", BAG_SHEET, BAG_RING_HL, 40)
+            -- Glow(slot, "GetCheckedTexture", BAG_SHEET, BAG_RING_HL, 40)
+            NoChecked(slot)
             slot:ClearAllPoints()
             if i == 1 then
                 slot:SetPoint("RIGHT", pack, "LEFT", -14, -2)
@@ -881,9 +941,52 @@ local function SkinBags()
         Cell(key:GetNormalTexture(), KEY_SHEET, KEY_FACE)
         Cell(key:GetPushedTexture(), KEY_SHEET, KEY_FACE)
         Glow(key, "GetHighlightTexture", BAG_SHEET, BAG_RING_HL, 40)
-        Glow(key, "GetCheckedTexture", BAG_SHEET, BAG_RING_HL, 40)
+        -- Glow(key, "GetCheckedTexture", BAG_SHEET, BAG_RING_HL, 40)
+        NoChecked(key)
         key:ClearAllPoints()
         key:SetPoint("RIGHT", _G.CharacterBag3Slot, "LEFT", -4, 0)
+    end
+    -- Retail's fold arrow in the gap left of the backpack: folds the four
+    -- slots and the keyring away (alpha and mouse only: Blizzard shows the
+    -- keyring itself). Points left while folded, right while open (the same
+    -- cell mirrored); the state survives reloads.
+    if pack then
+        local pd = WSkin.GetFFD(pack)
+        local fold = pd.fold
+        if not fold then
+            fold = CreateFrame("Button", nil, pack)
+            fold:SetSize(12, 18)
+            fold:SetPoint("RIGHT", pack, "LEFT", 0, -2)
+            local tex = fold:CreateTexture(nil, "ARTWORK")
+            tex:SetTexture(BAG_SHEET)
+            tex:SetAllPoints()
+            local hl = fold:CreateTexture(nil, "HIGHLIGHT")
+            hl:SetTexture(BAG_SHEET)
+            hl:SetAllPoints()
+            hl:SetBlendMode("ADD")
+            hl:SetAlpha(0.5)
+            function fold.Paint()
+                local folded = EllesmereUIDB and EllesmereUIDB.bagsFolded335
+                local l, r = 484 / 512, 504 / 512
+                if not folded then l, r = r, l end
+                tex:SetTexCoord(l, r, 1 / 128, 33 / 128)
+                hl:SetTexCoord(l, r, 1 / 128, 33 / 128)
+                for _, n in ipairs({ "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot",
+                                     "CharacterBag3Slot", "KeyRingButton" }) do
+                    local b = _G[n]
+                    if b then
+                        b:SetAlpha(folded and 0 or 1)
+                        b:EnableMouse(not folded)
+                    end
+                end
+            end
+            fold:SetScript("OnClick", function()
+                if EllesmereUIDB then EllesmereUIDB.bagsFolded335 = not EllesmereUIDB.bagsFolded335 or nil end
+                fold.Paint()
+            end)
+            pd.fold = fold
+        end
+        fold.Paint()
     end
     -- backpack 50 + 14 + four 28 slots 6 apart
     local dock = _G.EABBagBar
