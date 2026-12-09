@@ -1053,8 +1053,9 @@ end
 ns.ApplyCastTimer = function(kind)
     if not castBarFrame then return end
     castBarFrame._nativeFill = nil
+    if castBarFrame._bar then castBarFrame._bar:SetMinMaxValues(0, 1) end  -- undo a previous timer range
     local bar = castBarFrame._bar
-    local sb = bar and bar._sb
+    local sb = bar and (bar._sb or bar)  -- the cast bar is a plain StatusBar
     if not (sb and sb.SetTimerDuration and Enum and Enum.StatusBarTimerDirection) then
         return
     end
@@ -1428,6 +1429,7 @@ function ns.ShowIdleCastBar()
     -- Empty the fill and hide it: the idle bar (Always Show) draws nothing of
     -- it. ns.ActivateCastBar shows it again.
     castBarFrame._bar:SetValue(0)
+    castBarFrame._bar:SetMinMaxValues(0, 1)  -- the timer fill leaves 0..duration
     castBarFrame._bar:GetStatusBarTexture():Hide()
     castBarFrame._nativeFill = nil
     castBarFrame._cstKey = nil
