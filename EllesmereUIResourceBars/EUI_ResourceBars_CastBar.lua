@@ -1059,16 +1059,17 @@ ns.ApplyCastTimer = function(kind)
         return
     end
     local durObj, dir
-    if kind == "channel" then
-        durObj = UnitChannelDuration and UnitChannelDuration("player")
-        dir = Enum.StatusBarTimerDirection.RemainingTime
-    elseif kind == "empower" then
+    if kind == "empower" then
         -- true = include the hold-at-max window, matching the event mirrors
         durObj = UnitEmpoweredChannelDuration and UnitEmpoweredChannelDuration("player", true)
         dir = Enum.StatusBarTimerDirection.ElapsedTime
-    elseif kind == "craft" then
+    else
+        -- 3.3.5a: no UnitCastingDuration/UnitChannelDuration; every cast takes
+        -- the craft path's duration from the bar's own start/end (set before
+        -- every arm and re-arm), so the shared timer driver paints the fill
+        -- every frame instead of at the 20 Hz redraw.
         local s, e = castBarFrame._startTime, castBarFrame._endTime
-        if e > s and C_DurationUtil and C_DurationUtil.CreateDuration then
+        if e > s then
             durObj = castBarFrame._craftDur
             if not durObj then
                 durObj = C_DurationUtil.CreateDuration()
@@ -1076,10 +1077,8 @@ ns.ApplyCastTimer = function(kind)
             end
             durObj:SetTimeFromStart(s, e - s)
         end
-        dir = Enum.StatusBarTimerDirection.ElapsedTime
-    else
-        durObj = UnitCastingDuration and UnitCastingDuration("player")
-        dir = Enum.StatusBarTimerDirection.ElapsedTime
+        dir = kind == "channel" and Enum.StatusBarTimerDirection.RemainingTime
+            or Enum.StatusBarTimerDirection.ElapsedTime
     end
     if not durObj then return end
     sb:SetTimerDuration(durObj, nil, dir)
@@ -1591,7 +1590,7 @@ OnCastStart = function()
 
     do
         local spellInfo = C_Spell.GetSpellInfo(spellID)
-        local iconTex = spellInfo and spellInfo.iconID
+        local iconTex = (spellInfo and spellInfo.iconID) or select(3, UnitCastingInfo("player")) -- 3.3.5a: item casts (Hearthstone, mounts) have no spellID
         if iconTex and ERB.db.profile.castBar.showIcon ~= false then
             castBarFrame._icon:SetTexture(iconTex)
             castBarFrame._iconFrame:Show()
@@ -1654,7 +1653,7 @@ OnChannelStart = function()
 
     do
         local spellInfo = C_Spell.GetSpellInfo(spellID)
-        local iconTex = spellInfo and spellInfo.iconID
+        local iconTex = (spellInfo and spellInfo.iconID) or select(3, UnitChannelInfo("player")) -- 3.3.5a: item channels have no spellID
         if iconTex and ERB.db.profile.castBar.showIcon ~= false then
             castBarFrame._icon:SetTexture(iconTex)
             castBarFrame._iconFrame:Show()

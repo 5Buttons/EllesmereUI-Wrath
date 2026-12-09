@@ -516,6 +516,8 @@ function G.GetSpellInfo(id)
     return "Spell " .. tostring(id), "", "Interface\\Icons\\INV_Misc_QuestionMark", 0, false, 0, 0, 0, 0
 end
 function G.GetItemInfo() return nil end
+-- shortcut: fixed green range (the client's depends on the player's level), a scenario needing it per level stubs it
+function G.GetQuestGreenRange() return 8 end
 -- CGTooltip's quality tables (UIUtil/Tooltip.cpp): eight qualities, any other
 -- reads as 1 (common); r, g, b from the 0-255 bytes, then the "|cff" string.
 local QUALITY_COLORS = { [0] = "9d9d9d", "ffffff", "1eff00", "0070dd", "a335ee", "ff8000", "e6cc80", "e6cc80" }
