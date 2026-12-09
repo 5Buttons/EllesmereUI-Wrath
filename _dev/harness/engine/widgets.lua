@@ -567,7 +567,9 @@ function M.Disable(self)
     S[self].disabled = true
     H.fire(self, "OnDisable")
 end
-function M.IsEnabled(self) return (not S[self].disabled) and 1 or nil end
+-- 3.3.5a pushes a number: 1 enabled, 0 disabled (decomp Script_IsEnabled)
+-- function M.IsEnabled(self) return (not S[self].disabled) and 1 or nil end
+function M.IsEnabled(self) return (not S[self].disabled) and 1 or 0 end
 function M.Click(self, button) H.fire(self, "PreClick", button or "LeftButton", false); H.fire(self, "OnClick", button or "LeftButton", false); H.fire(self, "PostClick", button or "LeftButton", false) end
 
 -- bars / sliders

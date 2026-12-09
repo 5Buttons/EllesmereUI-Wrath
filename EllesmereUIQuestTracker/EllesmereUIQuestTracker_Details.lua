@@ -477,11 +477,15 @@ local function Build()
         if self:GetAttribute("type1") == "click" then CloseDetails() end
     end)
     expand:SetScript("OnEnter", function(self)
-        if self:IsEnabled() then self.icon:SetAlpha(1) end
+        -- 3.3.5a: IsEnabled() is 1 / 0 (0 is true), see EUI_COMPAT.Enabled
+        -- if self:IsEnabled() then self.icon:SetAlpha(1) end
+        if EUI_COMPAT.Enabled(self) then self.icon:SetAlpha(1) end
         EllesmereUI.ShowWidgetTooltip(self, EllesmereUI.L("Open Quest Log"))
     end)
     expand:SetScript("OnLeave", function(self)
-        if self:IsEnabled() then self.icon:SetAlpha(0.7) end
+        -- 3.3.5a: IsEnabled() is 1 / 0 (0 is true), see EUI_COMPAT.Enabled
+        -- if self:IsEnabled() then self.icon:SetAlpha(0.7) end
+        if EUI_COMPAT.Enabled(self) then self.icon:SetAlpha(0.7) end
         EllesmereUI.HideWidgetTooltip()
     end)
     expand:Hide()
