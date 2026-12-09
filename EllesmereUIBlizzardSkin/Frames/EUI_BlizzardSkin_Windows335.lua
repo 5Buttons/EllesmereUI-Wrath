@@ -159,7 +159,8 @@ do
         local t = icon.texture
         t:ClearAllPoints()
         t:SetPoint("CENTER", icon, "CENTER", 0, 0)
-        t:SetSize(40, 40)
+        -- t:SetSize(40, 40)
+        t:SetSize(48, 48)   -- retail's icons are larger (2026-12-09)
         t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         WSkin.BorderRegion(icon, t)
         hooksecurefunc(icon, "Desaturate", function(self) IconState(self, true) end)
@@ -169,6 +170,10 @@ do
 
     local function RowText(row)
         local earned = row.saturated
+        -- the house font a size up (Blizzard's thin small fonts read dimmed
+        -- next to retail's); colours below
+        if row.label then WSkin.Font(row.label, nil, nil, nil, 14) end
+        if row.description then WSkin.Font(row.description, nil, nil, nil, 11) end
         if row.label then
             row.label:SetVertexColor(1, 1, 1)
             if earned then row.label:SetTextColor(1, 0.82, 0) else row.label:SetTextColor(0.62, 0.62, 0.62) end
@@ -279,7 +284,15 @@ do
         if _G.EUIAchievementSearchBox then return end
         local eb = CreateFrame("EditBox", "EUIAchievementSearchBox", f)
         eb:SetSize(140, 20)
-        eb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -216, 4)
+        -- eb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -216, 4)
+        -- right of the filter (wish 2026-12-09): the box at the right edge,
+        -- Blizzard's filter dropdown moved left of it
+        eb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -36, 4)
+        local filter = _G.AchievementFrameFilterDropDown
+        if filter then
+            filter:ClearAllPoints()
+            filter:SetPoint("TOPRIGHT", f, "TOPRIGHT", -36 - 140 - 14, 10)
+        end
         eb:SetAutoFocus(false)
         eb:SetFontObject(ChatFontNormal)
         eb:SetTextInsets(6, 18, 0, 0)
@@ -394,6 +407,13 @@ do
         Dynamic()
         -- the close X to the shell's top right (the shell reaches 34 above
         -- the frame, 4 in from its sides; Blizzard pins it to the frame's)
+        -- the bottom tabs hung 4 px under the shell (its bottom inset is 4):
+        -- flush with it
+        local tab1 = _G.AchievementFrameTab1
+        if tab1 then
+            tab1:ClearAllPoints()
+            tab1:SetPoint("BOTTOMLEFT", f, "BOTTOMLEFT", 11, -26)
+        end
         local cb = _G.AchievementFrameCloseButton
         if cb then
             cb:SetSize(24, 24)
@@ -516,7 +536,10 @@ local WINDOWS = {
         { "GearManagerDialog", { 5, 2, 3, 4 }, backdrops = true, icons = true },
         { "GearManagerDialogPopup", { 5, 10, 39, 8 }, backdrops = true, icons = true },
         { "ReputationDetailFrame", nil, backdrops = true },
-        { "TokenFramePopup", nil, backdrops = true } } },
+        { "TokenFramePopup", nil, backdrops = true },
+        -- Mounts & Pets (EUI_Collections335.lua builds it at load)
+        { "EUICollectionsFrame", { 0, 0, 0, 0 }, tabs = "EUICollectionsFrameTab",
+          title = { "EUICollectionsFrameTitleText" } } } },
     { key = "socialui", frames = {
         { "FriendsFrame", STD, tabs = { "FriendsFrameTab", "FriendsTabHeaderTab" },
           title = { "FriendsFrameTitleText" }, backdrops = true },
@@ -915,9 +938,14 @@ end
 -------------------------------------------------------------------------------
 local R335 = "Interface\\AddOns\\EllesmereUI\\media\\retail335\\"
 local MICRO_SHEET = R335 .. "uimicromenu2x"
+-- local MICRO = { "CharacterMicroButton", "SpellbookMicroButton", "TalentMicroButton",
+--     "AchievementMicroButton", "QuestLogMicroButton", "SocialsMicroButton",
+--     "PVPMicroButton", "LFDMicroButton", "MainMenuMicroButton", "HelpMicroButton" }
+-- retail's Collections button (EUI_Collections335.lua) after the dungeon finder
 local MICRO = { "CharacterMicroButton", "SpellbookMicroButton", "TalentMicroButton",
     "AchievementMicroButton", "QuestLogMicroButton", "SocialsMicroButton",
-    "PVPMicroButton", "LFDMicroButton", "MainMenuMicroButton", "HelpMicroButton" }
+    "PVPMicroButton", "LFDMicroButton", "EUICollectionsMicroButton", "MainMenuMicroButton",
+    "HelpMicroButton" }
 -- Up, Down, Mouseover, Disabled cells (left, right, top, bottom of 1024x512).
 local MICRO_ART = {
     SpellbookMicroButton = {
@@ -943,6 +971,9 @@ local MICRO_ART = {
     MainMenuMicroButton = {
         { 0.387695, 0.450195, 0.658203, 0.818359 }, { 0.387695, 0.450195, 0.494141, 0.654297 },
         { 0.387695, 0.450195, 0.330078, 0.490234 }, { 0.387695, 0.450195, 0.166016, 0.326172 } },
+    EUICollectionsMicroButton = {
+        { 0.129883, 0.192383, 0.166016, 0.326172 }, { 0.0654297, 0.12793, 0.822266, 0.982422 },
+        { 0.129883, 0.192383, 0.00195312, 0.162109 }, { 0.0654297, 0.12793, 0.658203, 0.818359 } },
     HelpMicroButton = {
         { 0.129883, 0.192383, 0.822266, 0.982422 }, { 0.129883, 0.192383, 0.494141, 0.654297 },
         { 0.129883, 0.192383, 0.658203, 0.818359 }, { 0.129883, 0.192383, 0.330078, 0.490234 } },
