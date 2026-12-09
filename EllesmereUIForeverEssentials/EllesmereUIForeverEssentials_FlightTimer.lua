@@ -216,6 +216,7 @@ end
 -- next from the exact spot: no drift, and a slide slightly longer than a tick
 -- never snaps back.
 local SLIDE = 1.25
+--[==[ retail: Translation slide inside a SetClipsChildren frame
 local function ScrollStrip(b, fl, elapsed)
     local clip = b.clip
     if not clip:IsShown() then return end
@@ -235,6 +236,51 @@ local function ScrollStrip(b, fl, elapsed)
             b.stops[k].label:SetAlpha(0.4)
         end
     end
+end
+]==]
+-- 3.3.5a: no SetClipsChildren, so stops ran out past the track's ends. The
+-- strip is placed every frame instead (OnUpdate, only while shown; the old
+-- 1 s slides also looked laggy), and each stop fades out over EDGE_FADE px as
+-- its icon or name reaches an end.
+local EDGE_FADE = 16
+local function StripUpdate(clip)
+    local b, fl = clip.owner, clip.fl
+    if not (fl and fl.eta and fl.yards) then return end
+    local elapsed = math.max(0, math.min(GetTime() - fl.start, fl.eta))
+    clip.strip:ClearAllPoints()
+    clip.strip:SetPoint("CENTER", b, "CENTER", -elapsed * clip.pps, 0)
+    local half = clip:GetWidth() / 2
+    local flown = elapsed / fl.eta * fl.yards
+    -- Point to point (owner 2026-12-10): only the hop being flown shows, the
+    -- stop just passed (dimmed, running out left) and the next one ahead.
+    local nextStop = #fl.points - 1
+    for k = 1, #fl.points - 2 do
+        local y = fl.points[k + 1].yards
+        if y and y > flown then nextStop = k; break end
+    end
+    for k = 1, #fl.points - 2 do
+        local y, m = fl.points[k + 1].yards, b.stops[k]
+        if y and m and (k > nextStop or k < nextStop - 1) then
+            m.icon:SetAlpha(0)
+            m.label:SetAlpha(0)
+        elseif y and m then
+            local x = (y / fl.yards * fl.eta - elapsed) * clip.pps
+            local extent = PIN_SIZE / 2
+            if m.label:IsShown() then extent = math.max(extent, m.label:GetStringWidth() / 2) end
+            local a = math.max(0, math.min(1, (half - math.abs(x) - extent) / EDGE_FADE + 1))
+            if y <= flown then a = a * 0.4 end
+            m.icon:SetAlpha(a)
+            m.label:SetAlpha(a)
+        end
+    end
+end
+
+local function ScrollStrip(b, fl, elapsed)
+    local clip = b.clip
+    if not clip:IsShown() then return end
+    clip.owner, clip.fl = b, fl
+    if not clip:GetScript("OnUpdate") then clip:SetScript("OnUpdate", StripUpdate) end
+    StripUpdate(clip)
 end
 
 -- A side-scroller: the two ends hold still at the track's ends and "you" at
