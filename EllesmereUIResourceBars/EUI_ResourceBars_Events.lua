@@ -278,7 +278,7 @@ function ERB:ApplyAll()
             if ERB._vehicleProxy then return end
             ERB._vehicleProxy = CreateFrame("Frame", nil, UIParent, "SecureHandlerStateTemplate")
             ERB._vehicleProxy:SetAttribute("_onstate-erbvehicle", [[
-                self:CallMethod("OnVehicleStateChanged", newstate)
+                control:CallMethod("OnVehicleStateChanged", newstate)
             ]])
             ERB._vehicleProxy.OnVehicleStateChanged = function(_, state)
                 ERB._inVehicle = (state == "hide")

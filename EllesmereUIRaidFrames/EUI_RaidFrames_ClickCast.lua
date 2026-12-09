@@ -2480,15 +2480,15 @@ function ns.CC_ApplyBindings()
         header:SetAttribute("_onstate-eui_cc", [[
             if newstate == "on" then
                 if not eui_hoveractive then
-                    self:RunAttribute("eui_hover_set")
+                    control:RunAttribute("eui_hover_set")
                     eui_hoveractive = true
                     -- A rebuild under the cursor wiped the hovered frame's keys too.
                     if eui_hoverframe and eui_hoverframe:IsUnderMouse() then
-                        self:RunFor(eui_hoverframe, self:GetAttribute("eui_setup_onenter"))
+                        control:RunFor(eui_hoverframe, self:GetAttribute("eui_setup_onenter"))
                     end
                 end
             elseif not (eui_hoverframe and eui_hoverframe:IsUnderMouse()) then
-                self:RunAttribute("eui_hover_clear")
+                control:RunAttribute("eui_hover_clear")
                 eui_hoveractive = false
                 ]] .. fbFailsafe .. [[
 
