@@ -1494,8 +1494,36 @@ local FFD, GetFFD = I.FFD, I.GetFFD
         end
     end
 
+    -- 3.3.5a: menus are UIDropDownMenu lists. Each level draws one of two backdrop frames
+    -- (Backdrop for dropdowns, MenuBackdrop for unit and context menus); their backdrop
+    -- goes and a plain texture takes it, so _menuSkinFrame finds a region to color.
+    local _DD_PARTS = { "Backdrop", "MenuBackdrop" }
+    local function _ddSkinLists()
+        for i = 1, UIDROPDOWNMENU_MAXLEVELS or 2 do
+            for p = 1, #_DD_PARTS do
+                local f = _G["DropDownList" .. i .. _DD_PARTS[p]]
+                if f then
+                    local d = GetFFD(f)
+                    if not d.ddBg and _pmEnabled() then
+                        d.ddBg = f:CreateTexture(nil, "BACKGROUND")
+                        f:SetBackdrop(nil)
+                    end
+                    _menuSkinFrame(f)
+                end
+            end
+        end
+    end
+
+    local _menuInited
     local function _menuInit()
-        if not _G.Menu or not _G.Menu.GetManager then return end
+        if _menuInited then return end
+        _menuInited = true
+        if not _G.Menu then
+            _ddSkinLists()
+            hooksecurefunc("UIDropDownMenu_InitializeHelper", _ddSkinLists)
+            return
+        end
+        if not _G.Menu.GetManager then return end
         local mgr = _G.Menu.GetManager()
         if not mgr then return end
         hooksecurefunc(mgr, "OpenMenu", function(self, ownerRegion, menuDescription)
