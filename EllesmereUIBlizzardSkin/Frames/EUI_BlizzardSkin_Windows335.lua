@@ -60,7 +60,8 @@ do
         local d = WSkin.GetFFD(fs)
         if d.inNoBlack or not (r and r < 0.15 and g < 0.15 and b < 0.15) then return end
         d.inNoBlack = true
-        fs:SetTextColor(0.82, 0.82, 0.82, a or 1)
+        -- white, as the retail pack's descriptions (was 0.82 grey)
+        fs:SetTextColor(1, 1, 1, a or 1)
         d.inNoBlack = false
     end
     local function NoBlack(fs)
@@ -139,6 +140,46 @@ do
 
     -- Achievement rows: a grey card a step above the window (the retail pack's
     -- rows), not the black 0.3 plate the sweep gives backdrop frames.
+    -- The row icon as on retail: no bronze frame or shine (they wash the
+    -- icon out), a square crop; earned ones in full colour, the rest grey
+    -- (3.3.5 only dims them: its Desaturate hook adds the grey).
+    local function IconState(icon, grey)
+        if icon.texture then
+            icon.texture:SetDesaturated(grey and true or false)
+            icon.texture:SetVertexColor(1, 1, 1, grey and 0.75 or 1)
+        end
+    end
+    local function RowIcon(icon)
+        if not (icon and icon.texture) then return end
+        local d = WSkin.GetFFD(icon)
+        if icon.frame then icon.frame:SetAlpha(0) end
+        if icon.bling then icon.bling:SetAlpha(0) end
+        if d.square then return end
+        d.square = true
+        local t = icon.texture
+        t:ClearAllPoints()
+        t:SetPoint("CENTER", icon, "CENTER", 0, 0)
+        t:SetSize(40, 40)
+        t:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        WSkin.BorderRegion(icon, t)
+        hooksecurefunc(icon, "Desaturate", function(self) IconState(self, true) end)
+        hooksecurefunc(icon, "Saturate", function(self) IconState(self, false) end)
+        IconState(icon, false)   -- each display saturates or desaturates it again
+    end
+
+    local function RowText(row)
+        local earned = row.saturated
+        if row.label then
+            row.label:SetVertexColor(1, 1, 1)
+            if earned then row.label:SetTextColor(1, 0.82, 0) else row.label:SetTextColor(0.62, 0.62, 0.62) end
+        end
+        if row.description then
+            local c = earned and 1 or 0.62
+            row.description:SetTextColor(c, c, c, 1)
+        end
+        if row.reward then row.reward:SetVertexColor(1, 0.82, 0) end
+    end
+
     local function Row(row)
         if not row then return end
         local d = WSkin.GetFFD(row)
@@ -149,6 +190,14 @@ do
             WSkin.AddBorder(row)
         end
         d.plate:SetTexture(0.15, 0.15, 0.15, 0.9)
+        RowIcon(row.icon)
+        -- earned rows as on retail: gold title, white text; the rest grey
+        if row.Saturate and not d.textHooked then
+            d.textHooked = true
+            hooksecurefunc(row, "Saturate", RowText)
+            hooksecurefunc(row, "Desaturate", RowText)
+            RowText(row)
+        end
     end
     local function Rows()
         for _, n in ipairs({ "AchievementFrameAchievementsContainer" }) do
@@ -500,9 +549,25 @@ end
 -- 3.3.5 tabs are disabled while selected (PanelTemplates_SelectTab and the
 -- spell book's own tabs alike).
 local function TabState(tab)
-    WSkin.SetTabSelection(tab, not tab:IsEnabled())
+    -- 3.3.5a: IsEnabled() is 1 / 0 (0 is true), see EUI_COMPAT.Enabled
+    -- WSkin.SetTabSelection(tab, not tab:IsEnabled())
+    WSkin.SetTabSelection(tab, not EUI_COMPAT.Enabled(tab))
 end
+-- Blizzard's own select / deselect (they disable / enable the tab): the
+-- tab's state is read there too, not only from its OnEnable / OnDisable.
+local tabHooks
+local function HookTabTemplates()
+    if tabHooks then return end
+    tabHooks = true
+    local function After(tab)
+        if tab and WSkin.GetFFD(tab).bg then TabState(tab) end
+    end
+    hooksecurefunc("PanelTemplates_SelectTab", After)
+    hooksecurefunc("PanelTemplates_DeselectTab", After)
+end
+
 local function Tabs(prefix)
+    HookTabTemplates()
     if type(prefix) == "table" then
         for _, p in ipairs(prefix) do Tabs(p) end
         return

@@ -76,6 +76,17 @@ return {
             H.expect(WSkin.FFD[row] and WSkin.FFD[row].border, "achievement row has no house border")
             H.expect(not row:GetBackdrop(), "achievement row keeps its tooltip border")
             H.expect(G[row:GetName() .. "Background"]:GetAlpha() == 0, "achievement row keeps its parchment")
+            H.expect(row.icon.frame:GetAlpha() == 0, "achievement icon keeps its bronze frame")
+            H.call(row.icon.Desaturate, row.icon)
+            H.expect(row.icon.texture:IsDesaturated(), "unearned achievement icon not grey")
+            H.call(row.icon.Saturate, row.icon)
+            H.expect(not row.icon.texture:IsDesaturated(), "earned achievement icon still grey")
+            H.call(row.Saturate, row)
+            local lr, lg, lb = row.label:GetTextColor()
+            H.expect(lr > 0.9 and lb < 0.1, "earned achievement title not gold")
+            H.expect(select(1, row.description:GetTextColor()) > 0.9, "earned achievement text not white")
+            H.call(row.Desaturate, row)
+            H.expect(select(1, row.label:GetTextColor()) < 0.7, "unearned achievement title not grey")
         end
         H.expect(not G.AchievementFrame:GetBackdrop(), "achievement frame keeps its wood border")
         -- close X drawn (uitools-icon-close has a 3.3.5 file) and the active
@@ -85,7 +96,7 @@ return {
         local _, _, _, cx, cy = G.AchievementFrameCloseButton:GetPoint(1)
         H.expect(cy == 32, "achievement close X not at the shell top (" .. tostring(cy) .. ")")
         G.ShowUIPanel(G.AchievementFrame)
-        H.call(G.AchievementFrameTab_OnClick, 2)
+        H.call(G.AchievementFrameTab2:GetScript("OnClick"), G.AchievementFrameTab2, "LeftButton")
         local t1, t2 = WSkin.FFD[G.AchievementFrameTab1], WSkin.FFD[G.AchievementFrameTab2]
         H.expect(t2.selOverride and not t1.selOverride, "achievement tab selection not tracked")
         H.expect(t2.painted == true and t1.painted == false, "active achievement tab not painted lighter")
@@ -151,6 +162,53 @@ return {
         H.out("  game menu height " .. G.GameMenuFrame:GetHeight())
         H.expect(G.GameMenuFrame:GetHeight() > 300, "game menu frame not grown")
         H.call(G.HideUIPanel, G.GameMenuFrame)
+        H.run(0.2)
+
+        H.phase = "modern character sheet"
+        H.call(G.HideUIPanel, G.CharacterFrame)
+        H.call(G.ToggleCharacter, "PaperDollFrame")
+        H.run(0.3)
+        H.out("  paperdoll shown " .. tostring(G.PaperDollFrame:IsVisible()) .. " wide " .. tostring(ns.CharSheet335 and ns.CharSheet335.IsWide()))
+        H.out("  character frame " .. G.CharacterFrame:GetWidth() .. "x" .. G.CharacterFrame:GetHeight())
+        H.expect(G.CharacterFrame:GetWidth() == 663, "character frame not widened for the paper doll")
+        local _, _, _, hx = G.CharacterHeadSlot:GetPoint(1)
+        H.expect(hx == 25, "head slot not in the left column (" .. tostring(hx) .. ")")
+        local lbl = G.EUICharSheet335PLAYERSTAT_BASE_STATS1Label
+        H.out("  first stat: " .. tostring(lbl and lbl:GetText()) .. " = "
+            .. tostring(G.EUICharSheet335PLAYERSTAT_BASE_STATS1StatText and G.EUICharSheet335PLAYERSTAT_BASE_STATS1StatText:GetText()))
+        H.expect(lbl and lbl:GetText() and not lbl:GetText():find(":$"), "attribute rows not filled")
+        H.expect(G.CharacterAttributesFrame:GetAlpha() == 0, "3.3.5 stat block still drawn")
+        for _, r in ipairs({ G.PaperDollFrame:GetRegions() }) do
+            if r:GetObjectType() == "Texture" then H.expect(r:GetAlpha() == 0, "paper doll art still drawn: " .. tostring(r:GetTexture())) end
+        end
+        H.expect(G.CharacterModelFrameRotateLeftButton:GetAlpha() == 0, "model rotate buttons still drawn")
+        H.call(G.ToggleCharacter, "ReputationFrame")
+        H.run(0.3)
+        H.expect(G.CharacterFrame:GetWidth() == 384, "character frame stays wide on reputation")
+        H.phase = "narrow character tabs"
+        H.expect(G.ReputationBar1ReputationBarLeftTexture:GetAlpha() == 0, "reputation bar caps still drawn")
+        H.expect((G.ReputationBar2ReputationBar:GetStatusBarTexture():GetTexture() or ""):find("WHITE8X8", 1, true),
+            "reputation bar not flat: " .. tostring(G.ReputationBar2ReputationBar:GetStatusBarTexture():GetTexture()))
+        H.expect(G.ReputationBar1ExpandOrCollapseButton:GetNormalTexture():GetAlpha() == 0, "reputation +/- art still drawn")
+        H.out("  rep row 1: " .. tostring(G.ReputationBar1FactionName:GetText()) .. " font " .. tostring(select(2, G.ReputationBar1FactionName:GetFont())))
+        H.call(G.ToggleCharacter, "SkillFrame")
+        H.run(0.3)
+        H.out("  skill row 2: " .. tostring(G.SkillRankFrame2SkillName:GetText()) .. " shown " .. tostring(G.SkillRankFrame2:IsShown()))
+        H.expect(G.SkillRankFrame2BorderNormal:GetAlpha() == 0, "skill bar border still drawn")
+        H.expect(G.SkillTypeLabel1:GetNormalTexture():GetAlpha() == 0, "skill header +/- art still drawn")
+        local r, g, b, a = G.SkillRankFrame2:GetStatusBarColor()
+        H.expect(a == 0.85, "skill fill not repainted (" .. tostring(a) .. ")")
+        H.call(G.LoadAddOn, "Blizzard_TokenUI")
+        H.call(G.ToggleCharacter, "TokenFrame")
+        H.run(0.3)
+        local tb = G.TokenFrameContainer and G.TokenFrameContainer.buttons and G.TokenFrameContainer.buttons[2]
+        H.out("  token row 2: " .. tostring(tb and tb.name:GetText()) .. " shown " .. tostring(tb and tb:IsShown()))
+        H.expect(tb and (tb.highlight:GetTexture() or ""):find("WHITE8X8", 1, true), "token highlight not flat")
+        H.expect(G.TokenFrameContainerButton1CategoryLeft:GetAlpha() == 0, "token header art still drawn")
+        H.call(G.ToggleCharacter, "PaperDollFrame")
+        H.run(0.3)
+        H.expect(G.CharacterFrame:GetWidth() == 663, "character frame not wide again")
+        H.call(G.HideUIPanel, G.CharacterFrame)
         H.run(0.2)
 
         H.phase = "friends tabs"

@@ -504,7 +504,62 @@ function G.GetCursorMoney() return 0 end
 function G.GetPlayerTradeMoney() return 0 end
 function G.GetGameTime() return 12, 0 end
 -- No currencies (token list) and the daily reset an hour away.
-function G.GetCurrencyListSize() return 0 end
+-- function G.GetCurrencyListSize() return 0 end
+-- A short token list: one header, two currencies (name, isHeader, isExpanded,
+-- isUnused, isWatched, count, extraCurrencyType, icon, itemID).
+local CURRENCIES = {
+    { "Dungeon and Raid", true, true, false, false, 0, 0, nil, nil },
+    { "Emblem of Frost", false, false, false, false, 42, 0, "Interface\Icons\INV_Misc_Frostemblem_01", 49426 },
+    { "Emblem of Triumph", false, false, false, true, 7, 0, "Interface\Icons\spell_holy_summonchampion", 47241 },
+}
+function G.GetCurrencyListSize() return #CURRENCIES end
+function G.GetCurrencyListInfo(i)
+    local c = CURRENCIES[i]
+    if not c then return nil end
+    return unpack(c, 1, 9)
+end
+function G.ExpandCurrencyList() end
+function G.SetCurrencyUnused() end
+function G.SetCurrencyBackpack() end
+-- A reputation list: header, sub-header with rep, child, plain faction
+-- (name, description, standingID, barMin, barMax, barValue, atWarWith,
+-- canToggleAtWar, isHeader, isCollapsed, hasRep, isWatched, isChild).
+local FACTIONS = {
+    { "Wrath of the Lich King", "", 4, 0, 3000, 0, nil, nil, 1, nil, nil, nil, nil },
+    { "Alliance Vanguard", "", 6, 9000, 21000, 15000, nil, nil, 1, nil, 1, nil, 1 },
+    { "Valiance Expedition", "", 5, 3000, 9000, 4500, nil, nil, nil, nil, nil, nil, 1 },
+    { "Argent Crusade", "", 8, 42000, 42999, 42999, nil, nil, nil, nil, nil, nil, nil },
+}
+function G.GetNumFactions() return #FACTIONS end
+function G.GetFactionInfo(i)
+    local f = FACTIONS[i]
+    if not f then return nil end
+    return unpack(f, 1, 13)
+end
+function G.GetSelectedFaction() return 0 end
+function G.SetSelectedFaction() end
+function G.IsFactionInactive() return nil end
+function G.ExpandFactionHeader() end
+function G.CollapseFactionHeader() end
+-- Skills: header, profession, header, weapon skill (name, header, isExpanded,
+-- skillRank, numTempPoints, skillModifier, skillMaxRank, isAbandonable,
+-- stepCost, rankCost, minLevel, skillCostType, skillDescription).
+local SKILLS = {
+    { "Professions", 1, 1, 0, 0, 0, 0, nil, nil, nil, 0, 0, "" },
+    { "Tailoring", nil, nil, 420, 0, 0, 450, 1, nil, nil, 0, 0, "Sew cloth." },
+    { "Weapon Skills", 1, 1, 0, 0, 0, 0, nil, nil, nil, 0, 0, "" },
+    { "Staves", nil, nil, 400, 0, 0, 400, nil, nil, nil, 0, 0, "Staves." },
+}
+function G.GetNumSkillLines() return #SKILLS end
+function G.GetSkillLineInfo(i)
+    local s = SKILLS[i]
+    if not s then return "", nil end
+    return unpack(s, 1, 13)
+end
+function G.GetSelectedSkill() return 0 end
+function G.SetSelectedSkill() end
+function G.ExpandSkillHeader() end
+function G.CollapseSkillHeader() end
 function G.GetQuestResetTime() return 3600 end
 -- No Real ID login: total and online friend counts are 0 (client: always two numbers).
 function G.BNGetNumFriends() return 0, 0 end
@@ -700,6 +755,17 @@ function G.GetSpellCritChance() return 12 end
 function G.GetHaste() return 0 end
 function G.GetCombatRating() return 0 end
 function G.GetCombatRatingBonus() return 0 end
+function G.GetExpertise() return 0, 0 end
+function G.GetExpertisePercent() return 0, 0 end
+function G.GetShieldBlock() return 0 end
+function G.GetArmorPenetration() return 0 end
+function G.GetSpellPenetration() return 0 end
+function G.GetAttackPowerForStat() return 0 end
+function G.GetUnitMaxHealthModifier() return 1 end
+function G.GetCritChanceFromAgility() return 0 end
+function G.GetSpellCritChanceFromIntellect() return 0 end
+function G.GetUnitHealthRegenRateFromSpirit() return 0 end
+function G.GetUnitManaRegenRateFromSpirit() return 0 end
 function G.GetDodgeChance() return 5 end
 function G.GetParryChance() return 5 end
 function G.GetBlockChance() return 5 end
