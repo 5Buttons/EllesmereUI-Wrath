@@ -603,12 +603,13 @@ AddMissingOne(agMT, "SetToFinalAlpha", function(self, keep)
         self.__euiKeepAlphaHooked = true
         SafeHook(self, "OnFinished", function(g)
             if not g.__euiKeepAlpha then return end
-            local region = g:GetParent()
-            local anims = g.__euiAlphaAnims
-            if region and anims then
-                local last = anims[#anims]
-                if last and last.__euiTo then region:SetAlpha(last.__euiTo) end
+            -- GetToAlpha, not our own field: !!!ClassicAPI ships its own SetToAlpha.
+            local to
+            for _, a in ipairs({ g:GetAnimations() }) do
+                if a:GetObjectType() == "Alpha" and a.GetToAlpha then to = a:GetToAlpha() end
             end
+            local region = g:GetParent()
+            if region and to then region:SetAlpha(to) end
         end)
     end
 end)
@@ -628,12 +629,6 @@ if alphaMT and alphaMT.SetChange then
     local function Track(anim)
         if anim.__euiTracked then return end
         anim.__euiTracked = true
-        local group = anim:GetParent()
-        if group then
-            group.__euiAlphaAnims = group.__euiAlphaAnims or {}
-            local list = group.__euiAlphaAnims
-            list[#list + 1] = anim
-        end
         SafeHook(anim, "OnPlay", function(a)
             local region = a:GetRegionParent()
             if region and a.__euiFrom then region:SetAlpha(a.__euiFrom) end

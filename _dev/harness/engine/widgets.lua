@@ -371,16 +371,24 @@ end
 function M.GetControlPoints(self) return unpack(S[self].points or {}) end
 function M.Play(self)
     local st = S[self]
-    st.playing = true
+    local wasPlaying = st.playing
     st.playEnd = H.now + 0.01
     for _, a in ipairs(st.anims or {}) do st.playEnd = math.max(st.playEnd, H.now + (S[a].kv.GetDuration and S[a].kv.GetDuration[1] or 0)) end
     st.loopLen = st.playEnd - H.now   -- one pass, for SetLooping("REPEAT"/"BOUNCE")
+    -- CSimpleAnimGroup::Play plays each animation (its OnPlay) before the group's OnPlay.
+    if not wasPlaying then for _, a in ipairs(st.anims or {}) do H.fire(a, "OnPlay") end end
+    st.playing = true
     H.fire(self, "OnPlay")
     H.playing[self] = true
 end
 function M.Stop(self)
     local st = S[self]
-    if st.playing then st.playing = false; H.playing[self] = nil; H.fire(self, "OnStop") end
+    if st.playing then
+        st.playing = false; H.playing[self] = nil
+        -- CSimpleAnimGroup::Stop stops each animation (its OnStop) before the group's.
+        for _, a in ipairs(st.anims or {}) do H.fire(a, "OnStop", true) end
+        H.fire(self, "OnStop", true)
+    end
 end
 function M.Finish(self) M.Stop(self) end
 function M.Pause(self) S[self].playing = false; H.playing[self] = nil end

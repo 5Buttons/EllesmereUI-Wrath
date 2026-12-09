@@ -70,6 +70,13 @@ return {
         H.fireEvent("ACTIVE_TALENT_GROUP_CHANGED", 1, 2)
         H.run(1)
         H.expect(EUI.GetActiveProfileName() == first, "talent group 1 did not switch back (" .. tostring(EUI.GetActiveProfileName()) .. ")")
+        -- Its fade-in must end opaque (ClassicAPI ships its own SetToAlpha).
+        H.phase = "confirm popup"
+        H.call(EUI.ShowConfirmPopup, EUI, { title = "Reset", message = "x", typeToConfirm = "Confirm", onConfirm = function() end })
+        H.run(1)
+        H.expect(G.EUIConfirmDimmer:IsShown() and G.EUIConfirmDimmer:GetAlpha() > 0.99,
+            "confirm popup stayed transparent (alpha " .. tostring(G.EUIConfirmDimmer:GetAlpha()) .. ")")
+        G.EUIConfirmDimmer:Hide()
         H.phase = "close"
         H.slash("/eui")
         H.run(1)
