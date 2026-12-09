@@ -71,12 +71,37 @@ local function Sign(parent, anchor, x)
 end
 
 -- A flat status bar: the fill flat, the track dark, a 1px black edge.
+-- 3.3.5 has no texture sublevels (CreateTexture's 4th argument is ignored):
+-- a track in the bar's own layer drew over the fill on some rows. It lives
+-- on a frame of its own one level below the bar (a child, so it hides with it).
 local function FlatBar(bar)
     bar:SetStatusBarTexture(FLAT)
-    local track = Plate(bar, "BACKGROUND", -8, TRACK)
+    -- local track = Plate(bar, "BACKGROUND", -8, TRACK)
+    local under = CreateFrame("Frame", nil, bar)
+    under:SetAllPoints(bar)
+    under:SetFrameLevel(math.max(bar:GetFrameLevel() - 1, 0))
+    local track = Plate(under, "BACKGROUND", nil, TRACK)
     track:SetAllPoints(bar)
     WSkin.BorderRegion(bar, bar)
     return track
+end
+
+-- A 1px black edge around a region that can be hidden again (an empty icon).
+local function IconEdge(parent, region)
+    local e = {}
+    for i = 1, 4 do
+        local t = parent:CreateTexture(nil, "OVERLAY")
+        t:SetTexture(0, 0, 0, 1)
+        e[i] = t
+    end
+    e[1]:SetPoint("TOPLEFT", region, -1, 1);     e[1]:SetPoint("TOPRIGHT", region, 1, 1);     e[1]:SetHeight(1)
+    e[2]:SetPoint("BOTTOMLEFT", region, -1, -1); e[2]:SetPoint("BOTTOMRIGHT", region, 1, -1); e[2]:SetHeight(1)
+    e[3]:SetPoint("TOPLEFT", region, -1, 1);     e[3]:SetPoint("BOTTOMLEFT", region, -1, -1); e[3]:SetWidth(1)
+    e[4]:SetPoint("TOPRIGHT", region, 1, 1);     e[4]:SetPoint("BOTTOMRIGHT", region, 1, -1); e[4]:SetWidth(1)
+    function e.Show(on)
+        for i = 1, 4 do e[i]:SetShown(on) end
+    end
+    return e
 end
 
 local function FadeArt(frame)
@@ -238,10 +263,14 @@ end
 
 -- Blizzard paints each bar in its cost colour at half alpha over a half-alpha
 -- background: the fill is kept in its hue, made solid, the background dark.
+-- Its plain blue (the template's 0.25/0.25/0.75) is too loud on the dark
+-- plate: a softer steel blue in its place (wish 2026-12-09).
+local SOFT_BLUE = { 0.26, 0.40, 0.62 }
 local function PaintSkillBar(bar)
     local d = SkillBar(bar)
     if not d then return end
     local r, g, b = bar:GetStatusBarColor()
+    if b > r + 0.2 and b > g + 0.2 then r, g, b = SOFT_BLUE[1], SOFT_BLUE[2], SOFT_BLUE[3] end
     bar:SetStatusBarColor(r, g, b, 0.85)
     if d.bg then d.bg:SetVertexColor(0, 0, 0, 0) end
     if d.name then d.name:SetTextColor(1, 1, 1) end
@@ -319,7 +348,8 @@ local function TokenRow(btn)
     d.plate:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 0, 1)
     if btn.icon then
         WSkin.SetIconCrop(btn.icon, 0.08)
-        WSkin.BorderRegion(btn, btn.icon)
+        -- WSkin.BorderRegion(btn, btn.icon)
+        d.edge = IconEdge(btn, btn.icon)
     end
     local head = Font(12)
     btn:SetNormalFontObject(head)
@@ -337,6 +367,8 @@ function ns335.UpdateTokens()
             local header = btn.isHeader
             d.plate:SetShown(not header)
             d.sign:SetText(header and (btn.isExpanded and "-" or "+") or "")
+            -- headers have no icon: no empty framed box at the right
+            if d.edge then d.edge.Show(not header) end
             -- Blizzard re-sets the highlight art per row type on each update
             if btn.highlight then
                 btn.highlight:SetTexture(FLAT)
