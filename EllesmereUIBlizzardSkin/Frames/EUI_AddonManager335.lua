@@ -249,6 +249,41 @@ scroll:SetScript("OnVerticalScroll", function(self, offset)
     FauxScrollFrame_OnVerticalScroll(self, offset, ROW_H, Update)
 end)
 
+-- Retail's minimal checkbox (wish 2026-12-10: a gold tick, not a dark dot):
+-- DragonUI's checkbox-minimal sheet (MIT, see LICENSE-DragonUI.txt in
+-- EllesmereUI/media/retail335), box / tick / disabled tick per its atlas.
+local CHECK_SHEET = "Interface\\AddOns\\EllesmereUI\\media\\retail335\\checkbox-minimal"
+local function MinimalCheck(cb, size)
+    cb:SetSize(size, size)
+    for _, get in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetHighlightTexture",
+            "GetCheckedTexture", "GetDisabledCheckedTexture", "GetDisabledTexture" }) do
+        local t = cb[get] and cb[get](cb)
+        if t then t:SetAlpha(0) end
+    end
+    local box = cb:CreateTexture(nil, "BACKGROUND")
+    box:SetTexture(CHECK_SHEET)
+    box:SetTexCoord(1 / 64, 31 / 64, 1 / 64, 30 / 64)
+    box:SetAllPoints(cb)
+    cb:SetCheckedTexture(CHECK_SHEET)
+    local tick = cb:GetCheckedTexture()
+    tick:SetTexCoord(1 / 64, 31 / 64, 32 / 64, 61 / 64)
+    tick:SetAlpha(1)
+    tick:ClearAllPoints()
+    tick:SetAllPoints(cb)
+    cb:SetDisabledCheckedTexture(CHECK_SHEET)
+    local off = cb:GetDisabledCheckedTexture()
+    off:SetTexCoord(33 / 64, 63 / 64, 1 / 64, 30 / 64)
+    off:SetAlpha(1)
+    off:ClearAllPoints()
+    off:SetAllPoints(cb)
+    local hl = cb:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetTexture(CHECK_SHEET)
+    hl:SetTexCoord(1 / 64, 31 / 64, 1 / 64, 30 / 64)
+    hl:SetAllPoints(cb)
+    hl:SetBlendMode("ADD")
+    hl:SetAlpha(0.3)
+end
+
 -- A drawn +/- (as the character panes').
 local function Sign(parent)
     local b = CreateFrame("Button", nil, parent)
@@ -294,8 +329,9 @@ for r = 1, ROWS do
     hl:SetAllPoints(row)
     row.sign = Sign(row)
     row.check = CreateFrame("CheckButton", nil, row)
-    row.check:SetSize(16, 16)
-    WSkin.Checkbox(row.check)
+    -- row.check:SetSize(16, 16)
+    -- WSkin.Checkbox(row.check)
+    MinimalCheck(row.check, 20)
     row.text = Text(row, 12)
     row.text:SetPoint("LEFT", row.check, "RIGHT", 8, 0)
     row.text:SetJustifyH("LEFT")
@@ -445,7 +481,8 @@ local function Style()
     if ns.ScrollBar335 then ns.ScrollBar335(EUIAddonListFrameScrollScrollBar) end
     for _, b in ipairs({ enableAll, disableAll, okay, cancel }) do WSkin.Button(b) end
     WSkin.CloseButton(close)
-    WSkin.Checkbox(outdated)
+    -- WSkin.Checkbox(outdated)
+    MinimalCheck(outdated, 20)
 end
 
 f:SetScript("OnShow", function()

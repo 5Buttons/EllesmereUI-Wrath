@@ -268,6 +268,8 @@ return {
             local row = G.EUIAddonListFrameRow1
             H.out("  addon row 1: " .. tostring(row.text:GetText()) .. " [" .. tostring(row.status:GetText()) .. "], okay: " .. tostring(G.EUIAddonListFrameOkay:GetText()))
             H.expect(row:IsShown() and row.text:GetText(), "addon list empty")
+            local tick = row.check:GetCheckedTexture()
+            H.expect(tick and (tick:GetTexture() or ""):find("checkbox-minimal", 1, true), "addon rows have no tick art")
             G.EUIAddonListFrameSearch:SetText("zzzz")
             H.expect(not G.EUIAddonListFrameRow1:IsShown(), "addon search does not filter")
             G.EUIAddonListFrameSearch:SetText("")
