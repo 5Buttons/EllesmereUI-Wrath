@@ -80,11 +80,15 @@ local function Glyph(parent, size, file, onClick, tip)
     b.tex = t
     b:SetAlpha(0.5)
     b:SetScript("OnEnter", function(self)
-        if self:IsEnabled() then self:SetAlpha(0.9) end
+        -- 3.3.5a: IsEnabled() is 1 / 0 (0 is true), see EUI_COMPAT.Enabled
+        -- if self:IsEnabled() then self:SetAlpha(0.9) end
+        if EUI_COMPAT.Enabled(self) then self:SetAlpha(0.9) end
         if tip then EllesmereUI.ShowWidgetTooltip(self, tip) end
     end)
     b:SetScript("OnLeave", function(self)
-        self:SetAlpha(self:IsEnabled() and 0.5 or 0.15)
+        -- 3.3.5a: IsEnabled() is 1 / 0 (0 is true), see EUI_COMPAT.Enabled
+        -- self:SetAlpha(self:IsEnabled() and 0.5 or 0.15)
+        self:SetAlpha(EUI_COMPAT.Enabled(self) and 0.5 or 0.15)
         if tip then EllesmereUI.HideWidgetTooltip() end
     end)
     b:SetScript("OnEnable", function(self) self:SetAlpha(0.5) end)

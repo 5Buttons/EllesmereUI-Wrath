@@ -1327,7 +1327,9 @@ function WSkin.StateButtonLabel(btn)
     if d.stateHook then return end
     d.stateHook = true
     local function reflect()
-        if btn:IsEnabled() then WSkin.White(lab) else lab:SetTextColor(0.5, 0.5, 0.5) end
+        -- 3.3.5a: IsEnabled() is 1 / 0 (0 is true), see EUI_COMPAT.Enabled
+        -- if btn:IsEnabled() then WSkin.White(lab) else lab:SetTextColor(0.5, 0.5, 0.5) end
+        if EUI_COMPAT.Enabled(btn) then WSkin.White(lab) else lab:SetTextColor(0.5, 0.5, 0.5) end
     end
     if btn.HookScript then
         btn:HookScript("OnEnable", reflect)
@@ -1673,7 +1675,9 @@ function WSkin.PageButton(btn, ch, size)
     d.hover = hover
     -- Disabled (can't page further) -> whole block at half opacity.
     local function reflect()
-        btn:SetAlpha(btn:IsEnabled() and 1 or 0.5)
+        -- 3.3.5a: IsEnabled() is 1 / 0 (0 is true), see EUI_COMPAT.Enabled
+        -- btn:SetAlpha(btn:IsEnabled() and 1 or 0.5)
+        btn:SetAlpha(EUI_COMPAT.Enabled(btn) and 1 or 0.5)
     end
     btn:HookScript("OnEnable", reflect)
     btn:HookScript("OnDisable", reflect)

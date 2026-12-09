@@ -1106,6 +1106,13 @@ do
         return nStop(g)
     end
     C.SafeStop = SafeStop
+    -- Button:IsEnabled() pushes a NUMBER on 3.3.5a (1 / 0, decomp
+    -- Script_IsEnabled): 0 is true in Lua, so `if b:IsEnabled()` holds for a
+    -- disabled button too. Callers test through this.
+    C.Enabled = function(b)
+        local e = b:IsEnabled()
+        return (e and e ~= 0) and true or false
+    end
     local function GuardStop(g)
         if g then rawset(g, "Stop", SafeStop) end
         return g

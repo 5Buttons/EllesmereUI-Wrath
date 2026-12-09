@@ -152,7 +152,9 @@ function ns.MicroClickLayer(microName, onClick)
     layer:SetFrameLevel(micro:GetFrameLevel() + 5)
     layer:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     layer:SetScript("OnClick", function()
-        if micro:IsEnabled() then onClick() end
+        -- 3.3.5a: IsEnabled() is 1 / 0 (0 is true), see EUI_COMPAT.Enabled
+        -- if micro:IsEnabled() then onClick() end
+        if EUI_COMPAT.Enabled(micro) then onClick() end
     end)
     return layer
 end

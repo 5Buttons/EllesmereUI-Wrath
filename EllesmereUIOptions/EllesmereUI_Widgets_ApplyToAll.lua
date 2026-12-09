@@ -288,7 +288,9 @@ local function BuildMultiApplyDropdown(anchorFrame, opts, flashTargets, syncOpts
                 ApplyHover(progress)
             end
             applyRow:SetScript("OnEnter", function(self)
-                if not applyRow:IsEnabled() then return end
+                -- 3.3.5a: IsEnabled() is 1 / 0 (0 is true), see EUI_COMPAT.Enabled
+                -- if not applyRow:IsEnabled() then return end
+                if not EUI_COMPAT.Enabled(applyRow) then return end
                 target = 1; self:SetScript("OnUpdate", OnUpdate)
             end)
             applyRow:SetScript("OnLeave", function(self)
