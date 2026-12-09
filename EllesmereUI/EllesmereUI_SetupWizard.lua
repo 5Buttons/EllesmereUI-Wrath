@@ -498,7 +498,8 @@ W.Register({
 -------------------------------------------------------------------------------
 --  The Style step: the real look cards (EllesmereUI_StyleCards.lua)
 -------------------------------------------------------------------------------
-local function DefaultLook() return "forever" end
+-- 3.3.5a: EllesmereUI is the default look (was: return "forever").
+local function DefaultLook() return "eui" end
 
 -- Every loaded module to one look through the Style page's registry (options
 -- addon). False when the options addon cannot load. The caller reloads.
@@ -514,7 +515,7 @@ EllesmereUI.ApplyFirstInstallLook = W.ApplyLook
 local function BuildStyleStep(host, st, cx)
     local PP, font = cx.PP, cx.font
     local handle = {}
-    local four = IS_FOREVER
+    local four = false   -- 3.3.5a: two look cards (was: IS_FOREVER)
     -- Three cards on retail drawn 1.2x, so the step that picks the whole look
     -- is not the smallest (the mocks are fixed drawings: scaling keeps them
     -- sharp); four fill the step's width on WoW Forever at 1x.
@@ -533,9 +534,10 @@ local function BuildStyleStep(host, st, cx)
         cards = EllesmereUI.BuildStyleCards(holder, -(top + BADGE), {
             buttonText = {
                 eui = "Use EllesmereUI Style",
-                blizzard = "Use Blizzard Style",
-                classic = "Use Classic WoW UI",
-                forever = "Use WoW Forever",
+                -- 3.3.5a: no Blizzard Style / WoW Forever cards.
+                -- blizzard = "Use Blizzard Style",
+                classic = "Use Classic Blizzard Style",
+                -- forever = "Use WoW Forever",
             },
             -- DEFAULT over the suggestion; the pick stays lit, and a click
             -- picks and moves on.
