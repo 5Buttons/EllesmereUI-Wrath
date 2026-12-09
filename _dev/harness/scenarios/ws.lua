@@ -244,6 +244,53 @@ return {
         H.call(G.HideUIPanel, G.CharacterFrame)
         H.run(0.2)
 
+        H.phase = "addon list"
+        local AM = ns.AddonManager335
+        H.expect(AM and G.GameMenuButtonEUIAddons, "no AddOns game menu button")
+        if AM then
+            H.call(G.ShowUIPanel, G.GameMenuFrame)
+            H.run(0.2)
+            local mb = G.GameMenuButtonEUIAddons
+            local _, rel = mb:GetPoint(1)
+            H.expect(rel == G.GameMenuButtonMacros, "AddOns button not under Macros")
+            H.expect(mb:GetWidth() == 210, "AddOns button not retail size (" .. mb:GetWidth() .. ")")
+            for _, c in ipairs({ G.GameMenuFrame:GetChildren() }) do
+                if c ~= mb and c:GetObjectType() == "Button" and c:IsShown() and c:GetNumPoints() > 0 then
+                    local _, r2 = c:GetPoint(1)
+                    H.expect(r2 ~= G.GameMenuButtonMacros, "two buttons hang under Macros: " .. tostring(c:GetName()))
+                end
+            end
+            H.call(mb:GetScript("OnClick"), mb)
+            H.run(0.2)
+            local lf = G.EUIAddonListFrame
+            H.expect(lf:IsShown() and not G.GameMenuFrame:IsShown(), "AddOns button did not open the list")
+            H.expect(G.EUIAddonListFrameScrollScrollBar:GetWidth() == 8, "addon list scroll bar not the minimal one")
+            local row = G.EUIAddonListFrameRow1
+            H.out("  addon row 1: " .. tostring(row.text:GetText()) .. " [" .. tostring(row.status:GetText()) .. "], okay: " .. tostring(G.EUIAddonListFrameOkay:GetText()))
+            H.expect(row:IsShown() and row.text:GetText(), "addon list empty")
+            G.EUIAddonListFrameSearch:SetText("zzzz")
+            H.expect(not G.EUIAddonListFrameRow1:IsShown(), "addon search does not filter")
+            G.EUIAddonListFrameSearch:SetText("")
+            -- untick the first unprotected one: Okay turns into Reload, Cancel undoes it
+            local target
+            for r = 1, 15 do
+                local rr = G["EUIAddonListFrameRow" .. r]
+                if rr:IsShown() and G.EUI_COMPAT.Enabled(rr.check) and rr.check:GetChecked() then target = rr break end
+            end
+            if target then
+                local idx = target.index
+                target.check:SetChecked(false)
+                H.call(target.check:GetScript("OnClick"), target.check)
+                H.expect(not select(4, G.GetAddOnInfo(idx)), "unticking did not disable the addon")
+                H.expect(G.EUIAddonListFrameOkay:GetText() ~= G.OKAY, "Okay not turned into Reload")
+                H.call(G.EUIAddonListFrameCancel:GetScript("OnClick"), G.EUIAddonListFrameCancel)
+                H.expect(select(4, G.GetAddOnInfo(idx)), "Cancel did not restore the addon")
+            else
+                H.expect(false, "no enabled unprotected addon row to test")
+            end
+        end
+        H.run(0.2)
+
         H.phase = "mounts and pets"
         local CO = ns.Collections335
         H.expect(CO and G.EUICollectionsFrame, "no collections window")
@@ -254,6 +301,8 @@ return {
             H.call(G.EUICollectionsMicroButton:GetScript("OnClick"), G.EUICollectionsMicroButton)
             H.run(0.2)
             H.expect(G.EUICollectionsFrame:IsShown(), "micro button did not open the window")
+            H.expect(G.EUICollectionsFrameScrollScrollBar:GetWidth() == 8, "collections scroll bar not the minimal one")
+            H.expect(G.ReputationListScrollFrameScrollBar:GetWidth() == 8, "reputation scroll bar not the minimal one")
             H.out("  row 1: " .. tostring(G.EUICollectionsFrameRow1.name:GetText()) .. ", row 2: "
                 .. tostring(G.EUICollectionsFrameRow2.name:GetText()) .. ", summon: " .. tostring(G.EUICollectionsFrameSummon:GetText()))
             H.expect(G.EUICollectionsFrameRow1.name:GetText() == "Red Proto-Drake", "mounts not sorted by name")

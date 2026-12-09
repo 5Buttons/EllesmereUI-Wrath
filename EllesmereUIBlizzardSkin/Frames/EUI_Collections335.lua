@@ -1,3 +1,4 @@
+if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
 -------------------------------------------------------------------------------
 --  EUI_Collections335.lua
 --
@@ -420,6 +421,11 @@ local function Style()
     styled = true
     for fs, size in pairs(texts) do fs:SetFont(Theme.fontPath, size, Theme.fontFlag or "") end
     WSkin.Font(search, 1, 1, 1, 12)
+    -- the window sweep skips named addon frames: the controls by hand
+    if ns.ScrollBar335 then ns.ScrollBar335(EUICollectionsFrameScrollScrollBar) end
+    WSkin.Button(summon)
+    WSkin.Button(random)
+    WSkin.CloseButton(close)
 end
 
 f:SetScript("OnShow", function()

@@ -739,6 +739,8 @@ function G.IsAddOnLoaded(n) local a = addonIndex(n); return (a and a.loaded) and
 function G.IsAddOnLoadOnDemand(n) local a = addonIndex(n); return (a and a.lod) and 1 or nil end
 function G.EnableAddOn(n) local a = addonIndex(n); if a then a.enabled = true end end
 function G.DisableAddOn(n) local a = addonIndex(n); if a then a.enabled = false end end
+function G.EnableAllAddOns() for _, a in ipairs(H.addons) do a.enabled = true end end
+function G.DisableAllAddOns() for _, a in ipairs(H.addons) do a.enabled = false end end
 function G.LoadAddOn(n)
     local a = addonIndex(n)
     if not a then return nil, "MISSING" end
