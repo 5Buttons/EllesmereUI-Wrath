@@ -377,6 +377,9 @@ function build(w, node, isTemplate)
                     if w.SetScrollChild then w:SetScrollChild(c) end
                 end
             end
+        elseif tag == "Backdrop" and w.SetBackdrop then
+            -- CSimpleFrame backdrop from XML (files only; sizes and insets are not drawn here)
+            w:SetBackdrop({ bgFile = k.attrs.bgFile, edgeFile = k.attrs.edgeFile, tile = k.attrs.tile == "true" })
         elseif tag == "HitRectInsets" and w.SetHitRectInsets then
             w:SetHitRectInsets(tonumber(k.attrs.left) or 0, tonumber(k.attrs.right) or 0, tonumber(k.attrs.top) or 0, tonumber(k.attrs.bottom) or 0)
         elseif tag == "TexCoords" and w.SetTexCoord then

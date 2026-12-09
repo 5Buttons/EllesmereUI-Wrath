@@ -132,9 +132,21 @@ function H.runLua(src, chunkname, ctx)
     end
     return H.call(f)
 end
+-- Blizzard's code: FrameXML and the Blizzard_* addons (secure in the client).
+function H.isBlizzardSource(src)
+    src = src and src:lower():gsub("\\", "/")
+    return src ~= nil and (src:find("interface/framexml/", 1, true) ~= nil
+        or src:find("interface/addons/blizzard_", 1, true) ~= nil)
+end
 function H.loadFile(path, ctx)
     path = path:gsub("\\", "/")
-    if path:lower():match("%.xml$") then return H.loadXML(path, ctx) end
+    if path:lower():match("%.xml$") then
+        local was = H.loadingBlizzard
+        H.loadingBlizzard = H.isBlizzardSource(H.gamePath(path))
+        local r = H.loadXML(path, ctx)
+        H.loadingBlizzard = was
+        return r
+    end
     local src = H.readFile(path)
     if not src then
         H.report("load", "Couldn't open " .. H.gamePath(path), "", ctx)

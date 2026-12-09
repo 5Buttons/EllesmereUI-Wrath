@@ -148,7 +148,15 @@ function G.setglobal(k, v) G[k] = v end
 -- No taint model: execution counts as secure (FrameXML gates frame handles and
 -- restricted environments on it; out of combat they work for addons in game).
 function G.issecure() return 1 end
-function G.issecurevariable() return nil, "harness" end
+-- Only frames: a global or parent key holding a frame Blizzard's code made reads
+-- secure (WSkin.IsForeignFrame tells Blizzard's frames from addons' by it).
+function G.issecurevariable(t, k)
+    if k == nil then t, k = G, t end
+    local v = type(t) == "table" and rawget(t, k)
+    local st = v and H.state[v]
+    if st and st.blizzard then return 1 end
+    return nil, "harness"
+end
 function G.forceinsecure() end
 function G.scrub(...) return ... end
 function G.securecall(fn, ...) if type(fn) == "string" then fn = G[fn] end return H.call(fn, ...) end

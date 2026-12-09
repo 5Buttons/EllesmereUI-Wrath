@@ -32,7 +32,22 @@ local _, GetFFD = EllesmereUI.NewFrameData()
 local STD = { 11, 12, 32, 76 }   -- left, top, right, bottom of the standard 384x512 window
 
 -- key: the Window Skins card. frames: { name, area, tabs (global prefix of
--- Tab1..TabN), title (font strings to restyle) }. addon: load-on-demand owner.
+-- Tab1..TabN), title (font strings to restyle), art (more chrome file words for
+-- this window), backdrops (frames under it with a SetBackdrop border become
+-- house plates), icons (spell/item icons squared with a 1px edge) }.
+-- addon: load-on-demand owner.
+
+-- Achievements: the header with the title and points sits above the frame
+-- (its bottom 39 px under the frame's top), so the shell reaches 34 px above.
+local ACHIEVEMENT_ART = {
+    "ui-achievement-header", "metalborder", "woodborder", "watermark", "tsunami",
+    "ui-achievement-title", "parchment", "reward-background", "statsbackground",
+    "achievementbackground", "recentheader", "stat-buttons", "iconframe",
+    "progressbar-border", "rightddlinset", "category-background",
+}
+local CALENDAR_ART = {
+    "calendarframe_", "calendarshadows", "dialogbox-header", "dialogbox-divider",
+}
 local WINDOWS = {
     { key = "merchant", frames = {
         { "MerchantFrame", STD, tabs = "MerchantFrameTab", title = { "MerchantNameText" } } } },
@@ -66,7 +81,28 @@ local WINDOWS = {
         { "ItemSocketingFrame", { 11, 12, 2, 31 }, title = { "ItemSocketingFrameTitleText" } } } },
     { key = "auctionhouse", addon = "Blizzard_AuctionUI", frames = {
         { "AuctionFrame", { 11, 0, 0, 23 }, tabs = "AuctionFrameTab" } } },
+    { key = "achievements", addon = "Blizzard_AchievementUI", frames = {
+        { "AchievementFrame", { 4, -34, 4, 4 }, tabs = "AchievementFrameTab",
+          title = { "AchievementFrameHeaderTitle", "AchievementFrameHeaderPoints" },
+          art = ACHIEVEMENT_ART, backdrops = true, icons = true } } },
+    { key = "calendar", addon = "Blizzard_Calendar", frames = {
+        { "CalendarFrame", { 3, 7, 2, -4 }, title = { "CalendarMonthName", "CalendarYearName" },
+          art = CALENDAR_ART, backdrops = true },
+        { "CalendarCreateEventFrame", nil, art = CALENDAR_ART, backdrops = true, icons = true },
+        { "CalendarViewEventFrame", nil, art = CALENDAR_ART, backdrops = true, icons = true },
+        { "CalendarViewHolidayFrame", nil, art = CALENDAR_ART, backdrops = true, icons = true },
+        { "CalendarViewRaidFrame", nil, art = CALENDAR_ART, backdrops = true },
+        { "CalendarMassInviteFrame", nil, art = CALENDAR_ART, backdrops = true },
+        { "CalendarEventPickerFrame", nil, art = CALENDAR_ART, backdrops = true },
+        { "CalendarTexturePickerFrame", nil, art = CALENDAR_ART, backdrops = true } } },
 }
+
+-- Windows with a shell of their own: a sweep from an outer window stops there
+-- (the calendar's event panels are children of the calendar).
+local SHELLED = {}
+for _, entry in ipairs(WINDOWS) do
+    for _, spec in ipairs(entry.frames) do SHELLED[spec[1]] = true end
+end
 
 -- Window chrome by file: the quadrant art, bars and scroll tracks. Lower case,
 -- matched on both slash styles. Icons never match (WSkin.TexIsIcon first).
@@ -75,10 +111,15 @@ local CHROME = {
     "scrollbar", "horizontalbar", "horizontal-bar", "ui-panel-button",
     "-background", "parchment",
 }
-local function IsChrome(path)
+local function IsChrome(path, art)
     if WSkin.TexIsIcon(path) then return false end
     for i = 1, #CHROME do
         if path:find(CHROME[i], 1, true) then return true end
+    end
+    if art then
+        for i = 1, #art do
+            if path:find(art[i], 1, true) then return true end
+        end
     end
     return false
 end
@@ -88,15 +129,49 @@ local function TexPath(tex)
     return type(p) == "string" and p:lower() or nil
 end
 
-local function FadeChrome(frame)
+-- A spell/item icon: cropped square with a 1px black edge (once per texture;
+-- the crop stays when Blizzard sets another icon file).
+local function SquareIcon(tex)
+    local d = GetFFD(tex)
+    if d.icon then return end
+    d.icon = true
+    WSkin.SetIconCrop(tex, 0.08)
+    WSkin.BorderRegion(tex:GetParent(), tex)
+end
+
+local function FadeChrome(frame, spec)
+    local art, icons = spec and spec.art, spec and spec.icons
     local regions = { frame:GetRegions() }
     for i = 1, #regions do
         local r = regions[i]
         if r:GetObjectType() == "Texture" then
             local p = TexPath(r)
-            if p and IsChrome(p) then r:SetAlpha(0) end
+            if p then
+                if IsChrome(p, art) then
+                    r:SetAlpha(0)
+                elseif icons and WSkin.TexIsIcon(p) then
+                    SquareIcon(r)
+                end
+            end
         end
     end
+end
+
+-- A 3.3.5 SetBackdrop border (tooltip, dialog or wood edge) under a window:
+-- dropped for a dark plate with the house border. Blizzard's later
+-- SetBackdropBorderColor calls (achievement rows) do nothing on a frame
+-- without a backdrop. The window itself (depth 0) only loses its backdrop.
+local function Backdrop(frame, depth)
+    if not frame:GetBackdrop() then return end
+    frame:SetBackdrop(nil)
+    if depth == 0 then return end
+    local d = GetFFD(frame)
+    if d.plate then return end
+    local plate = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+    plate:SetTexture(0, 0, 0, 0.3)
+    plate:SetAllPoints(frame)
+    d.plate = plate
+    WSkin.AddBorder(frame)
 end
 
 local function ButtonTexPath(btn)
@@ -130,7 +205,7 @@ local function ScrollBar(sb)
         bar:SetPoint("BOTTOM", thumb, "BOTTOM", 0, 2)
         bar:SetWidth(4)
     end
-    FadeChrome(sb)
+    FadeChrome(sb, nil)
     local name = sb:GetName()
     if name then
         ArrowButton(_G[name .. "ScrollUpButton"], UP)
@@ -151,14 +226,17 @@ local function IsInputBox(eb)
 end
 
 -- One pass over a window's tree. Skinned controls are not walked into.
-local function Sweep(frame, depth)
+local function Sweep(frame, depth, spec)
     if depth > 8 or frame:IsForbidden() then return end
     if depth > 0 and WSkin.IsForeignFrame(frame) then return end
-    FadeChrome(frame)
+    FadeChrome(frame, spec)
+    if spec and spec.backdrops then Backdrop(frame, depth) end
     local kids = { frame:GetChildren() }
     for i = 1, #kids do
         local c = kids[i]
         local kind = c:GetObjectType()
+        local cname = c:GetName()
+        if cname and SHELLED[cname] then kind = nil end
         local walk = true
         if kind == "Button" or kind == "CheckButton" then
             local p = ButtonTexPath(c)
@@ -177,7 +255,7 @@ local function Sweep(frame, depth)
         elseif kind == "EditBox" and IsInputBox(c) then
             WSkin.EditBox(c)
         end
-        if walk then Sweep(c, depth + 1) end
+        if walk and kind then Sweep(c, depth + 1, spec) end
     end
 end
 
@@ -211,7 +289,7 @@ local function SkinFrame(key, spec)
         d.shell = true
         WSkin.Shell(key, f, { area = spec[2] })
     end
-    Sweep(f, 0)
+    Sweep(f, 0, spec)
     if spec.tabs then Tabs(spec.tabs) end
     if spec.title then
         for _, n in ipairs(spec.title) do

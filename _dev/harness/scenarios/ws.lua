@@ -9,6 +9,7 @@ local WINDOWS = {
     { "PlayerTalentFrame", "Blizzard_TalentUI" }, { "ClassTrainerFrame", "Blizzard_TrainerUI" },
     { "MacroFrame", "Blizzard_MacroUI" }, { "TradeSkillFrame", "Blizzard_TradeSkillUI" },
     { "ItemSocketingFrame", "Blizzard_ItemSocketingUI" }, { "AuctionFrame", "Blizzard_AuctionUI" },
+    { "AchievementFrame", "Blizzard_AchievementUI" }, { "CalendarFrame", "Blizzard_Calendar" },
 }
 return {
     framexml = "C:/Games/Chromiefresh/DetailsPortTools/framexml",
@@ -65,6 +66,24 @@ return {
             end
         end
 
+        H.phase = "achievement rows"
+        local rows = G.AchievementFrameAchievementsContainer and G.AchievementFrameAchievementsContainer.buttons
+        local row = rows and rows[1]
+        H.out("  achievement rows: " .. tostring(rows and #rows))
+        if row then
+            H.expect(WSkin.FFD[row] and WSkin.FFD[row].border, "achievement row has no house border")
+            H.expect(not row:GetBackdrop(), "achievement row keeps its tooltip border")
+            H.expect(G[row:GetName() .. "Background"]:GetAlpha() == 0, "achievement row keeps its parchment")
+        end
+        H.expect(not G.AchievementFrame:GetBackdrop(), "achievement frame keeps its wood border")
+
+        H.phase = "calendar panels"
+        for _, n in ipairs({ "CalendarCreateEventFrame", "CalendarViewEventFrame", "CalendarViewHolidayFrame" }) do
+            local d = WSkin.FFD[G[n]]
+            H.expect(d and d.bg, n .. " has no shell")
+            H.expect(not (d and d.plate), n .. " got a plate under its shell")
+        end
+
         H.phase = "tabs"
         H.call(G.ShowUIPanel, G.MerchantFrame)
         H.run(0.2)
@@ -72,7 +91,6 @@ return {
         H.run(0.2)
         local t1, t2 = WSkin.FFD[G.MerchantFrameTab1], WSkin.FFD[G.MerchantFrameTab2]
         H.expect(t1 and t1.underline and t2 and t2.underline, "merchant tabs not skinned")
-        H.out(("  tab2 enabled=%s sel=%s accent=%s t1 sel=%s"):format(tostring(G.MerchantFrameTab2:IsEnabled()), tostring(t2 and t2.selOverride), tostring(WSkin.AccentBarShown()), tostring(t1 and t1.selOverride)))
         if t2 and t2.underline then
             H.expect(t2.underline:IsShown() and not t1.underline:IsShown(), "tab selection not followed")
         end

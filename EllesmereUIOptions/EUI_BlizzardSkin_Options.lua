@@ -3443,7 +3443,7 @@ initFrame:SetScript("OnEvent", function(self)
             merchant = true, mail = true, trade = true, gossip = true, quest = true,
             itemtext = true, dressup = true, stable = true, playerspells = true,
             trainer = true, macros = true, professions = true, socket = true,
-            auctionhouse = true,
+            auctionhouse = true, achievements = true, calendar = true,
         }
         local desc335 = {
             playerspells = "The spellbook and the talent window.",
@@ -3452,6 +3452,7 @@ initFrame:SetScript("OnEvent", function(self)
             trade = "The player-to-player trade window: frame, both item columns, money rows and buttons.",
             stable = "The hunter pet stable: pet model and pet slots.",
             dressup = "The dressing room item preview window.",
+            achievements = "The achievement window: categories, rows, progress bars, statistics and comparison.",
         }
         for i = #WINDOWS, 1, -1 do
             local win = WINDOWS[i]

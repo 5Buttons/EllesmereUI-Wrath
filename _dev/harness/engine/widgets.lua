@@ -639,6 +639,21 @@ function H.newWidget(t, name, parent)
         scripts = SCRIPTS[t] or {}, region = REGION_TYPES[t] or ANIM_TYPES[t] or t == "AnimationGroup",
     }
     if t == "AnimationGroup" or ANIM_TYPES[t] then S[w].shown = true end
+    -- Made by Blizzard's code (an XML file of it, or its Lua anywhere up the
+    -- stack before the harness engine): issecurevariable answers secure for it.
+    local blz = H.loadingBlizzard
+    if not blz then
+        for level = 2, 40 do
+            local info = debug.getinfo(level, "S")
+            if not info then break end
+            local src = info.source or ""
+            if src:sub(1, 1) == "@" and not src:find("harness", 1, true) then
+                blz = H.isBlizzardSource(src)
+                break
+            end
+        end
+    end
+    S[w].blizzard = blz or nil
     if parent then M.SetParent(w, parent) end
     if name then H.G[name] = w end
     return w
