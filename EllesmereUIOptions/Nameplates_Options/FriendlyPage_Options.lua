@@ -79,8 +79,9 @@ local function BuildFriendlyPage(pageName, parent, yOffset)
     parent._showRowDivider = true
 
     -- The instance note, the page's first line, over the first section.
-    y = EllesmereUI.BuildNoteRow(parent, y,
-        "Friendly Nameplate customization is disabled in instances due to Blizzard limitations", { warn = true })
+    -- 3.3.5a: the client does not restrict friendly nameplates in instances.
+    -- y = EllesmereUI.BuildNoteRow(parent, y,
+    --     "Friendly Nameplate customization is disabled in instances due to Blizzard limitations", { warn = true })
 
     -----------------------------------------------------------------------
     --  FRIENDLY PLAYERS

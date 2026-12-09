@@ -438,6 +438,9 @@ local ATLAS = {
     -- shipped as a 64 px TGA: the whole file is the atlas.
     ["UI-CooldownManager-PandemicBorder"] =
         { "Interface\\AddOns\\EllesmereUI\\media\\glow\\PandemicBorder", 0, 1, 0, 1 },
+    -- The window skins' close "X" (WSkin.CloseButton, FilterResetX): the
+    -- house X the options and bags draw.
+    ["uitools-icon-close"] = { "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close", 0, 1, 0, 1 },
 }
 for _, role in ipairs({ "TANK", "HEALER", "DPS" }) do
     local cap = role == "DPS" and "DPS" or (role:sub(1, 1) .. role:sub(2):lower())
@@ -873,6 +876,7 @@ C.Def("CreateFrame", function(frameType, name, parent, template, id)
     end
     if id and f.SetID then f:SetID(id) end
     if C.InstallEventShim then C.InstallEventShim(f) end
+    C.GuardFrameAnims(f)
     return f
 end)
 
@@ -1071,4 +1075,51 @@ do
     for i = 1, #frameMTs do SetOwn(frameMTs[i], "SetToDefaults", FrameDefaults) end
     SetOwn(texMT, "SetToDefaults", RegionDefaults)
     SetOwn(fsMT, "SetToDefaults", RegionDefaults)
+end
+
+--------------------------------------------------------------------------------
+--  AnimationGroup:Stop inside the group's own end
+--------------------------------------------------------------------------------
+-- 3.3.5 crashes there (2026-12-09, ACCESS_VIOLATION in CSimpleAnimGroup::Stop):
+-- AdvanceLoopState has moved m_currentOrder past the last list when it runs the
+-- group's OnUpdate/OnFinished, and Stop then reads m_animLists[count]. Retail
+-- allows it, so ported code stops groups from end handlers (directly, or by a
+-- reset or a settle the handler starts). Lua sees that state as a group that
+-- plays while every animation of it is done (CSimpleAnim m_progressWithDelay;
+-- a Play resets them all). Such a group ends this very frame anyway, so its
+-- Stop is skipped. Also true in the last animation's own OnFinished, where
+-- the skip is harmless the same way.
+-- C.SafeStop(group) stops any group; C.GuardStop(group) gives one of ours that
+-- Stop as its own method (the AnimationGroup method itself stays native).
+do
+    local nStop, nIsPlaying, nGetAnimations = agMT.Stop, agMT.IsPlaying, agMT.GetAnimations
+    local function AllDone(...)
+        local n = select("#", ...)
+        if n == 0 then return false end
+        for i = 1, n do
+            if not (select(i, ...)):IsDone() then return false end
+        end
+        return true
+    end
+    local function SafeStop(g)
+        if nIsPlaying(g) and AllDone(nGetAnimations(g)) then return end
+        return nStop(g)
+    end
+    C.SafeStop = SafeStop
+    local function GuardStop(g)
+        if g then rawset(g, "Stop", SafeStop) end
+        return g
+    end
+    C.GuardStop = GuardStop
+    -- Every frame the env CreateFrame makes (never a protected one, as the
+    -- event shim) makes its groups with the guarded Stop: an instance method,
+    -- so Blizzard's frames and the widget method stay native. Groups made
+    -- elsewhere (regions, XML frames) take C.GuardStop where they are made.
+    local function GuardedCreateAG(self, ...)
+        return GuardStop(getmetatable(self).__index.CreateAnimationGroup(self, ...))
+    end
+    C.GuardFrameAnims = function(f)
+        if f.IsProtected and f:IsProtected() then return end
+        rawset(f, "CreateAnimationGroup", GuardedCreateAG)
+    end
 end

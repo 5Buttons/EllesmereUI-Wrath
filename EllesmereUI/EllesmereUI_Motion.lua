@@ -435,7 +435,7 @@ local function Arrive(host, kind)
         return
     end
     if not r then
-        local g = host:CreateAnimationGroup()
+        local g = EUI_COMPAT.GuardStop(host:CreateAnimationGroup())
         local a = g:CreateAnimation("Alpha")
         a:SetSmoothing("OUT")
         g:SetToFinalAlpha(true)
@@ -453,7 +453,7 @@ local function Arrive(host, kind)
 end
 
 local function BuildShared(kind)
-    local g = Owner():CreateAnimationGroup()
+    local g = EUI_COMPAT.GuardStop(Owner():CreateAnimationGroup())
     local a = g:CreateAnimation("Alpha")
     a:SetSmoothing("OUT")
     local s = { group = g, anim = a }
@@ -549,7 +549,7 @@ local function Depart(host, kind, done)
     end
     if stopped then host:SetAlpha(start) end
     if not d then
-        local g = host:CreateAnimationGroup()
+        local g = EUI_COMPAT.GuardStop(host:CreateAnimationGroup())
         local a = g:CreateAnimation("Alpha")
         a:SetSmoothing("IN")
         a:SetToAlpha(0)
@@ -661,7 +661,7 @@ local function Fold(host, fromH, toH, done, snap)
         return false
     end
     if not f then
-        local g = host:CreateAnimationGroup()
+        local g = EUI_COMPAT.GuardStop(host:CreateAnimationGroup())
         local a = g:CreateAnimation("Animation")
         f = { group = g, anim = a }
         a:SetScript("OnUpdate", function(anim) FoldStep(host, f, anim) end)
@@ -764,7 +764,7 @@ local function UnrollStep(u, anim)
 end
 
 local function BuildUnroll(host)
-    local g = (host or Owner()):CreateAnimationGroup()
+    local g = EUI_COMPAT.GuardStop((host or Owner()):CreateAnimationGroup())
     local a = g:CreateAnimation("Animation")
     a:SetDuration(UNROLL_DUR)
     a:SetSmoothing("OUT")
@@ -1343,7 +1343,7 @@ local function StopPop()
 end
 
 local function BuildPop()
-    local g = Owner():CreateAnimationGroup()
+    local g = EUI_COMPAT.GuardStop(Owner():CreateAnimationGroup())
     local s = g:CreateAnimation("Scale")
     s:SetScaleFrom(POP_FROM, POP_FROM)
     s:SetScaleTo(1, 1)
@@ -1402,7 +1402,7 @@ local function StopDraw()
 end
 
 local function BuildDraw()
-    local g = Owner():CreateAnimationGroup()
+    local g = EUI_COMPAT.GuardStop(Owner():CreateAnimationGroup())
     local s = g:CreateAnimation("Scale")
     s:SetScaleFrom(DRAW_FROM, 1)
     s:SetScaleTo(1, 1)
@@ -1575,7 +1575,7 @@ local function Flash(host, kind)
         tex:SetAllPoints(ov)
         tex:SetTexture("Interface\\Buttons\\WHITE8X8")
         tex:SetBlendMode("ADD")
-        local g = ov:CreateAnimationGroup()
+        local g = EUI_COMPAT.GuardStop(ov:CreateAnimationGroup())
         local up = g:CreateAnimation("Alpha")
         up:SetOrder(1)
         up:SetFromAlpha(0)
@@ -1778,7 +1778,7 @@ local function TipPlay(tt)
     local from, dur = Profile("tooltip", final)
     if final <= from then return end
     if not t then
-        local g = tt:CreateAnimationGroup()
+        local g = EUI_COMPAT.GuardStop(tt:CreateAnimationGroup())
         local a = g:CreateAnimation("Alpha")
         a:SetSmoothing("OUT")
         g:SetToFinalAlpha(true)

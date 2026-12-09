@@ -45,6 +45,167 @@ local ACHIEVEMENT_ART = {
     "achievementbackground", "recentheader", "stat-buttons", "iconframe",
     "progressbar-border", "rightddlinset", "category-background",
 }
+-- The achievement window's own parts (the retail pack's look on 3.3.5's
+-- frames): category buttons as bordered dark rows, the summary and criteria
+-- bars as flat accent bars, white headings, and no black text (3.3.5 writes
+-- descriptions and criteria black for the parchment the skin removes).
+local AchievementExtras
+do
+    local Theme = WSkin.Theme
+    local FLAT = "Interface\\Buttons\\WHITE8X8"
+
+    -- Black text (r, g and b under 0.15) becomes light grey, now and on every
+    -- later SetTextColor (Saturate, the criteria display).
+    local function NoBlackHook(fs, r, g, b, a)
+        local d = WSkin.GetFFD(fs)
+        if d.inNoBlack or not (r and r < 0.15 and g < 0.15 and b < 0.15) then return end
+        d.inNoBlack = true
+        fs:SetTextColor(0.82, 0.82, 0.82, a or 1)
+        d.inNoBlack = false
+    end
+    local function NoBlack(fs)
+        local d = WSkin.GetFFD(fs)
+        if not d.noBlack then
+            d.noBlack = true
+            hooksecurefunc(fs, "SetTextColor", NoBlackHook)
+        end
+        NoBlackHook(fs, fs:GetTextColor())
+    end
+    local function NoBlackIn(frame, depth)
+        depth = depth or 0
+        if not frame or depth > 8 then return end
+        for _, r in ipairs({ frame:GetRegions() }) do
+            if r:GetObjectType() == "FontString" then NoBlack(r) end
+        end
+        for _, c in ipairs({ frame:GetChildren() }) do NoBlackIn(c, depth + 1) end
+    end
+
+    -- White house-font text that stays white when Blizzard swaps the font
+    -- object (the category labels switch GameFontNormal / GameFontHighlight).
+    local function WhiteLock(fs)
+        if not fs then return end
+        WSkin.Font(fs); WSkin.White(fs)
+        local d = WSkin.GetFFD(fs)
+        if d.whiteLock then return end
+        d.whiteLock = true
+        hooksecurefunc(fs, "SetFontObject", function(self)
+            if d.inLock then return end
+            d.inLock = true
+            WSkin.Font(self); WSkin.White(self)
+            d.inLock = false
+        end)
+    end
+
+    local function AccentBar(bar)
+        if not bar then return end
+        local d = WSkin.GetFFD(bar)
+        bar:SetStatusBarTexture(FLAT)
+        bar:SetStatusBarColor(Theme.accR, Theme.accG, Theme.accB, 0.85)
+        if not d.trough then
+            local bg = bar:CreateTexture(nil, "BACKGROUND", nil, -8)
+            bg:SetTexture(0.12, 0.12, 0.12, 0.85)
+            bg:SetAllPoints(bar)
+            d.trough = bg
+            WSkin.AddBorder(bar)
+        end
+        local n = bar:GetName()
+        for _, k in ipairs({ "Label", "Text", "Title" }) do
+            local fs = n and _G[n .. k]
+            if fs then WhiteLock(fs) end
+        end
+    end
+
+    local function CategoryButton(btn)
+        local d = WSkin.GetFFD(btn)
+        if not d.catRow then
+            d.catRow = true
+            local bg = btn:CreateTexture(nil, "BACKGROUND", nil, -7)
+            bg:SetTexture(Theme.bgR + 0.015, Theme.bgG + 0.015, Theme.bgB + 0.015, Theme.bgA)
+            bg:SetPoint("TOPLEFT", 1, -1)
+            bg:SetPoint("BOTTOMRIGHT", -1, 1)
+            WSkin.AddBorder(btn)
+            -- hover and the selected category (LockHighlight): a flat wash
+            local hl = btn:GetHighlightTexture()
+            if hl then
+                hl:SetTexture(1, 1, 1, 0.1)
+                hl:SetTexCoord(0, 1, 0, 1)
+                hl:SetBlendMode("BLEND")
+                hl:ClearAllPoints()
+                hl:SetAllPoints(bg)
+            end
+        end
+        WhiteLock(btn.label or _G[btn:GetName() .. "Label"])
+    end
+
+    -- Achievement rows: a grey card a step above the window (the retail pack's
+    -- rows), not the black 0.3 plate the sweep gives backdrop frames.
+    local function Row(row)
+        if not row then return end
+        local d = WSkin.GetFFD(row)
+        if row:GetBackdrop() then row:SetBackdrop(nil) end
+        if not d.plate then
+            d.plate = row:CreateTexture(nil, "BACKGROUND", nil, -8)
+            d.plate:SetAllPoints(row)
+            WSkin.AddBorder(row)
+        end
+        d.plate:SetTexture(0.15, 0.15, 0.15, 0.9)
+    end
+    local function Rows()
+        for _, n in ipairs({ "AchievementFrameAchievementsContainer" }) do
+            local c = _G[n]
+            for _, b in ipairs(c and c.buttons or {}) do Row(b) end
+        end
+        for i = 1, 20 do
+            local b = _G["AchievementFrameSummaryAchievement" .. i]
+            if not b then break end
+            Row(b)
+        end
+    end
+
+    -- Criteria, meta criteria and progress bars Blizzard makes as a row opens.
+    local function Dynamic()
+        Rows()
+        for i = 1, 200 do
+            local c = _G["AchievementFrameCriteria" .. i]
+            if not c then break end
+            NoBlackIn(c)
+        end
+        for i = 1, 200 do
+            local m = _G["AchievementFrameMeta" .. i]
+            if not m then break end
+            NoBlackIn(m)
+        end
+        for i = 1, 200 do
+            local b = _G["AchievementFrameProgressBar" .. i]
+            if not b then break end
+            AccentBar(b)
+        end
+    end
+
+    local hooked
+    AchievementExtras = function(f)
+        local cats = _G.AchievementFrameCategoriesContainer
+        for _, btn in ipairs(cats and cats.buttons or {}) do CategoryButton(btn) end
+        AccentBar(_G.AchievementFrameSummaryCategoriesStatusBar)
+        for i = 1, 12 do AccentBar(_G["AchievementFrameSummaryCategoriesCategory" .. i]) end
+        for _, n in ipairs({ "AchievementFrameSummaryAchievementsHeaderTitle",
+                             "AchievementFrameSummaryCategoriesHeaderTitle" }) do
+            if _G[n] then WSkin.Font(_G[n]); WSkin.White(_G[n]) end
+        end
+        NoBlackIn(f)
+        Dynamic()
+        if not hooked then
+            hooked = true
+            local again = WSkin.Debounce(function()
+                NoBlackIn(_G.AchievementFrame)
+                Dynamic()
+            end)
+            hooksecurefunc("AchievementObjectives_DisplayCriteria", again)
+            hooksecurefunc("AchievementFrameSummary_UpdateAchievements", again)
+        end
+    end
+end
+
 local CALENDAR_ART = {
     "calendarframe_", "calendarshadows", "dialogbox-header", "dialogbox-divider",
 }
@@ -84,7 +245,8 @@ local WINDOWS = {
     { key = "achievements", addon = "Blizzard_AchievementUI", frames = {
         { "AchievementFrame", { 4, -34, 4, 4 }, tabs = "AchievementFrameTab",
           title = { "AchievementFrameHeaderTitle", "AchievementFrameHeaderPoints" },
-          art = ACHIEVEMENT_ART, backdrops = true, icons = true } } },
+          art = ACHIEVEMENT_ART, backdrops = true, icons = true,
+          after = function(f) return AchievementExtras(f) end } } },
     { key = "calendar", addon = "Blizzard_Calendar", frames = {
         { "CalendarFrame", { 3, 7, 2, -4 }, title = { "CalendarMonthName", "CalendarYearName" },
           art = CALENDAR_ART, backdrops = true },
@@ -95,6 +257,34 @@ local WINDOWS = {
         { "CalendarMassInviteFrame", nil, art = CALENDAR_ART, backdrops = true },
         { "CalendarEventPickerFrame", nil, art = CALENDAR_ART, backdrops = true },
         { "CalendarTexturePickerFrame", nil, art = CALENDAR_ART, backdrops = true } } },
+    -- Side windows of the character, social and PvP windows: areas from
+    -- ElvUI-WotLK's backdrops (nil: the whole frame, a SetBackdrop dialog).
+    { key = "charsheet", frames = {
+        { "CharacterFrame", STD, tabs = "CharacterFrameTab", title = { "CharacterNameText" }, icons = true },
+        { "GearManagerDialog", { 5, 2, 3, 4 }, backdrops = true, icons = true },
+        { "GearManagerDialogPopup", { 5, 10, 39, 8 }, backdrops = true, icons = true },
+        { "ReputationDetailFrame", nil, backdrops = true },
+        { "TokenFramePopup", nil, backdrops = true } } },
+    { key = "socialui", frames = {
+        { "FriendsFrame", STD, tabs = { "FriendsFrameTab", "FriendsTabHeaderTab" },
+          title = { "FriendsFrameTitleText" }, backdrops = true },
+        { "AddFriendFrame", nil, backdrops = true },
+        { "FriendsFriendsFrame", nil, backdrops = true },
+        { "RaidInfoFrame", nil, backdrops = true },
+        { "ChannelFrameDaughterFrame", nil, backdrops = true },
+        { "GuildMemberDetailFrame", nil, backdrops = true },
+        { "GuildInfoFrame", { 4, 6, 2, 0 }, backdrops = true },
+        { "GuildEventLogFrame", { 4, 6, 1, 5 }, backdrops = true },
+        { "GuildControlPopupFrame", { 4, 6, 27, 27 }, backdrops = true } } },
+    -- Retail's group finder holds the PvP window too: the LFG card covers both.
+    { key = "lfg", frames = {
+        { "PVPParentFrame", STD, tabs = "PVPParentFrameTab", backdrops = true },
+        { "PVPTeamDetails", nil, backdrops = true },
+        { "BattlefieldFrame", STD, backdrops = true },
+        { "LFDParentFrame", { 11, 12, 3, 4 }, backdrops = true, icons = true },
+        { "LFRParentFrame", { 11, 12, 3, 4 }, tabs = "LFRParentFrameTab", backdrops = true } } },
+    { key = "gamemenu", frames = {
+        { "GameMenuFrame", nil, art = { "dialogbox-header" }, backdrops = true } } },
 }
 
 -- Windows with a shell of their own: a sweep from an outer window stops there
@@ -265,11 +455,23 @@ local function TabState(tab)
     WSkin.SetTabSelection(tab, not tab:IsEnabled())
 end
 local function Tabs(prefix)
+    if type(prefix) == "table" then
+        for _, p in ipairs(prefix) do Tabs(p) end
+        return
+    end
     for i = 1, 8 do
         local tab = _G[prefix .. i]
         if not tab then break end
         local d = GetFFD(tab)
-        WSkin.Tab(tab)
+        -- The active tab gets a lighter block (the retail pack's look; the
+        -- house underline alone hardly shows on these short tabs).
+        d.paintSel = d.paintSel or function(sel)
+            if d.bg then
+                if sel then d.bg:SetTexture(0.16, 0.16, 0.16, 1)
+                else d.bg:SetTexture(0.068, 0.056, 0.052, 1) end
+            end
+        end
+        WSkin.Tab(tab, { paintSelection = d.paintSel })
         if not d.done then
             d.done = true
             local label = tab.GetFontString and tab:GetFontString()
@@ -291,6 +493,7 @@ local function SkinFrame(key, spec)
     end
     Sweep(f, 0, spec)
     if spec.tabs then Tabs(spec.tabs) end
+    if spec.after then spec.after(f) end
     if spec.title then
         for _, n in ipairs(spec.title) do
             local fs = _G[n]
@@ -317,4 +520,376 @@ for _, entry in ipairs(WINDOWS) do
         end,
     })
 end
+
+-------------------------------------------------------------------------------
+--  Micro menu and bag bar (the retail packs' flat look, on the 3.3.5 buttons
+--  EllesmereUIActionBars docks in EABMicroBar / EABBagBar). Sizes and places
+--  stay Blizzard's; plain buttons on this client (no secure template).
+--
+--  Micro buttons are 28x58 with the art in the lower 40 px (their hit rect
+--  skips the top 18): a flat box frames x 3..25, y 26..55, 3 px apart with
+--  Blizzard's -3 overlap; the glyph is the art's lower half (ElvUI-WotLK's
+--  crop). The character and PvP buttons draw a portrait and a faction icon
+--  over a bevel ring: the ring goes, both stay where Blizzard puts them.
+-------------------------------------------------------------------------------
+-- 2026-12-09: replaced by the retail art below (the user: retail and WoW
+-- Forever show Blizzard's modern micro menu and bag bar even with the classic
+-- look). The flat boxes, kept for reference:
+--[==[
+local Theme = WSkin.Theme
+local MICRO = { "CharacterMicroButton", "SpellbookMicroButton", "TalentMicroButton",
+    "AchievementMicroButton", "QuestLogMicroButton", "SocialsMicroButton",
+    "PVPMicroButton", "LFDMicroButton", "MainMenuMicroButton", "HelpMicroButton" }
+local RINGED = { CharacterMicroButton = true, PVPMicroButton = true }
+local GLYPH = { 0.17, 0.87, 0.5, 0.908 }
+
+-- A flat box under the button's art: dark fill and the house border.
+local function Box(btn, l, t, r, b)
+    local d = WSkin.GetFFD(btn)
+    if d.box then return d.box end
+    local box = CreateFrame("Frame", nil, btn)
+    box:SetPoint("TOPLEFT", btn, "TOPLEFT", l, -t)
+    box:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", -r, b)
+    box:SetFrameLevel(btn:GetFrameLevel())
+    local bg = btn:CreateTexture(nil, "BACKGROUND", nil, -8)
+    bg:SetTexture(Theme.bgR, Theme.bgG, Theme.bgB, 0.75)
+    bg:SetAllPoints(box)
+    WSkin.AddBorder(box)
+    d.box = box
+    -- the hover glow: a flat white wash over the box
+    local hl = btn:GetHighlightTexture()
+    if hl then
+        hl:SetTexture(1, 1, 1, 0.1)
+        hl:SetTexCoord(0, 1, 0, 1)
+        hl:ClearAllPoints()
+        hl:SetAllPoints(box)
+    end
+    return box
+end
+
+local function Glyph(tex, box)
+    if not tex then return end
+    tex:SetTexCoord(GLYPH[1], GLYPH[2], GLYPH[3], GLYPH[4])
+    tex:ClearAllPoints()
+    tex:SetPoint("TOPLEFT", box, "TOPLEFT", 2, -2)
+    tex:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -2, 2)
+end
+
+local function SkinMicro()
+    for _, name in ipairs(MICRO) do
+        local btn = _G[name]
+        if btn then
+            local box = Box(btn, 3, 26, 3, 3)
+            if RINGED[name] then
+                local n, p = btn:GetNormalTexture(), btn:GetPushedTexture()
+                if n then n:SetAlpha(0) end
+                if p then p:SetAlpha(0) end
+            else
+                Glyph(btn:GetNormalTexture(), box)
+                Glyph(btn:GetPushedTexture(), box)
+                Glyph(btn:GetDisabledTexture(), box)
+            end
+        end
+    end
+end
+
+-- Bag slots: item buttons whose slot ring (the normal texture) goes; the icon
+-- is squared with a 1px edge on a dark fill. The keyring's key glyph is its
+-- normal texture: it gets a box like a micro button.
+local BAGS = { "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot",
+    "CharacterBag2Slot", "CharacterBag3Slot" }
+local function SkinBags()
+    for _, name in ipairs(BAGS) do
+        local btn = _G[name]
+        local icon = _G[name .. "IconTexture"]
+        if btn and icon then
+            local n = btn:GetNormalTexture()
+            if n then n:SetAlpha(0) end
+            local d = WSkin.GetFFD(btn)
+            if not d.fill then
+                local fill = btn:CreateTexture(nil, "BACKGROUND", nil, -8)
+                fill:SetTexture(Theme.bgR, Theme.bgG, Theme.bgB, 0.75)
+                fill:SetAllPoints(icon)
+                d.fill = fill
+            end
+            SquareIcon(icon)
+        end
+    end
+    local key = _G.KeyRingButton
+    if key then
+        local box = Box(key, 0, 0, 0, 0)
+        for _, t in ipairs({ key:GetNormalTexture(), key:GetPushedTexture() }) do
+            t:ClearAllPoints()
+            t:SetPoint("TOPLEFT", box, "TOPLEFT", 1, -1)
+            t:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -1, 1)
+        end
+    end
+end
+
+]==]
+
+-------------------------------------------------------------------------------
+--  Retail art (DragonUI's 3.3.5 exports of retail's UIMicroMenu2x and
+--  BagSlots2x sheets, MIT: EllesmereUI\media\retail335\LICENSE-DragonUI.txt;
+--  coordinates from DragonUI's micromenu.lua / utils\atlas.lua).
+--
+--  Micro buttons become 32x40 (retail's size) with the whole rect hit; the
+--  -3 chaining stays Blizzard's, so they sit 29 apart. Each draws the sheet's
+--  dark slot under its icon in four states. The character button keeps
+--  Blizzard's portrait, the PvP button gets the retail faction crest (its
+--  3.3.5 crest is hidden). Bags: the round retail backpack (50), four 28 px
+--  slots in rings, the keyring as a ringed key. The docks of
+--  EllesmereUIActionBars grow to fit.
+-------------------------------------------------------------------------------
+local R335 = "Interface\\AddOns\\EllesmereUI\\media\\retail335\\"
+local MICRO_SHEET = R335 .. "uimicromenu2x"
+local MICRO = { "CharacterMicroButton", "SpellbookMicroButton", "TalentMicroButton",
+    "AchievementMicroButton", "QuestLogMicroButton", "SocialsMicroButton",
+    "PVPMicroButton", "LFDMicroButton", "MainMenuMicroButton", "HelpMicroButton" }
+-- Up, Down, Mouseover, Disabled cells (left, right, top, bottom of 1024x512).
+local MICRO_ART = {
+    SpellbookMicroButton = {
+        { 0.516602, 0.579102, 0.00195312, 0.162109 }, { 0.452148, 0.514648, 0.658203, 0.818359 },
+        { 0.452148, 0.514648, 0.822266, 0.982422 }, { 0.452148, 0.514648, 0.494141, 0.654297 } },
+    TalentMicroButton = {
+        { 0.452148, 0.514648, 0.330078, 0.490234 }, { 0.452148, 0.514648, 0.00195312, 0.162109 },
+        { 0.452148, 0.514648, 0.166016, 0.326172 }, { 0.387695, 0.450195, 0.822266, 0.982422 } },
+    AchievementMicroButton = {
+        { 0.000976562, 0.0634766, 0.494141, 0.654297 }, { 0.000976562, 0.0634766, 0.166016, 0.326172 },
+        { 0.000976562, 0.0634766, 0.330078, 0.490234 }, { 0.000976562, 0.0634766, 0.00195312, 0.162109 } },
+    QuestLogMicroButton = {
+        { 0.387695, 0.450195, 0.00195312, 0.162109 }, { 0.323242, 0.385742, 0.658203, 0.818359 },
+        { 0.323242, 0.385742, 0.822266, 0.982422 }, { 0.323242, 0.385742, 0.494141, 0.654297 } },
+    SocialsMicroButton = {
+        { 0.258789, 0.321289, 0.822266, 0.982422 }, { 0.194336, 0.256836, 0.822266, 0.982422 },
+        { 0.258789, 0.321289, 0.658203, 0.818359 }, { 0.194336, 0.256836, 0.658203, 0.818359 } },
+    LFDMicroButton = {
+        { 0.194336, 0.256836, 0.494141, 0.654297 }, { 0.194336, 0.256836, 0.166016, 0.326172 },
+        { 0.194336, 0.256836, 0.330078, 0.490234 }, { 0.194336, 0.256836, 0.00195312, 0.162109 } },
+    -- the game menu wears retail's "W" (its Shop cell), help the red "?"
+    -- (its GameMenu cell), as DragonUI maps them
+    MainMenuMicroButton = {
+        { 0.387695, 0.450195, 0.658203, 0.818359 }, { 0.387695, 0.450195, 0.494141, 0.654297 },
+        { 0.387695, 0.450195, 0.330078, 0.490234 }, { 0.387695, 0.450195, 0.166016, 0.326172 } },
+    HelpMicroButton = {
+        { 0.129883, 0.192383, 0.822266, 0.982422 }, { 0.129883, 0.192383, 0.494141, 0.654297 },
+        { 0.129883, 0.192383, 0.658203, 0.818359 }, { 0.129883, 0.192383, 0.330078, 0.490234 } },
+}
+local MICRO_SLOT = { 0.0654297, 0.12793, 0.330078, 0.490234 }
+local MICRO_W, MICRO_H, MICRO_PITCH = 32, 40, 29
+
+local function Cell(tex, path, c)
+    if not tex then return end
+    tex:SetTexture(path)
+    tex:SetTexCoord(c[1], c[2], c[3], c[4])
+    tex:ClearAllPoints()
+    tex:SetAllPoints()
+    tex:SetAlpha(1)
+end
+
+-- The dark slot under every button and a flat hover wash for the two that
+-- draw no icon of the sheet.
+local function MicroSlot(btn)
+    local d = WSkin.GetFFD(btn)
+    if not d.slot then
+        local slot = btn:CreateTexture(nil, "BACKGROUND", nil, -8)
+        slot:SetTexture(MICRO_SHEET)
+        slot:SetTexCoord(MICRO_SLOT[1], MICRO_SLOT[2], MICRO_SLOT[3], MICRO_SLOT[4])
+        slot:SetPoint("CENTER", btn, "CENTER", -1, 1)
+        slot:SetSize(MICRO_W, MICRO_H + 1)
+        d.slot = slot
+    end
+    return d
+end
+
+local function PlainFaces(btn)
+    for _, get in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture" }) do
+        local t = btn[get](btn)
+        if t then t:SetAlpha(0) end
+    end
+    local hl = btn:GetHighlightTexture()
+    if hl then
+        hl:SetTexture(1, 1, 1, 0.12)
+        hl:SetTexCoord(0, 1, 0, 1)
+        hl:ClearAllPoints()
+        hl:SetPoint("TOPLEFT", 4, -4)
+        hl:SetPoint("BOTTOMRIGHT", -4, 4)
+    end
+end
+
+local pvpHooked
+local function SkinMicro()
+    for _, name in ipairs(MICRO) do
+        local btn = _G[name]
+        if btn then
+            btn:SetSize(MICRO_W, MICRO_H)
+            btn:SetHitRectInsets(0, 0, 0, 0)
+            local d = MicroSlot(btn)
+            local art = MICRO_ART[name]
+            if art then
+                Cell(btn:GetNormalTexture(), MICRO_SHEET, art[1])
+                Cell(btn:GetPushedTexture(), MICRO_SHEET, art[2])
+                Cell(btn:GetHighlightTexture(), MICRO_SHEET, art[3])
+                Cell(btn:GetDisabledTexture(), MICRO_SHEET, art[4])
+                local hl = btn:GetHighlightTexture()
+                if hl then hl:SetBlendMode("BLEND") end
+            elseif name == "CharacterMicroButton" then
+                PlainFaces(btn)
+                local p = _G.MicroButtonPortrait
+                if p then
+                    p:ClearAllPoints()
+                    p:SetPoint("CENTER", btn, "CENTER", 0, -0.5)
+                    p:SetSize(18, 24)
+                end
+            elseif name == "PVPMicroButton" then
+                PlainFaces(btn)
+                if not d.crest then
+                    local crest = btn:CreateTexture(nil, "ARTWORK")
+                    crest:SetTexture(R335 .. "micropvp")
+                    crest:SetAllPoints()
+                    d.crest = crest
+                end
+                if UnitFactionGroup("player") == "Alliance" then
+                    d.crest:SetTexCoord(0, 118 / 256, 0, 151 / 256)
+                else
+                    d.crest:SetTexCoord(118 / 256, 236 / 256, 0, 151 / 256)
+                end
+                local t = _G.PVPMicroButtonTexture
+                if t then t:SetAlpha(0) end
+                if not pvpHooked then
+                    pvpHooked = true
+                    -- Blizzard brings its crest back to 0.5 / 1 on push and
+                    -- release: ours dims instead.
+                    local function Crest(alpha)
+                        return function()
+                            if _G.PVPMicroButtonTexture then _G.PVPMicroButtonTexture:SetAlpha(0) end
+                            if d.crest then d.crest:SetAlpha(alpha) end
+                        end
+                    end
+                    if type(PVPMicroButton_SetPushed) == "function" then
+                        hooksecurefunc("PVPMicroButton_SetPushed", Crest(0.6))
+                        hooksecurefunc("PVPMicroButton_SetNormal", Crest(1))
+                    end
+                end
+            end
+        end
+    end
+    -- the latency bar rides the game menu button's top in Blizzard's layout:
+    -- at its foot here, as on retail
+    local perf = _G.MainMenuBarPerformanceBar
+    if perf and _G.MainMenuMicroButton then
+        local function Foot()
+            perf:ClearAllPoints()
+            perf:SetPoint("BOTTOM", _G.MainMenuMicroButton, "BOTTOM", 0, 2)
+        end
+        Foot()
+        local d = WSkin.GetFFD(perf)
+        if not d.foot then
+            d.foot = true
+            if type(MainMenuMicroButton_SetPushed) == "function" then
+                hooksecurefunc("MainMenuMicroButton_SetPushed", Foot)
+                hooksecurefunc("MainMenuMicroButton_SetNormal", Foot)
+            end
+        end
+    end
+    local dock = _G.EABMicroBar
+    if dock then dock:SetSize(MICRO_W + (#MICRO - 1) * MICRO_PITCH, MICRO_H) end
+end
+
+-- Bags (bagslots2x is 512x128, bagslots2key 128x128).
+local BAG_SHEET, KEY_SHEET = R335 .. "bagslots2x", R335 .. "bagslots2key"
+local BAG_MAIN      = { 1 / 512, 97 / 512, 1 / 128, 97 / 128 }
+local BAG_MAIN_HL   = { 99 / 512, 195 / 512, 1 / 128, 97 / 128 }
+local BAG_RING      = { 295 / 512, 356 / 512, 1 / 128, 62 / 128 }
+local BAG_EMPTY     = { 295 / 512, 356 / 512, 64 / 128, 125 / 128 }
+local BAG_RING_HL   = { 358 / 512, 419 / 512, 1 / 128, 62 / 128 }
+local KEY_FACE      = { 3 / 128, 63 / 128, 64 / 128, 125 / 128 }
+local SLOTS = { "CharacterBag0Slot", "CharacterBag1Slot", "CharacterBag2Slot", "CharacterBag3Slot" }
+
+local function Glow(btn, getter, path, c, size)
+    local t = btn[getter] and btn[getter](btn)
+    if not t then return end
+    t:SetTexture(path)
+    t:SetTexCoord(c[1], c[2], c[3], c[4])
+    t:SetBlendMode("ADD")
+    t:ClearAllPoints()
+    if size then
+        t:SetPoint("CENTER")
+        t:SetSize(size, size)
+    else
+        t:SetAllPoints()
+    end
+end
+
+local function SkinBags()
+    local pack = _G.MainMenuBarBackpackButton
+    if pack then
+        pack:SetSize(50, 50)
+        local n = pack:GetNormalTexture()
+        if n then n:SetAlpha(0) end
+        local icon = _G.MainMenuBarBackpackButtonIconTexture
+        if icon then
+            Cell(icon, BAG_SHEET, BAG_MAIN)
+        end
+        Glow(pack, "GetHighlightTexture", BAG_SHEET, BAG_MAIN_HL)
+        Glow(pack, "GetCheckedTexture", BAG_SHEET, BAG_MAIN_HL)
+        local count = _G.MainMenuBarBackpackButtonCount
+        if count then
+            count:ClearAllPoints()
+            count:SetPoint("CENTER", pack, "BOTTOM", 0, 14)
+        end
+    end
+    for i, name in ipairs(SLOTS) do
+        local slot = _G[name]
+        if slot then
+            slot:SetSize(28, 28)
+            local n = slot:GetNormalTexture()
+            if n then n:SetAlpha(0) end
+            local d = WSkin.GetFFD(slot)
+            if not d.ring then
+                d.well = slot:CreateTexture(nil, "BACKGROUND", nil, -8)
+                d.well:SetTexture(BAG_SHEET)
+                d.well:SetTexCoord(BAG_EMPTY[1], BAG_EMPTY[2], BAG_EMPTY[3], BAG_EMPTY[4])
+                d.well:SetPoint("CENTER")
+                d.well:SetSize(34, 34)
+                d.ring = slot:CreateTexture(nil, "OVERLAY")
+                d.ring:SetTexture(BAG_SHEET)
+                d.ring:SetTexCoord(BAG_RING[1], BAG_RING[2], BAG_RING[3], BAG_RING[4])
+                d.ring:SetPoint("CENTER")
+                d.ring:SetSize(34, 34)
+            end
+            local icon = _G[name .. "IconTexture"]
+            if icon then
+                icon:ClearAllPoints()
+                icon:SetPoint("TOPLEFT", slot, "TOPLEFT", 2, -2)
+                icon:SetPoint("BOTTOMRIGHT", slot, "BOTTOMRIGHT", -2, 2)
+                icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            end
+            Glow(slot, "GetHighlightTexture", BAG_SHEET, BAG_RING_HL, 40)
+            Glow(slot, "GetCheckedTexture", BAG_SHEET, BAG_RING_HL, 40)
+            slot:ClearAllPoints()
+            if i == 1 then
+                slot:SetPoint("RIGHT", pack, "LEFT", -14, -2)
+            else
+                slot:SetPoint("RIGHT", _G[SLOTS[i - 1]], "LEFT", -6, 0)
+            end
+        end
+    end
+    local key = _G.KeyRingButton
+    if key then
+        key:SetSize(34, 34)
+        Cell(key:GetNormalTexture(), KEY_SHEET, KEY_FACE)
+        Cell(key:GetPushedTexture(), KEY_SHEET, KEY_FACE)
+        Glow(key, "GetHighlightTexture", BAG_SHEET, BAG_RING_HL, 40)
+        Glow(key, "GetCheckedTexture", BAG_SHEET, BAG_RING_HL, 40)
+        key:ClearAllPoints()
+        key:SetPoint("RIGHT", _G.CharacterBag3Slot, "LEFT", -4, 0)
+    end
+    -- backpack 50 + 14 + four 28 slots 6 apart
+    local dock = _G.EABBagBar
+    if dock then dock:SetSize(50 + 14 + 4 * 28 + 3 * 6, 50) end
+end
+
+WSkin.RegisterWindow({ key = "micromenu", apply = WSkin.WindowCallback("micromenu", SkinMicro) })
+WSkin.RegisterWindow({ key = "bagbar", apply = WSkin.WindowCallback("bagbar", SkinBags) })
 end  -- 3.3.5 window packs

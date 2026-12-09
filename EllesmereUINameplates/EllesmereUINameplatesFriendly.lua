@@ -3176,6 +3176,10 @@ function ns.UpdateFriendlyNameplateSystem()
         local euiManagesPlayers = fp and (fp.showFriendlyPlayers ~= false)
         local _, iType = GetInstanceInfo()
         local inInstance = (iType == "party" or iType == "raid" or iType == "scenario" or iType == "arena" or iType == "pvp")
+        -- 3.3.5a: nameplates are not protected in instances, so friendly plates
+        -- are not forced off there: the open-world branch serves every zone
+        -- (Name Only in Instances goes through FriendlyNameOnlyNow below).
+        inInstance = false
         if IsInFollowerDungeon() then
             -- Only hide them once the pre-change value is safely on file.
             -- Hiding without a capture has no matching restore, so the plates
@@ -3211,7 +3215,7 @@ function ns.UpdateFriendlyNameplateSystem()
             if fp then
                 local showNPCs = (fp.showFriendlyNPCs == true)
                 if euiManagesPlayers then
-                    local nameOnlyVal = (fp.friendlyNameOnly ~= false) and 1 or 0
+                    local nameOnlyVal = ns.FriendlyNameOnlyNow(fp) and 1 or 0
                     -- Hand back only what a follower dungeon took. Outside that
                     -- case visibility is the user's to own, so nothing is written.
                     RestoreFriendlyVis()

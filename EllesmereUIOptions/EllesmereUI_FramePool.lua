@@ -652,8 +652,10 @@ local function O_TexSetRotation(self, ...)
     return getmetatable(self).__index.SetRotation(self, ...)
 end
 local TEX_OVERRIDES = { SetRotation = O_TexSetRotation }
+-- 3.3.5a: Stop inside the group's own OnFinished crashes the client; the
+-- compat Stop skips it there (EllesmereUI/Compat/Compat_Widgets.lua).
 local AG_OVERRIDES = { CreateAnimation = O_CreateAnimation, SetScript = O_SetScript, HookScript = O_HookScript,
-    Play = O_AGPlay, Restart = O_AGRestart, SetPlaying = O_AGSetPlaying }
+    Play = O_AGPlay, Restart = O_AGRestart, SetPlaying = O_AGSetPlaying, Stop = EUI_COMPAT.SafeStop }
 local ANIM_OVERRIDES = { SetScript = O_SetScript, HookScript = O_HookScript }
 
 -- region -> the shown state a new region of its role has: noted when a reset
@@ -1115,7 +1117,7 @@ local function ResetContents(obj, rec, info, pass)
     t, n = Pack(obj:GetAnimationGroups())
     for i = 1, n do
         local ag = t[i]
-        if REC[ag] == nil then ag:Stop() end
+        if REC[ag] == nil then EUI_COMPAT.SafeStop(ag) end
     end
     Release()
     if buried > 0 and devOn then
@@ -1403,7 +1405,8 @@ local function RetireAG(ag)
     REC[ag] = nil
     ag:Stop()
     for name, fn in pairs(AG_OVERRIDES) do
-        if rawget(ag, name) == fn then rawset(ag, name, nil) end
+        -- the crash guard stays: code that kept the group may still stop it
+        if name ~= "Stop" and rawget(ag, name) == fn then rawset(ag, name, nil) end
     end
     local pools = rec and rec.pools
     if pools then

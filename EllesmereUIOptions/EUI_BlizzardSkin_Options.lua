@@ -3444,7 +3444,12 @@ initFrame:SetScript("OnEvent", function(self)
             itemtext = true, dressup = true, stable = true, playerspells = true,
             trainer = true, macros = true, professions = true, socket = true,
             auctionhouse = true, achievements = true, calendar = true,
+            charsheet = true, socialui = true, lfg = true, gamemenu = true,
+            micromenu = true, bagbar = true,
         }
+        -- Cards whose extra rows belong to retail windows (the character
+        -- sheet's layout, the friends list tiles): plain cards here.
+        local plain335 = { charsheet = true, socialui = true }
         local desc335 = {
             playerspells = "The spellbook and the talent window.",
             professions = "The profession window: recipe list, reagents and create buttons.",
@@ -3453,13 +3458,26 @@ initFrame:SetScript("OnEvent", function(self)
             stable = "The hunter pet stable: pet model and pet slots.",
             dressup = "The dressing room item preview window.",
             achievements = "The achievement window: categories, rows, progress bars, statistics and comparison.",
+            charsheet = "The character window: equipment, pet, reputation, skills and currency, the equipment manager and their popups.",
+            socialui = "The social window: friends, ignore, who, guild, chat channels and raid, and the guild and friend popups.",
+            lfg = "The Dungeon Finder, the Raid Browser and the PvP window with arena teams and battlegrounds.",
+            gamemenu = "The Escape menu: its frame and buttons.",
+            micromenu = "Flattens the micro menu buttons into the EllesmereUI style.",
+            bagbar = "Flattens the backpack, bag slots and keyring buttons into the EllesmereUI style.",
         }
         for i = #WINDOWS, 1, -1 do
             local win = WINDOWS[i]
             if not shipped[win.key] then
                 table.remove(WINDOWS, i)
-            elseif desc335[win.key] then
-                win.desc = desc335[win.key]
+            else
+                if desc335[win.key] then win.desc = desc335[win.key] end
+                if plain335[win.key] then
+                    win.buildContent = nil
+                    win.searchText = nil
+                    win.noLayoutCog = true
+                end
+                -- "no settings" is nil to the card code (hasSettings tests ~= nil)
+                if win.buildContent == false then win.buildContent = nil end
             end
         end
     end
@@ -3646,7 +3664,7 @@ initFrame:SetScript("OnEvent", function(self)
         end
 
         local layoutCog
-        if win.key == "charsheet" then
+        if win.key == "charsheet" and not win.noLayoutCog then
             hdr._sectionHeader = hdr
             layoutCog = EllesmereUI.BuildInlineCog(hdr, {
                 title = "Character Sheet Layout",
