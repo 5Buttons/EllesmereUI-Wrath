@@ -231,8 +231,157 @@ do
         end
     end
 
+    -- Retail shows the points as a plain number ("24,910"): 3.3.5's tiny
+    -- shield beside it goes, the number gets thousands separators.
+    local function Thousands(n)
+        local s = tostring(n)
+        local out = s:reverse():gsub("(%d%d%d)", "%1,"):reverse()
+        return (out:gsub("^,", ""))
+    end
+    local function HeaderPoints()
+        if _G.AchievementFrameHeaderShield then _G.AchievementFrameHeaderShield:SetAlpha(0) end
+        local fs = _G.AchievementFrameHeaderPoints
+        if not fs or WSkin.GetFFD(fs).thousands then return end
+        WSkin.GetFFD(fs).thousands = true
+        local busy
+        hooksecurefunc(fs, "SetText", function(self, t)
+            if busy or not tonumber(t) then return end
+            busy = true
+            self:SetText(Thousands(t))
+            busy = false
+        end)
+        local t = fs:GetText()
+        if tonumber(t) then fs:SetText(t) end
+    end
+
+    -- Search (3.3.5 has no achievement search API): every achievement
+    -- category is walked once per search (GetCategoryList: achievements
+    -- only, statistics have their own list), names matched plainly, the
+    -- first eight shown under the box; a click (or Enter for the first)
+    -- opens it through Blizzard's own AchievementFrame_SelectAchievement.
+    local MAX_RESULTS = 8
+    local function Search(text)
+        local found = {}
+        text = text:lower()
+        for _, cat in ipairs(GetCategoryList() or {}) do
+            for i = 1, (GetCategoryNumAchievements(cat)) or 0 do
+                local id, name, _, completed, _, _, _, _, _, icon = GetAchievementInfo(cat, i)
+                if id and name and name:lower():find(text, 1, true) then
+                    found[#found + 1] = { id = id, name = name, icon = icon, completed = completed }
+                    if #found >= MAX_RESULTS then return found end
+                end
+            end
+        end
+        return found
+    end
+
+    local function AchievementSearch(f)
+        if _G.EUIAchievementSearchBox then return end
+        local eb = CreateFrame("EditBox", "EUIAchievementSearchBox", f)
+        eb:SetSize(140, 20)
+        eb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -216, 4)
+        eb:SetAutoFocus(false)
+        eb:SetFontObject(ChatFontNormal)
+        eb:SetTextInsets(6, 18, 0, 0)
+        WSkin.EditBox(eb)
+        WSkin.Font(eb, 1, 1, 1, 12)
+        local hint = eb:CreateFontString(nil, "OVERLAY")
+        WSkin.Font(hint, 0.5, 0.5, 0.5, 12)
+        hint:SetPoint("LEFT", eb, "LEFT", 6, 0)
+        hint:SetText(SEARCH or "Search")
+        local clear = CreateFrame("Button", nil, eb)
+        clear:SetSize(14, 14)
+        clear:SetPoint("RIGHT", eb, "RIGHT", -3, 0)
+        local x = clear:CreateFontString(nil, "OVERLAY")
+        WSkin.Font(x, 0.7, 0.7, 0.7, 12)
+        x:SetPoint("CENTER")
+        x:SetText("x")
+        clear:Hide()
+
+        local list = CreateFrame("Frame", nil, eb)
+        list:SetPoint("TOPRIGHT", eb, "BOTTOMRIGHT", 0, -2)
+        list:SetWidth(260)
+        list:SetFrameStrata("DIALOG")
+        local bg = list:CreateTexture(nil, "BACKGROUND")
+        bg:SetTexture(0.05, 0.05, 0.05, 0.97)
+        bg:SetAllPoints(list)
+        WSkin.AddBorder(list)
+        list:Hide()
+        local rows = {}
+        for i = 1, MAX_RESULTS do
+            local r = CreateFrame("Button", nil, list)
+            r:SetHeight(24)
+            r:SetPoint("TOPLEFT", list, "TOPLEFT", 2, -2 - (i - 1) * 24)
+            r:SetPoint("RIGHT", list, "RIGHT", -2, 0)
+            local hl = r:CreateTexture(nil, "HIGHLIGHT")
+            hl:SetTexture(1, 1, 1, 0.08)
+            hl:SetAllPoints(r)
+            r.icon = r:CreateTexture(nil, "ARTWORK")
+            r.icon:SetSize(20, 20)
+            r.icon:SetPoint("LEFT", r, "LEFT", 2, 0)
+            r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+            r.text = r:CreateFontString(nil, "OVERLAY")
+            WSkin.Font(r.text, 1, 1, 1, 11)
+            r.text:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
+            r.text:SetPoint("RIGHT", r, "RIGHT", -4, 0)
+            r.text:SetJustifyH("LEFT")
+            r:SetScript("OnClick", function(self)
+                list:Hide()
+                eb:ClearFocus()
+                if self.id then AchievementFrame_SelectAchievement(self.id) end
+            end)
+            rows[i] = r
+        end
+        local none = list:CreateFontString(nil, "OVERLAY")
+        WSkin.Font(none, 0.6, 0.6, 0.6, 11)
+        none:SetPoint("TOPLEFT", list, "TOPLEFT", 8, -8)
+        none:SetText(SEARCH_NO_RESULTS or "No results")   -- may be nil on 3.3.5
+
+        local function Refresh()
+            local text = eb:GetText() or ""
+            hint:SetShown(text == "" and not eb:HasFocus())
+            clear:SetShown(text ~= "")
+            if #text < 2 then list:Hide(); return end
+            local found = Search(text)
+            for i, r in ipairs(rows) do
+                local e = found[i]
+                if e then
+                    r.id = e.id
+                    r.icon:SetTexture(e.icon)
+                    r.icon:SetDesaturated(not e.completed)
+                    r.text:SetText(e.name)
+                    if e.completed then r.text:SetTextColor(1, 0.82, 0) else r.text:SetTextColor(0.75, 0.75, 0.75) end
+                    r:Show()
+                else
+                    r.id = nil
+                    r:Hide()
+                end
+            end
+            none:SetShown(#found == 0)
+            list:SetHeight(math.max(#found, 1) * 24 + 4)
+            list:Show()
+        end
+        eb.Refresh = Refresh
+        eb:SetScript("OnTextChanged", Refresh)
+        eb:SetScript("OnEditFocusGained", Refresh)
+        eb:SetScript("OnEditFocusLost", function() hint:SetShown((eb:GetText() or "") == "") end)
+        eb:SetScript("OnEscapePressed", function(self) self:ClearFocus(); list:Hide() end)
+        eb:SetScript("OnEnterPressed", function(self)
+            if rows[1]:IsShown() and rows[1].id then rows[1]:Click() else self:ClearFocus() end
+        end)
+        clear:SetScript("OnClick", function()
+            eb:SetText("")
+            eb:ClearFocus()
+            list:Hide()
+            hint:Show()
+        end)
+        f:HookScript("OnHide", function() list:Hide() end)
+    end
+
     local hooked
     AchievementExtras = function(f)
+        HeaderPoints()
+        AchievementSearch(f)
         local cats = _G.AchievementFrameCategoriesContainer
         for _, btn in ipairs(cats and cats.buttons or {}) do CategoryButton(btn) end
         AccentBar(_G.AchievementFrameSummaryCategoriesStatusBar)
@@ -259,6 +408,13 @@ do
             end)
             hooksecurefunc("AchievementObjectives_DisplayCriteria", again)
             hooksecurefunc("AchievementFrameSummary_UpdateAchievements", again)
+            -- every row Blizzard fills, whenever it makes it: the list's
+            -- later buttons missed the one-time pass (3.3.5 icon frame,
+            -- gold-only title, dimmed text on the rows further down)
+            hooksecurefunc("AchievementButton_DisplayAchievement", function(button)
+                Row(button)
+                RowText(button)
+            end)
         end
     end
 end
