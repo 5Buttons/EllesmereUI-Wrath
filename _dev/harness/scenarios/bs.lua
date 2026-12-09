@@ -42,6 +42,7 @@ return {
         H.phase = "dropdown"
         H.call(G.ToggleDropDownMenu, 1, nil, G.PlayerFrameDropDown, "cursor")
         H.run(0.5)
+        H.expect(not G.DropDownList1MenuBackdrop:GetBackdrop(), "the unit menu keeps Blizzard's backdrop")
         H.call(G.CloseDropDownMenus)
 
         H.phase = "static popup"
