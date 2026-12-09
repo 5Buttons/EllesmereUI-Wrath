@@ -567,8 +567,8 @@ local FFD, GetFFD = I.FFD, I.GetFFD
         if not guid then return end
         if guid == _inspectPendingGUID then _inspectPendingGUID = nil end
         -- Read item level through a token derived from THAT GUID, so it is captured even after the cursor left the unit and cached under the right GUID.
-        if C_PaperDollInfo and C_PaperDollInfo.GetInspectItemLevel and _G.UnitTokenFromGUID then
-            local u = _G.UnitTokenFromGUID(guid)
+        if C_PaperDollInfo and C_PaperDollInfo.GetInspectItemLevel and UnitTokenFromGUID then
+            local u = UnitTokenFromGUID(guid)
             if u and UnitExists(u) then
                 local val = C_PaperDollInfo.GetInspectItemLevel(u)
                 if val and val > 0 then
@@ -733,8 +733,8 @@ local FFD, GetFFD = I.FFD, I.GetFFD
             return
         end
         _insp.dwellGUID = nil
-        if not unit and _G.UnitTokenFromGUID then
-            local tu = _G.UnitTokenFromGUID(guid)
+        if not unit and UnitTokenFromGUID then
+            local tu = UnitTokenFromGUID(guid)
             if tu then unit = tu end
         end
         -- Same last resort as _resolveTipIdentity: "mouseover" only when it provably maps to this guid.
@@ -788,8 +788,8 @@ local FFD, GetFFD = I.FFD, I.GetFFD
         if guid and not token then
             token = _CleanTokenForGUID(guid)
         end
-        if guid and not token and _G.UnitTokenFromGUID then
-            local tu = _G.UnitTokenFromGUID(guid)
+        if guid and not token and UnitTokenFromGUID then
+            local tu = UnitTokenFromGUID(guid)
             if tu and UnitExists(tu) then token = tu end
         end
         -- Last resort: accept "mouseover" ONLY when it provably maps to the same authoritative

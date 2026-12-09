@@ -43,7 +43,13 @@ local function xNone() end
 local function xPlayer() return "player" end
 local function xUnitOnly(real, unit) return unit end
 
+-- INSPECT_TALENT_READY carries no GUID: the last NotifyInspect target's stands in.
+local inspectGUID
+hooksecurefunc("NotifyInspect", function(unit) inspectGUID = UnitGUID(unit) end)
+local function xInspect() return inspectGUID end
+
 local ALIAS = {
+    INSPECT_READY = { reals = { "INSPECT_TALENT_READY" }, xform = xInspect },
     UNIT_HEALTH_FREQUENT = { reals = { "UNIT_HEALTH" } },
     UNIT_POWER_UPDATE = { reals = { "UNIT_MANA", "UNIT_RAGE", "UNIT_ENERGY", "UNIT_FOCUS", "UNIT_RUNIC_POWER", "UNIT_HAPPINESS" }, xform = xPower },
     UNIT_POWER_FREQUENT = { reals = { "UNIT_MANA", "UNIT_RAGE", "UNIT_ENERGY", "UNIT_FOCUS", "UNIT_RUNIC_POWER", "UNIT_HAPPINESS" }, xform = xPower },

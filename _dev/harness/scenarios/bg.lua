@@ -236,6 +236,27 @@ return {
         H.call(G.CloseAllBags)
 
         -- The icon picker (a custom category's icon): the game's macro icons.
+        H.phase = "context menu"
+        -- The compat MenuUtil (the bag menus' builder) on UIDropDownMenu.
+        local picked, on = nil, false
+        H.call(G.EUI_ENV.MenuUtil.CreateContextMenu, G.UIParent, function(_, root)
+            root:CreateTitle("Title")
+            root:CreateButton("Pick", function() picked = true end)
+            local box = root:CreateCheckbox("Box", function() return on end, function() on = not on end)
+            box:SetEnabled(function() return true end)
+            root:CreateDivider()
+            local sub = root:CreateButton("Sub")
+            sub:CreateButton("Inner", function() end)
+        end)
+        H.run(0.2)
+        H.expect(G.DropDownList1:IsShown() and G.DropDownList1.numButtons == 5,
+            "the compat context menu did not open with its 5 rows")
+        H.call(G.DropDownList1Button2.Click, G.DropDownList1Button2)
+        H.call(G.ToggleDropDownMenu, 1, nil, G.EUI_CompatContextMenu, "cursor", 0, 0)
+        H.call(G.DropDownList1Button3.Click, G.DropDownList1Button3)
+        H.expect(picked and on, "the compat context menu rows do not run their callbacks")
+        H.call(G.CloseDropDownMenus)
+
         H.phase = "icon picker"
         local picked
         local handle = H.call(EUI.ShowIconPicker, { onPick = function(icon) picked = icon end })

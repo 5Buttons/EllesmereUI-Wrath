@@ -511,19 +511,92 @@ DefMissing("GetVersatilityBonus", retZero)
 DefMissing("GetLifesteal", retZero)
 DefMissing("GetAvoidance", retZero)
 DefMissing("GetSpeed", retZero)
-DefMissing("GetAverageItemLevel", function()
+-- Mean item level over the equipped slots but the shirt (inspected units: after
+-- INSPECT_TALENT_READY). shortcut: a two-hander counts once, as Retail counts it twice.
+local function AvgItemLevel(unit)
     local total, n = 0, 0
     for slot = 1, 18 do
         if slot ~= 4 then
-            local link = GetInventoryItemLink("player", slot)
+            local link = GetInventoryItemLink(unit, slot)
             if link then
                 local _, _, _, ilvl = GetItemInfo(link)
                 if ilvl then total = total + ilvl; n = n + 1 end
             end
         end
     end
-    local avg = n > 0 and total / n or 0
+    return n > 0 and total / n or 0
+end
+Stub("C_PaperDollInfo", "GetInspectItemLevel", AvgItemLevel)
+DefMissing("GetAverageItemLevel", function()
+    local avg = AvgItemLevel("player")
     return avg, avg, avg
+end)
+
+--------------------------------------------------------------------------------
+--  MenuUtil.CreateContextMenu on UIDropDownMenu: the generator fills a
+--  description tree (buttons, checkboxes, titles, dividers; a button with
+--  children opens a submenu), shown at the cursor.
+--------------------------------------------------------------------------------
+local Desc = {}
+Desc.__index = Desc
+local function NewDesc(kind, text, a, b, data)
+    return setmetatable({ kind = kind, text = text, a = a, b = b, data = data }, Desc)
+end
+function Desc:Add(d)
+    local items = self.items or {}
+    self.items = items
+    items[#items + 1] = d
+    return d
+end
+function Desc:CreateButton(text, fn, data) return self:Add(NewDesc("button", text, fn, nil, data)) end
+function Desc:CreateCheckbox(text, isSel, setSel, data) return self:Add(NewDesc("check", text, isSel, setSel, data)) end
+Desc.CreateRadio = Desc.CreateCheckbox
+function Desc:CreateTitle(text) return self:Add(NewDesc("title", text)) end
+function Desc:CreateDivider() return self:Add(NewDesc("divider", "")) end
+function Desc:SetEnabled(v) self.enabled = v end
+Desc.SetScrollMode, Desc.SetTooltip = noop, noop
+
+local function MenuInit(frame, level, menuList)
+    local node = menuList or frame.root
+    local items = node and node.items
+    if not items then return end
+    for i = 1, #items do
+        local d = items[i]
+        local info = UIDropDownMenu_CreateInfo()
+        info.text = d.text
+        info.notCheckable = d.kind ~= "check" and 1 or nil
+        if d.kind == "title" then
+            info.isTitle = true
+        elseif d.kind == "divider" then
+            info.disabled = true  -- 3.3.5 lists have no separator line: a blank row
+        elseif d.kind == "check" then
+            info.checked = d.a(d.data) and true or nil
+            info.keepShownOnClick = 1
+            info.func = function() d.b(d.data) end
+        else
+            if d.a then info.func = function() d.a(d.data) end end
+            if d.items then info.hasArrow = true; info.menuList = d end
+        end
+        local en = d.enabled
+        if type(en) == "function" then en = en() end
+        if en == false then info.disabled = true end
+        UIDropDownMenu_AddButton(info, level)
+    end
+end
+
+local menuFrame
+Stub("MenuUtil", "CreateContextMenu", function(owner, generator)
+    if not menuFrame then
+        menuFrame = CreateFrame("Frame", "EUI_CompatContextMenu", UIParent, "UIDropDownMenuTemplate")
+        menuFrame.displayMode = "MENU"
+        menuFrame.initialize = MenuInit
+    end
+    local root = NewDesc("root")
+    generator(owner, root)
+    menuFrame.root = root
+    CloseDropDownMenus()
+    ToggleDropDownMenu(1, nil, menuFrame, "cursor", 0, 0)
+    return root
 end)
 
 -- Action bar paging (3.3.5: vehicle actions live on page 11)

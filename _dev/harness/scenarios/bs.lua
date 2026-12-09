@@ -28,6 +28,11 @@ return {
         H.out("  unit tooltip lines: " .. G.GameTooltip:NumLines())
         G.GameTooltip:Hide()
 
+        H.phase = "inspect"
+        H.call(G.NotifyInspect, "target")
+        H.fireEvent("INSPECT_TALENT_READY")
+        H.run(0.5)
+
         H.phase = "item tooltip"
         H.call(G.GameTooltip_SetDefaultAnchor, G.GameTooltip, G.UIParent)
         H.call(G.GameTooltip.SetHyperlink, G.GameTooltip, "item:2589:0:0:0:0:0:0:0")
