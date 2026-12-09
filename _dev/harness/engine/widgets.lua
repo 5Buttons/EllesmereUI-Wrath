@@ -262,8 +262,17 @@ function M.SetParent(self, p)
 end
 function M.GetChildren(self) return unpack(S[self].children) end
 function M.GetNumChildren(self) return #S[self].children end
-function M.GetRegions(self) return unpack(S[self].regions) end
-function M.GetNumRegions(self) return #S[self].regions end
+-- Textures and font strings only: animation groups sit in the same list here
+-- (they move with SetParent like regions), but the client never lists them.
+local function DrawnRegions(self)
+    local out = {}
+    for _, r in ipairs(S[self].regions) do
+        if REGION_TYPES[S[r].type] then out[#out + 1] = r end
+    end
+    return out
+end
+function M.GetRegions(self) return unpack(DrawnRegions(self)) end
+function M.GetNumRegions(self) return #DrawnRegions(self) end
 function M.SetFrameLevel(self, l) S[self].level = l end
 function M.GetFrameLevel(self)
     local st = S[self]
@@ -401,19 +410,33 @@ function H.animAlphaEnd(g)
 end
 function M.Play(self)
     local st = S[self]
+    -- Play inside the group's own end (OnFinished, flag 0x10): the engine resets
+    -- the group and plays it again, without saving the alpha anew (notify = false).
+    local revive = st.finishing
+    if revive then st.finishing = false; st.playing = false end
+    for _, a in ipairs(st.anims or {}) do S[a].done = nil; S[a].active = true end
     local wasPlaying = st.playing
     st.playEnd = H.now + 0.01
     for _, a in ipairs(st.anims or {}) do st.playEnd = math.max(st.playEnd, H.now + (S[a].kv.GetDuration and S[a].kv.GetDuration[1] or 0)) end
     st.loopLen = st.playEnd - H.now   -- one pass, for SetLooping("REPEAT"/"BOUNCE")
     -- CSimpleAnimGroup::Play plays each animation (its OnPlay) before the group's OnPlay.
     if not wasPlaying then for _, a in ipairs(st.anims or {}) do H.fire(a, "OnPlay") end end
-    if not wasPlaying then H.animAlphaBegin(self) end
+    if not wasPlaying and not revive then H.animAlphaBegin(self) end
     st.playing = true
     H.fire(self, "OnPlay")
     H.playing[self] = true
 end
 function M.Stop(self)
     local st = S[self]
+    -- CSimpleAnimGroup::Stop inside the group's own end (AdvanceLoopState has
+    -- moved m_currentOrder past the last list, then runs OnUpdate/OnFinished):
+    -- m_animLists[count] is read, the 3.3.5 client crashes (2026-12-09).
+    if st.finishing then
+        local msg = "CLIENT CRASH: AnimationGroup:Stop inside the group's own OnFinished (3.3.5 reads past its anim lists)"
+        H.report("lua", msg, debug.traceback("", 2))
+        error(msg, 2)
+    end
+    for _, a in ipairs(st.anims or {}) do S[a].active = nil; S[a].done = nil end
     if st.playing then
         st.playing = false; H.playing[self] = nil
         -- CSimpleAnimGroup::Stop stops each animation (its OnStop) before the group's.
@@ -424,8 +447,18 @@ function M.Stop(self)
 end
 function M.Finish(self) M.Stop(self) end
 function M.Pause(self) S[self].playing = false; H.playing[self] = nil end
-function M.IsPlaying(self) return S[self].playing and 1 or nil end
-function M.IsDone(self) return (not S[self].playing) and 1 or nil end
+-- An animation: playing from its group's Play to a Stop (m_playState stays 1
+-- after it ends); done once it ran to its end (m_progressWithDelay >= 1).
+function M.IsPlaying(self)
+    local st = S[self]
+    if ANIM_TYPES[st.type] then return st.active and 1 or nil end
+    return st.playing and 1 or nil
+end
+function M.IsDone(self)
+    local st = S[self]
+    if ANIM_TYPES[st.type] then return st.done and 1 or nil end
+    return (not st.playing) and 1 or nil
+end
 function M.GetRegionParent(self)
     local p = S[self].parent
     while p and S[p].type ~= "AnimationGroup" and not FRAME_TYPES[S[p].type] and not REGION_TYPES[S[p].type] do p = S[p].parent end

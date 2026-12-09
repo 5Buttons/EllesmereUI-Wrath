@@ -303,11 +303,21 @@ function H.tick(dt)
             st.playEnd = H.now + math.max(st.loopLen or 0.01, 0.01)
             H.fire(g, "OnLoop", (loop == "BOUNCE" and not st.loopFwd) and "REVERSE" or "FORWARD")
         else
-            st.playing = false
-            H.playing[g] = nil
+            -- CSimpleAnimGroup: each animation ends (its OnFinished) while the group
+            -- still plays; then AdvanceLoopState runs the group's OnFinished with
+            -- the group still playing (flag 0x10), and ends it unless that played it again.
+            for _, a in ipairs(st.anims or {}) do H.state[a].done = true end
             for _, a in ipairs(st.anims or {}) do H.fire(a, "OnFinished", false) end
-            H.fire(g, "OnFinished", false)
-            H.animAlphaEnd(g)
+            if st.playing then
+                st.finishing = true
+                H.fire(g, "OnFinished", false)
+                if st.finishing then
+                    st.finishing = false
+                    st.playing = false
+                    H.playing[g] = nil
+                    H.animAlphaEnd(g)
+                end
+            end
         end
     end
 end

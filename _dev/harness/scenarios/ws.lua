@@ -10,6 +10,8 @@ local WINDOWS = {
     { "MacroFrame", "Blizzard_MacroUI" }, { "TradeSkillFrame", "Blizzard_TradeSkillUI" },
     { "ItemSocketingFrame", "Blizzard_ItemSocketingUI" }, { "AuctionFrame", "Blizzard_AuctionUI" },
     { "AchievementFrame", "Blizzard_AchievementUI" }, { "CalendarFrame", "Blizzard_Calendar" },
+    { "CharacterFrame" }, { "FriendsFrame" }, { "PVPParentFrame" }, { "LFDParentFrame" },
+    { "LFRParentFrame" }, { "GameMenuFrame", full = true },
 }
 return {
     framexml = "C:/Games/Chromiefresh/DetailsPortTools/framexml",
@@ -46,7 +48,7 @@ return {
                 if d and d.bg then
                     local l = d.bg:GetLeft() and (d.bg:GetLeft() - f:GetLeft()) or -1
                     H.out(("  %-20s shell inset left %d, %s"):format(name, l, tostring(d.topBar ~= nil)))
-                    H.expect(l > 0, name .. " shell not laid on the visible panel")
+                    H.expect(w.full or l > 0, name .. " shell not laid on the visible panel")
                 end
                 -- no Blizzard quadrant art left visible on the window itself
                 local shown = 0
@@ -76,6 +78,31 @@ return {
             H.expect(G[row:GetName() .. "Background"]:GetAlpha() == 0, "achievement row keeps its parchment")
         end
         H.expect(not G.AchievementFrame:GetBackdrop(), "achievement frame keeps its wood border")
+        -- close X drawn (uitools-icon-close has a 3.3.5 file) and the active
+        -- bottom tab lighter than the other (2026-12-09 report)
+        local xd = WSkin.FFD[G.AchievementFrameCloseButton]
+        H.expect(xd and xd.x and xd.x:GetTexture(), "achievement close button draws no X")
+        G.ShowUIPanel(G.AchievementFrame)
+        H.call(G.AchievementFrameTab_OnClick, 2)
+        local t1, t2 = WSkin.FFD[G.AchievementFrameTab1], WSkin.FFD[G.AchievementFrameTab2]
+        H.expect(t2.selOverride and not t1.selOverride, "achievement tab selection not tracked")
+        H.call(G.AchievementFrameTab_OnClick, 1)
+        H.call(G.HideUIPanel, G.AchievementFrame)
+        -- the retail pack's look (2026-12-09 screenshot): bordered category rows,
+        -- flat accent bars, no black (parchment) text
+        local cat = G.AchievementFrameCategoriesContainer and G.AchievementFrameCategoriesContainer.buttons
+        cat = cat and cat[1]
+        -- (the harness has no achievement categories: Blizzard makes no buttons there)
+        if cat then H.expect(WSkin.FFD[cat] and WSkin.FFD[cat].catRow, "achievement category rows not skinned") end
+        local bar = G.AchievementFrameSummaryCategoriesCategory1
+        local bt = bar and bar:GetStatusBarTexture()
+        H.expect(bt and tostring(bt:GetTexture()):lower():find("white8x8", 1, true), "summary bar keeps Blizzard's bar texture")
+        local sum = G.AchievementFrameSummaryAchievement1
+        if sum and sum.description then
+            sum.description:SetTextColor(0, 0, 0, 1)
+            local r = sum.description:GetTextColor()
+            H.expect(r > 0.5, "summary description stays black (" .. tostring(r) .. ")")
+        end
 
         H.phase = "calendar panels"
         for _, n in ipairs({ "CalendarCreateEventFrame", "CalendarViewEventFrame", "CalendarViewHolidayFrame" }) do
@@ -83,6 +110,35 @@ return {
             H.expect(d and d.bg, n .. " has no shell")
             H.expect(not (d and d.plate), n .. " got a plate under its shell")
         end
+
+        H.phase = "micro menu + bag bar"
+        -- retail art (DragonUI's sheets): 32x40 buttons on the dark slot
+        for _, n in ipairs({ "CharacterMicroButton", "SpellbookMicroButton", "PVPMicroButton", "HelpMicroButton" }) do
+            local d = WSkin.FFD[G[n]]
+            H.expect(d and d.slot, n .. " has no slot")
+            H.expect(G[n]:GetWidth() == 32 and G[n]:GetHeight() == 40, n .. " not 32x40")
+        end
+        local nt = G.SpellbookMicroButton:GetNormalTexture()
+        H.expect(tostring(nt:GetTexture()):lower():find("uimicromenu2x", 1, true), "spellbook keeps 3.3.5 art")
+        H.expect(G.CharacterMicroButton:GetNormalTexture():GetAlpha() == 0, "character micro ring still drawn")
+        H.expect(G.PVPMicroButtonTexture:GetAlpha() == 0, "3.3.5 pvp crest still drawn")
+        H.call(G.PVPMicroButton_SetNormal)
+        H.expect(G.PVPMicroButtonTexture:GetAlpha() == 0, "3.3.5 pvp crest back after SetNormal")
+        H.expect(G.MainMenuBarBackpackButton:GetWidth() == 50, "backpack not retail size")
+        local ic = G.MainMenuBarBackpackButtonIconTexture
+        H.expect(tostring(ic:GetTexture()):lower():find("bagslots2x", 1, true), "backpack keeps 3.3.5 icon")
+        H.expect(WSkin.FFD[G.CharacterBag0Slot] and WSkin.FFD[G.CharacterBag0Slot].ring, "bag slot has no ring")
+        H.expect(G.CharacterBag0Slot:GetNormalTexture():GetAlpha() == 0, "bag slot keeps its 3.3.5 ring")
+        H.expect(tostring(G.KeyRingButton:GetNormalTexture():GetTexture()):lower():find("bagslots2key", 1, true), "keyring keeps 3.3.5 art")
+        if G.EABBagBar then H.expect(G.EABBagBar:GetWidth() == 188, "bag dock not resized") end
+
+        H.phase = "friends tabs"
+        H.call(G.ToggleFriendsFrame, 1)
+        H.run(0.3)
+        local ft = WSkin.FFD[G.FriendsTabHeaderTab1]
+        H.expect(ft and ft.underline, "friends header tabs not skinned")
+        H.call(G.ToggleFriendsFrame, 1)
+        H.run(0.2)
 
         H.phase = "tabs"
         H.call(G.ShowUIPanel, G.MerchantFrame)

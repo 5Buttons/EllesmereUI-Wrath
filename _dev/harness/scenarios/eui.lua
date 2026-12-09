@@ -138,6 +138,41 @@ return {
 
         -- Alpha fades end where they should: 3.3.5 writes the alpha from Play
         -- back after OnFinished (the confirm popup and wizard steps stayed at 0).
+        -- 3.3.5 crashes on AnimationGroup:Stop inside the group's own OnFinished
+        -- (2026-12-09 in game): the compat guard skips that Stop, a running
+        -- group still stops, and the model reports an unguarded one.
+        H.phase = "stop in OnFinished"
+        do
+            local C = G.EUI_COMPAT
+            local f = G.CreateFrame("Frame", nil, G.UIParent)
+            local function Make()
+                local ag = f:CreateAnimationGroup()
+                local a = ag:CreateAnimation("Alpha")
+                a:SetFromAlpha(1); a:SetToAlpha(0); a:SetDuration(0.1)
+                return ag
+            end
+            local ag = C.GuardStop(Make())
+            local ended = 0
+            ag:SetScript("OnFinished", function(self) ended = ended + 1; self:Stop() end)
+            ag:Play()
+            H.run(0.3)
+            H.expect(ended == 1 and not ag:IsPlaying(), "guarded group: OnFinished " .. ended .. ", playing " .. tostring(ag:IsPlaying()))
+            ag:Play()
+            H.run(0.02)
+            ag:Stop()
+            H.expect(not ag:IsPlaying(), "guarded group did not stop while running")
+            -- the model: a native Stop there is reported as a client crash
+            local raw = Make()
+            local crashed
+            raw:SetScript("OnFinished", function(self) crashed = not pcall(self.Stop, self) end)
+            local nReport = H.report
+            H.report = function() end
+            raw:Play()
+            H.run(0.3)
+            H.report = nReport
+            H.expect(crashed, "harness model: unguarded Stop in OnFinished not reported")
+        end
+
         H.phase = "alpha fade"
         do
             local f = G.CreateFrame("Frame", nil, G.UIParent)
