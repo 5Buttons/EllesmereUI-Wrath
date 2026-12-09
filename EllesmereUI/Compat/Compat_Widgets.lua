@@ -74,6 +74,11 @@ end
 local function AddMissingOne(idx, name, fn)
     if idx and idx[name] == nil then idx[name] = fn end
 end
+-- For methods the 3.3.5 client never has (decomp): ours even over another addon's
+-- shim, which may be a stub (Details' compat335 sets SetToFinalAlpha to a noop).
+local function SetOwn(idx, name, fn)
+    if idx then idx[name] = fn end
+end
 
 C.frameMTs, C.texMT, C.fsMT, C.agMT, C.frameMTByType = frameMTs, texMT, fsMT, agMT, byType
 
@@ -543,6 +548,13 @@ do
         HookSetter(buttons, n)
     end
     HookSetter({ byType.StatusBar }, "SetStatusBarTexture")
+    -- 3.3.5 builds the fill texture only when the first file loads
+    -- (CSimpleStatusBar::SetBarTexture), so a bad path leaves GetStatusBarTexture nil.
+    hooksecurefunc(byType.StatusBar, "SetStatusBarTexture", function(self, v)
+        if type(v) == "string" and not self:GetStatusBarTexture() then
+            self:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+        end
+    end)
 end
 
 -- Mask textures: CreateMaskTexture hands back a hidden plain texture so the
@@ -597,13 +609,12 @@ AddMissingOne(agMT, "SetPlaying", function(self, on) if on then self:Play() else
 
 -- SetToFinalAlpha: 3.3.5 snaps alpha back when the group ends; re-apply the
 -- last Alpha child's target alpha on finish.
-AddMissingOne(agMT, "SetToFinalAlpha", function(self, keep)
+SetOwn(agMT, "SetToFinalAlpha", function(self, keep)
     self.__euiKeepAlpha = keep and true or false
     if keep and not self.__euiKeepAlphaHooked then
         self.__euiKeepAlphaHooked = true
         SafeHook(self, "OnFinished", function(g)
             if not g.__euiKeepAlpha then return end
-            -- GetToAlpha, not our own field: !!!ClassicAPI ships its own SetToAlpha.
             local to
             for _, a in ipairs({ g:GetAnimations() }) do
                 if a:GetObjectType() == "Alpha" and a.GetToAlpha then to = a:GetToAlpha() end
@@ -639,10 +650,10 @@ if alphaMT and alphaMT.SetChange then
     end
     -- Path: 3.3.5 names it SetCurve("NONE" | "SMOOTH").
     AddMissingOne(animByType.Path, "SetCurveType", function(self, curve) self:SetCurve(curve) end)
-    AddMissingOne(alphaMT, "SetFromAlpha", function(self, a) Track(self); self.__euiFrom = a; Update(self) end)
-    AddMissingOne(alphaMT, "SetToAlpha", function(self, a) Track(self); self.__euiTo = a; Update(self) end)
-    AddMissingOne(alphaMT, "GetFromAlpha", function(self) return self.__euiFrom or 0 end)
-    AddMissingOne(alphaMT, "GetToAlpha", function(self) return self.__euiTo or 1 end)
+    SetOwn(alphaMT, "SetFromAlpha", function(self, a) Track(self); self.__euiFrom = a; Update(self) end)
+    SetOwn(alphaMT, "SetToAlpha", function(self, a) Track(self); self.__euiTo = a; Update(self) end)
+    SetOwn(alphaMT, "GetFromAlpha", function(self) return self.__euiFrom or 0 end)
+    SetOwn(alphaMT, "GetToAlpha", function(self) return self.__euiTo or 1 end)
 end
 
 local scaleMT = animByType.Scale
