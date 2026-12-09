@@ -9,10 +9,13 @@
 ## SavedVariables: EllesmereUIBlizzardSkinDB
 
 # Main Luas
-# 3.3.5a: core scope only (tooltips, dialogs, chat bubbles, HUD tooltip bars). The window
-# skins (WindowEngine, WindowPacks, the *Forever files, MailAlts, MerchantBulkBuy) and
-# SkinAPI (needs WindowEngine) stay on disk unlisted until they are ported window by window.
+# 3.3.5a: tooltips, dialogs, chat bubbles, HUD tooltip bars, and the window skins through
+# the WindowEngine with the 3.3.5 packs (Frames\EUI_BlizzardSkin_Windows335.lua). The retail
+# packs (WindowPacks, the *Forever files, MailAlts, MerchantBulkBuy) and SkinAPI stay on
+# disk unlisted.
 Core\EUI_BlizzardSkin_Core.lua
+Core\EUI_BlizzardSkin_WindowEngine.lua
+Frames\EUI_BlizzardSkin_Windows335.lua
 Frames\Unmigrated\EUI_BlizzardSkin_TooltipSkin.lua
 Frames\Unmigrated\EUI_BlizzardSkin_Dialogs.lua
 Frames\Unmigrated\EUI_BlizzardSkin_TooltipAnchor.lua

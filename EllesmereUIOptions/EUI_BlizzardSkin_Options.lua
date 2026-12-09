@@ -3435,18 +3435,31 @@ initFrame:SetScript("OnEvent", function(self)
     -- for: the Delve Tier Picker and Housing Dashboard never load on that
     -- client, and the Great Vault has no content there. Retail drops the Bag
     -- Bar card (a Forever-only skin). Saved enable keys stay untouched.
+    -- 3.3.5a: only the windows the 3.3.5 packs skin keep their card
+    -- (EllesmereUIBlizzardSkin\Frames\EUI_BlizzardSkin_Windows335.lua), with
+    -- texts for this client's windows where the retail ones differ.
     do
-        local foreverDropped = {
-            greatvault = true,
-            delvepicker = true, housing = true,
+        local shipped = {
+            merchant = true, mail = true, trade = true, gossip = true, quest = true,
+            itemtext = true, dressup = true, stable = true, playerspells = true,
+            trainer = true, macros = true, professions = true, socket = true,
+            auctionhouse = true,
         }
-        -- The Keyring skin applies only while EllesmereUI Bags keeps Blizzard's
-        -- other bag frames parked, so without that module there is no card.
-        if not (EllesmereUI._ModuleNS and EllesmereUI._ModuleNS.EllesmereUIBags) then
-            foreverDropped.keyring = true
-        end
+        local desc335 = {
+            playerspells = "The spellbook and the talent window.",
+            professions = "The profession window: recipe list, reagents and create buttons.",
+            quest = "The NPC quest window and the quest log.",
+            trade = "The player-to-player trade window: frame, both item columns, money rows and buttons.",
+            stable = "The hunter pet stable: pet model and pet slots.",
+            dressup = "The dressing room item preview window.",
+        }
         for i = #WINDOWS, 1, -1 do
-            if foreverDropped[WINDOWS[i].key] then table.remove(WINDOWS, i) end
+            local win = WINDOWS[i]
+            if not shipped[win.key] then
+                table.remove(WINDOWS, i)
+            elseif desc335[win.key] then
+                win.desc = desc335[win.key]
+            end
         end
     end
 
@@ -5121,8 +5134,8 @@ initFrame:SetScript("OnEvent", function(self)
     -- (its resident file returns at load, so the page would have no DB to read).
     -- Moving windows is a banner on Window Skins that opens Quality of Life's
     -- Shifter, not a tab of its own.
-    -- 3.3.5a: window skins are not ported yet (core scope first), so no Window Skins tab.
-    local pages = { PAGE_TOOLTIPS, PAGE_CHATBUBBLES }
+    -- 3.3.5a: Window Skins carries only the windows the 3.3.5 packs skin.
+    local pages = { PAGE_WINDOWSKINS, PAGE_TOOLTIPS, PAGE_CHATBUBBLES }
     -- Panel shown, or unfolded from its mini window (no page callback runs then): a shown
     -- sample catches up on writes it skipped while hidden (Unlock Mode, other pages). Each
     -- repaint checks that its own sample is the one on screen.

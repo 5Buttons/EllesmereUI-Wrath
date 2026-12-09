@@ -1100,6 +1100,41 @@ function WSkin.Shell(winKey, frame, opts)
         if d.atlasBorderTex then d.roundShell = true end
     end
     WSkin.AdoptShell(winKey, frame)
+    if opts and opts.area then WSkin.ShellArea(frame, unpack(opts.area)) end
+end
+
+-- 3.3.5a: the old UIPanel windows are larger than their visible panel (the
+-- art has transparent margins: 11/12/32/76 px on the standard 384x512
+-- windows). Puts every shell layer and the border on the rect inset by
+-- left/top/right/bottom from the frame's edges (ElvUI's backdrop insets).
+function WSkin.ShellArea(frame, l, t, r, b)
+    local d = FFD[frame]
+    if not d then return end
+    local function Place(region)
+        if not region then return end
+        local top = region == d.topBar
+        local bottom = region == d.bottomBar
+        region:ClearAllPoints()
+        if not bottom then
+            region:SetPoint("TOPLEFT", frame, "TOPLEFT", l, -t)
+            region:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -r, -t)
+        end
+        if not top then
+            region:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", l, b)
+            region:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -r, b)
+        end
+    end
+    Place(d.bg); Place(d.bgOverlay); Place(d.modernBg)
+    Place(d.topBar); Place(d.bottomBar); Place(d.atlasBorderFrame)
+    if d.bg and not d.areaFit then
+        d.areaFit = true
+        local bg = d.bg
+        local function Fit(_, w, h)
+            if w and h then WSkin.CoverFit(bg, w - l - r, h - t - b) end
+        end
+        frame:HookScript("OnSizeChanged", Fit)
+        Fit(frame, frame:GetSize())
+    end
 end
 
 -- Window border: AdventureMap_TopBorder is a complete window-frame atlas

@@ -491,8 +491,17 @@ function M.GetFontString(self)
 end
 function M.SetChecked(self, v) S[self].checked = v and true or false end
 function M.GetChecked(self) return S[self].checked and 1 or nil end
-function M.Enable(self) S[self].disabled = false end
-function M.Disable(self) S[self].disabled = true end
+-- CSimpleButton::Enable: a state change runs OnEnable/OnDisable (not while loading).
+function M.Enable(self)
+    if not S[self].disabled then return end
+    S[self].disabled = false
+    H.fire(self, "OnEnable")
+end
+function M.Disable(self)
+    if S[self].disabled then return end
+    S[self].disabled = true
+    H.fire(self, "OnDisable")
+end
 function M.IsEnabled(self) return (not S[self].disabled) and 1 or nil end
 function M.Click(self, button) H.fire(self, "PreClick", button or "LeftButton", false); H.fire(self, "OnClick", button or "LeftButton", false); H.fire(self, "PostClick", button or "LeftButton", false) end
 
