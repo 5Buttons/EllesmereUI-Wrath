@@ -19,6 +19,7 @@ Frames\EUI_BlizzardSkin_Windows335.lua
 Frames\EUI_CharacterSheet335.lua
 Frames\EUI_CharacterPanes335.lua
 Frames\EUI_Collections335.lua
+Frames\EUI_AddonManager335.lua
 Frames\Unmigrated\EUI_BlizzardSkin_TooltipSkin.lua
 Frames\Unmigrated\EUI_BlizzardSkin_Dialogs.lua
 Frames\Unmigrated\EUI_BlizzardSkin_TooltipAnchor.lua

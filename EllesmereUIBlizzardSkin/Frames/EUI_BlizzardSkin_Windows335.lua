@@ -448,6 +448,8 @@ local GameMenuBig
 do
     local BW, BH, GAP, SIDE, TOP, FOOT = 210, 30, 4, 24, 40, 22
     local function Layout(f)
+        -- the AddOns button joins the chain first (EUI_AddonManager335.lua)
+        if ns.AddonManager335 then ns.AddonManager335.Insert() end
         -- height: the first row's drop plus every shown row and the step above it
         local h = FOOT
         for _, c in ipairs({ f:GetChildren() }) do
@@ -560,7 +562,9 @@ local WINDOWS = {
         { "LFRParentFrame", { 11, 12, 3, 4 }, tabs = "LFRParentFrameTab", backdrops = true } } },
     { key = "gamemenu", frames = {
         { "GameMenuFrame", nil, art = { "dialogbox-header" }, backdrops = true,
-          after = function(f) return GameMenuBig(f) end } } },
+          after = function(f) return GameMenuBig(f) end },
+        -- the AddOn list (EUI_AddonManager335.lua builds it at load)
+        { "EUIAddonListFrame", { 0, 0, 0, 0 }, title = { "EUIAddonListFrameTitleText" } } } },
 }
 
 -- Windows with a shell of their own: a sweep from an outer window stops there
@@ -658,6 +662,7 @@ end
 
 -- Slider scroll bar (UIPanelScrollBarTemplate): the knob kept as the drag
 -- handle (alpha 0) under a slim bar of ours, arrows as page blocks.
+--[==[ (2026-12-10: retail's minimal bar below)
 local function ScrollBar(sb)
     local d = GetFFD(sb)
     if d.done then return end
@@ -678,6 +683,118 @@ local function ScrollBar(sb)
         ArrowButton(_G[name .. "ScrollDownButton"], DOWN)
     end
 end
+]==]
+
+-- Retail's minimal scroll bar (wish 2026-12-10) on the 3.3.5 slider: an 8 px
+-- track with round caps, a thumb sized to the visible share, the small
+-- arrows at both ends (where Blizzard's sit). Art: DragonUI's scrollbar /
+-- scrollbarmiddle sheets (MIT, EllesmereUI\media\retail335\LICENSE-DragonUI.txt),
+-- coordinates from its utils\atlas.lua. The slider's own thumb stays the
+-- drag handle (blank), resized so the client maps the drag on it.
+local SB_SHEET = "Interface\\AddOns\\EllesmereUI\\media\\retail335\\scrollbar"
+local SB_MID = "Interface\\AddOns\\EllesmereUI\\media\\retail335\\scrollbarmiddle"
+local SB = {
+    trackTop = { SB_SHEET, 0.625, 0.75, 0.84375, 0.96875 },
+    trackBottom = { SB_SHEET, 0.625, 0.75, 0.6875, 0.8125 },
+    trackMid = { SB_MID, 0.015625, 0.140625, 0, 0.000977 },
+    thumbTop = { SB_SHEET, 0.3125, 0.4375, 0.84375, 0.96875 },
+    thumbBottom = { SB_SHEET, 0.609375, 0.734375, 0.484375, 0.609375 },
+    thumbMid = { SB_MID, 0.484375, 0.609375, 0.000977, 0.699219 },
+    arrowUp = { SB_SHEET, 0.015625, 0.28125, 0.484375, 0.65625 },
+    arrowDown = { SB_SHEET, 0.015625, 0.28125, 0.28125, 0.453125 },
+}
+local SB_W, SB_MIN_THUMB, SB_MIN_TRAVEL = 8, 20, 12
+
+local function SBTex(parent, layer, art, w, h)
+    local t = parent:CreateTexture(nil, layer)
+    t:SetTexture(art[1])
+    t:SetTexCoord(art[2], art[3], art[4], art[5])
+    if w then t:SetWidth(w) end
+    if h then t:SetHeight(h) end
+    return t
+end
+
+local function SBArrow(btn, art, point, sb)
+    if not btn or GetFFD(btn).minimal then return end
+    GetFFD(btn).minimal = true
+    for _, get in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture" }) do
+        local t = btn[get] and btn[get](btn)
+        if t then t:SetAlpha(0) end
+    end
+    btn:SetSize(17, 11)
+    -- its own textures: the template re-asserts its faces on every state
+    local face = SBTex(btn, "ARTWORK", art, 17, 11)
+    face:SetPoint("CENTER")
+    local hl = SBTex(btn, "HIGHLIGHT", art, 17, 11)
+    hl:SetPoint("CENTER")
+    hl:SetBlendMode("ADD")
+    hl:SetAlpha(0.4)
+    local function State() face:SetAlpha(EUI_COMPAT.Enabled(btn) and 1 or 0.35) end
+    btn:HookScript("OnEnable", State)
+    btn:HookScript("OnDisable", State)
+    State()
+end
+
+local function ScrollBar(sb)
+    local d = GetFFD(sb)
+    if d.done then return end
+    d.done = true
+    FadeChrome(sb, nil)
+    -- the template's 16 px groove art, whatever its paths
+    for _, r in ipairs({ sb:GetRegions() }) do
+        if r:GetObjectType() == "Texture" and r ~= sb:GetThumbTexture() then r:SetAlpha(0) end
+    end
+    sb:SetWidth(SB_W)
+
+    local tTop = SBTex(sb, "BACKGROUND", SB.trackTop, SB_W, 8)
+    tTop:SetPoint("TOP", sb, "TOP")
+    local tBot = SBTex(sb, "BACKGROUND", SB.trackBottom, SB_W, 8)
+    tBot:SetPoint("BOTTOM", sb, "BOTTOM")
+    local tMid = SBTex(sb, "BACKGROUND", SB.trackMid)
+    tMid:SetPoint("TOPLEFT", tTop, "BOTTOMLEFT")
+    tMid:SetPoint("BOTTOMRIGHT", tBot, "TOPRIGHT")
+
+    local thumb = sb:GetThumbTexture()
+    if thumb then
+        thumb:SetTexture(1, 1, 1, 0)
+        thumb:SetWidth(SB_W)
+        local top = SBTex(sb, "ARTWORK", SB.thumbTop, SB_W, 8)
+        top:SetPoint("TOP", thumb, "TOP")
+        local bot = SBTex(sb, "ARTWORK", SB.thumbBottom, SB_W, 8)
+        bot:SetPoint("BOTTOM", thumb, "BOTTOM")
+        local mid = SBTex(sb, "ARTWORK", SB.thumbMid, SB_W)
+        -- a pixel into each cap: butted edges round apart off UI scale 1
+        mid:SetPoint("TOP", top, "BOTTOM", 0, 1)
+        mid:SetPoint("BOTTOM", bot, "TOP", 0, -1)
+        local art = { top, mid, bot }
+        -- the thumb sized to the visible share of the list (Blizzard's is a
+        -- fixed 24); gone when there is nothing to scroll
+        local function Sync()
+            local minV, maxV = sb:GetMinMaxValues()
+            local range = (maxV or 0) - (minV or 0)
+            local track = sb:GetHeight() or 0
+            local view = sb:GetParent() and sb:GetParent():GetHeight() or 0
+            local on = range > 0 and track > 0
+            for _, t in ipairs(art) do if on then t:Show() else t:Hide() end end
+            if not on or view <= 0 then return end
+            local h = track * view / (view + range)
+            h = math.max(math.min(SB_MIN_THUMB, track - SB_MIN_TRAVEL), math.min(h, track - SB_MIN_TRAVEL))
+            thumb:SetHeight(math.floor(h + 0.5))
+        end
+        sb:HookScript("OnMinMaxChanged", Sync)
+        sb:HookScript("OnShow", Sync)
+        sb:HookScript("OnSizeChanged", Sync)
+        Sync()
+    end
+    local name = sb:GetName()
+    if name then
+        SBArrow(_G[name .. "ScrollUpButton"], SB.arrowUp, "BOTTOM", sb)
+        SBArrow(_G[name .. "ScrollDownButton"], SB.arrowDown, "TOP", sb)
+    end
+end
+-- for windows of ours the sweep does not walk (named addon frames count as
+-- foreign there): EUI_Collections335 / EUI_AddonManager335
+ns.ScrollBar335 = ScrollBar
 
 local function IsInputBox(eb)
     local regions = { eb:GetRegions() }
