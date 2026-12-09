@@ -40,9 +40,10 @@ local DISPLAY_CARD_H = 248
 local MOCK_W, MOCK_H = 186, 118
 EllesmereUI.STYLE_CARD_H = CARD_H
 EllesmereUI.STYLE_CARD_DISPLAY_H = DISPLAY_CARD_H
--- The row of pick cards (four on the WoW Forever client), for callers that
--- size a host round it; display cards stay three.
-local PICK_CARDS = 4
+-- The row of pick cards, for callers that size a host round it. 3.3.5a: two
+-- (EllesmereUI and Classic Blizzard Style); the client has no art for Blizzard
+-- Style (Dragonflight's sheets) or WoW Forever's.
+local PICK_CARDS = 2   -- was 4
 EllesmereUI.STYLE_CARDS_W = PICK_CARDS * CARD_W + (PICK_CARDS - 1) * CARD_GAP
 
 local function AtlasOK(name)
@@ -427,10 +428,11 @@ function EllesmereUI.BuildStyleCards(parent, topY, opts)
         { key = "eui", r = EUI_TEAL.r, g = EUI_TEAL.g, b = EUI_TEAL.b, title = "EllesmereUI Style", tag = "DEFAULT",
           caption = "Flat, clean and modern. The look EllesmereUI was designed around.",
           draw = DrawEUIMock },
-        { key = "blizzard", r = GOLD_R, g = GOLD_G, b = GOLD_B, title = "Blizzard Style", tag = "BLIZZARD ART",
-          caption = "Blizzard's own frame and button art, with EllesmereUI's features.",
-          draw = DrawBlizzMock },
-        { key = "classic", r = BRONZE_R, g = BRONZE_G, b = BRONZE_B, title = "Classic WoW UI", tag = "VANILLA ART",
+        -- 3.3.5a: no Blizzard Style card (Dragonflight's art is not in this client).
+        -- { key = "blizzard", r = GOLD_R, g = GOLD_G, b = GOLD_B, title = "Blizzard Style", tag = "BLIZZARD ART",
+        --   caption = "Blizzard's own frame and button art, with EllesmereUI's features.",
+        --   draw = DrawBlizzMock },
+        { key = "classic", r = BRONZE_R, g = BRONZE_G, b = BRONZE_B, title = "Classic Blizzard Style", tag = "CLASSIC ART",
           caption = "The original frames, rings and slots where the game has them, with EllesmereUI's features.",
           draw = DrawClassicMock },
     }
@@ -439,12 +441,13 @@ function EllesmereUI.BuildStyleCards(parent, topY, opts)
     local inUseAlpha = opts.inUseAlpha or 1
     -- WoW Forever: its own pick card on that client, second in the row (the
     -- announcement cards never show there).
-    if not display and not custom then
-        table.insert(DEFS, 2, { key = "forever", r = FOREVER_R, g = FOREVER_G, b = FOREVER_B,
-          title = "WoW Forever", tag = "FOREVER ART",
-          caption = "Forever's bronze frames, gryphons and round badges, with EllesmereUI's features.",
-          draw = DrawForeverMock })
-    end
+    -- 3.3.5a: no WoW Forever card (its art is not in this client).
+    -- if not display and not custom then
+    --     table.insert(DEFS, 2, { key = "forever", r = FOREVER_R, g = FOREVER_G, b = FOREVER_B,
+    --       title = "WoW Forever", tag = "FOREVER ART",
+    --       caption = "Forever's bronze frames, gryphons and round badges, with EllesmereUI's features.",
+    --       draw = DrawForeverMock })
+    -- end
     -- Another default look: its card takes the DEFAULT tag where it stands,
     -- so the EllesmereUI card still leads the row.
     local dk = opts.defaultKey

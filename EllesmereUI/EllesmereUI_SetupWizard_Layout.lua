@@ -133,7 +133,7 @@ local function LookOf(st)
     if st and type(st.style) == "string" then return st.style end
     local r = EllesmereUI.RenderedLook and EllesmereUI.RenderedLook()
     if type(r) == "string" then return r end
-    return "forever"
+    return "eui"   -- 3.3.5a (was: "forever")
 end
 Layout.LookOf = LookOf
 
