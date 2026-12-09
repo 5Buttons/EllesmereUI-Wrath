@@ -5556,7 +5556,9 @@ initFrame:SetScript("OnEvent", function(self)
             local bar = CreateFrame("StatusBar", nil, container)
             bar:SetMinMaxValues(0, 1)
             bar:SetOrientation("HORIZONTAL")
-            bar:SetRotatesTexture(false)
+            -- 3.3.5a: false is the default, and the call crashes the client while
+            -- the bar has no fill texture (CSimpleStatusBar::SetRotatesTexture).
+            -- bar:SetRotatesTexture(false)
             bar:SetFrameLevel(container:GetFrameLevel() + 1)
             pf.bar = bar
 

@@ -135,5 +135,70 @@ return {
             local f = AK.GetDurationFormatter(false, 0, 0)
             H.out("aurakit fmt: " .. table.concat({ tostring(f(9.4)), tostring(f(75)), tostring(f(600)), tostring(f(7200)), tostring(f(200000)) }, " | "))
         end
+
+        -- Alpha fades end where they should: 3.3.5 writes the alpha from Play
+        -- back after OnFinished (the confirm popup and wizard steps stayed at 0).
+        H.phase = "alpha fade"
+        do
+            local f = G.CreateFrame("Frame", nil, G.UIParent)
+            f:SetAlpha(0)
+            local ag = f:CreateAnimationGroup()
+            local a = ag:CreateAnimation("Alpha")
+            a:SetFromAlpha(0); a:SetToAlpha(1); a:SetDuration(0.2)
+            ag:SetToFinalAlpha(true)
+            ag:Play()
+            H.run(0.5)
+            H.expect(f:GetAlpha() > 0.99, "fade-in ended at alpha " .. f:GetAlpha())
+            -- the Motion engine sets its own OnFinished after SetToFinalAlpha
+            local done = false
+            ag:SetScript("OnFinished", function() done = true end)
+            f:SetAlpha(0)
+            ag:Play()
+            H.run(0.5)
+            H.expect(done, "OnFinished did not run")
+            H.expect(f:GetAlpha() > 0.99, "fade-in under a SetScript OnFinished ended at alpha " .. f:GetAlpha())
+            -- fade-out
+            a:SetFromAlpha(1); a:SetToAlpha(0)
+            ag:Play()
+            H.run(0.5)
+            H.expect(f:GetAlpha() < 0.01, "fade-out ended at alpha " .. f:GetAlpha())
+            -- a stopped fade keeps the alpha from before Play (no target)
+            a:SetFromAlpha(0); a:SetToAlpha(1)
+            ag:Play()
+            H.run(0.05)
+            ag:Stop()
+            H.run(0.3)
+            H.expect(f:GetAlpha() < 0.01, "stopped fade-in jumped to alpha " .. f:GetAlpha())
+        end
+
+        -- The frame pool's dev self-check (/run EllesmereUI._Pool._DevVerifyReset()):
+        -- it mutates fresh pooled frames, so a call the client cannot take on a
+        -- bare widget crashes the game (2026-12-09: SetRotatesTexture).
+        H.phase = "pool self-check"
+        local Pool = G.EllesmereUI._Pool
+        H.expect(Pool and Pool._DevVerifyReset, "no pool self-check (options not loaded?)")
+        if Pool and Pool._DevVerifyReset then
+            -- every reset must match a new object (2026-12-09 in game: 130
+            -- differences, 3.3.5 has no SetToDefaults)
+
+            -- Not reported in game (2026-12-09 run): where the harness models the
+            -- engine less closely (value clamping, flag nil/false, pivots).
+            local MODEL_GAPS = {
+                ["Button IsEnabled"] = true, ["CheckButton IsEnabled"] = true,
+                ["EditBox IsAutoFocus"] = true, ["EditBox GetText"] = true,
+                ["StatusBar GetValue"] = true, ["Texture GetRotation#2"] = true,
+            }
+            local pe, real = EUI.PrintError, 0
+            EUI.PrintError = function(msg)
+                local what = tostring(msg):match("^pool check: (.-): new=")
+                if what and not MODEL_GAPS[what] then real = real + 1; print("  " .. tostring(msg)) end
+                return pe(msg)
+            end
+            local ok, n = pcall(Pool._DevVerifyReset)
+            EUI.PrintError = pe
+            H.expect(ok, "pool self-check failed: " .. tostring(n))
+            H.expect(not ok or real == 0, "pool self-check: " .. real .. " difference(s)")
+            H.run(1)
+        end
     end,
 }

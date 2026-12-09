@@ -307,6 +307,7 @@ function H.tick(dt)
             H.playing[g] = nil
             for _, a in ipairs(st.anims or {}) do H.fire(a, "OnFinished", false) end
             H.fire(g, "OnFinished", false)
+            H.animAlphaEnd(g)
         end
     end
 end

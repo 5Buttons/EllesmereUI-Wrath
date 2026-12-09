@@ -369,6 +369,36 @@ function M.CreateControlPoint(self, name, inherits)
     return cp
 end
 function M.GetControlPoints(self) return unpack(S[self].points or {}) end
+-- CScriptRegion animated alpha (CSimpleFrame::AnimActivated / AnimDeactivated):
+-- a group with an Alpha animation saves its region's alpha as it starts (after
+-- the animations' OnPlay, before the group's) and writes it back when the last
+-- such group ends (after OnFinished / OnStop). SetAlpha meanwhile does not
+-- change the saved value.
+local function HasAlphaAnim(g)
+    for _, a in ipairs(S[g].anims or {}) do
+        if S[a].type == "Alpha" then return true end
+    end
+    return false
+end
+function H.animAlphaBegin(g)
+    if not HasAlphaAnim(g) then return end
+    local r = M.GetRegionParent and S[g].parent
+    local rs = r and S[r]
+    if not rs then return end
+    rs.alphaGroups = rs.alphaGroups or {}
+    if not next(rs.alphaGroups) then rs.animSavedAlpha = rs.alpha or 1 end
+    rs.alphaGroups[g] = true
+end
+function H.animAlphaEnd(g)
+    local r = S[g].parent
+    local rs = r and S[r]
+    if not (rs and rs.alphaGroups and rs.alphaGroups[g]) then return end
+    rs.alphaGroups[g] = nil
+    if not next(rs.alphaGroups) and rs.animSavedAlpha ~= nil then
+        rs.alpha = rs.animSavedAlpha
+        rs.animSavedAlpha = nil
+    end
+end
 function M.Play(self)
     local st = S[self]
     local wasPlaying = st.playing
@@ -377,6 +407,7 @@ function M.Play(self)
     st.loopLen = st.playEnd - H.now   -- one pass, for SetLooping("REPEAT"/"BOUNCE")
     -- CSimpleAnimGroup::Play plays each animation (its OnPlay) before the group's OnPlay.
     if not wasPlaying then for _, a in ipairs(st.anims or {}) do H.fire(a, "OnPlay") end end
+    if not wasPlaying then H.animAlphaBegin(self) end
     st.playing = true
     H.fire(self, "OnPlay")
     H.playing[self] = true
@@ -388,6 +419,7 @@ function M.Stop(self)
         -- CSimpleAnimGroup::Stop stops each animation (its OnStop) before the group's.
         for _, a in ipairs(st.anims or {}) do H.fire(a, "OnStop", true) end
         H.fire(self, "OnStop", true)
+        H.animAlphaEnd(self)
     end
 end
 function M.Finish(self) M.Stop(self) end
@@ -528,6 +560,19 @@ function M.SetStatusBarTexture(self, tex, layer)
     if tex then M.SetTexture(st.barTex, tex) end
 end
 function M.GetStatusBarTexture(self) return S[self].barTex end
+-- CSimpleStatusBar::SetRotatesTexture calls m_barTexture->SetTexCoord without a
+-- null check: on a bar with no fill texture yet the 3.3.5 client crashes
+-- (ACCESS_VIOLATION, pcall cannot catch it). Reported even under pcall.
+function M.SetRotatesTexture(self, on)
+    local st = S[self]
+    if not st.barTex then
+        local msg = "CLIENT CRASH: SetRotatesTexture on a StatusBar without a bar texture (call SetStatusBarTexture first)"
+        H.report("lua", msg, debug.traceback("", 2))
+        error(msg, 2)
+    end
+    st.rotates = on and true or false
+end
+function M.GetRotatesTexture(self) return S[self].rotates and 1 or nil end
 function M.SetStatusBarColor(self, r, g, b, a) S[self].barColor = { r, g, b, a } end
 function M.GetStatusBarColor(self) local c = S[self].barColor; if c then return unpack(c) end return 1, 1, 1, 1 end
 
