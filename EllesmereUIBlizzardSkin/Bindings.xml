@@ -1,0 +1,5 @@
+<Bindings>
+	<Binding name="EUI_TOGGLE_COLLECTIONS" header="EUICOLLECTIONS">
+		EUI_ToggleCollections()
+	</Binding>
+</Bindings>

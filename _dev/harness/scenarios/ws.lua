@@ -244,6 +244,39 @@ return {
         H.call(G.HideUIPanel, G.CharacterFrame)
         H.run(0.2)
 
+        H.phase = "mounts and pets"
+        local CO = ns.Collections335
+        H.expect(CO and G.EUICollectionsFrame, "no collections window")
+        if CO then
+            H.expect(G.EUICollectionsMicroButton:IsShown(), "collections micro button hidden")
+            local _, rel = G.MainMenuMicroButton:GetPoint(1)
+            H.expect(rel == G.EUICollectionsMicroButton, "game menu button not chained after collections")
+            H.call(G.EUICollectionsMicroButton:GetScript("OnClick"), G.EUICollectionsMicroButton)
+            H.run(0.2)
+            H.expect(G.EUICollectionsFrame:IsShown(), "micro button did not open the window")
+            H.out("  row 1: " .. tostring(G.EUICollectionsFrameRow1.name:GetText()) .. ", row 2: "
+                .. tostring(G.EUICollectionsFrameRow2.name:GetText()) .. ", summon: " .. tostring(G.EUICollectionsFrameSummon:GetText()))
+            H.expect(G.EUICollectionsFrameRow1.name:GetText() == "Red Proto-Drake", "mounts not sorted by name")
+            -- the active mount is the default selection: the button dismisses
+            H.call(G.EUICollectionsFrameSummon:GetScript("OnClick"), G.EUICollectionsFrameSummon)
+            H.expect(H.companionCalls[#H.companionCalls] == "MOUNT:dismiss", "summon on the active mount did not dismiss")
+            -- favourite the frostwolf: it goes first
+            H.call(G.EUICollectionsFrameRow2:GetScript("OnClick"), G.EUICollectionsFrameRow2, "RightButton")
+            H.expect(G.EUICollectionsFrameRow1.name:GetText() == "Swift Frostwolf", "favourite not listed first")
+            H.call(G.EUICollectionsFrameRandom:GetScript("OnClick"), G.EUICollectionsFrameRandom)
+            H.expect(H.companionCalls[#H.companionCalls] == "MOUNT:1", "random favourite did not call the favourite")
+            CO.ToggleFavorite("MOUNT", 28302)
+            H.call(G.EUICollectionsFrameTab2:GetScript("OnClick"), G.EUICollectionsFrameTab2)
+            H.expect(G.EUICollectionsFrameRow1.name:GetText() == "Black Tabby Cat", "pets tab shows no pets")
+            G.EUICollectionsFrameSearch:SetText("zzz")
+            H.expect(not G.EUICollectionsFrameRow1:IsShown(), "search does not filter")
+            G.EUICollectionsFrameSearch:SetText("")
+            H.expect(WSkin.FFD[G.EUICollectionsFrameTab1] and WSkin.FFD[G.EUICollectionsFrameTab1].bg, "collections tabs not skinned")
+            H.call(G.HideUIPanel, G.EUICollectionsFrame)
+            H.expect(not G.CharacterFrameTab2:IsShown(), "character Pets tab still shown (no combat pet)")
+        end
+        H.run(0.2)
+
         H.phase = "friends tabs"
         H.call(G.ToggleFriendsFrame, 1)
         H.run(0.3)

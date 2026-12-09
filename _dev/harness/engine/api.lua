@@ -557,6 +557,23 @@ function G.GetSkillLineInfo(i)
     return unpack(s, 1, 13)
 end
 function G.GetSelectedSkill() return 0 end
+-- Companions: two mounts (the second one active), one pet (creatureID,
+-- name, spellID, icon, active per GetCompanionInfo).
+local COMPANIONS = {
+    MOUNT = { { 28302, "Swift Frostwolf", 23250, "Interface\Icons\Ability_Mount_WhiteDireWolf", nil },
+              { 32158, "Red Proto-Drake", 59961, "Interface\Icons\Ability_Mount_Drake_Proto", 1 } },
+    CRITTER = { { 7383, "Black Tabby Cat", 10675, "Interface\Icons\INV_Box_PetCarrier_01", nil } },
+}
+H.companionCalls = {}
+function G.GetNumCompanions(kind) return #(COMPANIONS[kind] or {}) end
+function G.GetCompanionInfo(kind, i)
+    local c = COMPANIONS[kind] and COMPANIONS[kind][i]
+    if not c then return nil end
+    return c[1], c[2], c[3], c[4], c[5]
+end
+function G.CallCompanion(kind, i) H.companionCalls[#H.companionCalls + 1] = kind .. ":" .. i end
+function G.DismissCompanion(kind) H.companionCalls[#H.companionCalls + 1] = kind .. ":dismiss" end
+function G.PickupCompanion() end
 function G.SetSelectedSkill() end
 function G.ExpandSkillHeader() end
 function G.CollapseSkillHeader() end
