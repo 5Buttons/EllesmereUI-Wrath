@@ -471,6 +471,41 @@ hooksecurefunc("ActionButton_StopFlash", function(btn)
     if _flashButtons[btn] then OnMixinStopFlash(btn) end
 end)
 
+-- 12.2 ACCESS [ActionButtonSpellAlertTemplate]:
+-- Blizzard's UpdateAction runs Update, which calls the UpdateSpellAlert we
+-- replace above, so the rest of that call runs as our code and its write of
+-- the ping attribute (the mixin's UpdatePingAttributes) is refused in combat:
+-- one blocked action per hover of a button and per button of a page change.
+-- Our buttons take this version instead. It applies Blizzard's rule (a button
+-- with an action takes pings, an empty one lets them through) while the write
+-- is allowed, and in combat leaves the button for combat's end. Installed only
+-- on 12.2 (GetOrCreateButton).
+local OwnPingAttributes
+if EllesmereUI.IS_122 == true then
+    local owed = {}
+    local function Apply(btn)
+        if btn:HasAction() then
+            btn:SetAttribute("ping-receiver", true)
+        else
+            btn:ClearAttribute("ping-receiver")
+        end
+    end
+    local function Flush()
+        for btn in pairs(owed) do
+            owed[btn] = nil
+            Apply(btn)
+        end
+    end
+    OwnPingAttributes = function(btn)
+        if InCombatLockdown() then
+            owed[btn] = true
+            ns.CombatQueue.Defer("EABPingAttributes", Flush)
+            return
+        end
+        Apply(btn)
+    end
+end
+
 -- Get or create an action button for a slot. Action bars (1-8) always create
 -- our own buttons, eliminating the taint surface: Blizzard's protected
 -- buttons are never reused, so cross-addon taint can't propagate to

@@ -740,6 +740,7 @@ local ADDON_ROSTER = {
     { folder = "EllesmereUIQuickdraw",         display = "Quickdraw",            search_name = "EllesmereUI Quickdraw"               },
     { folder = "EllesmereUIGroupFinder",       display = "Group Finder",         search_name = "EllesmereUI Group Finder Premade Groups" },
     { folder = "EllesmereUIPartyMode",         display = "Party Mode",           search_name = "EllesmereUI Party Mode",             alwaysLoaded = true },
+    { folder = "EllesmereUIWispAndRuin",       display = "Wisp & Ruin",          search_name = "EllesmereUI Wisp & Ruin Game",       alwaysLoaded = true },
     { folder = "EllesmereUISimpleLootCouncil", display = "Simple Loot Council",  search_name = "EllesmereUI Simple Loot Council Loot Council" },
 }
 
@@ -782,6 +783,7 @@ EllesmereUI.ADDON_GROUPS = {
             "EllesmereUIDataBars",
             "EllesmereUIQuickdraw",
             "EllesmereUIPartyMode",
+            "EllesmereUIWispAndRuin",
         },
     },
     {
@@ -855,6 +857,11 @@ EllesmereUI.FOREVER_ONLY_ADDONS = {
 -- held back (listed here, with the hold line in both its TOCs, and .pkgmeta
 -- ignoring it); to switch it on locally for the guild's raid tests, drop it
 -- here and drop the hold line from both TOCs.
+-- Wisp & Ruin is held back by its folder: the game's own addon folder stays
+-- out of the repository and out of every release, and its entry is added
+-- below the list wherever the client has no such addon. Its TOC is load on
+-- demand by design, not as a hold: the parent's resident file is what loads
+-- it, and that file stops at its top while the game is listed here.
 -- The Loadout Manager is no module any more (2026-11-17: a tab of AuraBuff
 -- Reminders); it stays listed so a copy of its old folder left in an AddOns
 -- folder by a tester build stays inert (its runtime returns on this list).
@@ -873,6 +880,7 @@ EllesmereUI.PORT_UNSHIPPED_ADDONS = {
     EllesmereUIMythicTimer = true, EllesmereUIDamageMeters = true, EllesmereUIQuickdraw = true,
     EllesmereUIGroupFinder = true, EllesmereUIPartyMode = true,
     EllesmereUISimpleLootCouncil = true,
+    EllesmereUIWispAndRuin = true,   -- upstream 10.1: held back there, never shipped here
 }
 -- The set the running client leaves out.
 do
@@ -883,6 +891,8 @@ do
         hidden[folder] = true
     end
     for folder in pairs(EllesmereUI.HELD_BACK_ADDONS) do hidden[folder] = true end
+    -- Wisp & Ruin is the suite's alone: no standalone carries the game.
+    if IS_STANDALONE then hidden.EllesmereUIWispAndRuin = true end
     EllesmereUI._CLIENT_HIDDEN_ADDONS = hidden
 end
 -- The profile import/export checklists read the profile data map, which stays
