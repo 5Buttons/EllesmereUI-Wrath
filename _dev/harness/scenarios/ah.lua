@@ -77,6 +77,18 @@ return {
         H.expect(p2 and p2:IsVisible(), "results panel missing")
         H.expect(GetFFD(G.BrowseDropDown).ah335, "rarity dropdown not skinned")
 
+        H.phase = "bottom edge"
+        local sb = 0
+        for _, r in ipairs({ G.AuctionFrame:GetRegions() }) do
+            local p = r.GetTexture and r:GetTexture()
+            if type(p) == "string" and p:find("modern_blizz", 1, true) then sb = r:GetBottom() end
+        end
+        H.out(("  shell bottom %s, tab top %s, close bottom %s, money bottom %s"):format(
+            sb, G.AuctionFrameTab1:GetTop(), G.BrowseCloseButton:GetBottom(), G.AuctionFrameMoneyFrame:GetBottom()))
+        H.expect(sb > 0 and math.abs(G.AuctionFrameTab1:GetTop() - sb) < 0.5, "tabs not flush under the shell")
+        H.expect(G.BrowseCloseButton:GetBottom() >= sb + 4, "close button over the shell edge")
+        H.expect(G.AuctionFrameMoneyFrame:GetBottom() >= sb + 4, "money over the shell edge")
+
         H.phase = "dress up"
         H.call(G.ShowUIPanel, G.AuctionDressUpFrame)
         G.AuctionDressUpFrame:Show()

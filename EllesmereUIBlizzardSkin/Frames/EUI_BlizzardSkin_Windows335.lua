@@ -929,7 +929,11 @@ local WINDOWS = {
     -- the retail look (2026-12-10): lists, sort bar and controls in
     -- EUI_AuctionHouse335.lua; here the shell plus the two side windows
     { key = "auctionhouse", addon = "Blizzard_AuctionUI", frames = {
-        { "AuctionFrame", { 11, 0, 0, 23 }, tabs = "AuctionFrameTab",
+        -- { "AuctionFrame", { 11, 0, 0, 23 }, tabs = "AuctionFrameTab",
+        -- the shell down to 8 above the frame: Blizzard's bid / buyout / close
+        -- row (bottom 14 up) and the money line (20 up) sat across its edge;
+        -- the tabs are pinned flush under it (EUI_AuctionHouse335.lua)
+        { "AuctionFrame", { 11, 0, 0, 8 }, tabs = "AuctionFrameTab",
           title = { "BrowseTitle", "BidTitle", "AuctionsTitle" } },
         { "AuctionDressUpFrame", nil, art = { "auctionhousedressupframe" } },
         { "AuctionProgressFrame", nil, art = { "ui-auctionpost" } } } },
