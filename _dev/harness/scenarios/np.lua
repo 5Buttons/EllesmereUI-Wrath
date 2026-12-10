@@ -78,6 +78,9 @@ return {
                        guid = "0x0000000000000099" },
         nameplate3 = { name = "Guard", level = 80, health = 50000, healthMax = 50000, canAttack = false,
                        reaction = 5, guid = "0xF130007F0000A003" },
+        nameplate4 = { name = "Jaina", class = "Mage", classFile = "MAGE", level = 80, isPlayer = true,
+                       health = 20000, healthMax = 20000, canAttack = false, reaction = 5, isFriend = true,
+                       guid = "0x00000000000000A4" },
     },
     run = function(H)
         G = H.G
@@ -106,10 +109,47 @@ return {
             if plate then plate:Hide() end
         end
 
+        -- Friendly players as Name Only (the default style), whatever the saved profile says
+        local npNs = H.addonByName.ellesmereuinameplates.ns
+        local fp = npNs.db and npNs.db.profile
+        if fp then
+            fp.showFriendlyPlayers = true
+            fp.friendlyNameOnly = true
+            fp.friendlyNameColorMode = nil
+            fp.classColorFriendly = true
+            if npNs.UpdateFriendlyNameplateSystem then H.call(npNs.UpdateFriendlyNameplateSystem) end
+        end
+
         local p1 = add("nameplate1")
         add("nameplate2")
         add("nameplate3")
+        local p4 = add("nameplate4")
         H.run(1)
+
+        -- 3.3.5 has no client Name Only form: the friendly player's plate keeps only its name
+        H.phase = "friendly player name only"
+        do
+            local uf = p4.UnitFrame
+            H.expect(uf and uf.nativeParts335, "friendly player plate has no native parts list")
+            if uf and uf.nativeParts335 then
+                H.expect(uf.healthBar:GetAlpha() == 0, "Name Only: the friendly player's health bar still shows")
+                local border = uf.nativeParts335[4]
+                H.expect(border and border:GetAlpha() == 0, "Name Only: the plate border still shows")
+                H.expect(uf.name:GetAlpha() > 0 and uf.name:IsVisible(), "Name Only: the name is gone")
+                local r, g, b = uf.name:GetTextColor()
+                local c = G.RAID_CLASS_COLORS.MAGE
+                H.out(("  Jaina name colour %.2f %.2f %.2f"):format(r, g, b))
+                H.expect(math.abs(r - c.r) < 0.02 and math.abs(g - c.g) < 0.02, "Name Only name not in class colour")
+                -- the Nameplate style gives the parts back on a live plate
+                fp.friendlyNameOnly = false
+                H.call(npNs.UpdateFriendlyNameplateSystem)
+                H.run(0.2)
+                H.expect(uf.healthBar:GetAlpha() == 1, "leaving Name Only does not give the bar back")
+                fp.friendlyNameOnly = true
+                H.call(npNs.UpdateFriendlyNameplateSystem)
+                H.run(0.2)
+            end
+        end
 
         -- The hostile plates are ours, the native parts hidden; the friendly NPC's stay.
         local function euiOver(plate)
