@@ -577,6 +577,38 @@ return {
             H.expect(eb and hdr and eb:GetFrameLevel() > hdr:GetFrameLevel(),
                 "the search box sits under AchievementFrameHeader (clicks never reach it)")
         end
+        -- MoP-style statistics rows and comparison cards
+        H.phase = "achievement stats and comparison"
+        H.out("  phase: achievement stats and comparison")
+        do
+            local sc = G.AchievementFrameStatsContainer
+            local btn = sc and sc.buttons and sc.buttons[1]
+            H.expect(btn, "no statistics row buttons")
+            if btn then
+                H.call(G.AchievementFrameStats_SetHeader, btn, 130)
+                H.expect(btn.left:GetAlpha() == 0 and btn.middle:GetAlpha() == 0, "stat header art still drawn")
+                local d = WSkin.FFD[btn]
+                H.expect(d and d.statPlate and d.statPlate:IsShown(), "stat header has no plate")
+            end
+            local cc = G.AchievementFrameComparisonContainer
+            local row = cc and cc.buttons and cc.buttons[1]
+            H.expect(row, "no comparison rows")
+            H.out("  comparison row: " .. tostring(row and row.player and WSkin.FFD[row.player] and WSkin.FFD[row.player].compCard))
+            if row then
+                H.expect(WSkin.FFD[row.player] and WSkin.FFD[row.player].compCard, "comparison player card not skinned")
+                H.expect(G[row.player:GetName() .. "Background"]:GetAlpha() == 0, "comparison card keeps its parchment")
+                H.call(row.player.Saturate, row.player)
+                local lr, lg, lb = row.player.label:GetTextColor()
+                H.expect(lr > 0.9 and lg > 0.8 and lb < 0.4, "earned comparison title not gold")
+                H.expect(row.friend.icon.frame:GetAlpha() == 0, "comparison friend icon keeps its bronze frame")
+            end
+            local cs = G.AchievementFrameComparisonStatsContainer
+            local sb = cs and cs.buttons and cs.buttons[1]
+            if sb then
+                H.call(G.AchievementFrameComparisonStats_SetHeader, sb, 130)
+                H.expect(sb.left2:GetAlpha() == 0, "comparison stat header art still drawn")
+            end
+        end
         H.phase = "quest text"
         do
             H.call(G.ShowUIPanel, G.QuestLogFrame)
