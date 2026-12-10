@@ -580,7 +580,31 @@ function G.CollapseSkillHeader() end
 function G.GetQuestResetTime() return 3600 end
 -- No Real ID login: total and online friend counts are 0 (client: always two numbers).
 function G.BNGetNumFriends() return 0, 0 end
-function G.GetNumFriends() return 0, 0 end
+-- Two friends: Aertz online (Warlock, busy), Kartanos offline. Offline the
+-- client answers level 0 and class "Unknown" (FriendsInfo GetFriendInfo).
+H.friends = {
+    { "Aertz", 80, "Warlock", "Dalaran", 1, "<Busy>" },
+    { "Kartanos", 0, "Unknown", "Unknown", nil, "" },
+}
+-- Constants.lua fills LOCALIZED_CLASS_NAMES_MALE/FEMALE with this at load:
+-- class file -> localized name (enUS: the same for both genders).
+local CLASS_NAMES = { WARRIOR = "Warrior", PALADIN = "Paladin", HUNTER = "Hunter", ROGUE = "Rogue",
+    PRIEST = "Priest", DEATHKNIGHT = "Death Knight", SHAMAN = "Shaman", MAGE = "Mage",
+    WARLOCK = "Warlock", DRUID = "Druid" }
+function G.FillLocalizedClassList(t)
+    for k, v in pairs(CLASS_NAMES) do t[k] = v end
+    return t
+end
+function G.GetNumFriends()
+    local on = 0
+    for _, f in ipairs(H.friends) do if f[5] then on = on + 1 end end
+    return #H.friends, on
+end
+function G.GetFriendInfo(i)
+    local f = H.friends[i]
+    if not f then return nil, 0, "Unknown", "Unknown", nil, "", nil, nil end
+    return f[1], f[2], f[3], f[4], f[5], f[6], nil, nil
+end
 function G.BNGetNumFriendInvites() return 0 end
 -- weekday (1 = Sunday), month, day, year of the server's game time.
 function G.CalendarGetDate()

@@ -494,6 +494,43 @@ return {
             H.call(G.HideUIPanel, G.OpenMailFrame)
         end
 
+        -- Friends (EUI_Friends335): class icon, class-coloured name, status dot,
+        -- last online for an offline friend from the cache.
+        H.phase = "friends list"
+        do
+            G.EllesmereUIDB = G.EllesmereUIDB or {}
+            G.EllesmereUIDB.friends335 = { [G.GetRealmName() or "?"] = {
+                Kartanos = { 80, "MAGE", "Dalaran", G.time() - 3 * 86400 } } }
+            H.call(G.ToggleFriendsFrame, 1)
+            H.run(0.3)
+            H.call(G.FriendsList_Update)
+            H.run(0.2)
+            local sf = G.FriendsFrameFriendsScrollFrame
+            local on, off
+            for _, b in ipairs(sf.buttons or {}) do
+                if b:IsShown() and b.name:GetText() then
+                    if b.name:GetText():find("Aertz", 1, true) then on = b end
+                    if b.name:GetText():find("Kartanos", 1, true) then off = b end
+                end
+            end
+            H.expect(on and off, "friend rows not filled")
+            if on and off then
+                local d = WSkin.FFD[on]
+                H.expect(d and d.classIcon and d.classIcon:IsShown(), "online friend has no class icon")
+                local c = G.RAID_CLASS_COLORS.WARLOCK
+                local hex = ("|cff%02x%02x%02x"):format(c.r * 255, c.g * 255, c.b * 255)
+                H.expect(on.name:GetText():find(hex, 1, true), "online name not in class colour")
+                H.expect(on.name:GetText():find("Level 80", 1, true), "online name lost its level")
+                H.expect(on.status:GetTexture() == G.FRIENDS_TEXTURE_DND, "busy friend without the busy dot")
+                local doff = WSkin.FFD[off]
+                H.expect(doff and doff.classIcon:IsShown(), "offline friend lost the cached class icon")
+                local info = off.info:GetText() or ""
+                H.out("  offline info: " .. info .. " | online: " .. on.name:GetText())
+                H.expect(info:find("Last online 3", 1, true), "offline friend shows no last online")
+            end
+            H.call(G.ToggleFriendsFrame, 1)
+        end
+
         H.phase = "options"
         H.slash("/eui")
         H.run(1)
