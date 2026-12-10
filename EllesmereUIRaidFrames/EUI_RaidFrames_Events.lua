@@ -106,6 +106,26 @@ end
 -------------------------------------------------------------------------------
 --  Event handlers
 -------------------------------------------------------------------------------
+-- PLAYER_ROLES_ASSIGNED work, run one frame after the event (see OnEvent).
+local rolesPending = false
+local function RolesAssignedNow()
+    rolesPending = false
+    -- Roles changed: refresh raid sort so the player's-group nameList
+    -- (Show Self First) re-orders the rest by the new roles. The other
+    -- groups re-sort natively. Out of combat only; no-op if order unchanged.
+    if not inCombat and framesVisible and ns._ApplySortToHeaders then
+        ns._ApplySortToHeaders()
+    end
+    -- Party Prioritize Class and the arena self-order nameList are both
+    -- role-aware, so a role change must rebuild them (native role sort
+    -- updates itself; these do not). FrameSort's list is role-aware too.
+    if not inCombat and ns._partyFramesVisible
+        and (db.profile.partyPrioritizeClass or ns._PartyRoleSort() or ns._PartyInRaid() or ns._FsPartyMode())
+        and ns._LayoutPartyFrames then
+        ns._LayoutPartyFrames()
+    end
+end
+
 local function OnEvent(self, event, arg1, ...)
     -- Hot per-unit branches FIRST (thousands per pull); everything below them
     -- is rare. Order is semantics-free -- event names are distinct -- and a
@@ -322,20 +342,29 @@ local function OnEvent(self, event, arg1, ...)
     elseif event == "ENCOUNTER_END" then
         ns._inBossCombat = false
     elseif event == "PLAYER_ROLES_ASSIGNED" then
-        -- Roles changed: refresh raid sort so the player's-group nameList
-        -- (Show Self First) re-orders the rest by the new roles. The other
-        -- groups re-sort natively. Out of combat only; no-op if order unchanged.
-        if not inCombat and framesVisible and ns._ApplySortToHeaders then
-            ns._ApplySortToHeaders()
+        -- Next frame, not now: LibGroupTalents fires this from inside a unit lookup,
+        -- which a header's own update can trigger (a unit button's OnShow). Re-sorting
+        -- then runs another SecureGroupHeader_Update in the middle of that one, and
+        -- the two share Blizzard's sorting tables: the outer header finished with the
+        -- other group's units (raid6-8 shown twice, raid2/4/5 missing).
+        if not rolesPending then
+            rolesPending = true
+            C_Timer.After(0, RolesAssignedNow)
         end
-        -- Party Prioritize Class and the arena self-order nameList are both
-        -- role-aware, so a role change must rebuild them (native role sort
-        -- updates itself; these do not). FrameSort's list is role-aware too.
-        if not inCombat and ns._partyFramesVisible
-            and (db.profile.partyPrioritizeClass or ns._PartyRoleSort() or ns._PartyInRaid() or ns._FsPartyMode())
-            and ns._LayoutPartyFrames then
-            ns._LayoutPartyFrames()
-        end
+        -- -- Roles changed: refresh raid sort so the player's-group nameList
+        -- -- (Show Self First) re-orders the rest by the new roles. The other
+        -- -- groups re-sort natively. Out of combat only; no-op if order unchanged.
+        -- if not inCombat and framesVisible and ns._ApplySortToHeaders then
+        --     ns._ApplySortToHeaders()
+        -- end
+        -- -- Party Prioritize Class and the arena self-order nameList are both
+        -- -- role-aware, so a role change must rebuild them (native role sort
+        -- -- updates itself; these do not). FrameSort's list is role-aware too.
+        -- if not inCombat and ns._partyFramesVisible
+        --     and (db.profile.partyPrioritizeClass or ns._PartyRoleSort() or ns._PartyInRaid() or ns._FsPartyMode())
+        --     and ns._LayoutPartyFrames then
+        --     ns._LayoutPartyFrames()
+        -- end
     elseif event == "GROUP_ROSTER_UPDATE" or event == "PARTY_LEADER_CHANGED" then
         -- Unit tokens reindex on roster changes; a latched rez offer keyed by the
         -- old token would paint on the wrong player, so drop them all.
