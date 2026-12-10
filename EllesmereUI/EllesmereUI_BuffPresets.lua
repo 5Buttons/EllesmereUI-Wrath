@@ -815,6 +815,50 @@ do
             ids = { 6673, 5242, 6192, 11549, 11550, 11551, 25289, 9128, 24438, 25101, 26043, 26099,
                     27578 } },
     }
+
+    -- 3.3.5a (WotLK): the families above hold Classic Era's ranks. single /
+    -- group become the client's full rank chains (Compat_SpellRanks, so the
+    -- reminders cast the top rank: Fortitude rank 8 gives 165 stamina, rank 6
+    -- 54), ids take every rank, and amounts are the 3.3.5 Spell.dbc values
+    -- (effect base points + 1; checked 2026-12-10, older ranks differ from
+    -- Classic too). Arcane Intellect gains the Dalaran versions (names of their
+    -- own). Battle Shout and Blessing of Might do not stack in WotLK: Might
+    -- counts as Battle Shout's stronger buff, so a warrior under Might gets no
+    -- reminder for a cast the game refuses.
+    local F, SpellRanks = EllesmereUI.FOREVER_BUFF_FAMILIES, EUI_COMPAT.SpellRanks
+    local function Chain(id)
+        local chain, out = SpellRanks(id), {}
+        if not chain then return { id } end
+        for i = 1, #chain do out[i] = chain[i] end
+        return out
+    end
+    for _, fam in pairs(F) do
+        if fam.single[1] then fam.single = Chain(fam.single[1]) end
+        if fam.group[1] then fam.group = Chain(fam.group[1]) end
+        local have = {}
+        for _, id in ipairs(fam.ids) do have[id] = true end
+        for _, list in ipairs({ fam.single, fam.group }) do
+            for _, id in ipairs(list) do
+                if not have[id] then have[id] = true; fam.ids[#fam.ids + 1] = id end
+            end
+        end
+    end
+    F.ai.names[#F.ai.names + 1] = 61024  -- Dalaran Intellect
+    F.ai.names[#F.ai.names + 1] = 61316  -- Dalaran Brilliance
+    F.ai.ids[#F.ai.ids + 1] = 61024
+    F.ai.ids[#F.ai.ids + 1] = 61316
+    F.fort.amounts = { [1243] = 3, [1244] = 8, [1245] = 20, [2791] = 32, [10937] = 43, [10938] = 54,
+        [25389] = 79, [48161] = 165, [13864] = 3, [23947] = 43, [23948] = 54,
+        [21562] = 43, [21564] = 54, [25392] = 79, [48162] = 165 }
+    F.ai.amounts = { [1459] = 2, [1460] = 7, [1461] = 15, [10156] = 22, [10157] = 31, [27126] = 40,
+        [42995] = 60, [23028] = 31, [27127] = 40, [43002] = 60, [61024] = 60, [61316] = 60 }
+    F.spirit.amounts = { [14752] = 17, [14818] = 23, [14819] = 33, [27841] = 40, [25312] = 50,
+        [48073] = 80, [16875] = 35, [27681] = 40, [32999] = 50, [48074] = 80 }
+    F.bshout.amounts = { [6673] = 15, [5242] = 35, [6192] = 55, [11549] = 85, [11550] = 130,
+        [11551] = 185, [25289] = 232, [2048] = 305, [47436] = 548 }
+    F.bshout.stronger = { [19740] = 20, [19834] = 35, [19835] = 55, [19836] = 85, [19837] = 130,
+        [19838] = 185, [25291] = 232, [27140] = 306, [48931] = 410, [48932] = 550,
+        [25782] = 185, [25916] = 232, [27141] = 306, [48933] = 410, [48934] = 550 }
 end
 
 -- Whether a unit carries a buff of a WoW Forever buff family (an entry of
