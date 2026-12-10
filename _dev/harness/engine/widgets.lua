@@ -287,8 +287,18 @@ function M.GetFrameLevel(self)
     if st.level then return st.level end
     return st.parent and (M.GetFrameLevel(st.parent) + 1) or 0
 end
-function M.SetFrameStrata(self, s) S[self].strata = s end
-function M.GetFrameStrata(self) return S[self].strata or "MEDIUM" end
+-- CSimpleFrame::SetFrameStrata sets every child frame too; a frame without
+-- its own strata takes its parent's (CSimpleFrame::SetParent copies it).
+function M.SetFrameStrata(self, s)
+    local st = S[self]
+    st.strata = s
+    for _, c in ipairs(st.children) do M.SetFrameStrata(c, s) end
+end
+function M.GetFrameStrata(self)
+    local st = S[self]
+    if st.strata then return st.strata end
+    return st.parent and M.GetFrameStrata(st.parent) or "MEDIUM"
+end
 function M.SetID(self, id) S[self].id = id end
 function M.GetID(self) return S[self].id or 0 end
 function M.IsMouseOver() return nil end
