@@ -231,6 +231,8 @@ initFrame:SetScript("OnEvent", function(self)
               end }
         );  y = y - h
 
+        -- 3.3.5a: Quick Fire places world markers, which the client lacks
+        --[==[
         -- QUICK FIRE
         -- An explicitly enabled, empty-by-default set of world-marker binds.
         _, h = W:SectionHeader(parent, "QUICK FIRE", y);  y = y - h
@@ -289,6 +291,8 @@ initFrame:SetScript("OnEvent", function(self)
             AddQuickFireKeybind(qfKeysRow._rightRegion, "quickFireClearKey")
         end
 
+        ]==]
+
         -- GROUP BUTTONS
         --
         -- One switch per optional action. Ready Check has none: it is the
@@ -306,6 +310,8 @@ initFrame:SetScript("OnEvent", function(self)
                      end }
         end
 
+        -- 3.3.5a: no role poll, so no Role Check toggle
+        --[==[
         _, h = W:DualRow(parent, y,
             ButtonToggle("showRoleCheck", "Show Role Check",
                 "Also enables Right Click: Role Check on Compact Band.",
@@ -319,6 +325,15 @@ initFrame:SetScript("OnEvent", function(self)
                 nil,
                 FullPanelButtonDisabled),
             { type = "spacer" }
+        );  y = y - h
+        ]==]
+        _, h = W:DualRow(parent, y,
+            ButtonToggle("showConvert", "Show Convert to Raid",
+                nil,
+                FullPanelButtonDisabled),
+            ButtonToggle("showDisband", "Show Disband",
+                nil,
+                FullPanelButtonDisabled)
         );  y = y - h
 
         -- RAID BUFF CHECK (retail only)

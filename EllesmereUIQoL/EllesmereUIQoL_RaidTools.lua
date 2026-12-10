@@ -433,16 +433,27 @@ local MARKER_NAME = {
     "Star", "Circle", "Diamond", "Triangle",
     "Moon", "Square", "Cross", "Skull",
 }
+-- 3.3.5a: no world markers, so the right-click rows are gone
 local COMPACT_MARKER_TIP_ROWS = {
     { "Left Click",          "Toggle target marker" },
-    { "Right Click",         "Place world marker" },
+    -- { "Right Click",         "Place world marker" },
     { "Shift + Left Click",  "Clear target marker" },
-    { "Shift + Right Click", "Clear world marker" },
+    -- { "Shift + Right Click", "Clear world marker" },
 }
 local COMPACT_CLEAR_TIP_ROWS = {
     { "Left Click",  "Clear target marker" },
-    { "Right Click", "Clear all world markers" },
+    -- { "Right Click", "Clear all world markers" },
 }
+
+-- 3.3.5a: no /tm and no raid target secure action. SetRaidTarget is not
+-- protected (decomp RaidInfo_Scripts.cpp), so the marker buttons keep their
+-- secure macro type and run it through /script: works in combat as well.
+-- SetRaidTargetIcon (FrameXML) toggles, like "/tm !N".
+local function MarkMacro(index)
+    local slash = SLASH_SCRIPT1 or "/script"
+    if index == 0 then return slash .. ' SetRaidTarget("target",0)' end
+    return slash .. ' SetRaidTargetIcon("target",' .. index .. ')'
+end
 -- One slice of the shared EllesmereUIQoLDB profile, the same arrangement
 -- BattleRes and Bloodlust use: each QoL feature merges its own defaults into
 -- the SAME profile table under its own key.
@@ -514,12 +525,16 @@ local function P()
 end
 ns.RaidToolsProfile = P
 
--- 3.3.5a: held at "never" until the 3.3.5 rewrite (PLAN 9a): the client has
+-- 3.3.5a: was held at "never" until the 3.3.5 rewrite (PLAN 9a): the client has
 -- no world markers (/wm, /cwm, the worldmarker action), no /tm, no raid
 -- target secure action, no countdown and no role poll, around which the
 -- panels are built.
+-- 3.3.5a rewrite done (PLAN 9a): target markers through /script, the world
+-- marker row, Quick Fire and Role Check are off, pull goes to the boss mod.
 local function Mode()
-    return "never"
+    -- return "never"
+    local p = P()
+    return (p and p.mode) or "never"
 end
 
 -- The Show as choice, normalized: any unset/unknown value preserves the
@@ -613,30 +628,38 @@ local function MakeMarkerButton(parent, index, kind)
         -- One symbol, four combat-safe actions. The ordinary clicks perform
         -- the frequent actions; Shift exposes their explicit clear variants.
         b:SetAttribute("type1", "macro")
-        b:SetAttribute("macrotext1", (SLASH_TARGET_MARKER1 or "/tm") .. " !" .. index)
-        b:SetAttribute("type2", "worldmarker")
-        b:SetAttribute("marker2", tostring(worldID))
-        b:SetAttribute("action2", "set")
+        -- b:SetAttribute("macrotext1", (SLASH_TARGET_MARKER1 or "/tm") .. " !" .. index)
+        b:SetAttribute("macrotext1", MarkMacro(index))
+        -- 3.3.5a: no worldmarker action, right click does nothing
+        -- b:SetAttribute("type2", "worldmarker")
+        -- b:SetAttribute("marker2", tostring(worldID))
+        -- b:SetAttribute("action2", "set")
         b:SetAttribute("shift-type1", "macro")
-        b:SetAttribute("shift-macrotext1", (SLASH_TARGET_MARKER1 or "/tm") .. " 0")
-        b:SetAttribute("shift-type2", "worldmarker")
-        b:SetAttribute("shift-marker2", tostring(worldID))
-        b:SetAttribute("shift-action2", "clear")
-        b._worldID = worldID
+        -- b:SetAttribute("shift-macrotext1", (SLASH_TARGET_MARKER1 or "/tm") .. " 0")
+        b:SetAttribute("shift-macrotext1", MarkMacro(0))
+        -- b:SetAttribute("shift-type2", "worldmarker")
+        -- b:SetAttribute("shift-marker2", tostring(worldID))
+        -- b:SetAttribute("shift-action2", "clear")
+        -- b._worldID = worldID
     elseif kind == "compact-clear" then
         b:SetAttribute("type1", "macro")
-        b:SetAttribute("macrotext1", (SLASH_TARGET_MARKER1 or "/tm") .. " 0")
-        b:SetAttribute("type2", "macro")
-        b:SetAttribute("macrotext2",
-            (SLASH_CLEAR_WORLD_MARKER1 or "/cwm") .. " " .. (ALL or "All"))
+        -- b:SetAttribute("macrotext1", (SLASH_TARGET_MARKER1 or "/tm") .. " 0")
+        b:SetAttribute("macrotext1", MarkMacro(0))
+        -- 3.3.5a: no world markers to clear
+        -- b:SetAttribute("type2", "macro")
+        -- b:SetAttribute("macrotext2",
+        --     (SLASH_CLEAR_WORLD_MARKER1 or "/cwm") .. " " .. (ALL or "All"))
     elseif kind == "target" then
         -- Left: toggle this marker on the target. Right: clear it.
         b:SetAttribute("type", "macro")
         if index == 0 then
-            b:SetAttribute("macrotext", (SLASH_TARGET_MARKER1 or "/tm") .. " 0")
+            -- b:SetAttribute("macrotext", (SLASH_TARGET_MARKER1 or "/tm") .. " 0")
+            b:SetAttribute("macrotext", MarkMacro(0))
         else
-            b:SetAttribute("macrotext1", (SLASH_TARGET_MARKER1 or "/tm") .. " !" .. index)
-            b:SetAttribute("macrotext2", (SLASH_TARGET_MARKER1 or "/tm") .. " 0")
+            -- b:SetAttribute("macrotext1", (SLASH_TARGET_MARKER1 or "/tm") .. " !" .. index)
+            -- b:SetAttribute("macrotext2", (SLASH_TARGET_MARKER1 or "/tm") .. " 0")
+            b:SetAttribute("macrotext1", MarkMacro(index))
+            b:SetAttribute("macrotext2", MarkMacro(0))
         end
     elseif index == 0 then
         -- Clear-all is a macro, not a worldmarker action: the attribute form
@@ -829,8 +852,11 @@ local function RefreshPermissions(force)
     end
 
     if convertButton then
-        convertButton._lbl:SetText(raid and EllesmereUI.L("Convert to Party")
-                                         or EllesmereUI.L("Convert to Raid"))
+        -- 3.3.5a: no ConvertToParty; in a raid the button stays "Convert to
+        -- Raid" and is greyed out
+        -- convertButton._lbl:SetText(raid and EllesmereUI.L("Convert to Party")
+        --                                  or EllesmereUI.L("Convert to Raid"))
+        SetButtonEnabled(convertButton, leader and not raid)
     end
 end
 
@@ -848,12 +874,20 @@ end
 -------------------------------------------------------------------------------
 
 local function BossModPullHandler()
-    return SlashCmdList.BIGWIGSPULL or SlashCmdList.DEADLYBOSSMODSPULL
+    -- return SlashCmdList.BIGWIGSPULL or SlashCmdList.DEADLYBOSSMODSPULL
+    -- 3.3.5a: DBM-WotLK registers /pull only when BigWigs is absent;
+    -- "/dbm pull N" always exists
+    local h = SlashCmdList.BIGWIGSPULL or SlashCmdList.DEADLYBOSSMODSPULL
+    if h then return h end
+    local dbm = SlashCmdList.DEADLYBOSSMODS
+    if dbm then return function(secs) dbm("pull " .. secs) end end
 end
 
 local function ChatLocked()
-    return C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
-       and C_ChatInfo.InChatMessagingLockdown()
+    -- 3.3.5a: no chat messaging lockdown (and ClassicAPI may stub C_ChatInfo)
+    -- return C_ChatInfo and C_ChatInfo.InChatMessagingLockdown
+    --    and C_ChatInfo.InChatMessagingLockdown()
+    return false
 end
 
 local function StartPull(secs)
@@ -1021,7 +1055,8 @@ local function LayoutGroupContent()
         if #pair == 2 then rows[#rows + 1] = pair; pair = {} end
     end
     Add(readyButton)
-    if ButtonShown("showRoleCheck") then Add(roleButton) end
+    -- 3.3.5a: no role poll
+    -- if ButtonShown("showRoleCheck") then Add(roleButton) end
     if BuffCheckShown()             then Add(buffButton) end
     if ButtonShown("showConvert")   then Add(convertButton) end
     if ButtonShown("showDisband")   then Add(disbandButton) end
@@ -1075,12 +1110,16 @@ local function BuildGroupContent()
     local full = PANEL_W - PAD * 2
 
     readyButton = MakeGroupButton(f, "Ready Check", full, function() DoReadyCheck() end)
-    roleButton  = MakeGroupButton(f, "Role Check", full, function() InitiateRolePoll() end)
+    -- 3.3.5a: no InitiateRolePoll; the button is built (hidden) so the
+    -- shared button lists stay as upstream has them
+    -- roleButton  = MakeGroupButton(f, "Role Check", full, function() InitiateRolePoll() end)
+    roleButton  = MakeGroupButton(f, "Role Check", full, function() end)
     buffButton  = MakeGroupButton(f, "Buff Check", full, ToggleBuffCheck)
     buffButton.ungated = true   -- only reads auras: needs no leader or assist
 
     convertButton = MakeGroupButton(f, "Convert to Raid", full, function()
-        if IsInRaid() then C_PartyInfo.ConvertToParty() else C_PartyInfo.ConvertToRaid() end
+        -- if IsInRaid() then C_PartyInfo.ConvertToParty() else C_PartyInfo.ConvertToRaid() end
+        if not IsInRaid() then ConvertToRaid() end   -- 3.3.5a: one way only
     end, true)
 
     disbandButton = MakeGroupButton(f, "Disband", full, function()
@@ -1105,7 +1144,7 @@ end
 -- under them. Labels reach L as variables (see the SECTIONS comment).
 local MARKER_ROWS = {
     { kind = "target", label = "Target Markers" },
-    { kind = "world",  label = "World Markers"  },
+    -- { kind = "world",  label = "World Markers"  },   -- 3.3.5a: no world markers
 }
 
 local function BuildMarkersContent()
@@ -1355,6 +1394,7 @@ end
 -- the client resolves it; a plain answer takes the same calls. Nothing is
 -- kept, so the next RAID_TARGET_UPDATE repaints from scratch.
 local function RefreshCompactMarkerState()
+    do return end   -- 3.3.5a: no world markers (b._worldID is never set)
     -- Hidden buttons are left alone: switching back to the band runs
     -- ApplyLayout, which ends by calling this.
     if ShowAs() ~= "compact" then return end
@@ -1387,17 +1427,21 @@ local function BuildCompactContent()
         "RC",
         function()
             local actions = { { "Left Click", "Ready Check" } }
-            if ButtonShown("showRoleCheck") then
-                actions[#actions + 1] = { "Right Click", "Role Check" }
-            end
+            -- 3.3.5a: no role poll
+            -- if ButtonShown("showRoleCheck") then
+            --     actions[#actions + 1] = { "Right Click", "Role Check" }
+            -- end
             if BuffCheckShown() then
                 actions[#actions + 1] = { "Shift + Left Click", "Buff Check" }
             end
             return "Ready Check", actions
         end,
         function(_, button)
+            -- if button == "RightButton" then
+            --     if ButtonShown("showRoleCheck") then InitiateRolePoll() end
+            -- elseif IsShiftKeyDown() and BuffCheckShown() then
             if button == "RightButton" then
-                if ButtonShown("showRoleCheck") then InitiateRolePoll() end
+                return   -- 3.3.5a: no role poll
             elseif IsShiftKeyDown() and BuffCheckShown() then
                 ToggleBuffCheck()
             else
@@ -2004,6 +2048,7 @@ local function ApplyQuickFireBindings()
     local p = P()
     if runtime.qfBindingOwner then ClearOverrideBindings(runtime.qfBindingOwner) end
     if not p or p.quickFire ~= true or Mode() == "never" or AssistSuppressed() then return end
+    do return end   -- 3.3.5a: Quick Fire places world markers, which the client lacks
 
     BuildQuickFire()
     PrimeQuickFire(runtime.qfPlace)

@@ -114,5 +114,61 @@ return {
                 H.run(0.3)
             end
         end
+
+        -- Raid Tools on 3.3.5: target markers via /script, no world markers or
+        -- role check, pull through DBM's /dbm pull
+        H.phase = "raid tools"
+        local rtdb = G._EUI_RaidTools_DB and G._EUI_RaidTools_DB()
+        local rt = rtdb and rtdb.profile.raidTools
+        H.expect(rt, "no Raid Tools profile")
+        if rt then
+            local oMode, oShow, oCol = rt.mode, rt.showAs, rt.collapsedIcon
+            rt.mode, rt.showAs, rt.collapsedIcon = "always", "one", false
+            H.call(G._EUI_RaidTools_Apply)
+            H.run(1)
+            H.expect(G.EllesmereUIRaidToolsGroup and H.visible(G.EllesmereUIRaidToolsGroup), "Raid Tools window not shown")
+            H.expect(#H.findText("Ready Check") > 0, "no Ready Check button")
+            H.expect(#H.findText("World Markers") == 0, "World Markers row still shown")
+            H.expect(#H.findText("Role Check") == 0, "Role Check button still shown")
+            -- marker: the secure macro runs SetRaidTargetIcon
+            local skull = H.findAll(function(w)
+                return w.GetAttribute and w:GetAttribute("macrotext1") == '/script SetRaidTargetIcon("target",8)'
+                    and H.visible(w)
+            end)[1]
+            H.expect(skull, "no visible Skull marker button with the /script macro")
+            local ran, marked = {}, {}
+            local oRun, oSet = G.RunMacroText, G.SetRaidTarget
+            G.RunMacroText = function(t) ran[#ran + 1] = t end
+            G.SetRaidTarget = function(u, i) marked[#marked + 1] = u .. "=" .. tostring(i) end
+            if skull then
+                H.click(skull, "LeftButton")
+                H.out("marker macro: " .. tostring(ran[1]))
+                H.expect(ran[1] == '/script SetRaidTargetIcon("target",8)', "Skull click did not run its macro")
+                if ran[1] then H.call(G.setfenv(assert(G.loadstring((ran[1]:gsub("^/script ", "")))), G)) end
+                H.out("SetRaidTarget: " .. tostring(marked[1]))
+                H.expect(marked[1] == "target=8", "macro did not set the skull on the target")
+            end
+            G.RunMacroText, G.SetRaidTarget = oRun, oSet
+            -- pull: no BigWigs, no DBM /pull -> "/dbm pull N"
+            local dbmMsg
+            local oPull, oDbm = G.SlashCmdList.DEADLYBOSSMODSPULL, G.SlashCmdList.DEADLYBOSSMODS
+            G.SlashCmdList.DEADLYBOSSMODSPULL = nil
+            G.SlashCmdList.DEADLYBOSSMODS = function(m) dbmMsg = m end
+            local pullBtn = H.findAll(function(w) return w.secs and H.visible(w) end)[1]
+            H.expect(pullBtn, "no visible pull button")
+            if pullBtn then
+                H.click(pullBtn)
+                H.out("dbm got: " .. tostring(dbmMsg))
+                H.expect(dbmMsg == "pull " .. pullBtn.secs, "pull did not reach DBM")
+            end
+            G.SlashCmdList.DEADLYBOSSMODSPULL, G.SlashCmdList.DEADLYBOSSMODS = oPull, oDbm
+            -- compact band builds too
+            rt.showAs = "compact"
+            H.call(G._EUI_RaidTools_Apply)
+            H.run(0.5)
+            rt.mode, rt.showAs, rt.collapsedIcon = oMode, oShow, oCol
+            H.call(G._EUI_RaidTools_Apply)
+            H.run(0.5)
+        end
     end,
 }
