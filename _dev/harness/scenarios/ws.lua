@@ -201,6 +201,9 @@ return {
         local fold = WSkin.FFD[G.MainMenuBarBackpackButton].fold
         H.expect(fold and fold:IsShown(), "bag fold arrow missing")
         if fold then
+            -- the fold state is saved: start from either (the WTF may hold folded bags)
+            if G.CharacterBag0Slot:GetAlpha() == 0 then H.call(fold:GetScript("OnClick"), fold) end
+            H.expect(G.CharacterBag0Slot:GetAlpha() == 1, "fold arrow does not open the bags")
             H.call(fold:GetScript("OnClick"), fold)
             H.expect(G.CharacterBag0Slot:GetAlpha() == 0, "fold arrow does not fold the bags")
             H.call(fold:GetScript("OnClick"), fold)

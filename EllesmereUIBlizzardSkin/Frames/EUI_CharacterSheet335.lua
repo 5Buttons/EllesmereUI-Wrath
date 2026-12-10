@@ -730,10 +730,15 @@ local function BuildEquipment(parent)
     end
     local equip = Btn(EQUIPSET_EQUIP or "Equip")
     local save = Btn(SAVE or "Save")
-    equip:SetPoint("BOTTOMLEFT", 4, 0)
-    equip:SetPoint("BOTTOMRIGHT", pane, "BOTTOM", -2, 0)
-    save:SetPoint("BOTTOMLEFT", pane, "BOTTOM", 2, 0)
-    save:SetPoint("BOTTOMRIGHT", -4, 0)
+    -- equip:SetPoint("BOTTOMLEFT", 4, 0)
+    -- equip:SetPoint("BOTTOMRIGHT", pane, "BOTTOM", -2, 0)
+    -- save:SetPoint("BOTTOMLEFT", pane, "BOTTOM", 2, 0)
+    -- save:SetPoint("BOTTOMRIGHT", -4, 0)
+    -- on top, as retail's equipment pane (2026-12-10)
+    equip:SetPoint("TOPLEFT", 0, 0)
+    equip:SetPoint("TOPRIGHT", pane, "TOP", -1, 0)
+    save:SetPoint("TOPLEFT", pane, "TOP", 1, 0)
+    save:SetPoint("TOPRIGHT", 0, 0)
     pane.equip, pane.save = equip, save
     equip:SetScript("OnClick", function()
         if pane.selected then
@@ -757,8 +762,10 @@ local function BuildEquipment(parent)
     end)
 
     local scroll, list = ListScroll(pane, "EUICharacterEquipmentScroll")
-    scroll:SetPoint("TOPLEFT")
-    scroll:SetPoint("BOTTOMRIGHT", save, "TOPRIGHT", 4, 6)
+    -- scroll:SetPoint("TOPLEFT")
+    -- scroll:SetPoint("BOTTOMRIGHT", save, "TOPRIGHT", 4, 6)
+    scroll:SetPoint("TOPLEFT", equip, "BOTTOMLEFT", 0, -6)
+    scroll:SetPoint("BOTTOMRIGHT", 0, 0)
     pane.scroll = scroll
 
     local function NewSet()

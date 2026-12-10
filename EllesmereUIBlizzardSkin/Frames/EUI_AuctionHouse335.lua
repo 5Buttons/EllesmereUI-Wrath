@@ -205,7 +205,19 @@ local function Dropdown(dd)
             if t then t:SetAlpha(0) end
         end
     end
-    local box = CreateFrame("Frame", nil, dd)
+    -- local box = CreateFrame("Frame", nil, dd)
+    -- The box clicks too (2026-12-10: only the arrow button at its right end
+    -- answered, the rest of the box was dead): it forwards to the button, so
+    -- Blizzard's toggle, sound and anchor stay as they are.
+    local box = CreateFrame("Button", nil, dd)
+    GetFFD(dd).box = box
+    if btn then
+        box:EnableMouse(true)
+        box:SetScript("OnClick", function() btn:Click() end)
+        local boxHover = WSkin.SolidTex(box, "HIGHLIGHT", 1, 1, 1, 0.08)
+        boxHover:SetPoint("TOPLEFT", box, "TOPLEFT", 1, -1)
+        boxHover:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -1, 1)
+    end
     box:SetFrameLevel(math.max(dd:GetFrameLevel() - 1, 0))
     -- the template's 32 px frame carries ~17 px of empty art on the left
     box:SetPoint("LEFT", dd, "LEFT", 17, 2)

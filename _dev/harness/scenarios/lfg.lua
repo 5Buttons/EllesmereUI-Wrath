@@ -53,6 +53,20 @@ return {
             end
             H.call(G.HideUIPanel, G[n]); H.run(0.2)
         end
+        -- 2026-12-10: only the arrow end of the Type box answered clicks
+        H.phase = "type dropdown box"
+        H.call(G.ShowUIPanel, G.LFDParentFrame); H.run(0.3)
+        local box = ns.WSkin.GetFFD(G.LFDQueueFrameTypeDropDown).box
+        -- (IsMouseEnabled is a stub in the harness: the click below is the test)
+        H.expect(box ~= nil, "type dropdown has no box")
+        if box then
+            H.call(box:GetScript("OnClick"), box, "LeftButton")
+            H.run(0.1)
+            H.expect(G.DropDownList1:IsShown(), "a click on the box does not open the list")
+            H.call(G.CloseDropDownMenus)
+        end
+        H.call(G.HideUIPanel, G.LFDParentFrame); H.run(0.2)
+
         -- 2026-12-10: the arena cards ran over the shell's right edge
         H.phase = "arena cards"
         H.call(G.ShowUIPanel, G.PVPParentFrame); H.run(0.4)
