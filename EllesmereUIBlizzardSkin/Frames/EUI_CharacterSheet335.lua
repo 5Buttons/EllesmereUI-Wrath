@@ -100,6 +100,112 @@ local function ItemLevelOf(slotID)
     return level, quality or GetInventoryItemQuality("player", slotID)
 end
 
+-- Enchant and gems beside each slot (the MoP fork's slot readout, EllesmereUI
+-- MoP, same author and licence; its read technique on 3.3.5's tooltip):
+-- the enchant is the line the item's tooltip has and the same link with its
+-- enchant id cleared lacks (3.3.5 prints a permanent enchant as a bare green
+-- line); gems come from the link's gem ids (fields 3..6), empty sockets from
+-- the tooltip's "Red Socket" lines. One hidden tooltip, read once per link.
+local SCAN = "EUICharSheetScanTooltip"
+local scanTip
+local readCache, readCount = {}, 0
+local SOCKET_ART = "Interface\\ItemSocketingFrame\\UI-EmptySocket-"
+local SOCKETS = {}   -- tooltip line -> socket art
+for _, k in ipairs({ "RED", "YELLOW", "BLUE", "META", "PRISMATIC" }) do
+    local s = _G["EMPTY_SOCKET_" .. k]
+    if s then SOCKETS[s] = SOCKET_ART .. (k == "PRISMATIC" and "Prismatic" or k:sub(1, 1) .. k:sub(2):lower()) end
+end
+
+local function TipLines(link)
+    scanTip:SetOwner(WorldFrame, "ANCHOR_NONE")
+    scanTip:ClearLines()
+    scanTip:SetHyperlink(link)
+    local lines = {}
+    for i = 1, scanTip:NumLines() do
+        local fs = _G[SCAN .. "TextLeft" .. i]
+        lines[i] = (fs and fs:GetText() or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+    end
+    scanTip:Hide()
+    return lines
+end
+
+-- info = { enchant = text or nil, gems = { { icon, link } ... } }, complete
+local function ReadItem(link)
+    local hit = readCache[link]
+    if hit then return hit end
+    if not scanTip then scanTip = CreateFrame("GameTooltip", SCAN, nil, "GameTooltipTemplate") end
+    local with = TipLines(link)
+    if not with[1] or with[1] == RETRIEVING_ITEM_INFO then return nil end
+    local info = { gems = {} }
+    if (tonumber(link:match("item:%d+:(%-?%d+)")) or 0) > 0 then
+        local without = TipLines((link:gsub("(item:%d+:)%-?%d+", "%10", 1)))
+        if without[1] == with[1] then
+            local left = {}
+            for i = 1, #without do left[without[i]] = (left[without[i]] or 0) + 1 end
+            for i = 2, #with do
+                local t = with[i]
+                if (left[t] or 0) > 0 then left[t] = left[t] - 1
+                elseif t:find("%S") then info.enchant = t; break end
+            end
+        end
+    end
+    local g = { link:match("item:%d+:%-?%d+:(%-?%d+):(%-?%d+):(%-?%d+):(%-?%d+)") }
+    for i = 1, 4 do
+        local id = tonumber(g[i])
+        if id and id > 0 then
+            info.gems[#info.gems + 1] = { icon = GetItemIcon(id), link = "item:" .. id }
+        end
+    end
+    for i = 2, #with do
+        local art = SOCKETS[with[i]]
+        if art then info.gems[#info.gems + 1] = { icon = art, socket = with[i] } end
+    end
+    if readCount >= 400 then wipe(readCache); readCount = 0 end
+    readCache[link] = info
+    readCount = readCount + 1
+    return info
+end
+
+local GEM = 12
+local function GemIcon(d, i, btn)
+    local t = d.gems[i]
+    if t then return t end
+    local h = CreateFrame("Frame", nil, btn)
+    h:SetSize(GEM, GEM)
+    local prev = d.gems[i - 1] and d.gems[i - 1].frame or d.ilvl
+    if d.side == "right" then h:SetPoint("RIGHT", prev, "LEFT", -3, 0) else h:SetPoint("LEFT", prev, "RIGHT", 3, 0) end
+    local tex = h:CreateTexture(nil, "OVERLAY")
+    tex:SetAllPoints(h)
+    h:SetScript("OnEnter", function(self)
+        if not self.gem then return end
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if self.gem.link then GameTooltip:SetHyperlink(self.gem.link) else GameTooltip:SetText(self.gem.socket, 1, 1, 1) end
+        GameTooltip:Show()
+    end)
+    h:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    t = { frame = h, tex = tex }
+    d.gems[i] = t
+    return t
+end
+
+local function PaintReadout(btn, d, r, g, b)
+    if not d.ench then return end
+    local link = GetInventoryItemLink("player", btn:GetID())
+    local info = link and ReadItem(link)
+    d.ench:SetText(info and info.enchant or "")
+    d.ench:SetTextColor(r + (1 - r) * 0.5, g + (1 - g) * 0.5, b + (1 - b) * 0.5)
+    local n = info and #info.gems or 0
+    for i = 1, n do
+        local gi = GemIcon(d, i, btn)
+        local gem = info.gems[i]
+        gi.tex:SetTexture(gem.icon)
+        if gem.link then gi.tex:SetTexCoord(0.08, 0.92, 0.08, 0.92) else gi.tex:SetTexCoord(0, 1, 0, 1) end
+        gi.frame.gem = gem
+        gi.frame:Show()
+    end
+    for i = n + 1, #d.gems do d.gems[i].frame:Hide(); d.gems[i].frame.gem = nil end
+end
+
 local function UpdateSlot(btn)
     local d = slotData[btn]
     if not d then return end
@@ -114,6 +220,9 @@ local function UpdateSlot(btn)
     end
     -- shirts and tabards carry a level that says nothing
     if level and level > 1 and not d.noLevel then d.ilvl:SetText(level) else d.ilvl:SetText("") end
+    local r, g, b = 0.85, 0.85, 0.85
+    if quality and quality > 1 then r, g, b = GetItemQualityColor(quality) end
+    PaintReadout(btn, d, r, g, b)
 end
 
 local function SkinSlot(name, side)
@@ -140,12 +249,33 @@ local function SkinSlot(name, side)
         hl:SetAllPoints(btn)
     end
     d.ilvl = Text(btn, 12)
+    -- if side == "left" then
+    --     d.ilvl:SetPoint("LEFT", btn, "RIGHT", 6, 0)
+    -- elseif side == "right" then
+    --     d.ilvl:SetPoint("RIGHT", btn, "LEFT", -6, 0)
+    -- else
+    --     d.ilvl:SetPoint("BOTTOM", btn, "TOP", 0, 3)
+    -- end
+    -- MoP readout: item level (and gems) along the slot's top edge, the
+    -- enchant along its bottom edge, outlined (it sits over the model)
+    d.side = side
+    d.gems = {}
+    d.ench = Text(btn, 9)
+    d.ench:SetFont(Theme.fontPath, 9, "OUTLINE")
+    d.ench:SetWidth(120)
+    d.ench:SetWordWrap(false)
     if side == "left" then
-        d.ilvl:SetPoint("LEFT", btn, "RIGHT", 6, 0)
+        d.ilvl:SetPoint("TOPLEFT", btn, "TOPRIGHT", 6, -3)
+        d.ench:SetPoint("BOTTOMLEFT", btn, "BOTTOMRIGHT", 6, 3)
+        d.ench:SetJustifyH("LEFT")
     elseif side == "right" then
-        d.ilvl:SetPoint("RIGHT", btn, "LEFT", -6, 0)
+        d.ilvl:SetPoint("TOPRIGHT", btn, "TOPLEFT", -6, -3)
+        d.ench:SetPoint("BOTTOMRIGHT", btn, "BOTTOMLEFT", -6, 3)
+        d.ench:SetJustifyH("RIGHT")
     else
         d.ilvl:SetPoint("BOTTOM", btn, "TOP", 0, 3)
+        d.ench:SetPoint("BOTTOM", d.ilvl, "TOP", 0, 2)
+        d.ench:SetJustifyH("CENTER")
     end
     d.noLevel = (name == "Shirt" or name == "Tabard")
     return btn
