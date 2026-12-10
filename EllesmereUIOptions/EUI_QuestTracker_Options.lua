@@ -1137,6 +1137,12 @@ initFrame:SetScript("OnEvent", function(self)
                           Set("autoTurnInShiftSkip", v)
                           if v then Set("autoTurnInShiftEnable", false) end
                       end },
+                    -- upstream 10.1 (eb17d337f); 3.3.5: hidden, the NPC quest dialog
+                    -- has no quest id (GetQuestID is Compat_Quest's 0), so item
+                    -- turn-ins are never learned and the toggle would do nothing
+                    -- { type="toggle", label="Pick Item Turn-Ins",
+                    --   get=function() return Cfg("autoTurnInPickItems") == true end,
+                    --   set=function(v) Set("autoTurnInPickItems", v) end },
                 },
             })
             y = y - h

@@ -392,7 +392,10 @@ function WSkin.ShellRoundLayers(frame, a, b, c)
     local extra = d.roundExtra
     if not extra then extra = {}; d.roundExtra = extra end
     extra[1], extra[2], extra[3] = a, b, c
-    if d.atlasBorderTex then d.roundShell = true end
+    if d.atlasBorderTex and not d.roundShell then
+        d.roundShell = true
+        WSkin.HandShellRing(d)
+    end
     RoundShell(frame, d)
 end
 
@@ -906,6 +909,22 @@ function WSkin.RegisterWindowBorder(host, defaultEdge, body, topLeft, bottomRigh
     end
 end
 
+-- A shell is marked round (roundShell) after its atlas border registered, and
+-- that registration painted a configured ring which HandRoundBorder skipped
+-- (the body was not round yet): the body then rounded with no ring and a
+-- Solid, Glow or Shadow ring kept square corners. Paint the ring again once
+-- the mark is set, so it is handed in as it is on a live border change.
+function WSkin.HandShellRing(d)
+    local host = d.atlasBorderFrame
+    local hd = host and windowBorders[host]
+    if not (hd and EllesmereUIDB and EllesmereUIDB.blizzWinBorderTexture) then return end
+    if InCombatLockdown() then
+        ns.CombatQueue.Defer("WindowSkinBorders", WSkin.RefreshBorders)
+    else
+        PaintWindowBorder(host, hd)
+    end
+end
+
 function WSkin.RegisterWindowIconBorder(host, defaultEdge, tint, modeTab, pixelSampling)
     local d = GetFFD(host)
     d.windowItemQuality = tint ~= nil
@@ -1097,7 +1116,12 @@ function WSkin.Shell(winKey, frame, opts)
         WSkin.AtlasBorder(frame)
         -- Every layer this shell draws at the corners is the engine's own
         -- (the 1px line a missing atlas falls back to stays square).
-        if d.atlasBorderTex then d.roundShell = true end
+        -- if d.atlasBorderTex then d.roundShell = true end
+        -- upstream 10.1 (89ab9aa34): the ring handed over once
+        if d.atlasBorderTex and not d.roundShell then
+            d.roundShell = true
+            WSkin.HandShellRing(d)
+        end
     end
     WSkin.AdoptShell(winKey, frame)
     if opts and opts.area then WSkin.ShellArea(frame, unpack(opts.area)) end

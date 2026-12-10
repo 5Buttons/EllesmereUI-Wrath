@@ -167,6 +167,9 @@ QL.GetMaxNumQuestsCanAccept = function() return MAX_QUESTLOG_QUESTS or 25 end
 QL.GetNextWaypointText = function() return nil end
 QL.GetDistanceSqToQuest = function() return nil end
 QL.GetMapForQuestPOIs = function() return nil end
+-- Quest points on a map (upstream 10.1's Zone Only filter and zone sort): 3.3.5
+-- has no such list here, so none; the tracker falls back to isOnMap then.
+QL.GetQuestsOnMap = function() return {} end
 QL.SetSelectedQuest = function(id)
     local i = Index(id)
     if i then SelectQuestLogEntry(i) end

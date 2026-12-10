@@ -630,6 +630,21 @@ AddMissingOne(fsMT, "GetTextScale", function() return 1 end)
 AddMissingOne(fsMT, "IsTruncated", retFalse)
 -- 3.3.5's GetStringWidth already measures the whole text, whatever the width set.
 AddMissingOne(fsMT, "GetUnboundedStringWidth", function(self) return self:GetStringWidth() end)
+-- The width a text would take in this string's font (upstream 10.1's loot feed
+-- sizes its coin columns with it): measured on one hidden scratch string.
+local measureFS
+AddMissingOne(fsMT, "GetUnboundedStringWidthForText", function(self, text)
+    local font, size, flags = self:GetFont()
+    if not font then return 0 end
+    if not measureFS then
+        local holder = CreateFrame("Frame", nil, UIParent)
+        holder:Hide()
+        measureFS = holder:CreateFontString(nil, "OVERLAY")
+    end
+    measureFS:SetFont(font, size, flags)
+    measureFS:SetText(text ~= nil and tostring(text) or "")
+    return measureFS:GetStringWidth()
+end)
 
 --------------------------------------------------------------------------------
 --  Animations
