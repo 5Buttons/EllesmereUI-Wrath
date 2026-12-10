@@ -968,7 +968,17 @@ local WINDOWS = {
     { key = "charsheet", frames = {
         { "CharacterFrame", STD, tabs = "CharacterFrameTab", title = { "CharacterNameText" }, icons = true },
         { "GearManagerDialog", { 5, 2, 3, 4 }, backdrops = true, icons = true },
-        { "GearManagerDialogPopup", { 5, 10, 39, 8 }, backdrops = true, icons = true },
+        -- { "GearManagerDialogPopup", { 5, 10, 39, 8 }, backdrops = true, icons = true },
+        -- Cancel sits 11 from the frame's right, the shell ends 39 in: inside
+        -- it (Okay hangs off Cancel), 2026-12-10
+        { "GearManagerDialogPopup", { 5, 10, 39, 8 }, backdrops = true, icons = true,
+          after = function(f)
+              local c = _G.GearManagerDialogPopupCancel
+              if c then
+                  c:ClearAllPoints()
+                  c:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -45, 14)
+              end
+          end },
         { "ReputationDetailFrame", nil, backdrops = true },
         { "TokenFramePopup", nil, backdrops = true },
         -- Mounts & Pets (EUI_Collections335.lua builds it at load)

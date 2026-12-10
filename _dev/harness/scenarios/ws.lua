@@ -315,6 +315,12 @@ return {
             H.call(rows[3]:GetScript("OnClick"), rows[3], "LeftButton")
             H.run(0.2)
             H.expect(G.GearManagerDialogPopup:IsShown(), "New Set did not open the name / icon popup")
+            local pop = G.GearManagerDialogPopup
+            H.out(("  popup right %.0f, cancel right %.0f, okay left %.0f"):format(pop:GetRight(),
+                G.GearManagerDialogPopupCancel:GetRight(), G.GearManagerDialogPopupOkay:GetLeft()))
+            H.expect(G.GearManagerDialogPopupCancel:GetRight() <= pop:GetRight() - 39,
+                "Cancel past the popup shell's right edge")
+            H.expect(G.GearManagerDialogPopupOkay:GetLeft() >= pop:GetLeft() + 5, "Okay past the shell's left edge")
             G.GearManagerDialog:Hide()
             G.GetNumEquipmentSets, G.GetEquipmentSetInfo, G.EquipmentManager_EquipSet = oNum, oInfo, oEquip
             H.call(pane.Update)
