@@ -36,6 +36,12 @@ return {
             end
         end
         H.expect(pages > 0, "no QoL option pages")
+        -- The Bloodlust Tracker section sits at the bottom of the first QoL page
+        H.phase = "bloodlust options"
+        H.call(EUI.SelectModule, EUI, "EllesmereUIQoL")
+        H.call(EUI.SelectPage, EUI, modules.EllesmereUIQoL.pages[1])
+        H.run(0.3)
+        H.expect(#H.findText("Bloodlust") > 0, "no Bloodlust Tracker section on the QoL page")
         H.slash("/eui")
         H.run(1)
 
@@ -73,5 +79,40 @@ return {
         H.fireEvent("CANCEL_LOOT_ROLL", 7)
         H.run(0.5)
         cfg.enabled = wasOn
+
+        -- Bloodlust Tracker (3.3.5a: WotLK Heroism/Bloodlust lockouts)
+        H.phase = "bloodlust tracker"
+        do
+            local db = G._EUI_Bloodlust_DB and G._EUI_Bloodlust_DB()
+            H.expect(db and db.profile and db.profile.bloodlust, "no bloodlust settings")
+            local bl = db and db.profile.bloodlust
+            if bl then
+                local E, CUA = G.EUI_ENV, G.EUI_ENV.C_UnitAuras
+                local oGII, oAura = rawget(E, "GetInstanceInfo"), CUA.GetPlayerAuraBySpellID
+                E.GetInstanceInfo = function() return "Naxxramas", "raid" end
+                local now = G.GetTime()
+                CUA.GetPlayerAuraBySpellID = function(id)
+                    if id == 57724 then
+                        return { spellId = 57724, name = "Sated", icon = "Interface\\Icons\\Spell_Nature_BloodLust",
+                                 duration = 600, expirationTime = now + 300 }
+                    end
+                end
+                local oVis = bl.visibility
+                bl.enabled, bl.visibility = true, "MPLUS_AND_RAID"
+                H.call(G._EUI_Bloodlust_Apply)
+                H.fireEvent("UNIT_AURA", "player")
+                H.run(1)
+                local icon = G.EllesmereUIBloodlustIcon
+                H.expect(icon and H.visible(icon), "Bloodlust icon not shown while Sated in a raid")
+                local txt = #H.findText("^[45]:%d%d$") > 0
+                H.out("bloodlust countdown shown: " .. tostring(txt))
+                H.expect(txt, "no lockout countdown on the Bloodlust icon")
+                CUA.GetPlayerAuraBySpellID = oAura
+                E.GetInstanceInfo = oGII
+                bl.visibility = oVis
+                H.call(G._EUI_Bloodlust_Apply)
+                H.run(0.3)
+            end
+        end
     end,
 }
