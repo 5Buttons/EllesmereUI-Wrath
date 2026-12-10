@@ -289,7 +289,18 @@ return {
                 for id in src:gmatch("icon = (%d+)") do
                     n = n + 1
                     local c = G.EllesmereUI.ClientIcon(tonumber(id))
-                    if not ids[c] then bad[#bad + 1] = id end
+                    -- if not ids[c] then bad[#bad + 1] = id end
+                    -- a number: in the 3.3.5 art; a path: our own exported TGA on disk
+                    local ok
+                    if type(c) == "string" then
+                        local rel = c:gsub("^Interface\\AddOns\\", ""):gsub("\\", "/") .. ".tga"
+                        local fh = io.open(rel, "rb")
+                        ok = fh ~= nil
+                        if fh then fh:close() end
+                    else
+                        ok = ids[c] ~= nil
+                    end
+                    if not ok then bad[#bad + 1] = id end
                 end
                 H.out("  numeric category icons: " .. n .. ", without 3.3.5 art: " .. #bad)
                 H.expect(#bad == 0, "category icons with no 3.3.5 art: " .. table.concat(bad, ", "))

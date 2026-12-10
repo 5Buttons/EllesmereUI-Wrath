@@ -911,6 +911,11 @@ end
 -- an icon is painted (a stored custom icon gets the same treatment), never in
 -- the default tables; every other client gets the id back as it is. Extend
 -- the map whenever a tester reports a green square.
+-- 3.3.5 port: the retail icons themselves (wish 2026-12-10), exported from the
+-- retail client with wow.export and converted to 64x64 TGA in
+-- media\retail335\icons; the 3.3.5 stand-ins used before are kept below.
+local R335 = "Interface\\AddOns\\EllesmereUI\\media\\retail335\\icons\\"
+--[==[ 3.3.5 stand-ins (before the retail icons were exported)
 EllesmereUI._FOREVER_ICON = {
     [7548911] = 133975,   -- Bags "Consumables" default: an apple
     [7549094] = 136249,   -- Bags "Gear Enhancements": classic enchantment icon
@@ -923,6 +928,18 @@ EllesmereUI._FOREVER_ICON = {
     [5524917] = 132595,   -- Bags "Miscellaneous": inv_box_02
     [3622222] = 133639,   -- Bags "Reagent Bag" / bag portrait: inv_misc_bag_10
     [7726459] = 132764,   -- Bags "Housing": inv_crate_04
+}
+]==]
+EllesmereUI._FOREVER_ICON = {
+    [7548911] = R335 .. "inv_12_profession_alchemy_lightpotion_yellow",              -- Consumables
+    [7549094] = R335 .. "inv_12_profession_jewelcrafting_epic_gem_cut_blue",         -- Gear Enhancements
+    [7548925] = R335 .. "inv_12_profession_blacksmithing_blacksmithstoolkit_purple", -- Professions
+    [3751725] = R335 .. "inv_axe_1h_progenitorraid_d_01",       -- Weapons / Trinkets ("The Armory")
+    [4382688] = R335 .. "inv_chest_armor_sunmoonwarden_d_01",   -- Armor
+    [4871338] = R335 .. "inv_professions_tailoringneedleset02", -- Item Set Gear
+    [5524917] = R335 .. "inv_misc_bag_hearthstone",             -- Miscellaneous
+    [3622222] = R335 .. "inv_tailoring_modifiedcraftingreagent_magenta", -- Reagent Bag / bag portrait
+    [7726459] = R335 .. "spell_housing",                        -- Housing
 }
 function EllesmereUI.ClientIcon(icon)
     if EUI_CLIENT_FOREVER ~= true then return icon end
