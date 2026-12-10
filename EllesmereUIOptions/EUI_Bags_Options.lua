@@ -1211,6 +1211,11 @@ initFrame:SetScript("OnEvent", function(self)
                         { key = "bagShowQuickIcon", label = "Quick Actions" },
                         { key = "bagShowSortIcon", label = "Sort" },
                     }
+                    -- upstream 10.0.8: Protected Items (WoW Forever only, EllesmereUIBags_Protect.lua);
+                    -- 3.3.5 keeps the Keyring icon for every client (WotLK has the keyring)
+                    if EllesmereUI.IS_FOREVER then
+                        table.insert(TOP_BAR_ICONS, 3, { key = "bagShowProtectIcon", label = "Protect" })
+                    end
                     TOP_BAR_ICONS[#TOP_BAR_ICONS + 1] = { key = "bagShowKeyringIcon", label = "Keyring" }
                     local iconsDD, iconsDDRefresh = EllesmereUI.BuildVisOptsCBDropdown(
                         leftRgn, 210, leftRgn:GetFrameLevel() + 2, TOP_BAR_ICONS,
@@ -1219,10 +1224,11 @@ initFrame:SetScript("OnEvent", function(self)
                             db.profile[key] = v and true or false
                             local bags = _G.EUI_Bags
                             if bags and bags.SyncHeaderIcons then
-                                if key == "bagShowJunkIcon" then
+                                if key == "bagShowJunkIcon" or key == "bagShowProtectIcon" then
                                     -- The Junk category exists only while the Junk Marker is
-                                    -- on: rebuild the categories and re-resolve the selected
-                                    -- view by stable key
+                                    -- on, and a protected grey leaves it only while Protected
+                                    -- Items is on: rebuild the categories and re-resolve the
+                                    -- selected view by stable key
                                     bags.InvalidateSetCategories()
                                     bags:SyncHeaderIcons()
                                     bags:RefreshInventory()

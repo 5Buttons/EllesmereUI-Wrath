@@ -99,6 +99,27 @@ return {
         H.call(G.OpenAllBags)
         H.run(0.5)
         H.expect(main and not H.visible(main), "the bag window stays open after a second OpenAllBags")
+        -- upstream 10.0.8 Protected Items: protect the Ruined Pelt, its tooltip says so
+        H.phase = "protected items"
+        local bagsNS = H.addonByName.ellesmereuibags.ns
+        G.EllesmereUI._bagsDB.profile.bagShowProtectIcon = true
+        G.EllesmereUIDB.bagProtectedItems = { [4865] = true }
+        H.call(function() G.EUI_Bags:SyncHeaderIcons() end)
+        H.expect(bagsNS.IsItemProtected(4865) and not bagsNS.IsItemProtected(2589), "protected list not read")
+        H.expect(G.EUI_Bags._protectBtn ~= nil, "no Protect icon in the bag header")
+        local added = {}
+        local realAdd = G.GameTooltip.AddLine
+        G.GameTooltip.AddLine = function(self, text, ...) added[#added + 1] = tostring(text); return realAdd(self, text, ...) end
+        G.GameTooltip.GetItem = function() return "Ruined Pelt", link(ITEMS[5]) end
+        H.fire(G.GameTooltip, "OnTooltipSetItem")
+        G.GameTooltip.AddLine, G.GameTooltip.GetItem = realAdd, nil
+        local line = table.concat(added, " / ")
+        H.out("protected tooltip: " .. line)
+        H.expect(line:find("Protected", 1, true) and line:find("UI-LFG-ICON-LOCK", 1, true), "no protected line on the item tooltip")
+        G.EllesmereUI._bagsDB.profile.bagShowProtectIcon = nil
+        G.EllesmereUIDB.bagProtectedItems = nil
+        H.call(function() G.EUI_Bags:SyncHeaderIcons() end)
+
         H.phase = "backpack key"
         H.call(G.ToggleBackpack)
         H.run(0.5)

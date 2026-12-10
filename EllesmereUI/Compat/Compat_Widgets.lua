@@ -441,6 +441,9 @@ local ATLAS = {
     -- The window skins' close "X" (WSkin.CloseButton, FilterResetX): the
     -- house X the options and bags draw.
     ["uitools-icon-close"] = { "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-close", 0, 1, 0, 1 },
+    -- Bags Protected Items: the Classic bank slot lock (not in retail's atlases),
+    -- drawn with the 3.3.5 LFG frame's lock.
+    ["bankslot-icon-lock-c60"] = { "Interface\\LFGFrame\\UI-LFG-ICON-LOCK", 0, 1, 0, 1 },
 }
 for _, role in ipairs({ "TANK", "HEALER", "DPS" }) do
     local cap = role == "DPS" and "DPS" or (role:sub(1, 1) .. role:sub(2):lower())
