@@ -513,6 +513,29 @@ local function ResolveMacroIcon(def)
     return "INV_MISC_QUESTIONMARK"
 end
 
+-- 3.3.5a: CreateMacro(name, iconIndex, body, perCharacter) takes an INDEX
+-- into the macro icon list (GetMacroIconInfo) and raises its Usage error for
+-- a texture name or path (decomp UIMacros_Scripts.cpp), so no macro was made.
+-- Map the texture to its index by file name; 1 (the question mark) when the
+-- icon is not in the list. #showtooltip still shows the real icon.
+local macroIconIndex
+local function MacroIconIndex(tex)
+    if type(tex) == "number" then return tex end
+    if type(tex) ~= "string" then return 1 end
+    if not macroIconIndex then
+        macroIconIndex = {}
+        for i = 1, GetNumMacroIcons() do
+            local path = GetMacroIconInfo(i)
+            local file = path and path:match("([^\\/]+)$")
+            if file and file ~= "" and not macroIconIndex[file:lower()] then
+                macroIconIndex[file:lower()] = i
+            end
+        end
+    end
+    local file = tex:match("([^\\/]+)$") or tex
+    return macroIconIndex[file:lower()] or 1
+end
+
 -- What each item macro was last written for this session: retail's first item, Forever's body.
 local lastAvailableItems = {}
 
@@ -1212,7 +1235,8 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
                         local db = GetDB()
                         local body = BuildMacroBody(def, db)
                         if body == nil then return end -- spell data not cached yet
-                        CreateMacro(def.name, ResolveMacroIcon(def), body, nil)
+                        -- CreateMacro(def.name, ResolveMacroIcon(def), body, nil)
+                        CreateMacro(def.name, MacroIconIndex(ResolveMacroIcon(def)), body, nil)
                         lastAvailableItems[def.name] = GetMacroInventoryKey(def, db)
                         if def.checkboxes then ArmItemUpkeep() end
                         PlayFlash()
@@ -1606,7 +1630,8 @@ function EllesmereUI.BuildMacroFactory(parent, startY, PP)
                 local db = GetDB()
                 local body = BuildMacroBody(def, db)
                 if body == nil then return end -- spell data not cached yet
-                CreateMacro(def.name, ResolveMacroIcon(def), body, nil)
+                -- CreateMacro(def.name, ResolveMacroIcon(def), body, nil)
+                CreateMacro(def.name, MacroIconIndex(ResolveMacroIcon(def)), body, nil)
                 lastAvailableItems[def.name] = GetMacroInventoryKey(def, db)
                 if def.checkboxes then ArmItemUpkeep() end
                 self._playFlash()
