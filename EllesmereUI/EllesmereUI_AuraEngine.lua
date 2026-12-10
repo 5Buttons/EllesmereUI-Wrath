@@ -78,6 +78,11 @@ local function AuraKey(name, caster, expiration)
     return name .. "\031" .. tostring(caster) .. "\031" .. tostring(expiration)
 end
 
+-- EUI perf: the scan reuses one record per unit, list and index instead of new
+-- tables each refresh. A button keeps its record (_aura) until it is repainted;
+-- a record is refilled only when its unit is rescanned, which dirties every
+-- container of that unit (DirtyUnit), so the old record content is never shown.
+--[==[
 -- Set of AuraKeys matching "<base>|<token>" through the client's own filter.
 local function NativeSubset(unit, base, token)
     local set, i = {}, 1
@@ -137,6 +142,75 @@ local function GetScan(unit)
             for j = 1, #list do list[j].scan = s end
         end
         scans[unit] = s
+    end
+    return s
+end
+
+]==]
+
+-- Fills set with the AuraKeys matching "<base>|<token>" through the client's own filter.
+local function NativeSubset(unit, base, token, set)
+    local i = 1
+    local filter = base .. "|" .. token
+    while true do
+        local name, _, _, _, _, _, expiration, caster = UnitAura(unit, i, filter)
+        if not name then break end
+        set[AuraKey(name, caster, expiration)] = true
+        i = i + 1
+    end
+    return set
+end
+
+local function ScanBase(s, unit, base)
+    local list, pool, i = s[base], s.pool[base], 1
+    while true do
+        local name, rank, icon, count, dispelType, duration, expiration, caster,
+              stealable, _, spellId = UnitAura(unit, i, base)
+        if not name then break end
+        local r = pool[i]
+        if not r then r = { scan = s }; pool[i] = r end
+        r.unit, r.index, r.filter, r.name, r.rank, r.icon = unit, i, base, name, rank, icon
+        r.count, r.dispelType, r.duration = count or 0, dispelType, duration or 0
+        r.expiration, r.caster, r.stealable = expiration or 0, caster, stealable
+        r.spellId, r.fromPlayer, r.harmful = spellId, IsPlayerCaster(caster), base == "HARMFUL"
+        list[i] = r
+        i = i + 1
+    end
+    for j = #list, i, -1 do list[j] = nil end
+end
+
+-- Membership in a client-side filter ("RAID", "CANCELABLE"), resolved on first
+-- use per scan and matched back onto the records by aura key.
+local function Member(r, token)
+    local field = r.harmful and "HARMFUL" or "HELPFUL"
+    local scan = r.scan
+    local key = field .. token
+    local set = scan.sets[key]
+    if not set then
+        set = {}
+        scan.sets[key] = set
+    end
+    if scan.resolved[key] ~= scan.stamp then
+        scan.resolved[key] = scan.stamp
+        NativeSubset(r.unit, field, token, wipe(set))
+    end
+    return set[AuraKey(r.name, r.caster, r.expiration)] or false
+end
+
+local function GetScan(unit)
+    local s = scans[unit]
+    if not s then
+        s = { HELPFUL = {}, HARMFUL = {}, pool = { HELPFUL = {}, HARMFUL = {} }, sets = {}, resolved = {} }
+        scans[unit] = s
+    end
+    if s.stamp ~= scanStamp then
+        s.stamp = scanStamp
+        if UnitExists(unit) then
+            ScanBase(s, unit, "HELPFUL")
+            ScanBase(s, unit, "HARMFUL")
+        else
+            wipe(s.HELPFUL); wipe(s.HARMFUL)
+        end
     end
     return s
 end
@@ -263,10 +337,17 @@ local function DefaultSort(a, b)
     return a.index < b.index
 end
 
+local reversedSorters = {}  -- EUI perf: one reversed comparator per sorter, not per call
 local function SortList(list, method, direction)
     local fn = SORTERS[method] or DefaultSort
     if direction == E.SortDirection.Reverse then
-        tsort(list, function(a, b) return fn(b, a) end)
+        -- tsort(list, function(a, b) return fn(b, a) end)
+        local rev = reversedSorters[fn]
+        if not rev then
+            rev = function(a, b) return fn(b, a) end
+            reversedSorters[fn] = rev
+        end
+        tsort(list, rev)
     else
         tsort(list, fn)
     end
@@ -484,6 +565,9 @@ end
 local CENTER_H = { TOP = true, BOTTOM = true, CENTER = true }
 local CENTER_V = { LEFT = true, RIGHT = true, CENTER = true }
 
+-- EUI perf: the layout scratch lives here and is reused each call (Layout never
+-- re-enters itself); item and line records come from pools.
+--[==[
 local function Layout(c)
     local axisV = c._axis == E.FlowLayoutAxis.Vertical
     local maxLine = c._maxLine or huge
@@ -516,6 +600,54 @@ local function Layout(c)
     for i = 1, #c._order do
         local g = c._order[i]
         local gl = g.layout or {}
+        for j = 1, g.shown do place(g.buttons[j], gl) end
+    end
+]==]
+local items, lines, itemPool, linePool = {}, {}, {}, {}
+local axisV, maxLine, line, prevGroup
+local NO_LAYOUT = {}
+
+local function NewLine(gap)
+    local ln = linePool[#lines + 1]
+    if not ln then ln = {}; linePool[#lines + 1] = ln end
+    ln.len, ln.cross, ln.gap, ln.offset = 0, 0, gap, nil
+    lines[#lines + 1] = ln
+    return ln
+end
+
+local function place(b, gl)
+    local w, h = gl.elementWidth or 20, gl.elementHeight or gl.elementWidth or 20
+    local along, cross = axisV and h or w, axisV and w or h
+    local gap = 0
+    if line.len > 0 then
+        gap = (prevGroup == gl) and (gl.elementSpacing or 0) or (gl.groupSpacing or gl.elementSpacing or 0)
+    end
+    if line.len > 0 and (line.len + gap + along > maxLine
+        or (prevGroup ~= gl and gl.forceNewLine)) then
+        local lg = (prevGroup == gl) and (gl.lineSpacing or 0) or (gl.groupLineSpacing or gl.lineSpacing or 0)
+        line = NewLine(lg)
+        gap = 0
+    end
+    b:SetSize(w, h)
+    local it = itemPool[#items + 1]
+    if not it then it = {}; itemPool[#items + 1] = it end
+    it.b, it.line, it.pos, it.along, it.crossSize = b, line, line.len + gap, along, cross
+    items[#items + 1] = it
+    line.len = line.len + gap + along
+    if cross > line.cross then line.cross = cross end
+    prevGroup = gl
+end
+
+local function Layout(c)
+    axisV = c._axis == E.FlowLayoutAxis.Vertical
+    maxLine = c._maxLine or huge
+    wipe(items); wipe(lines)
+    line = NewLine(0)
+    prevGroup = nil
+
+    for i = 1, #c._order do
+        local g = c._order[i]
+        local gl = g.layout or NO_LAYOUT
         for j = 1, g.shown do place(g.buttons[j], gl) end
     end
 

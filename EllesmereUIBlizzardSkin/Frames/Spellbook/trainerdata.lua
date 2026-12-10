@@ -622,3 +622,8 @@ DRUID={
 {80,61384,10000,53226,50516,0,0,1},
 },
 }
+-- EUI: only the player's class is ever read (book_core.lua); drop the other classes' lists
+local playerClass = select(2, UnitClass("player"))
+for classToken in pairs(addon.SpellbookTrainerData) do
+    if classToken ~= playerClass then addon.SpellbookTrainerData[classToken] = nil end
+end
