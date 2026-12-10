@@ -326,6 +326,7 @@ ns.BuildBarButtons = function(info, frame, skipProtected)
         for i = 1, info.count do
             local btn = _G["ShapeshiftButton" .. i]
             if btn then
+                btn.icon = btn.icon or _G[btn:GetName() .. "Icon"]  -- 3.3.5: named child, no .icon key
                 btn.cooldown = btn.cooldown or _G[btn:GetName() .. "Cooldown"]
                 ns.AttachCountdown(btn.cooldown)
                 if not skipProtected then

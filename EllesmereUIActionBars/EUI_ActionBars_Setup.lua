@@ -1597,7 +1597,10 @@ function EAB:FinishSetup()
         -- StanceBar:Update() unless the mouse and keyboard bars are on, so the
         -- reused StanceButtons get no icon until a form changes. Paint the
         -- icons here as its UpdateState does, never on the cooldown event.
-        local paintIcons = event ~= "UPDATE_SHAPESHIFT_COOLDOWN" and EllesmereUI.PadGamepadUI()
+        -- local paintIcons = event ~= "UPDATE_SHAPESHIFT_COOLDOWN" and EllesmereUI.PadGamepadUI()
+        -- 3.3.5a: ShapeshiftBar_Update (the only icon painter) runs off the hidden
+        -- ShapeshiftBarFrame's events, which HideBlizzardBars unregisters: paint always.
+        local paintIcons = event ~= "UPDATE_SHAPESHIFT_COOLDOWN"
         local numForms = GetNumShapeshiftForms()
         for i = 1, numForms do
             local btn = _G["ShapeshiftButton" .. i]

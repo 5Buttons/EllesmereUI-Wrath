@@ -47,5 +47,11 @@ return {
         H.out("  state-visibility " .. tostring(sd) .. " / statedriver " .. tostring(bar and bar:GetAttribute("_onstate-visibility") ~= nil))
         H.expect(bar and bar:IsVisible(), "stance bar hidden with 7 forms")
         H.expect(shown == 7, "expected 7 visible stance buttons, got " .. shown)
+        -- 2026-12-10: bar showed but the buttons had no icons.
+        for i = 1, 7 do
+            local ic = G["ShapeshiftButton" .. i .. "Icon"]
+            local tex = ic and ic:GetTexture()
+            H.expect(tex and tex:lower():find("devotionaura"), "stance button " .. i .. " icon " .. tostring(tex))
+        end
     end,
 }
