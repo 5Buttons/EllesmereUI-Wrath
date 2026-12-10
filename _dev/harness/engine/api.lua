@@ -834,6 +834,54 @@ end
 function G.IsPassiveSpell() return nil end
 function G.HasPetSpells() return nil end
 
+-- Mailbox: three letters (gold, two items, a C.O.D. package). Taking money or
+-- items changes the box; an emptied non-text letter is deleted as on the server.
+-- Shapes from MailInfo_Scripts.cpp: GetInboxHeaderInfo 14 values, empty
+-- GetSendMailItem nil, nil, 0, 0.
+H.mailbox = {
+    { sender = "Auctionhouse", subject = "Auction successful: Frostweave Cloth", money = 250000,
+      cod = 0, items = {} },
+    { sender = "Thrall", subject = "Gifts", money = 0, cod = 0,
+      items = { { "Hearthstone", "INV_Misc_Rune_01", 1 }, { "Frostweave Cloth", "INV_Fabric_Frostweave", 20 } } },
+    { sender = "Gnomebank", subject = "Pay me", money = 0, cod = 500,
+      items = { { "Runecloth", "INV_Fabric_Runecloth", 5 } } },
+}
+local function Mail(i) return H.mailbox[i] end
+local function Settle(i)
+    local m = Mail(i)
+    if m and m.money == 0 and #m.items == 0 then table.remove(H.mailbox, i) end
+end
+function G.GetInboxNumItems() return #H.mailbox, #H.mailbox end
+function G.GetInboxHeaderInfo(i)
+    local m = Mail(i)
+    if not m then return nil, nil, nil, nil, 0, 0, 0, nil, nil, nil, nil, nil, nil, nil end
+    local first = m.items[1]
+    return first and Icon(first[2]) or nil, "Interface\\Icons\\INV_Letter_15", m.sender, m.subject,
+        m.money, m.cod, 12.5, #m.items > 0 and #m.items or nil, m.read, nil, nil, 1, nil,
+        first and first[3] or nil
+end
+function G.GetInboxItem(i, j)
+    local it = Mail(i) and Mail(i).items[j]
+    if it then return it[1], Icon(it[2]), it[3], 1, 1 end
+end
+function G.GetInboxItemLink() return nil end
+function G.TakeInboxMoney(i)
+    local m = Mail(i); if not m then return end
+    H.mailTaken = (H.mailTaken or 0) + m.money
+    m.money = 0; Settle(i)
+end
+function G.TakeInboxItem(i, j)
+    local m = Mail(i); if not (m and m.items[j]) then return end
+    if m.cod > 0 then return end
+    table.remove(m.items, j); H.itemsTaken = (H.itemsTaken or 0) + 1
+    Settle(i)
+end
+function G.InboxItemCanDelete() return 1 end
+function G.GetSendMailItem() return nil, nil, 0, 0 end
+function G.GetSendMailPrice() return 30 end
+function G.GetSendMailMoney() return 0 end
+function G.GetSendMailCOD() return 0 end
+
 -- Scenario overrides: H.config.stubs = { GetMoney = function() return 5 end }
 for k, fn in pairs(cfg.stubs or {}) do G[k] = fn end
 

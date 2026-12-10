@@ -442,6 +442,58 @@ return {
             "spell book close button not skinned")
         H.call(G.ToggleSpellBook, "spell")
 
+        -- Mail (EUI_Mail335): flat rows, no crest, white unread sender, boxed
+        -- arrows, Open All empties every letter but the C.O.D. one.
+        H.phase = "mail"
+        H.call(G.ShowUIPanel, G.MailFrame)
+        H.call(G.MailFrameTab_OnClick, nil, 1)
+        H.call(G.InboxFrame_Update)
+        H.run(0.2)
+        do
+            local row = G.MailItem1
+            local crest = 0
+            for _, r in ipairs({ row:GetRegions() }) do
+                local p = r:GetObjectType() == "Texture" and r:IsShown() and r:GetTexture()
+                if type(p) == "string" and p:find("MailItemBorder", 1, true) then crest = crest + 1 end
+            end
+            H.expect(crest == 0, "mail row still shows the MailItemBorder crest")
+            local d = WSkin.FFD[row]
+            H.expect(d and d.plate and d.plate:IsShown(), "filled mail row has no plate")
+            local d4 = WSkin.FFD[G.MailItem4]
+            H.expect(d4 and d4.plate and not d4.plate:IsShown(), "empty mail row shows a plate")
+            local r, g, b = G.MailItem1Sender:GetTextColor()
+            H.expect(r > 0.95 and g > 0.95 and b > 0.95, "unread sender is not white")
+            H.expect(G.MailItem1ButtonSlot:GetAlpha() == 0, "empty-slot art under the mail icon")
+            local pd = WSkin.FFD[G.InboxPrevPageButton]
+            H.expect(pd and pd.block, "inbox page buttons not boxed")
+            local labels = 0
+            for _, rg in ipairs({ G.InboxNextPageButton:GetRegions() }) do
+                if rg:GetObjectType() == "FontString" and rg:IsShown() then labels = labels + 1 end
+            end
+            H.expect(labels == 0, "NEXT label still beside the page button")
+            local oa = G.EUIMailOpenAllButton
+            H.expect(oa and oa:IsVisible(), "no Open All button")
+            if oa then
+                H.call(oa:GetScript("OnClick"), oa)
+                H.run(5)
+                H.out(("  open all: %d copper, %d items, %d letters left"):format(
+                    H.mailTaken or 0, H.itemsTaken or 0, #H.mailbox))
+                H.expect((H.mailTaken or 0) == 250000 and (H.itemsTaken or 0) == 2,
+                    "Open All did not take the gold and both items")
+                H.expect(#H.mailbox == 1 and H.mailbox[1].cod > 0, "Open All touched the C.O.D. letter")
+            end
+            H.call(G.MailFrameTab_OnClick, nil, 2)
+            H.run(0.2)
+            H.expect(WSkin.FFD[G.SendMailAttachment1] and WSkin.FFD[G.SendMailAttachment1].mail335,
+                "send attachment slots not boxed")
+            H.call(G.HideUIPanel, G.MailFrame)
+            H.call(G.ShowUIPanel, G.OpenMailFrame)
+            H.run(0.2)
+            local nt = G.OpenMailAttachmentButton1:GetNormalTexture()
+            H.expect(nt and nt:GetAlpha() == 0, "open-mail attachment keeps its quickslot art")
+            H.call(G.HideUIPanel, G.OpenMailFrame)
+        end
+
         H.phase = "options"
         H.slash("/eui")
         H.run(1)
