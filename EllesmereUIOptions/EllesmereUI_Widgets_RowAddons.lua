@@ -254,6 +254,10 @@ end
 -- tip with it, unseen: the next change shows it again. A pulse stops with it.
 local function CogHidden(self)
     if self == cogTipCog then HideCogTip() end
+    -- self._euiCogPulse:Stop()
+    -- 3.3.5: a recycled cog (frame pool, fields already wiped) can still get
+    -- this OnHide when its old row is hidden: nothing of the cog left to stop
+    if not self._euiCogPulse then return end
     self._euiCogPulse:Stop()
     if self._euiSearchHit then
         self._euiSearchHit = nil

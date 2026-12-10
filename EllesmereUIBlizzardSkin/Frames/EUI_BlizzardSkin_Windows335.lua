@@ -183,6 +183,25 @@ do
             row.description:SetTextColor(c, c, c, 1)
         end
         if row.reward then row.reward:SetVertexColor(1, 0.82, 0) end
+        -- earned rows brighter (wish 2026-12-10: "still dimmed"): a lighter
+        -- card, retail's warm gold title, full white description with a
+        -- shadow, bright date and points; unearned stay grey on the dark card
+        local d = WSkin.GetFFD(row)
+        if d.plate then
+            if earned then d.plate:SetTexture(0.2, 0.2, 0.2, 0.95) else d.plate:SetTexture(0.12, 0.12, 0.12, 0.9) end
+        end
+        if row.label and earned then row.label:SetTextColor(1, 0.85, 0.35) end
+        if row.description then
+            row.description:SetShadowOffset(1, -1)
+            row.description:SetShadowColor(0, 0, 0, 1)
+        end
+        if row.dateCompleted then
+            if earned then row.dateCompleted:SetTextColor(1, 0.9, 0.55) else row.dateCompleted:SetTextColor(0.6, 0.6, 0.6) end
+        end
+        if row.shield and row.shield.points then
+            local c = earned and 1 or 0.65
+            row.shield.points:SetVertexColor(c, c, c)
+        end
     end
 
     local function Row(row)
@@ -194,7 +213,7 @@ do
             d.plate:SetAllPoints(row)
             WSkin.AddBorder(row)
         end
-        d.plate:SetTexture(0.15, 0.15, 0.15, 0.9)
+        -- d.plate:SetTexture(0.15, 0.15, 0.15, 0.9)   -- per state in RowText now
         RowIcon(row.icon)
         -- earned rows as on retail: gold title, white text; the rest grey
         if row.Saturate and not d.textHooked then
@@ -293,6 +312,11 @@ do
             filter:ClearAllPoints()
             filter:SetPoint("TOPRIGHT", f, "TOPRIGHT", -36 - 140 - 14, 10)
         end
+        -- AchievementFrameHeader (726x106, enableMouse) covers the box's spot
+        -- and took every click (2026-12-10 "search bar doesn't work"): above it
+        local hdr = _G.AchievementFrameHeader
+        eb:SetFrameLevel(math.max(f:GetFrameLevel(), hdr and hdr:GetFrameLevel() or 0) + 10)
+        if filter then filter:SetFrameLevel(eb:GetFrameLevel()) end
         eb:SetAutoFocus(false)
         eb:SetFontObject(ChatFontNormal)
         eb:SetTextInsets(6, 18, 0, 0)
@@ -435,6 +459,30 @@ do
                 Row(button)
                 RowText(button)
             end)
+            -- Statistics (wish 2026-12-10 "not bright enough"): white house
+            -- font for name and value, a shadow, a size up; the yellow
+            -- stripes softer so the text stands out; headers gold
+            hooksecurefunc("AchievementFrameStats_SetStat", function(button)
+                local fs = button.text or _G[button:GetName() .. "Text"]
+                if fs then
+                    WSkin.Font(fs, 1, 1, 1, 12)
+                    fs:SetShadowColor(0, 0, 0, 1); fs:SetShadowOffset(1, -1)
+                end
+                if button.value then
+                    WSkin.Font(button.value, nil, nil, nil, 12)
+                    button.value:SetVertexColor(1, 1, 1)
+                    button.value:SetShadowColor(0, 0, 0, 1); button.value:SetShadowOffset(1, -1)
+                end
+                if button.background and button.background:GetBlendMode() == "BLEND" then
+                    button.background:SetAlpha(0.45)
+                end
+            end)
+            hooksecurefunc("AchievementFrameStats_SetHeader", function(button)
+                if button.title then
+                    WSkin.Font(button.title, 1, 0.82, 0, 14)
+                    button.title:SetShadowColor(0, 0, 0, 1); button.title:SetShadowOffset(1, -1)
+                end
+            end)
         end
     end
 end
@@ -480,6 +528,124 @@ do
     end
 end
 
+-- Quest text on the dark plate (wish 2026-12-10 "the quest text is hard to
+-- read"): 3.3.5 writes it in parchment colours (dark brown headings, black
+-- text, objectives 0/0.2 grey). Post-hooks on every function that paints it
+-- (QuestInfo for the log and the NPC window, QuestFrame_Set*TextColor for the
+-- greeting and progress pages): gold headings, light text, done objectives
+-- grey, all with a shadow.
+local QuestText
+do
+    local HEAD = { 1, 0.82, 0 }
+    local TEXT = { 0.92, 0.92, 0.92 }
+    local DONE = { 0.55, 0.55, 0.55 }
+    local function Paint(fs, c)
+        if not fs then return end
+        fs:SetTextColor(c[1], c[2], c[3])
+        fs:SetShadowColor(0, 0, 0, 1)
+        fs:SetShadowOffset(1, -1)
+    end
+    local HEADS = { "QuestInfoTitleHeader", "QuestInfoDescriptionHeader", "QuestInfoObjectivesHeader",
+        "QuestInfoRewardsHeader", "QuestProgressTitleText", "QuestTitleText" }
+    local TEXTS = { "QuestInfoDescriptionText", "QuestInfoObjectivesText", "QuestInfoGroupSize",
+        "QuestInfoRewardText", "QuestInfoItemChooseText", "QuestInfoItemReceiveText",
+        "QuestInfoSpellLearnText", "QuestInfoHonorFrameReceiveText", "QuestInfoArenaPointsFrameReceiveText",
+        "QuestInfoTalentFrameReceiveText", "QuestInfoXPFrameReceiveText", "QuestInfoTimerText",
+        "QuestInfoReputationText", "QuestInfoPlayerTitleText", "QuestProgressText",
+        "QuestProgressRequiredItemsText", "GreetingText", "CurrentQuestsText", "AvailableQuestsText",
+        "QuestDetailObjectiveTitleText" }
+    local function All()
+        for _, n in ipairs(HEADS) do Paint(_G[n], HEAD) end
+        for _, n in ipairs(TEXTS) do Paint(_G[n], TEXT) end
+    end
+    local function Objectives()
+        for i = 1, (MAX_OBJECTIVES or 10) do
+            local o = _G["QuestInfoObjective" .. i]
+            if not o then break end
+            -- Blizzard: 0.2 grey for done, black for open
+            local r = o:GetTextColor()
+            Paint(o, (r and r > 0.1) and DONE or TEXT)
+        end
+    end
+    local function Money(fs)
+        if not fs then return end
+        local r = fs:GetTextColor()
+        Paint(fs, (r and r > 0.1) and DONE or TEXT)
+    end
+    local hooked
+    QuestText = function()
+        All()
+        if hooked then return end
+        hooked = true
+        hooksecurefunc("QuestInfo_Display", function() All(); Objectives() end)
+        hooksecurefunc("QuestInfo_ShowObjectives", Objectives)
+        hooksecurefunc("QuestInfo_ShowRequiredMoney", function() Money(_G.QuestInfoRequiredMoneyText) end)
+        hooksecurefunc("QuestFrameProgressItems_Update", function() Money(_G.QuestProgressRequiredMoneyText) end)
+        hooksecurefunc("QuestFrame_SetTitleTextColor", function(fs) Paint(fs, HEAD) end)
+        hooksecurefunc("QuestFrame_SetTextColor", function(fs) Paint(fs, TEXT) end)
+    end
+end
+
+-- PvP window (wish 2026-12-10 "better skinning for pvp tab"): the 3.3.5 sheet
+-- (UI-Character-PVP: crossed swords, header bars, team frames) goes through
+-- the art list; here dark cards in its place: the honor and arena headers, the
+-- kills/honor table, the three arena teams. The portrait goes, labels white.
+local PvPExtras
+do
+    local Theme = WSkin.Theme
+    local function Card(parent, x1, y1, x2, y2, rel)
+        local c = CreateFrame("Frame", nil, parent)
+        c:SetFrameLevel(parent:GetFrameLevel())
+        c:SetPoint("TOPLEFT", rel or parent, "TOPLEFT", x1, y1)
+        c:SetPoint("BOTTOMRIGHT", rel or parent, "TOPLEFT", x2, y2)
+        local bg = WSkin.SolidTex(c, "BACKGROUND", Theme.bgR + 0.04, Theme.bgG + 0.04, Theme.bgB + 0.04, 0.9, -7)
+        bg:SetAllPoints(c)
+        WSkin.AddBorder(c)
+        return c
+    end
+    local done
+    PvPExtras = function(f)
+        if _G.PVPFramePortrait then _G.PVPFramePortrait:SetAlpha(0) end
+        if done then return end
+        done = true
+        local pvp = _G.PVPFrame
+        if not pvp then return end
+        -- the 384-wide sheet's content runs 22..342; header rows from its art
+        Card(pvp, 22, -36, 342, -58)    -- HONOR: n
+        Card(pvp, 22, -62, 342, -126)   -- today / yesterday / lifetime
+        Card(pvp, 22, -129, 342, -151)  -- ARENA: n
+        for i = 1, 3 do
+            local team = _G["PVPTeam" .. i]
+            if team then
+                local c = CreateFrame("Frame", nil, team)
+                c:SetFrameLevel(team:GetFrameLevel())
+                c:SetPoint("TOPLEFT", team, "TOPLEFT", -34, 0)
+                c:SetPoint("BOTTOMRIGHT", team, "BOTTOMRIGHT", 0, 0)
+                local bg = WSkin.SolidTex(c, "BACKGROUND", Theme.bgR + 0.04, Theme.bgG + 0.04, Theme.bgB + 0.04, 0.9, -7)
+                bg:SetAllPoints(c)
+                WSkin.AddBorder(c)
+                local hl = WSkin.SolidTex(team, "HIGHLIGHT", 1, 1, 1, 0.06)
+                hl:SetAllPoints(c)
+                local tt = _G["PVPTeam" .. i .. "TeamType"]
+                if tt then WSkin.Font(tt, 0.5, 0.5, 0.5, 16) end
+            end
+        end
+        for _, n in ipairs({ "PVPFrameHonorLabel", "PVPFrameArenaLabel", "PVPHonorTodayLabel",
+            "PVPHonorYesterdayLabel", "PVPHonorLifetimeLabel" }) do
+            local fs = _G[n]
+            if fs then WSkin.Font(fs); WSkin.White(fs) end
+        end
+        for _, n in ipairs({ "PVPHonorKillsLabel", "PVPHonorHonorLabel" }) do
+            if _G[n] then WSkin.Font(_G[n], 0.7, 0.7, 0.7) end
+        end
+    end
+end
+
+-- Dungeon finder (wish 2026-12-10): UI-LFG-FRAME (the eye portrait ring, the
+-- role strip and the bottom bar art) and the paper are 3.3.5 chrome.
+local LFD_ART = { "ui-lfg-frame", "ui-lfg-background-questpaper", "ui-lfg-separator", "ui-lfg-filigree" }
+local PVP_ART = { "ui-character-pvp" }   -- the sheet and its -elements atlas
+
 local CALENDAR_ART = {
     "calendarframe_", "calendarshadows", "dialogbox-header", "dialogbox-divider",
 }
@@ -494,8 +660,10 @@ local WINDOWS = {
     { key = "gossip", frames = {
         { "GossipFrame", { 11, 12, 32, 62 }, title = { "GossipFrameNpcNameText" } } } },
     { key = "quest", frames = {
-        { "QuestFrame", { 11, 12, 32, 62 }, title = { "QuestFrameNpcNameText" } },
-        { "QuestLogFrame", { 11, 12, 1, 11 }, title = { "QuestLogTitleText" } } } },
+        { "QuestFrame", { 11, 12, 32, 62 }, title = { "QuestFrameNpcNameText" },
+          after = function() return QuestText() end },
+        { "QuestLogFrame", { 11, 12, 1, 11 }, title = { "QuestLogTitleText" },
+          after = function() return QuestText() end } } },
     { key = "itemtext", frames = {
         { "ItemTextFrame", STD, title = { "ItemTextTitleText" } } } },
     { key = "dressup", frames = {
@@ -560,10 +728,14 @@ local WINDOWS = {
         { "GuildControlPopupFrame", { 4, 6, 27, 27 }, backdrops = true } } },
     -- Retail's group finder holds the PvP window too: the LFG card covers both.
     { key = "lfg", frames = {
-        { "PVPParentFrame", STD, tabs = "PVPParentFrameTab", backdrops = true },
-        { "PVPTeamDetails", nil, backdrops = true },
+        -- { "PVPParentFrame", STD, tabs = "PVPParentFrameTab", backdrops = true },
+        { "PVPParentFrame", STD, tabs = "PVPParentFrameTab", backdrops = true, art = PVP_ART,
+          after = function(f) return PvPExtras(f) end },
+        -- { "PVPTeamDetails", nil, backdrops = true },
+        { "PVPTeamDetails", nil, backdrops = true, art = PVP_ART },
         { "BattlefieldFrame", STD, backdrops = true },
-        { "LFDParentFrame", { 11, 12, 3, 4 }, backdrops = true, icons = true },
+        -- { "LFDParentFrame", { 11, 12, 3, 4 }, backdrops = true, icons = true },
+        { "LFDParentFrame", { 11, 12, 3, 4 }, backdrops = true, icons = true, art = LFD_ART },
         { "LFRParentFrame", { 11, 12, 3, 4 }, tabs = "LFRParentFrameTab", backdrops = true } } },
     { key = "gamemenu", frames = {
         { "GameMenuFrame", nil, art = { "dialogbox-header" }, backdrops = true,

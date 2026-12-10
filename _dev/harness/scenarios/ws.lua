@@ -116,7 +116,8 @@ return {
             H.expect(not row.icon.texture:IsDesaturated(), "earned achievement icon still grey")
             H.call(row.Saturate, row)
             local lr, lg, lb = row.label:GetTextColor()
-            H.expect(lr > 0.9 and lb < 0.1, "earned achievement title not gold")
+            -- H.expect(lr > 0.9 and lb < 0.1, "earned achievement title not gold")
+            H.expect(lr > 0.9 and lg > 0.8 and lb < 0.4, "earned achievement title not gold")   -- retail 1/0.85/0.35
             H.expect(select(1, row.description:GetTextColor()) > 0.9, "earned achievement text not white")
             H.call(row.Desaturate, row)
             H.expect(select(1, row.label:GetTextColor()) < 0.7, "unearned achievement title not grey")
@@ -567,6 +568,42 @@ return {
                 H.call(G._EFR_SyncAutoAccept)
             end
             H.call(G.ToggleFriendsFrame, 1)
+        end
+
+        -- 2026-12-10: achievement search clickable, quest text light, PvP / LFD art gone
+        H.phase = "achievement search level"
+        do
+            local eb, hdr = G.EUIAchievementSearchBox, G.AchievementFrameHeader
+            H.expect(eb and hdr and eb:GetFrameLevel() > hdr:GetFrameLevel(),
+                "the search box sits under AchievementFrameHeader (clicks never reach it)")
+        end
+        H.phase = "quest text"
+        do
+            H.call(G.ShowUIPanel, G.QuestLogFrame)
+            H.run(0.2)
+            H.call(G.QuestInfo_Display, G.QUEST_TEMPLATE_LOG, G.QuestLogDetailScrollChildFrame, nil, nil, "Parchment")
+            H.run(0.1)
+            local r, g, b = G.QuestInfoDescriptionText:GetTextColor()
+            H.out(("  quest description colour %.2f %.2f %.2f"):format(r, g, b))
+            H.expect(r > 0.8 and g > 0.8 and b > 0.8, "quest description text still dark")
+            local hr, hg, hb = G.QuestInfoTitleHeader:GetTextColor()
+            H.expect(hr > 0.9 and hg > 0.7 and hb < 0.2, "quest title not gold")
+            H.call(G.HideUIPanel, G.QuestLogFrame)
+            H.run(0.2)
+        end
+        H.phase = "pvp + lfd"
+        do
+            H.call(G.ShowUIPanel, G.PVPParentFrame)
+            H.run(0.3)
+            H.expect(G.PVPFrameBackground:GetAlpha() == 0, "PvP sheet art still drawn")
+            H.expect(G.PVPTeam1Top:GetAlpha() == 0, "arena team frame art still drawn")
+            H.call(G.HideUIPanel, G.PVPParentFrame)
+            H.run(0.2)
+            H.call(G.ShowUIPanel, G.LFDParentFrame)
+            H.run(0.3)
+            H.expect(G.LFDQueueFrameLayout:GetAlpha() == 0, "LFD frame art (eye ring, role strip) still drawn")
+            H.call(G.HideUIPanel, G.LFDParentFrame)
+            H.run(0.2)
         end
 
         H.phase = "options"

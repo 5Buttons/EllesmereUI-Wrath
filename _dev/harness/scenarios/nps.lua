@@ -212,6 +212,31 @@ return {
         H.fireEvent("PLAYER_FOCUS_CHANGED")
         H.run(0.3)
 
+        -- Class cache (2026-12-10): a friendly player's plate is blue, no class in
+        -- it; once the player was the mouseover its plate keeps the class.
+        H.phase = "class cache"
+        do
+            local p5 = NativePlate("Jaina", 80, 20000, 20000, 0, 0, 1)
+            H.run(0.3)
+            local E = G.EUI_ENV
+            H.expect(p5.unit, "the friendly player's plate has no token")
+            if p5.unit then
+                local _, before = E.UnitClass(p5.unit)
+                H.expect(before == nil, "an unseen friendly player has a class: " .. tostring(before))
+                H.units.mouseover = { name = "Jaina", isPlayer = true, class = "Mage", classFile = "MAGE", classId = 8,
+                                      health = 20000, healthMax = 20000, reaction = 5 }
+                H.fireEvent("UPDATE_MOUSEOVER_UNIT")
+                H.units.mouseover = nil
+                H.run(0.3)
+                local _, after = E.UnitClass(p5.unit)
+                H.out("  Jaina after mouseover: " .. tostring(after))
+                H.expect(after == "MAGE", "the mouseover's class is not cached for its plate: " .. tostring(after))
+                H.expect(E.UnitName(p5.unit) == "Jaina", "the plate name reads our own level-prefixed text: " .. tostring(E.UnitName(p5.unit)))
+            end
+            p5:Hide()
+            H.run(0.2)
+        end
+
         H.phase = "plates leave"
         p2:Hide(); p3:Hide()
         H.run(0.5)
