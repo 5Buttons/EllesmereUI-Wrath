@@ -19,7 +19,13 @@ return {
     enable = { "!!!ClassicAPI", "EllesmereUI", "EllesmereUIOptions", "EllesmereUILocales",
                "EllesmereUIBlizzardSkin", "EllesmereUIFriends" },
     tested = { "EllesmereUI", "EllesmereUIOptions", "EllesmereUIBlizzardSkin", "EllesmereUIFriends" },
-    savedVariables = { wtf = "C:/Games/Chromiefresh/WTF" },
+    -- savedVariables = { wtf = "C:/Games/Chromiefresh/WTF" },
+    -- the user's WTF may set the charsheet card to Blizz Default; this scenario tests the EUI sheet
+    savedVariables = { wtf = "C:/Games/Chromiefresh/WTF", edit = function(var, G)
+        if var == "EllesmereUIDB" and G.EllesmereUIDB.blizzWindowSkinStyles then
+            G.EllesmereUIDB.blizzWindowSkinStyles.charsheet = nil
+        end
+    end },
     player = { class = "Hunter", classFile = "HUNTER", classId = 3,
                race = "Orc", raceFile = "Orc", level = 80 },
     run = function(H)

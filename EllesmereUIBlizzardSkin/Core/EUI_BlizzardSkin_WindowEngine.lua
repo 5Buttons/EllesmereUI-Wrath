@@ -179,7 +179,9 @@ local registrationWindow
 -- control callback. Restore the previous owner even when a callback fails.
 function WSkin.WindowCallback(winKey, fn)
     return function(...)
-        if WSkin.GetStyle(winKey) == "off" then return end
+        -- if WSkin.GetStyle(winKey) == "off" then return end
+        local style = WSkin.GetStyle(winKey)
+        if style == "off" or style == "blizzard" then return end   -- see StyleOff
         local previous = registrationWindow
         registrationWindow = winKey
         local ok, err = pcall(fn, ...)
@@ -3075,8 +3077,16 @@ end
 -------------------------------------------------------------------------------
 local _windows = {}
 
+-- 3.3.5a: Blizz Default ("blizzard", the character sheet card's choice) is
+-- no skin as well: retail's own sheet read it, the port's rebuilt sheet
+-- (EUI_CharacterSheet335.lua) only saw "off" and stayed on (2026-12-10).
+local function StyleOff(style)
+    return style == "off" or style == "blizzard"
+end
+WSkin.StyleOff = StyleOff
 local function WindowOn(winKey)
-    return WSkin.GetStyle(winKey) ~= "off"
+    -- return WSkin.GetStyle(winKey) ~= "off"
+    return not StyleOff(WSkin.GetStyle(winKey))
 end
 
 local function TryApply(entry)
