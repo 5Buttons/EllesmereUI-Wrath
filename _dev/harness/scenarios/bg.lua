@@ -310,6 +310,22 @@ return {
         H.phase = "options"
         H.slash("/eui")
         H.run(1)
+        -- Sell Junk (2026-12-10 BugSack: C_Container.GetContainerItemPurchaseInfo
+        -- missing): the grey pelt in slot 5 goes, the refund check runs on 3.3.5
+        H.phase = "sell junk"
+        do
+            local used = {}
+            local oUse = G.UseContainerItem
+            G.UseContainerItem = function(bag, slot) used[#used + 1] = bag * 1000 + slot end
+            G.EUI_Bags._junkSelling = false
+            H.call(G.EUI_Bags.SellJunk, G.EUI_Bags, true)
+            H.run(0.5)
+            H.out("  sold slots: " .. table.concat(used, ","))
+            H.expect(used[1] == 5, "Sell Junk did not sell the grey pelt")
+            G.UseContainerItem = oUse
+            H.run(2.5)
+        end
+        H.run(1)
         local modules = H.addonByName.ellesmereui.ns.modules or {}
         local pages = 0
         for key, m in pairs(modules) do
