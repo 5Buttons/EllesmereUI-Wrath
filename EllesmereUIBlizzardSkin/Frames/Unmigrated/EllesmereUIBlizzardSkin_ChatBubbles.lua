@@ -14,6 +14,16 @@ local PP = EUI.PP
 -- forbidden: we stay away and hand the switches back, as PLAYER_LOGOUT does for any we still
 -- hold, so disabling the addon cannot strand one. What we draw is the bubble's OWN text, so
 -- whatever the client formatted into it carries over. Nothing runs while off.
+--
+-- 3.3.5a (Ui/ChatBubbleFrame.cpp, Unit_C.cpp ChatBubbleShow): there is no C_ChatBubbles and
+-- nothing is forbidden, instances included. A bubble is an unnamed CGChatBubbleFrame child of
+-- WorldFrame that holds the chrome (an engine backdrop with ChatBubble-Background plus a tail
+-- texture) and the FontString itself, with no inner child. We find them by scanning new
+-- WorldFrame children when a chat line arrives (idea from ElvUI 3.3.5's ChatBubbles, no code).
+-- The engine drives the FRAME alpha for its fades, so the chrome is blanked per region
+-- (region SetAlpha is the vertex alpha, which the fade never writes). Bubbles exist only for
+-- say, yell, party, party leader, monster say and monster yell, and the switches are only
+-- chatBubbles and chatBubblesParty.
 
 local C_CVar, C_Timer = C_CVar, C_Timer
 local InCombatLockdown, IsInInstance, GetTime = InCombatLockdown, IsInInstance, GetTime
@@ -29,7 +39,9 @@ local WHITE = "Interface\\Buttons\\WHITE8X8"
 -- finds its line.
 local RECENT_MAX = 16
 -- Next-frame passes after a line arrives, for a bubble built on a frame not hooked yet.
-local RETRY_TRIES = 2
+-- local RETRY_TRIES = 2
+-- 3.3.5a: a new bubble is only shown on the engine's next world update, so give it a frame more.
+local RETRY_TRIES = 3
 
 -- Blizzard's three bubble switches. chatBubbles is taken over as soon as any of say, yell,
 -- emotes or NPC lines is ticked, since that is what the feature exists to restyle and there
@@ -37,7 +49,8 @@ local RETRY_TRIES = 2
 -- nothing left for it to draw. The party and raid switches stay the player's own call, taken
 -- over only while the matching channel is ticked, and SeedChannels seeds those two ticks from
 -- the switches themselves. All three are handed back the way they were found.
-local BLIZZ_CVARS = { "chatBubbles", "chatBubblesParty", "chatBubblesRaid" }
+-- local BLIZZ_CVARS = { "chatBubbles", "chatBubblesParty", "chatBubblesRaid" }
+local BLIZZ_CVARS = { "chatBubbles", "chatBubblesParty" }   -- 3.3.5a: no raid switch
 
 -- Chat event -> the setting key that decides whether we draw it. Guild is absent on purpose:
 -- Blizzard draws no bubble for guild chat, so there is no frame to ride and no position to
@@ -49,16 +62,16 @@ local EVENT_CHANNEL = {
     CHAT_MSG_YELL                 = "yell",
     CHAT_MSG_PARTY                = "party",
     CHAT_MSG_PARTY_LEADER         = "party",
-    CHAT_MSG_INSTANCE_CHAT        = "party",
-    CHAT_MSG_INSTANCE_CHAT_LEADER = "party",
-    CHAT_MSG_RAID                 = "raid",
-    CHAT_MSG_RAID_LEADER          = "raid",
+    -- CHAT_MSG_INSTANCE_CHAT        = "party",   -- 3.3.5a: no bubble for this one
+    -- CHAT_MSG_INSTANCE_CHAT_LEADER = "party",   -- 3.3.5a: no bubble for this one
+    -- CHAT_MSG_RAID                 = "raid",   -- 3.3.5a: no bubble for this one
+    -- CHAT_MSG_RAID_LEADER          = "raid",   -- 3.3.5a: no bubble for this one
     CHAT_MSG_MONSTER_SAY          = "npc",
     CHAT_MSG_MONSTER_YELL         = "npc",
-    CHAT_MSG_MONSTER_EMOTE        = "npc",
-    CHAT_MSG_MONSTER_PARTY        = "npc",
-    CHAT_MSG_MONSTER_WHISPER      = "npc",
-    CHAT_MSG_EMOTE                = "emote",
+    -- CHAT_MSG_MONSTER_EMOTE        = "npc",   -- 3.3.5a: no bubble for this one
+    -- CHAT_MSG_MONSTER_PARTY        = "npc",   -- 3.3.5a: no bubble for this one
+    -- CHAT_MSG_MONSTER_WHISPER      = "npc",   -- 3.3.5a: no bubble for this one
+    -- CHAT_MSG_EMOTE                = "emote",   -- 3.3.5a: no bubble for this one
 }
 
 local CB = {}
@@ -145,6 +158,7 @@ local ours = {}               -- Blizzard bubble frame -> our frame, while both 
 local WEAK_KEYS = { __mode = "k" }
 local hooked = setmetatable({}, WEAK_KEYS)   -- frame -> true, hooks are for the session
 local childOf = setmetatable({}, WEAK_KEYS)  -- frame -> its templated child
+local fsOf = setmetatable({}, WEAK_KEYS)     -- 3.3.5a: bubble frame -> its FontString region
 -- One frame of ours per engine frame, built on first claim and kept. Blizzard recycles a
 -- small set, so this is bounded by their pool.
 local overlay = setmetatable({}, WEAK_KEYS)
@@ -278,6 +292,7 @@ local _partsOuter, _partsChild, _partsFS
 -- and reading child.String are each an index into a Blizzard frame, and indexing one that has
 -- been reclassified as forbidden raises right there, before a pcall wrapped around the call
 -- alone could catch it. The child lookup runs on every BlizzParts call, not only on the first.
+--[[ retail: outer -> templated child -> .String
 local function RawResolveParts()
     if not _partsChild then
         -- Resolved once: GetChildren hands back every child as varargs and allocates on every
@@ -298,6 +313,35 @@ local function BlizzParts(outer)
     -- than remembered as broken.
     childOf[outer] = child
     return child, fs
+end
+]]
+
+-- 3.3.5a: the bubble frame is its own "child" (it carries the chrome) and the text is one of
+-- its regions. Resolved once per frame: the engine keeps the same FontString for its life.
+local function RawResolveParts()
+    local n = _partsOuter:GetNumRegions()
+    for i = 1, n do
+        local r = select(i, _partsOuter:GetRegions())
+        if r and r:IsObjectType("FontString") then
+            _partsFS = r
+            return
+        end
+    end
+end
+
+local function BlizzParts(outer)
+    if not outer then return nil, nil end
+    local fs = fsOf[outer]
+    if not fs then
+        _partsOuter, _partsFS = outer, nil
+        pcall(RawResolveParts)
+        fs = _partsFS
+        _partsOuter, _partsFS = nil, nil
+        if not fs then return nil, nil end
+        fsOf[outer] = fs
+        childOf[outer] = outer
+    end
+    return outer, fs
 end
 
 local _readFS, _readOut
@@ -343,8 +387,18 @@ end
 
 local _alphaFrame, _alphaValue
 
+-- local function RawSetAlpha()
+--     _alphaFrame:SetAlpha(_alphaValue)
+-- end
+-- 3.3.5a: the engine rewrites the frame alpha on every fade step, so every region (backdrop
+-- pieces, tail, text) gets the alpha instead. The text's colour is reset by the engine on each
+-- new line (Initialize), which is before the OnShow that claims it again.
 local function RawSetAlpha()
-    _alphaFrame:SetAlpha(_alphaValue)
+    local n = _alphaFrame:GetNumRegions()
+    for i = 1, n do
+        local r = select(i, _alphaFrame:GetRegions())
+        if r then r:SetAlpha(_alphaValue) end
+    end
 end
 
 -- Guarded because a bubble can be reclassified as forbidden under us on a zone change, and
@@ -689,15 +743,53 @@ local function BlizzShown(outer)
     _shownFrame, _shownOut = outer, false
     local ok = pcall(RawShown)
     _shownFrame = nil
-    return ok and _shownOut == true
+    -- return ok and _shownOut == true
+    return ok and _shownOut and true or false   -- 3.3.5a: IsShown answers 1/nil
 end
 
 -- Hooks every bubble the engine lists and claims what it can. Without includeForbidden on
 -- purpose: a forbidden bubble can be neither read nor blanked.
+-- 3.3.5a bubble discovery. WorldFrame never loses children, so only the ones past the last
+-- count are looked at, and only when a chat line arrives (no OnUpdate). Nameplates are
+-- WorldFrame children too; a bubble is told apart by its backdrop texture.
+local BUBBLE_BG = "interface\\tooltips\\chatbubble-background"
+local worldBubbles, worldSeen = {}, 0
+
+local function IsBubbleFrame(frame)
+    if frame:GetName() then return false end
+    local n = frame:GetNumRegions()
+    for i = 1, n do
+        local r = select(i, frame:GetRegions())
+        if r and r:IsObjectType("Texture") then
+            local t = r:GetTexture()
+            if type(t) == "string" and t:lower() == BUBBLE_BG then return true end
+        end
+    end
+    return false
+end
+
+local function ScanWorld(...)
+    for i = worldSeen + 1, select("#", ...) do
+        local frame = select(i, ...)
+        if frame and IsBubbleFrame(frame) then worldBubbles[#worldBubbles + 1] = frame end
+    end
+end
+
+local function FindBubbles()
+    local n = WorldFrame:GetNumChildren()
+    if n > worldSeen then
+        ScanWorld(WorldFrame:GetChildren())
+        worldSeen = n
+    end
+    return worldBubbles
+end
+CB._FindBubbles = FindBubbles   -- harness
+
 local function ClaimListed()
-    if not C_ChatBubbles or not C_ChatBubbles.GetAllChatBubbles then return end
-    local ok, list = pcall(C_ChatBubbles.GetAllChatBubbles)
-    if not ok or type(list) ~= "table" then return end
+    -- if not C_ChatBubbles or not C_ChatBubbles.GetAllChatBubbles then return end
+    -- local ok, list = pcall(C_ChatBubbles.GetAllChatBubbles)
+    -- if not ok or type(list) ~= "table" then return end
+    local list = FindBubbles()
     for i = 1, #list do
         local outer = list[i]
         if outer then
@@ -830,7 +922,10 @@ local function AssertCVars()
     -- GetAllChatBubbles(true) lists one: the engine draws a bubble that is forbidden to us,
     -- and a forbidden frame can be neither read nor blanked. Blizzard's own bubbles keep
     -- working there.
-    suspended = cfg.enabled == true and inInst
+    -- suspended = cfg.enabled == true and inInst
+    -- 3.3.5a: bubbles are not forbidden anywhere, so we only stand down where the player
+    -- asked for no bubbles at all.
+    suspended = cfg.enabled == true and inInst and cfg.hideInInstances == true
 
     if InCombatLockdown() then
         local held = heldCVars
@@ -876,21 +971,23 @@ local function AssertCVars()
         -- We draw nothing inside, so holding their switches on would put Blizzard's bubbles
         -- in front of a player who had them off. Hand them back for the stay; the
         -- PLAYER_ENTERING_WORLD on the way out takes them again.
-        RestoreCVars()
-        return
+        -- 3.3.5a: we draw inside instances as well, so this falls through to the normal pass.
+        -- RestoreCVars()
+        -- return
     end
 
     for _, name in ipairs(BLIZZ_CVARS) do
         local want
         if name == "chatBubblesParty" then
             want = (cfg.party == true)
-        elseif name == "chatBubblesRaid" then
-            want = (cfg.raid == true)
+        -- elseif name == "chatBubblesRaid" then   -- 3.3.5a: no such switch
+        --     want = (cfg.raid == true)
         else
             -- Blizzard's say/yell/emote/NPC switch: one ticked channel is enough to need it,
             -- and with none of them left we would be holding it on to draw over nothing.
             -- Independent of party and raid, which have switches of their own.
-            want = (cfg.say == true or cfg.yell == true or cfg.npc == true or cfg.emote == true)
+            -- want = (cfg.say == true or cfg.yell == true or cfg.npc == true or cfg.emote == true)
+            want = (cfg.say == true or cfg.yell == true or cfg.npc == true)   -- 3.3.5a: no emote bubbles
         end
         ApplyCVar(name, want and "1" or nil, saved, held)
     end
@@ -1029,8 +1126,10 @@ local function SetActive(on)
         -- Seed the hook set over the frames that already exist. Only a frame we have never
         -- seen can still flash, so hooking Blizzard's pool up front rather than one frame per
         -- message makes the very first lines after switching on behave like the rest.
-        if C_ChatBubbles and C_ChatBubbles.GetAllChatBubbles then
-            local ok, list = pcall(C_ChatBubbles.GetAllChatBubbles)
+        -- if C_ChatBubbles and C_ChatBubbles.GetAllChatBubbles then
+        --     local ok, list = pcall(C_ChatBubbles.GetAllChatBubbles)
+        do
+            local ok, list = true, FindBubbles()
             if ok and type(list) == "table" then
                 for i = 1, #list do
                     local outer = list[i]
@@ -1112,7 +1211,7 @@ local function SeedChannels(cfg)
     if not cfg or cfg.seeded == true then return end
     cfg.seeded = true
     cfg.party = C_CVar.GetCVar("chatBubblesParty") == "1"
-    cfg.raid  = C_CVar.GetCVar("chatBubblesRaid") == "1"
+    -- cfg.raid  = C_CVar.GetCVar("chatBubblesRaid") == "1"   -- 3.3.5a: no raid switch
 end
 
 -- The structural pass: anything that can change WHETHER we draw, or which of Blizzard's

@@ -4492,15 +4492,16 @@ initFrame:SetScript("OnEvent", function(self)
         -- Skipped while the search index prebuilds the page off screen: the banner carries
         -- no setting to index and parent:GetWidth() is not meaningful there. The height
         -- still comes off y in both passes, so everything below lands identically.
-        if not EllesmereUI._prebuilding then
-            local warnFrame = CreateFrame("Frame", nil, parent)
-            PP.Size(warnFrame, parent:GetWidth() - EllesmereUI.CONTENT_PAD * 2, 30)
-            PP.Point(warnFrame, "TOPLEFT", parent, "TOPLEFT", EllesmereUI.CONTENT_PAD, y)
-            local warnFS = EllesmereUI.MakeFont(warnFrame, 14, "", 1, 0.25, 0.25, 1)
-            warnFS:SetPoint("LEFT", warnFrame, "LEFT", 0, 0)
-            warnFS:SetText(EllesmereUI.L("Only works outside of Instances"))
-        end
-        y = y - 30
+        -- 3.3.5a: bubbles are not forbidden inside instances, so there is nothing to warn about.
+        -- if not EllesmereUI._prebuilding then
+        --     local warnFrame = CreateFrame("Frame", nil, parent)
+        --     PP.Size(warnFrame, parent:GetWidth() - EllesmereUI.CONTENT_PAD * 2, 30)
+        --     PP.Point(warnFrame, "TOPLEFT", parent, "TOPLEFT", EllesmereUI.CONTENT_PAD, y)
+        --     local warnFS = EllesmereUI.MakeFont(warnFrame, 14, "", 1, 0.25, 0.25, 1)
+        --     warnFS:SetPoint("LEFT", warnFrame, "LEFT", 0, 0)
+        --     warnFS:SetText(EllesmereUI.L("Only works outside of Instances"))
+        -- end
+        -- y = y - 30
 
         _, h = W:SectionHeader(parent, "DISPLAY", y);  y = y - h
 
@@ -4514,7 +4515,8 @@ initFrame:SetScript("OnEvent", function(self)
                     EllesmereUI:RefreshPage()
                     return
                 end
-                local message = "EllesmereUI restyles Blizzard's chat bubbles and turns on the switches it needs. Party and Raid keep your current setting, and everything is put back when you turn this off."
+                -- local message = "EllesmereUI restyles Blizzard's chat bubbles and turns on the switches it needs. Party and Raid keep your current setting, and everything is put back when you turn this off."
+                local message = "EllesmereUI restyles Blizzard's chat bubbles and turns on the switches it needs. Party keeps your current setting, and everything is put back when you turn this off."
                 EllesmereUI:ShowConfirmPopup({
                     title = GATE,
                     message = message,
@@ -4546,10 +4548,11 @@ initFrame:SetScript("OnEvent", function(self)
             local channelItems = {
                 { key="say",   label="Say" },
                 { key="yell",  label="Yell" },
-                { key="party", label="Party", tooltip="Includes instance chat." },
-                { key="raid",  label="Raid" },
+                -- { key="party", label="Party", tooltip="Includes instance chat." },
+                -- { key="raid",  label="Raid" },
+                { key="party", label="Party" },
                 { key="npc",   label="NPCs" },
-                { key="emote", label="Emotes" },
+                -- { key="emote", label="Emotes" },   -- 3.3.5a: no raid or emote bubbles
             }
             local chDD, chDDRefresh = EllesmereUI.BuildVisOptsCBDropdown(
                 rgn, 240, rgn:GetFrameLevel() + 2,
@@ -4674,9 +4677,9 @@ initFrame:SetScript("OnEvent", function(self)
                     { key="say",   label="Say" },
                     { key="yell",  label="Yell" },
                     { key="party", label="Party" },
-                    { key="raid",  label="Raid" },
+                    -- { key="raid",  label="Raid" },
                     { key="npc",   label="NPCs" },
-                    { key="emote", label="Emotes" },
+                    -- { key="emote", label="Emotes" },   -- 3.3.5a: no raid or emote bubbles
                 }
                 local nmDD, nmDDRefresh = EllesmereUI.BuildVisOptsCBDropdown(
                     rgn, 240, rgn:GetFrameLevel() + 2,
