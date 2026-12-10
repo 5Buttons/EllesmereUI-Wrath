@@ -159,9 +159,12 @@ local function BuildList()
             end
         end
     end
+    local filtered = false
     for i = #order, 1, -1 do
-        if EQT.IsQuestFiltered(order[i]) then table.remove(order, i) end
+        if EQT.IsQuestFiltered(order[i]) then table.remove(order, i); filtered = true end
     end
+    -- Returned to Render: the filters removed every listed quest.
+    local filterEmptied = filtered and order[1] == nil
     EQT.SortQuestList(order)
     -- Each listed quest's group header. Grouped by zone, a pinned quest leaves
     -- its zone for the Pinned group, listed first; the rest of its zone stays
@@ -176,7 +179,8 @@ local function BuildList()
         for _, questID in ipairs(order) do listRank[questID] = pinned[questID] and 0 or 1 end
         SortByRank()
     end
-    if not group then return end
+    -- if not group then return end
+    if not group then return filterEmptied end   -- upstream 10.1 (925ed859a)
     -- Zones in order of their first quest.
     wipe(zoneRank)
     local n = 0
@@ -186,6 +190,7 @@ local function BuildList()
         listRank[questID] = zoneRank[z]
     end
     SortByRank()
+    return filterEmptied
 end
 
 -------------------------------------------------------------------------------
@@ -879,7 +884,8 @@ local function PaintTimer(l, now)
     end
     local total = l.timerTotal
     local pct = total and math.min(left / total, 1) or 1
-    l.text:SetTextColor(TimerRGB(pct))
+    local r, g, b = TimerRGB(pct)
+    l.text:SetTextColor(r, g, b, 1)
     local bar = total and l.bar
     if bar then
         bar:SetValue(pct)
@@ -1021,7 +1027,8 @@ local function AddRecipeList(list, isRecraft, y, width, titleX, objX)
         if isRecraft then name = PROFESSIONS_CRAFTING_FORM_RECRAFTING_HEADER:format(name) end
         local l, h = AcquireLine("recipe", id, name, titleX, y, math.max(TITLE_MIN_W, width - titleX))
         local first = used
-        l.text:SetTextColor(EQT.GetTitleRGB())
+        local r, g, b = EQT.GetTitleRGB()
+        l.text:SetTextColor(r, g, b, 1)
         y = y + h + 2
         -- Modifying reagent slots first, as Blizzard lists them.
         local slots = schematic.reagentSlotSchematics
@@ -1512,7 +1519,7 @@ local function Render()
             if t.questID and t.questTimer then timerEnd[t.questID] = now + t.questTimer end
         end
     end
-    BuildList()
+    local filterEmptied = BuildList()
     local collapsed = CharDB().ctCollapsed
     local width = (Cfg("customWidth") or DEF_WIDTH) - PAD * 2 - BAR_GAP
     child:SetWidth(width)
@@ -1584,7 +1591,10 @@ local function Render()
                 local l, h = AcquireLine("quest", questID, QuestTitle(questID), titleX, y,
                     math.max(TITLE_MIN_W, width - titleX - itemW - hookW - 18))
                 local first = used
-                l.text:SetTextColor(TitleRGB(questID, complete))
+                -- Alpha given: a pooled row keeps the alpha it last had, such
+                -- as a finished objective's Dim Completed Objectives fade.
+                local r, g, b = TitleRGB(questID, complete)
+                l.text:SetTextColor(r, g, b, 1)
                 if rowHooks[1] then RunRowHooks(l, questID) end
                 if icons then
                     ShowFocusButton(l, questID, complete, focusSize)
@@ -1659,7 +1669,10 @@ local function Render()
     SyncItems()
     ArmTick(GetTime())
     -- Unlock Mode keeps it shown, so the mover stays visible.
+    -- upstream 10.1 (925ed859a): the header's filter button keeps it shown
+    -- when the filters emptied the list
     local nowEmpty = order[1] == nil and not EllesmereUI._unlockActive
+        and not (filterEmptied and Cfg("filterHeaderToggle") == true)
         and C_TradeSkillUI.GetRecipesTracked(false)[1] == nil
         and C_TradeSkillUI.GetRecipesTracked(true)[1] == nil
     if nowEmpty ~= empty then

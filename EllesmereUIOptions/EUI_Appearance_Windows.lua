@@ -145,15 +145,32 @@ local function PaintWindowGroup(grp, r, v, stock)
         return
     end
     w.bg:SetTexture(BG_R, BG_G, BG_B, BG_A)
-    PK.Border(w.bdr, v.borderStyle, v.borderSize, v.borderColor)
-    EllesmereUI.RoundCorners(w.frame, tonumber(v.radius) or 0, { style = v.borderStyle or "solid",
+    -- upstream 10.1 (ff57b11fe): a module with its own border (Window Skins)
+    -- draws that one, not the look's
+    local style = v.borderStyle
+    if r.def.ownBorder then
+        local px, color
+        style, px, color = r.def.ownBorder()
+        if style then PK.Border(w.bdr, style, px, color) else PK.StockBorder(w.bdr) end
+    else
+        PK.Border(w.bdr, style, v.borderSize, v.borderColor)
+    end
+    EllesmereUI.RoundCorners(w.frame, tonumber(v.radius) or 0, { style = style or "solid",
         border = w.bdr, roots = NO_ROOTS, textures = w.textures })
+end
+
+-- The repaint key's part for a module's own border.
+local function OwnBorderKey(grp, r)
+    if not r.def.ownBorder then return nil end
+    local style, px, color = r.def.ownBorder()
+    if not style then return "default" end
+    return style .. "/" .. tostring(px) .. "/" .. tostring(Looks.ValueKey("borderColor", color))
 end
 
 Looks.RegisterPreview(TAB, {
     height = 110,
     build = BuildWindows,
-    paint = function(host) PK.PaintAll(host, pvWin, TAB, WIN_CTLS, PaintWindowGroup) end,
+    paint = function(host) PK.PaintAll(host, pvWin, TAB, WIN_CTLS, PaintWindowGroup, OwnBorderKey) end,
 })
 
 -------------------------------------------------------------------------------

@@ -1689,6 +1689,8 @@ Stub("C_Map", "GetBestMapForUnit", function(unit)
     return GetCurrentMapAreaID and GetCurrentMapAreaID() or nil
 end)
 Stub("C_Map", "GetMapInfo", function(id) return { mapID = id, name = GetRealZoneText(), mapType = Enum.UIMapType.Zone } end)
+-- no map under a point on 3.3.5 (upstream 10.1's quest tracker reads it: nil = "in the zone")
+Stub("C_Map", "GetMapInfoAtPosition", function() return nil end)
 Stub("C_Map", "GetPlayerMapPosition", function(_, unit)
     local x, y = GetPlayerMapPosition(unit or "player")
     if not x or (x == 0 and y == 0) then return nil end
