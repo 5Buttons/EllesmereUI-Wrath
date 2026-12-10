@@ -2042,10 +2042,12 @@ initFrame:SetScript("OnEvent", function(self)
               -- 3.3.5a: no ResampleAlwaysSharpen (no render scale)
               disabled=function() return true end,
               disabledTooltip="Not available in the 3.3.5 port.", rawTooltip=true,
-              getValue=function() return GetCVarBool("ResampleAlwaysSharpen") end,
-              setValue=function(v)
-                SetGfxCVar("ResampleAlwaysSharpen", v and "1" or "0")
-              end });  y = y - h
+              -- getValue=function() return GetCVarBool("ResampleAlwaysSharpen") end,
+              -- setValue=function(v)
+              --   SetGfxCVar("ResampleAlwaysSharpen", v and "1" or "0")
+              -- end });
+              getValue=function() return false end,
+              setValue=function() end });  y = y - h
 
         _, h = W:DualRow(parent, y,
             { type="toggle", text="Cast Actions on Key Down",
