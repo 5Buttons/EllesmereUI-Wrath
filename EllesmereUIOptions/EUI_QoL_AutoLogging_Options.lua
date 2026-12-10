@@ -377,7 +377,13 @@ local function BuildAutoLoggingPage(pageName, parent, yOffset)
     ---------------------------------------------------------------------------
     --  BLOODLUST TRACKER (no raid-wide lust on WoW Forever: the tracker
     --  runtime returns at load there and the section is not built)
+    --  3.3.5a: WotLK has Heroism/Bloodlust, so the port builds it
+    --  (EUI_QoL_Bloodlust_Options.lua).
     ---------------------------------------------------------------------------
+    if _G._EUI_BuildBloodlustSection then
+        local lustH = _G._EUI_BuildBloodlustSection(parent, y, W, EllesmereUI.PP)
+        y = y - lustH
+    end
 
     return math.abs(y - yOffset)
 end
