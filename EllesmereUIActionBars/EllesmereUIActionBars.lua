@@ -1074,6 +1074,10 @@ ns.ButtonHasAction = ButtonHasAction
 -- (EUI_ActionBars_Setup.lua, PaintPetSlot), its slots never hidden.
 function ns.AB_EmptySlot(btn, info)
     if info.isPetBar and not PetHasActionBar() then return false end
+    -- 3.3.5a: ShapeshiftButtons have no HasAction or .icon (and their icon is
+    -- painted later), so every stance slot read empty and was parked: no stance
+    -- bar (a paladin's auras). A slot holds a form when its id is within the count.
+    if info.isStance then return (btn:GetID() or 0) > (GetNumShapeshiftForms() or 0) end
     return not ButtonHasAction(btn, info.blizzBtnPrefix)
 end
 
