@@ -149,17 +149,35 @@ local function ReadItem(link)
             end
         end
     end
-    local g = { link:match("item:%d+:%-?%d+:(%-?%d+):(%-?%d+):(%-?%d+):(%-?%d+)") }
-    for i = 1, 4 do
+    -- local g = { link:match("item:%d+:%-?%d+:(%-?%d+):(%-?%d+):(%-?%d+):(%-?%d+)") }
+    -- for i = 1, 4 do
+    --     local id = tonumber(g[i])
+    --     if id and id > 0 then
+    --         info.gems[#info.gems + 1] = { icon = GetItemIcon(id), link = "item:" .. id }
+    --     end
+    -- end
+    -- 3.3.5a: the link's gem fields are SpellItemEnchantment ids, not item ids, so the
+    -- icon above was some unrelated item's. GetItemGem maps them to the gem item through
+    -- the enchant's source item (GameUI_Scripts.cpp), which gives Wrath's own gem icon.
+    -- A gem not in the item cache yet answers nothing: the read is then not cached.
+    local g = { link:match("item:%d+:%-?%d+:(%-?%d+):(%-?%d+):(%-?%d+)") }
+    local partial = false
+    for i = 1, 3 do
         local id = tonumber(g[i])
         if id and id > 0 then
-            info.gems[#info.gems + 1] = { icon = GetItemIcon(id), link = "item:" .. id }
+            local _, gemLink = GetItemGem(link, i)
+            if gemLink then
+                info.gems[#info.gems + 1] = { icon = GetItemIcon(gemLink), link = gemLink }
+            else
+                partial = true
+            end
         end
     end
     for i = 2, #with do
         local art = SOCKETS[with[i]]
         if art then info.gems[#info.gems + 1] = { icon = art, socket = with[i] } end
     end
+    if partial then return info end
     if readCount >= 400 then wipe(readCache); readCount = 0 end
     readCache[link] = info
     readCount = readCount + 1
@@ -188,13 +206,22 @@ local function GemIcon(d, i, btn)
     return t
 end
 
+-- Wrath Essentials > General > Character Sheet: both on unless switched off.
+local function ShowEnchants() return DB().showEnchants ~= false end
+local function ShowGems() return DB().showGems ~= false end
+
 local function PaintReadout(btn, d, r, g, b)
     if not d.ench then return end
-    local link = GetInventoryItemLink("player", btn:GetID())
+    -- local link = GetInventoryItemLink("player", btn:GetID())
+    -- local info = link and ReadItem(link)
+    local ench, gems = ShowEnchants(), ShowGems()
+    local link = (ench or gems) and GetInventoryItemLink("player", btn:GetID())
     local info = link and ReadItem(link)
-    d.ench:SetText(info and info.enchant or "")
+    -- d.ench:SetText(info and info.enchant or "")
+    d.ench:SetText(ench and info and info.enchant or "")
     d.ench:SetTextColor(r + (1 - r) * 0.5, g + (1 - g) * 0.5, b + (1 - b) * 0.5)
-    local n = info and #info.gems or 0
+    -- local n = info and #info.gems or 0
+    local n = gems and info and #info.gems or 0
     for i = 1, n do
         local gi = GemIcon(d, i, btn)
         local gem = info.gems[i]
@@ -909,6 +936,15 @@ end
 
 CS.Build = Build
 CS.IsWide = function() return wide end
+
+-- The options page's handle (Wrath Essentials > General > Character Sheet).
+EllesmereUI._CharSheetReadout = {
+    Get = function(key) return DB()[key] ~= false end,
+    Set = function(key, v)
+        if v == false then DB()[key] = false else DB()[key] = nil end
+        UpdateSlots()
+    end,
+}
 
 WSkin.RegisterWindow({
     key = "charsheet",
