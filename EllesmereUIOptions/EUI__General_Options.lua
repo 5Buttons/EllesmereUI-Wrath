@@ -1472,7 +1472,8 @@ initFrame:SetScript("OnEvent", function(self)
     --  { cvarName, euiPreferred }
     ---------------------------------------------------------------------------
     local EUI_DEFAULTS = {
-        { "cameraDistanceMaxZoomFactor",                    "2.6" },
+        -- { "cameraDistanceMaxZoomFactor",                    "2.6" },
+        { "cameraDistanceMaxFactor",                        "2"   },  -- 3.3.5a name, max 2
         { "ActionButtonUseKeyDown",                         "1"   },
     }
 
@@ -1510,23 +1511,38 @@ initFrame:SetScript("OnEvent", function(self)
         -------------------------------------------------------------------
         --  Optimized graphics CVar table + buttons (above all sections)
         -------------------------------------------------------------------
+        -- local OPTIMIZED_CVARS = {
+        -- { "graphicsShadowQuality",      "1" },
+        -- { "graphicsLiquidDetail",       "0" },
+        -- { "graphicsParticleDensity",    "5" },
+        -- { "graphicsSSAO",              "0" },
+        -- { "graphicsDepthEffects",       "0" },
+        -- { "graphicsComputeEffects",     "0" },
+        -- { "graphicsOutlineMode",        "0" },
+        -- { "graphicsTextureResolution",  "2" },
+        -- { "graphicsSpellDensity",       "0" },
+        -- { "graphicsProjectedTextures",  "1" },
+        -- { "graphicsViewDistance",        "0" },
+        -- { "graphicsEnvironmentDetail",  "0" },
+        -- { "graphicsGroundClutter",      "0" },
+        -- { "RAIDsettingsEnabled",        "0" },
+        -- { "ResampleAlwaysSharpen",      "1" },
+        -- -- Reverb runs a full effect bus over the mix; disabling it trims audio DSP work and keeps spell/interrupt cues dry and crisp.
+        -- { "Sound_EnableReverb",         "0" },
+        -- }
+        -- 3.3.5a: the retail graphics* CVars do not exist (SetCVar errors). The
+        -- client's own names (registered in the client, checked against the decomp).
         local OPTIMIZED_CVARS = {
-            { "graphicsShadowQuality",      "1" },
-            { "graphicsLiquidDetail",       "0" },
-            { "graphicsParticleDensity",    "5" },
-            { "graphicsSSAO",              "0" },
-            { "graphicsDepthEffects",       "0" },
-            { "graphicsComputeEffects",     "0" },
-            { "graphicsOutlineMode",        "0" },
-            { "graphicsTextureResolution",  "2" },
-            { "graphicsSpellDensity",       "0" },
-            { "graphicsProjectedTextures",  "1" },
-            { "graphicsViewDistance",        "0" },
-            { "graphicsEnvironmentDetail",  "0" },
-            { "graphicsGroundClutter",      "0" },
-            { "RAIDsettingsEnabled",        "0" },
-            { "ResampleAlwaysSharpen",      "1" },
-            -- Reverb runs a full effect bus over the mix; disabling it trims audio DSP work and keeps spell/interrupt cues dry and crisp.
+            { "extShadowQuality",           "1" },     -- Shadow Quality: Fair (0-5)
+            { "weatherDensity",             "0" },     -- Weather Intensity: off
+            { "particleDensity",            "1" },     -- Particle Density: Ultra (keeps spell effects)
+            { "baseMip",                    "0" },     -- Texture Resolution: High
+            { "projectedTextures",          "1" },     -- Projected Textures: on (ground effects)
+            { "farclip",                    "600" },   -- View Distance: reduced (177-1277)
+            { "environmentDetail",          "0.5" },   -- Environment Detail: lowest
+            { "groundEffectDensity",        "16" },    -- Ground Clutter Density: lowest
+            { "groundEffectDist",           "70" },    -- Ground Clutter Radius: lowest
+            { "ffxGlow",                    "0" },     -- Full Screen Glow: off
             { "Sound_EnableReverb",         "0" },
         }
 
@@ -1541,7 +1557,7 @@ initFrame:SetScript("OnEvent", function(self)
                 for _, entry in ipairs(OPTIMIZED_CVARS) do
                     backup[entry[1]] = GetCVar(entry[1])
                 end
-                backup["Contrast"] = GetCVar("Contrast")
+                -- backup["Contrast"] = GetCVar("Contrast")  -- 3.3.5a: no Contrast CVar
                 EllesmereUIDB.gfxBackup = backup
             else
                 -- Backfill CVars added to the list after the original snapshot so Restore covers them too.
@@ -1555,10 +1571,11 @@ initFrame:SetScript("OnEvent", function(self)
             for _, entry in ipairs(OPTIMIZED_CVARS) do
                 SetGfxCVar(entry[1], entry[2])
             end
-            local curContrast = tonumber(GetCVar("Contrast")) or 50
-            if curContrast <= 55 then
-                SetGfxCVar("Contrast", curContrast + 10)
-            end
+            -- 3.3.5a: no Contrast CVar (only Gamma)
+            -- local curContrast = tonumber(GetCVar("Contrast")) or 50
+            -- if curContrast <= 55 then
+            --     SetGfxCVar("Contrast", curContrast + 10)
+            -- end
             local rl = EllesmereUI._widgetRefreshList
             if rl then for i = 1, #rl do rl[i]() end end
         end
@@ -1571,7 +1588,7 @@ initFrame:SetScript("OnEvent", function(self)
                 local saved = backup[entry[1]]
                 if saved then SetGfxCVar(entry[1], saved) end
             end
-            if backup["Contrast"] then SetGfxCVar("Contrast", backup["Contrast"]) end
+            -- if backup["Contrast"] then SetGfxCVar("Contrast", backup["Contrast"]) end  -- 3.3.5a: no Contrast CVar
             EllesmereUIDB.gfxBackup = nil
             local rl2 = EllesmereUI._widgetRefreshList
             if rl2 then for i = 1, #rl2 do rl2[i]() end end
@@ -1651,23 +1668,35 @@ initFrame:SetScript("OnEvent", function(self)
             infoBtn:SetScript("OnEnter", function() infoFS:SetTextColor(EG.r, EG.g, EG.b, 1) end)
             infoBtn:SetScript("OnLeave", function() infoFS:SetTextColor(EG.r, EG.g, EG.b, 0.70) end)
             -- Three parts, each its own translation.
+            -- local CHANGES = "What we change:\n\n"
+            -- .. "Shadow Quality - Fair (balanced quality/FPS)\n"
+            -- .. "Liquid Detail - Disabled\n"
+            -- .. "Particle Density - Set to Ultra (keeps important spell effects)\n"
+            -- .. "SSAO (Ambient Occlusion) - Disabled\n"
+            -- .. "Depth Effects - Disabled\n"
+            -- .. "Compute Effects - Disabled\n"
+            -- .. "Outline Mode - Disabled\n"
+            -- .. "Texture Resolution - Set to High\n"
+            -- .. "Spell Density - Set to Essential\n"
+            -- .. "Projected Textures - Enabled (needed for ground effects)\n"
+            -- .. "View Distance - Reduced to 1\n"
+            -- .. "Environment Detail - Reduced to 1\n"
+            -- .. "Ground Clutter - Reduced to 1\n"
+            -- .. "Raid/Dungeon Settings - Uses same settings everywhere\n"
+            -- .. "Resample Sharpening - Enabled (crisper image)\n"
+            -- .. "Contrast - Boosted by +10 (if currently 55 or below)\n"
+            -- .. "Enable Reverb - Disabled (spell and interrupt audio cues stay crisp)\n\n"
+            -- .. "These settings prioritize frame rate and visual clarity over environmental detail. Textures stay high quality so your character and the world still look perfect."
             local CHANGES = "What we change:\n\n"
                 .. "Shadow Quality - Fair (balanced quality/FPS)\n"
-                .. "Liquid Detail - Disabled\n"
+                .. "Weather Intensity - Disabled\n"
                 .. "Particle Density - Set to Ultra (keeps important spell effects)\n"
-                .. "SSAO (Ambient Occlusion) - Disabled\n"
-                .. "Depth Effects - Disabled\n"
-                .. "Compute Effects - Disabled\n"
-                .. "Outline Mode - Disabled\n"
                 .. "Texture Resolution - Set to High\n"
-                .. "Spell Density - Set to Essential\n"
                 .. "Projected Textures - Enabled (needed for ground effects)\n"
-                .. "View Distance - Reduced to 1\n"
-                .. "Environment Detail - Reduced to 1\n"
-                .. "Ground Clutter - Reduced to 1\n"
-                .. "Raid/Dungeon Settings - Uses same settings everywhere\n"
-                .. "Resample Sharpening - Enabled (crisper image)\n"
-                .. "Contrast - Boosted by +10 (if currently 55 or below)\n"
+                .. "View Distance - Reduced\n"
+                .. "Environment Detail - Reduced to lowest\n"
+                .. "Ground Clutter - Density and radius reduced to lowest\n"
+                .. "Full Screen Glow - Disabled\n"
                 .. "Enable Reverb - Disabled (spell and interrupt audio cues stay crisp)\n\n"
                 .. "These settings prioritize frame rate and visual clarity over environmental detail. Textures stay high quality so your character and the world still look perfect."
             infoBtn:SetScript("OnClick", function()
@@ -2010,14 +2039,19 @@ initFrame:SetScript("OnEvent", function(self)
 
         _, h = W:DualRow(parent, y,
             { type="slider", text="Max Camera Distance",
-              min=1, max=2.6, step=0.1,
-              getValue=function() return GetCVarNum("cameraDistanceMaxZoomFactor") end,
+              -- 3.3.5a: cameraDistanceMaxFactor, 1-2 (as Blizzard's own slider)
+              -- min=1, max=2.6, step=0.1,
+              min=1, max=2, step=0.1,
+              getValue=function() return GetCVarNum("cameraDistanceMaxFactor") end,
               setValue=function(v)
                 v = floor(v * 10 + 0.5) / 10
-                SetCVarSafe("cameraDistanceMaxZoomFactor", v)
+                SetCVarSafe("cameraDistanceMaxFactor", v)
               end },
             { type="toggle", text="Increase Game Image Quality",
               tooltip="Sharpens the image, most useful at low render scales.",
+              -- 3.3.5a: no ResampleAlwaysSharpen (no render scale)
+              disabled=function() return true end,
+              disabledTooltip="Not available in the 3.3.5 port.", rawTooltip=true,
               getValue=function() return GetCVarBool("ResampleAlwaysSharpen") end,
               setValue=function(v)
                 SetGfxCVar("ResampleAlwaysSharpen", v and "1" or "0")
