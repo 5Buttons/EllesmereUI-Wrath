@@ -1739,8 +1739,12 @@ function EABR.CollectForever(missing, inInstance, inPvP, playerClass)
         end
     end
     -- A plain boolean: censer is the item ID, and the listener's sync compares by value.
+    -- local bagListen = (wantImbue or wantTemp or sleepBag or (censer and true) or statConsumableNeeded
+    --     or statWaitsForItem) or false
+    -- 3.3.5a: the Flask or Elixirs reminder reads the bags too (a flask bought or used).
+    local wantFlask = itemShows and fo.flask ~= false and not inPvP
     local bagListen = (wantImbue or wantTemp or sleepBag or (censer and true) or statConsumableNeeded
-        or statWaitsForItem) or false
+        or statWaitsForItem or wantFlask) or false
     EABR.FvSyncSleepBagWatch(wantBag and not sleepBag and not EABR._fvMaxLevel
         and not bagListen or false)
     EABR.FvSyncCenserWatch(censerMissing and not censer and not bagListen or false)
@@ -1765,7 +1769,10 @@ function EABR.CollectForever(missing, inInstance, inPvP, playerClass)
     local auraLock = EllesmereUI.AuraKit.AurasRestricted()
     local ids = EABR._foreverIDs
     if not ids then ids = {}; EABR._foreverIDs = ids end
-    if itemShows and fo.camp ~= false and open then
+    -- 3.3.5a: Camp Benefits, the Sleeping Bag and the Arcane Censer are WoW
+    -- Forever items; their buffs never exist here (Camp would always show).
+    -- if itemShows and fo.camp ~= false and open then
+    if false then
         ids[1] = EABR.CAMP_BENEFITS
         if not PlayerHasAuraByID(ids) and not (auraLock and not EABR.FvRanksReadable(ids)) then
             local e = AcquireEntry()
@@ -1776,7 +1783,8 @@ function EABR.CollectForever(missing, inInstance, inPvP, playerClass)
             missing[#missing+1] = e
         end
     end
-    if sleepBag then
+    -- if sleepBag then
+    if false and sleepBag then
         local e = CollectSleepingBag(fo.sleepingBagShowBelow or 0, false, auraLock)
         if e then missing[#missing+1] = e end
     end
@@ -1793,7 +1801,8 @@ function EABR.CollectForever(missing, inInstance, inPvP, playerClass)
     EABR.FvSyncConsumableItemEvents(statConsumableNeeded, watchLevel, #missing > beforeStatCount)
     -- Arcane Censer: its buff missing and a censer in the bags (read above);
     -- the click uses the censer.
-    if censer then
+    -- if censer then
+    if false and censer then
         local item = censer
         local e = AcquireEntry()
         e.mode = "item"; e.itemID = item
@@ -1801,6 +1810,36 @@ function EABR.CollectForever(missing, inInstance, inPvP, playerClass)
         e.label = EllesmereUI.L("Censer")
         e.cat = "forever"; e.dismissKey = "forever:censer"
         missing[#missing+1] = e
+    end
+    -- 3.3.5a: Flask or Elixirs (WotLK): shown while no flask is up and not both a
+    -- battle and a guardian elixir, and only with one usable in the bags (no
+    -- reminder for a character who carries none); the click uses the highest-level
+    -- one that fills the gap (a flask before an elixir).
+    if itemShows and fo.flask ~= false and open and not _dismissedUntilLoad["forever:flask"]
+       and not PlayerHasAuraByID(EABR.FLASK_AURAS) then
+        local battle = PlayerHasAuraByID(EABR.BATTLE_ELIXIR_AURAS)
+        local guardian = PlayerHasAuraByID(EABR.GUARDIAN_ELIXIR_AURAS)
+        if not (battle and guardian) then
+            local level = UnitLevel("player") or 0
+            local pick, count
+            for _, it in ipairs(EABR.FLASK_ELIXIR_ITEMS) do
+                local kind = it[2]
+                if it[3] <= level and (kind == "F" or (kind == "B" and not battle) or (kind == "G" and not guardian)) then
+                    local n = CachedGetItemCount(it[1])
+                    if n > 0 then pick, count = it[1], n; break end
+                end
+            end
+            if pick then
+                local e = AcquireEntry()
+                e.mode = "item"; e.itemID = pick
+                e.tooltipItem = pick
+                e.texture = C_Item.GetItemIconByID(pick)
+                e.label = EllesmereUI.L("Flask")
+                e.cat = "forever"; e.dismissKey = "forever:flask"
+                e.bagCount = count
+                missing[#missing+1] = e
+            end
+        end
     end
     -- Gathering tracking: shown while no tracker is up and the player knows
     -- one; the button casts the first one known. The aura read goes first, so

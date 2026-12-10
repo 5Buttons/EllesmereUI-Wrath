@@ -2352,22 +2352,34 @@ initFrame:SetScript("OnEvent", function(self)
                 onChange = RefreshAll,
             });  y = y - h
 
+            -- local campRow
+            -- campRow, h = W:DualRow(parent, y,
+                -- { type="toggle", text="Camp Benefits",
+                  -- getValue=function() local f = FDB(); return not f or f.camp ~= false end,
+                  -- setValue=function(v)
+                      -- local f = FDB(); if not f then return end; f.camp = v
+                      -- RefreshAll()
+                  -- end },
+                -- { type="toggle", text="Sleeping Bag",
+                  -- tooltip="Only with a Cozy Sleeping Bag in your bags, below max level.",
+                  -- getValue=function() local f = FDB(); return f and f.sleepingBag == true end,
+                  -- setValue=function(v)
+                      -- local f = FDB(); if not f then return end; f.sleepingBag = v
+                      -- RefreshAll()
+                      -- EllesmereUI:RefreshPage()
+                  -- end }
+            -- );  y = y - h
+            -- 3.3.5a: Camp Benefits and the Sleeping Bag are WoW Forever items.
             local campRow
             campRow, h = W:DualRow(parent, y,
-                { type="toggle", text="Camp Benefits",
-                  getValue=function() local f = FDB(); return not f or f.camp ~= false end,
+                { type="toggle", text="Flask or Elixirs",
+                  tooltip="Shows while you have no flask, and not both a battle and a guardian elixir, with one usable in your bags. Click the icon to use it.",
+                  getValue=function() local f = FDB(); return not f or f.flask ~= false end,
                   setValue=function(v)
-                      local f = FDB(); if not f then return end; f.camp = v
+                      local f = FDB(); if not f then return end; f.flask = v
                       RefreshAll()
                   end },
-                { type="toggle", text="Sleeping Bag",
-                  tooltip="Only with a Cozy Sleeping Bag in your bags, below max level.",
-                  getValue=function() local f = FDB(); return f and f.sleepingBag == true end,
-                  setValue=function(v)
-                      local f = FDB(); if not f then return end; f.sleepingBag = v
-                      RefreshAll()
-                      EllesmereUI:RefreshPage()
-                  end }
+                EllesmereUI.BlankRowCfg()
             );  y = y - h
 
             local fedRow
@@ -2380,13 +2392,15 @@ initFrame:SetScript("OnEvent", function(self)
                       RefreshAll()
                       EllesmereUI:RefreshPage()
                   end },
-                { type="toggle", text="Arcane Censer",
-                  tooltip="Only in dungeons, with an Arcane Censer in your bags.",
-                  getValue=function() local f = FDB(); return f and f.arcaneCenser == true end,
-                  setValue=function(v)
-                      local f = FDB(); if not f then return end; f.arcaneCenser = v
-                      RefreshAll()
-                  end }
+                -- { type="toggle", text="Arcane Censer",
+                  -- tooltip="Only in dungeons, with an Arcane Censer in your bags.",
+                  -- getValue=function() local f = FDB(); return f and f.arcaneCenser == true end,
+                  -- setValue=function(v)
+                      -- local f = FDB(); if not f then return end; f.arcaneCenser = v
+                      -- RefreshAll()
+                  -- end }
+                -- 3.3.5a: the Arcane Censer is a WoW Forever item
+                EllesmereUI.BlankRowCfg()
             );  y = y - h
 
             local scrolls = ScrollsSlot()
@@ -2397,20 +2411,20 @@ initFrame:SetScript("OnEvent", function(self)
             y = y - h
             DressScrollsSlot(stonesRow._leftRegion, class, scrolls)
 
-            EllesmereUI.BuildInlineCog(campRow._rightRegion, {
-                title = "Sleeping Bag",
-                disabled = function() local f = FDB(); return not (f and f.sleepingBag) end,
-                disabledTooltip = "Sleeping Bag",
-                rows = {
-                    { type="slider", label="Show Below (Minutes)", min=0, max=10, step=1,
-                      get=function() local f = FDB(); return f and f.sleepingBagShowBelow or 0 end,
-                      set=function(v) local f = FDB(); if f then f.sleepingBagShowBelow = v > 0 and v or nil; RefreshAll() end end },
-                    { type="toggle", label="Show Sleep Timer",
-                      tooltip="Counts down to 3 Well-Rested stacks.",
-                      get=function() local f = FDB(); return not f or f.sleepingBagShowProgress ~= false end,
-                      set=function(v) local f = FDB(); if f then f.sleepingBagShowProgress = v and true or false; RefreshAll() end end },
-                },
-            })
+            -- EllesmereUI.BuildInlineCog(campRow._rightRegion, {
+                -- title = "Sleeping Bag",
+                -- disabled = function() local f = FDB(); return not (f and f.sleepingBag) end,
+                -- disabledTooltip = "Sleeping Bag",
+                -- rows = {
+                    -- { type="slider", label="Show Below (Minutes)", min=0, max=10, step=1,
+                      -- get=function() local f = FDB(); return f and f.sleepingBagShowBelow or 0 end,
+                      -- set=function(v) local f = FDB(); if f then f.sleepingBagShowBelow = v > 0 and v or nil; RefreshAll() end end },
+                    -- { type="toggle", label="Show Sleep Timer",
+                      -- tooltip="Counts down to 3 Well-Rested stacks.",
+                      -- get=function() local f = FDB(); return not f or f.sleepingBagShowProgress ~= false end,
+                      -- set=function(v) local f = FDB(); if f then f.sleepingBagShowProgress = v and true or false; RefreshAll() end end },
+                -- },
+            -- })
             EllesmereUI.BuildInlineCog(fedRow._leftRegion, {
                 title = _G._EABR_SpellName(19705, "Well Fed"),
                 disabled = function() local f = FDB(); return not (f and f.wellFed) end,
