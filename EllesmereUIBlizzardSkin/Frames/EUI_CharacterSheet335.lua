@@ -631,6 +631,7 @@ local function BuildTitles(parent)
     return pane
 end
 
+--[==[ 2026-12-10: a click equipped at once (not Blizzard's behaviour); replaced below
 -- Equipment: the saved sets; a click equips, the button below opens
 -- Blizzard's own save dialog (name and icon).
 local function BuildEquipment(parent)
@@ -688,6 +689,166 @@ local function BuildEquipment(parent)
         end
         for i = n + 1, #pane.buttons do pane.buttons[i]:Hide() end
         list:SetHeight(math.max(1, n * 32))
+    end
+    pane:SetScript("OnShow", pane.Update)
+    return pane
+end
+]==]
+
+-- Equipment (wish 2026-12-10, Blizzard's behaviour): a click SELECTS a set, a
+-- double click equips it, right click deletes (Blizzard's confirm). Equip and
+-- Save act on the selected set; "New Set" (last row) opens Blizzard's own
+-- name / icon popup, which lives in GearManagerDialog (that dialog also turns
+-- on the slots' ignore flyout entries, as in stock).
+local NEW_SET_ICON = "Interface\\Icons\\Spell_ChargePositive"
+
+-- SaveEquipmentSet(name, iconIndex) also rewrites the icon (decomp:
+-- SaveSetByName(name, icon)), so Save looks the set's icon up again: macro
+-- icon i is index i, an equipped item's icon is -slot (as GearManagerDialog).
+local function SetIconIndex(path)
+    path = type(path) == "string" and path:lower() or ""
+    for i = 1, GetNumMacroIcons() do
+        local t = GetMacroIconInfo(i)
+        if t and t:lower() == path then return i end
+    end
+    for slot = INVSLOT_FIRST_EQUIPPED or 1, INVSLOT_LAST_EQUIPPED or 19 do
+        local t = GetInventoryItemTexture("player", slot)
+        if t and t:lower() == path then return -slot end
+    end
+    return 1   -- the question mark
+end
+
+local function BuildEquipment(parent)
+    local pane = CreateFrame("Frame", nil, parent)
+    pane.buttons = {}
+    local function Btn(label)
+        local b = CreateFrame("Button", nil, pane, "UIPanelButtonTemplate")
+        b:SetHeight(22)
+        b:SetText(label)
+        if WSkin.Button then WSkin.Button(b) end
+        return b
+    end
+    local equip = Btn(EQUIPSET_EQUIP or "Equip")
+    local save = Btn(SAVE or "Save")
+    equip:SetPoint("BOTTOMLEFT", 4, 0)
+    equip:SetPoint("BOTTOMRIGHT", pane, "BOTTOM", -2, 0)
+    save:SetPoint("BOTTOMLEFT", pane, "BOTTOM", 2, 0)
+    save:SetPoint("BOTTOMRIGHT", -4, 0)
+    pane.equip, pane.save = equip, save
+    equip:SetScript("OnClick", function()
+        if pane.selected then
+            PlaySound("igCharacterInfoTab")
+            EquipmentManager_EquipSet(pane.selected)
+        end
+    end)
+    save:SetScript("OnClick", function()
+        local name = pane.selected
+        if not name then return end
+        local icon
+        for i = 1, GetNumEquipmentSets() do
+            local n, t = GetEquipmentSetInfo(i)
+            if n == name then icon = t end
+        end
+        local dialog = StaticPopup_Show("CONFIRM_OVERWRITE_EQUIPMENT_SET", name)
+        if dialog then
+            dialog.data = name
+            dialog.selectedIcon = SetIconIndex(icon)
+        end
+    end)
+
+    local scroll, list = ListScroll(pane, "EUICharacterEquipmentScroll")
+    scroll:SetPoint("TOPLEFT")
+    scroll:SetPoint("BOTTOMRIGHT", save, "TOPRIGHT", 4, 6)
+    pane.scroll = scroll
+
+    local function NewSet()
+        PlaySound("igMainMenuOptionCheckBoxOn")
+        local d = GearManagerDialog
+        if not d then return end
+        d.selectedSetName = nil
+        d:Show()
+        GearManagerDialog_Update()
+        GearManagerDialogSaveSet_OnClick(GearManagerDialogSaveSet)
+    end
+
+    local function Row(i)
+        local b = pane.buttons[i]
+        if b then return b end
+        b = CreateFrame("Button", nil, list)
+        b:SetHeight(30)
+        b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        b.sel = b:CreateTexture(nil, "BACKGROUND")
+        b.sel:SetTexture(GREEN[1], GREEN[2], GREEN[3], 0.2); b.sel:SetAllPoints()
+        b.icon = b:CreateTexture(nil, "ARTWORK")
+        b.icon:SetSize(26, 26)
+        b.icon:SetPoint("LEFT", 2, 0)
+        b.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        b.text = Text(b, 12)
+        b.text:SetPoint("LEFT", b.icon, "RIGHT", 8, 0)
+        local hl = b:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetTexture(1, 1, 1, 0.08); hl:SetAllPoints()
+        b:SetScript("OnClick", function(self, button)
+            if self.isNew then NewSet(); return end
+            if button == "RightButton" then
+                local dialog = StaticPopup_Show("CONFIRM_DELETE_EQUIPMENT_SET", self.setName)
+                if dialog then dialog.data = self.setName end
+                return
+            end
+            PlaySound("igMainMenuOptionCheckBoxOn")
+            pane.selected = self.setName
+            pane.Update()
+        end)
+        b:SetScript("OnDoubleClick", function(self)
+            if self.isNew or not self.setName then return end
+            PlaySound("igCharacterInfoTab")
+            EquipmentManager_EquipSet(self.setName)
+        end)
+        b:SetScript("OnEnter", function(self)
+            if self.isNew or not self.setName then return end
+            GameTooltip_SetDefaultAnchor(GameTooltip, self)
+            GameTooltip:SetEquipmentSet(self.setName)
+        end)
+        b:SetScript("OnLeave", function() GameTooltip:Hide() end)
+        pane.buttons[i] = b
+        return b
+    end
+
+    function pane.Update()
+        local n = GetNumEquipmentSets()
+        local found
+        for i = 1, n do
+            local name, icon = GetEquipmentSetInfo(i)
+            local b = Row(i)
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -(i - 1) * 32)
+            b:SetPoint("TOPRIGHT", list, "TOPRIGHT", 0, -(i - 1) * 32)
+            b.isNew, b.setName = nil, name
+            b.icon:SetTexture(icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+            b.text:SetText(name)
+            local sel = name == pane.selected
+            if sel then found = true end
+            if sel then b.sel:Show() else b.sel:Hide() end
+            b.text:SetTextColor(sel and GREEN[1] or 0.9, sel and GREEN[2] or 0.9, sel and GREEN[3] or 0.9)
+            b:Show()
+        end
+        if not found then pane.selected = nil end
+        local rows = n
+        if n < (MAX_EQUIPMENT_SETS_PER_PLAYER or 10) then
+            rows = n + 1
+            local b = Row(rows)
+            b:ClearAllPoints()
+            b:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -(rows - 1) * 32)
+            b:SetPoint("TOPRIGHT", list, "TOPRIGHT", 0, -(rows - 1) * 32)
+            b.isNew, b.setName = true, nil
+            b.icon:SetTexture(NEW_SET_ICON)
+            b.text:SetText("New Set")
+            b.text:SetTextColor(0.9, 0.9, 0.9)
+            b.sel:Hide()
+            b:Show()
+        end
+        for i = rows + 1, #pane.buttons do pane.buttons[i]:Hide() end
+        list:SetHeight(math.max(1, rows * 32))
+        if pane.selected then equip:Enable(); save:Enable() else equip:Disable(); save:Disable() end
     end
     pane:SetScript("OnShow", pane.Update)
     return pane
@@ -936,6 +1097,7 @@ end
 
 CS.Build = Build
 CS.IsWide = function() return wide end
+CS.Side = function() return side end   -- harness
 
 -- The options page's handle (Wrath Essentials > General > Character Sheet).
 EllesmereUI._CharSheetReadout = {

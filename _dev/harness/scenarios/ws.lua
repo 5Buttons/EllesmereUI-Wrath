@@ -285,6 +285,37 @@ return {
             end
             G.GetInventoryItemLink, G.GetItemGem, G.GetItemIcon = oLink, oGem, oIcon
         end
+        -- equipment sets (2026-12-10): a click selects, Equip / double click equip,
+        -- New Set opens Blizzard's popup; nothing equips on a plain click
+        do
+            local oNum, oInfo, oEquip = G.GetNumEquipmentSets, G.GetEquipmentSetInfo, G.EquipmentManager_EquipSet
+            local equipped
+            G.GetNumEquipmentSets = function() return 2 end
+            G.GetEquipmentSetInfo = function(i)
+                if i == 1 then return "holy", "Interface\\Icons\\Spell_Holy_HolyBolt", 1 end
+                if i == 2 then return "ret", "Interface\\Icons\\Spell_Holy_AuraOfLight", 2 end
+            end
+            G.EquipmentManager_EquipSet = function(n) equipped = n end
+            local pane = ns.CharSheet335.Side().equipment
+            H.call(pane.Update)
+            local rows = pane.buttons
+            H.expect(rows[3] and rows[3]:IsShown() and rows[3].isNew, "no New Set row after the sets")
+            H.expect(not pane.equip:IsEnabled() or pane.equip:IsEnabled() == 0, "Equip enabled with nothing selected")
+            H.call(rows[2]:GetScript("OnClick"), rows[2], "LeftButton")
+            H.expect(equipped == nil, "a plain click equipped the set")
+            H.expect(pane.selected == "ret" and rows[2].sel:IsShown(), "click did not select the set")
+            H.call(pane.equip:GetScript("OnClick"), pane.equip)
+            H.expect(equipped == "ret", "Equip did not equip the selected set")
+            equipped = nil
+            H.call(rows[1]:GetScript("OnDoubleClick"), rows[1])
+            H.expect(equipped == "holy", "double click did not equip")
+            H.call(rows[3]:GetScript("OnClick"), rows[3], "LeftButton")
+            H.run(0.2)
+            H.expect(G.GearManagerDialogPopup:IsShown(), "New Set did not open the name / icon popup")
+            G.GearManagerDialog:Hide()
+            G.GetNumEquipmentSets, G.GetEquipmentSetInfo, G.EquipmentManager_EquipSet = oNum, oInfo, oEquip
+            H.call(pane.Update)
+        end
         H.call(G.ToggleCharacter, "ReputationFrame")
         H.run(0.3)
         H.expect(G.CharacterFrame:GetWidth() == 384, "character frame stays wide on reputation")
