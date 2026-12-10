@@ -588,6 +588,10 @@ local CHROME = {
 }
 local function IsChrome(path, art)
     if WSkin.TexIsIcon(path) then return false end
+    -- our own art (the minimal scroll bar, DragonUI's talent and spell book
+    -- sheets) is never chrome: "spellbook-background" matched "-background"
+    -- and blanked the spell book's pages (2026-12-10)
+    if path:find("retail335", 1, true) then return false end
     for i = 1, #CHROME do
         if path:find(CHROME[i], 1, true) then return true end
     end
