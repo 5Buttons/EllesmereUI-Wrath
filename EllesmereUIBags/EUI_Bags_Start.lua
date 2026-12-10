@@ -348,6 +348,7 @@ local function StartAddon()
     -- while the bags are open with a controller in use.
     local function PadPlaceSync()
         EUI_Bags._padPlaceBtn:SetShown(CursorItemIsExternal())
+        if BP().bagSlotCountInFooter == true then I.SyncBagFrameToFooter() end
     end
     local function PadPlaceButton()
         local footer = EUI_Bags.Footer
@@ -390,6 +391,7 @@ local function StartAddon()
         elseif watch then
             watch:UnregisterAllEvents()
             EUI_Bags._padPlaceBtn:Hide()
+            if BP().bagSlotCountInFooter == true then I.SyncBagFrameToFooter() end
         end
     end
 
