@@ -401,14 +401,27 @@ do
         if not (host and title and points) then return end
         local hd = WSkin.GetFFD(host)
         if hd.plate then return hd.plate end
-        host:ClearAllPoints()
-        host:SetPoint("BOTTOMLEFT", _G.AchievementFrame, "TOPLEFT", 26, -39 + 44)
-        local plate = CreateFrame("Frame", nil, host)
+        -- host:ClearAllPoints()
+        -- host:SetPoint("BOTTOMLEFT", _G.AchievementFrame, "TOPLEFT", 26, -39 + 44)
+        -- local plate = CreateFrame("Frame", nil, host)
+        -- plate:SetFrameLevel(math.max(0, host:GetFrameLevel() - 1))
+        -- plate:SetPoint("TOP", title, "TOP", 0, 9)
+        -- plate:SetPoint("BOTTOM", points, "BOTTOM", 0, -9)
+        -- plate:SetPoint("LEFT", title, "LEFT", -28, 0)
+        -- plate:SetPoint("RIGHT", title, "RIGHT", 28, 0)
+        -- That floated ~20 px over the shell (2026-12-10 screenshot). Now a
+        -- fixed plate standing on the shell's top edge (shell top = frame top
+        -- + 8, 1 px overlap so the borders meet), title and points re-anchored
+        -- into it; the header frame itself stays where Blizzard put it.
+        local f = _G.AchievementFrame
+        local plate = CreateFrame("Frame", nil, f)
         plate:SetFrameLevel(math.max(0, host:GetFrameLevel() - 1))
-        plate:SetPoint("TOP", title, "TOP", 0, 9)
-        plate:SetPoint("BOTTOM", points, "BOTTOM", 0, -9)
-        plate:SetPoint("LEFT", title, "LEFT", -28, 0)
-        plate:SetPoint("RIGHT", title, "RIGHT", 28, 0)
+        plate:SetSize(256, 50)
+        plate:SetPoint("BOTTOM", f, "TOP", 0, 7)
+        title:ClearAllPoints()
+        title:SetPoint("TOP", plate, "TOP", 0, -9)
+        points:ClearAllPoints()
+        points:SetPoint("TOP", title, "BOTTOM", -8, -6)
         local fill = plate:CreateTexture(nil, "BACKGROUND")
         fill:SetTexture(0.0275, 0.0235, 0.0157, 1)
         fill:SetAllPoints(plate)
@@ -487,16 +500,23 @@ do
         -- end
         -- beside the header plate as in the MoP fork (2026-12-10): the
         -- filter to its right, the search box to its left
-        local plate = HeaderPlate()
-        if plate then
-            eb:SetPoint("RIGHT", plate, "LEFT", -16, 0)
-        else
-            eb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -36, 4)
-        end
-        if filter and plate then
+        -- local plate = HeaderPlate()
+        -- if plate then
+        --     eb:SetPoint("RIGHT", plate, "LEFT", -16, 0)
+        -- else
+        --     eb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -36, 4)
+        -- end
+        -- if filter and plate then
+        --     filter:ClearAllPoints()
+        --     -- UIDropDownMenu frames carry ~16 px of empty art on the left
+        --     filter:SetPoint("LEFT", plate, "RIGHT", -4, -2)
+        -- end
+        -- floating beside the plate looked loose (2026-12-10): back inside
+        -- the shell's top strip, left of the close X
+        eb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -36, 4)
+        if filter then
             filter:ClearAllPoints()
-            -- UIDropDownMenu frames carry ~16 px of empty art on the left
-            filter:SetPoint("LEFT", plate, "RIGHT", -4, -2)
+            filter:SetPoint("TOPRIGHT", f, "TOPRIGHT", -36 - 140 - 14, 10)
         end
         -- AchievementFrameHeader (726x106, enableMouse) covers the box's spot
         -- and took every click (2026-12-10 "search bar doesn't work"): above it
