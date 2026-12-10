@@ -342,8 +342,12 @@ end
 -- angle, and the clip cuts off the part in the previous quadrant (the way
 -- WeakAuras-WotLK draws circular progress). The ring fills clockwise from
 -- 12 o'clock, as the retail reversed swipe does.
-local QUAD_SCROLL = { { 1, 0 }, { 1, 1 }, { 0, 1 }, { 0, 0 } }   -- x/y scroll in half-sizes
-local QUAD_POINT  = { "TOPRIGHT", "BOTTOMRIGHT", "BOTTOMLEFT", "TOPLEFT" }
+-- local QUAD_SCROLL = { { 1, 0 }, { 1, 1 }, { 0, 1 }, { 0, 0 } }   -- x/y scroll in half-sizes
+-- local QUAD_POINT  = { "TOPRIGHT", "BOTTOMRIGHT", "BOTTOMLEFT", "TOPLEFT" }
+-- The clip corner that sits on the ring centre, per quadrant (12-3, 3-6, 6-9,
+-- 9-12 o'clock). The canvas (the whole ring) is centred on that same corner,
+-- anchored to the clip as WeakAuras-WotLK does: no scroll offsets.
+local QUAD_POINT  = { "BOTTOMLEFT", "TOPLEFT", "TOPRIGHT", "BOTTOMRIGHT" }
 local function CreateRing(parent, radius, ringTex, r, g, b, a)
     local ring = CreateFrame("Frame", nil, parent)
     ring:SetSize(radius * 2, radius * 2)
@@ -370,6 +374,7 @@ local function CreateRing(parent, radius, ringTex, r, g, b, a)
         clip:SetPoint(QUAD_POINT[q], ring, "CENTER", 0, 0)
         local canvas = CreateFrame("Frame", nil, clip)
         clip:SetScrollChild(canvas)
+        canvas:SetPoint("CENTER", clip, QUAD_POINT[q], 0, 0)
         local full = canvas:CreateTexture(nil, "ARTWORK")
         full:SetAllPoints(canvas)
         local wedge = canvas:CreateTexture(nil, "ARTWORK")
@@ -394,8 +399,8 @@ local function CreateRing(parent, radius, ringTex, r, g, b, a)
         for q, d in ipairs(quads) do
             d.clip:SetSize(half, half)
             d.canvas:SetSize(size, size)
-            d.clip:SetHorizontalScroll(QUAD_SCROLL[q][1] * half)
-            d.clip:SetVerticalScroll(QUAD_SCROLL[q][2] * half)
+            -- d.clip:SetHorizontalScroll(QUAD_SCROLL[q][1] * half)
+            -- d.clip:SetVerticalScroll(QUAD_SCROLL[q][2] * half)
             d.wedge:SetSize(half, half)
         end
     end
