@@ -91,6 +91,12 @@ local function Row(button)
     holder:Hide()
     d.classIcon = holder
     d.classTex = icon
+    -- flat hover / selection instead of the blue quest-log glow
+    local hl = button:GetHighlightTexture()
+    if hl then
+        hl:SetTexture(1, 1, 1, 0.08)
+        hl:SetVertexColor(1, 1, 1, 1)
+    end
     return d
 end
 
@@ -144,10 +150,16 @@ local function SetButton(button, index)
     end
 
     -- name: class-coloured name, level and class in white (dim when offline)
-    local text = ClassHex(file, not connected) .. name .. "|r"
+    -- local text = ClassHex(file, not connected) .. name .. "|r"
+    -- if connected and level and level > 0 then
+    --     text = text .. "|cffffffff, " .. format(FRIENDS_LEVEL_TEMPLATE, level, class) .. "|r"
+    -- end
+    -- the whole line in the class colour, level and class included (wish 2026-12-10)
+    local text = name
     if connected and level and level > 0 then
-        text = text .. "|cffffffff, " .. format(FRIENDS_LEVEL_TEMPLATE, level, class) .. "|r"
+        text = text .. ", " .. format(FRIENDS_LEVEL_TEMPLATE, level, class)
     end
+    text = ClassHex(file, not connected) .. text .. "|r"
     button.name:SetText(text)
     button.name:ClearAllPoints()
     button.name:SetPoint("TOPLEFT", button, "TOPLEFT", ICON + 10, -4)
@@ -184,6 +196,74 @@ local function SetButton(button, index)
     button.info:SetText(info)
 end
 
+-------------------------------------------------------------------------------
+--  Header: status box, offline divider
+-------------------------------------------------------------------------------
+local ARROW_DOWN = "Interface\\AddOns\\EllesmereUI\\media\\icons\\eui-arrow-down3.tga"
+
+-- The status dropdown (dot + arrow) as one small dark box, the label-frame
+-- art and the chat-scroll arrow gone; clicks stay Blizzard's dropdown.
+local function SkinStatus()
+    local dd = _G.FriendsFrameStatusDropDown
+    local btn = _G.FriendsFrameStatusDropDownButton
+    local dot = _G.FriendsFrameStatusDropDownStatus
+    if not (dd and btn and dot) or GetFFD(dd).friends335 then return end
+    GetFFD(dd).friends335 = true
+    for _, suffix in ipairs({ "Left", "Middle", "Right" }) do
+        local r = _G["FriendsFrameStatusDropDown" .. suffix]
+        if r then r:SetAlpha(0) end
+    end
+    for _, g in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture" }) do
+        local t = btn[g](btn)
+        if t then t:SetAlpha(0) end
+    end
+    local box = CreateFrame("Frame", nil, dd)
+    box:SetFrameLevel(math.max(dd:GetFrameLevel() - 1, 0))
+    box:SetPoint("LEFT", dot, "LEFT", -5, 0)
+    box:SetPoint("RIGHT", btn, "RIGHT", -3, 0)
+    box:SetHeight(22)
+    local bg = WSkin.SolidTex(box, "BACKGROUND", WSkin.Theme.bgR, WSkin.Theme.bgG, WSkin.Theme.bgB, WSkin.Theme.bgA)
+    bg:SetAllPoints(box)
+    WSkin.AddBorder(box)
+    local arrow = btn:CreateTexture(nil, "OVERLAY")
+    arrow:SetTexture(ARROW_DOWN)
+    arrow:SetSize(10, 10)
+    arrow:SetPoint("CENTER", btn, "CENTER", -2, 0)
+    arrow:SetAlpha(0.9)
+    local hover = WSkin.SolidTex(btn, "HIGHLIGHT", 1, 1, 1, 0.08)
+    hover:SetPoint("TOPLEFT", box, "TOPLEFT", 1, -1)
+    hover:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -1, 1)
+end
+
+-- 3.3.5 divides online from offline with a textured bar (a lone Texture on
+-- the scroll child): a group label "Offline (n)" with a hairline instead.
+local function SkinOfflineHeader()
+    local hdr = _G.FriendsFrameOfflineHeader
+    if not hdr or GetFFD(hdr).friends335 then return end
+    GetFFD(hdr).friends335 = true
+    hdr:SetAlpha(0)
+    local parent = hdr:GetParent()
+    local label = parent:CreateFontString(nil, "OVERLAY")
+    WSkin.Font(label, 0.75, 0.75, 0.75, 11)
+    label:SetPoint("LEFT", hdr, "LEFT", 6, 0)
+    local line = WSkin.SolidTex(parent, "ARTWORK", 1, 1, 1, 0.12)
+    line:SetHeight(1)
+    line:SetPoint("LEFT", label, "RIGHT", 6, 0)
+    line:SetPoint("RIGHT", hdr, "RIGHT", -6, 0)
+    local function sync()
+        local shown = hdr:IsShown()
+        label:SetShown(shown)
+        line:SetShown(shown)
+        if shown then
+            local total, online = GetNumFriends()
+            label:SetText(format("%s (%d)", FRIENDS_LIST_OFFLINE, (total or 0) - (online or 0)))
+        end
+    end
+    hooksecurefunc(hdr, "Show", sync)
+    hooksecurefunc(hdr, "Hide", sync)
+    sync()
+end
+
 local function SkinFriends()
     local sf = _G.FriendsFrameFriendsScrollFrame
     if not sf or GetFFD(sf).friends335 then return end
@@ -194,6 +274,8 @@ local function SkinFriends()
     if type(sf.buttonFunc) == "function" then
         hooksecurefunc(sf, "buttonFunc", SetButton)
     end
+    SkinStatus()
+    SkinOfflineHeader()
     local ev = CreateFrame("Frame")
     ev:RegisterEvent("FRIENDLIST_UPDATE")
     ev:SetScript("OnEvent", RememberAll)

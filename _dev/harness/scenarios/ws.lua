@@ -520,7 +520,9 @@ return {
                 local c = G.RAID_CLASS_COLORS.WARLOCK
                 local hex = ("|cff%02x%02x%02x"):format(c.r * 255, c.g * 255, c.b * 255)
                 H.expect(on.name:GetText():find(hex, 1, true), "online name not in class colour")
-                H.expect(on.name:GetText():find("Level 80", 1, true), "online name lost its level")
+                H.expect(on.name:GetText():find(hex .. "Aertz, Level 80 Warlock", 1, true),
+                    "level and class not in the class colour")
+                H.expect(G.FriendsFrameOfflineHeader:GetAlpha() == 0, "offline divider art still shown")
                 H.expect(on.status:GetTexture() == G.FRIENDS_TEXTURE_DND, "busy friend without the busy dot")
                 local doff = WSkin.FFD[off]
                 H.expect(doff and doff.classIcon:IsShown(), "offline friend lost the cached class icon")
