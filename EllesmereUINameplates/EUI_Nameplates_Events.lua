@@ -607,3 +607,46 @@ manager:SetScript("OnEvent", function(self, event, unit)
 end)
 
 I.broken = false
+
+-- 3.3.5 port diagnostic (2026-12-10, "the whole plate turns white when I
+-- target, but not always"): /euinpdebug lists every visible texture on the
+-- target's EUI plate and on the client's plate under it (layer, alpha, color,
+-- blend, file, size), so the white one names itself. Read-only.
+SLASH_EUINPDEBUG1 = "/euinpdebug"
+SlashCmdList.EUINPDEBUG = function()
+    local out = DEFAULT_CHAT_FRAME
+    local function Scan(root, label)
+        if not root then out:AddMessage("EUI np: no " .. label); return end
+        out:AddMessage(("EUI np: %s alpha %.2f"):format(label, root:GetEffectiveAlpha()))
+        local n = 0
+        local function Walk(f, depth)
+            if depth > 6 or n >= 40 then return end
+            for _, r in ipairs({ f:GetRegions() }) do
+                if r:GetObjectType() == "Texture" and r:IsVisible() and (r:GetAlpha() * f:GetEffectiveAlpha()) > 0.05 then
+                    local cr, cg, cb, ca = r:GetVertexColor()
+                    local tex = r:GetTexture()
+                    n = n + 1
+                    out:AddMessage(("  %s %s a%.2f c%.2f/%.2f/%.2f %s %s %.0fx%.0f"):format(
+                        tostring(r:GetName() or ("lvl" .. f:GetFrameLevel())), tostring(r:GetDrawLayer()),
+                        r:GetAlpha() * f:GetEffectiveAlpha(), cr or -1, cg or -1, cb or -1,
+                        tostring(r:GetBlendMode()), tostring(tex and tostring(tex):match("[^\\]+$") or tex),
+                        r:GetWidth() or 0, r:GetHeight() or 0))
+                end
+            end
+            for _, c in ipairs({ f:GetChildren() }) do
+                if c:IsVisible() then Walk(c, depth + 1) end
+            end
+        end
+        Walk(root, 0)
+    end
+    local mine
+    for unit, plate in pairs(ns.plates) do
+        if plate.unit and UnitIsUnit(plate.unit, "target") then mine = plate end
+    end
+    Scan(mine, "EUI plate")
+    if mine and mine.health then
+        local r, g, b = mine.health:GetStatusBarColor()
+        out:AddMessage(("  health color %.2f/%.2f/%.2f"):format(r or -1, g or -1, b or -1))
+    end
+    Scan(C_NamePlate.GetNamePlateForUnit("target"), "client plate")
+end
