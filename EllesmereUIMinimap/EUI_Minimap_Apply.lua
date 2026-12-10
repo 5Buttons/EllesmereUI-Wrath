@@ -1051,7 +1051,8 @@ local function ApplyMinimap()
                 local showWorld = mp and mp.fpsShowWorldMS
                 local _localMS = mp and mp.fpsShowLocalMS
                 local showLocal = (_localMS == nil) and true or _localMS
-                local _, _, latHome, latWorld = GetNetStats()
+                -- local _, _, latHome, latWorld = GetNetStats()
+                local _, _, latHome = GetNetStats(); local latWorld = latHome  -- 3.3.5a: one latency
 
                 fsFps:ClearAllPoints()
                 fsFps:SetPoint("LEFT", self, "LEFT", 0, 0)

@@ -1153,6 +1153,9 @@ initFrame:SetScript("OnEvent", function(self)
                 { type="label", text="" },
                 { type="toggle", text="Wowhead Quest Links",
                     tooltip="Adds a copyable link to quests' right-click menu.",
+                    -- 3.3.5a: the quest menus have no hook point (Menu.ModifyMenu is retail)
+                    disabled=function() return true end,
+                    disabledTooltip="Not available in the 3.3.5 port.", rawTooltip=true,
                     getValue=function() return Cfg("wowheadQuestLinks") == true end,
                     setValue=function(v)
                         Set("wowheadQuestLinks", v)

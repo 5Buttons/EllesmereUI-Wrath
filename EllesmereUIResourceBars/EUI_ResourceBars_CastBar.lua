@@ -1328,9 +1328,12 @@ local function ShowLatencyOverlay(castType)
 
     -- Live network latency (world, home until world is measured): a rolling
     -- average, so only the fallback's base and the sanity bound for this cast's reading.
-    local _, _, latencyHome, latencyWorld = GetNetStats()
-    local latencyMs = latencyWorld
-    if latencyMs <= 0 then latencyMs = latencyHome end
+    -- local _, _, latencyHome, latencyWorld = GetNetStats()
+    -- local latencyMs = latencyWorld
+    -- if latencyMs <= 0 then latencyMs = latencyHome end
+    -- 3.3.5a: GetNetStats has one latency (no world value; nil compared above)
+    local _, _, latencyHome = GetNetStats()
+    local latencyMs = latencyHome or 0
     local netSec = latencyMs / 1000
     -- This cast's request-to-start time (precise clock). Queued, mismatched or out
     -- of range readings are skipped; those casts take the network average plus how
