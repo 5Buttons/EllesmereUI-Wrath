@@ -596,6 +596,11 @@ return {
             H.expect(eb and hdr and eb:GetFrameLevel() > hdr:GetFrameLevel(),
                 "the search box sits under AchievementFrameHeader (clicks never reach it)")
         end
+        -- 2026-12-10: the achievement/statistics panes' raised border-only
+        -- frame took the sweep's black 0.3 plate and dimmed every row to 70%
+        -- (fixed in Windows335 Backdrop()). Not testable here: the harness
+        -- builds no XML <Backdrop>, so GetBackdrop is nil and Backdrop()
+        -- never runs; verified in game.
         -- MoP-style statistics rows and comparison cards
         H.phase = "achievement stats and comparison"
         H.out("  phase: achievement stats and comparison")
