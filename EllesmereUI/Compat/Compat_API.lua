@@ -989,6 +989,17 @@ CCont.GetContainerItemInfo = function(bag, slot)
         itemID = ItemID(link), isBound = false,
     }
 end
+-- 3.3.5 GetContainerItemPurchaseInfo returns money, honor, arena points, item
+-- count and the refund seconds left, or nothing once the 2 h window is over
+-- (decomp ContainerFrame_Scripts.cpp); retail wraps them in a table.
+CCont.GetContainerItemPurchaseInfo = function(bag, slot, isEquipped)
+    local money, honor, arena, itemCount, refundSec = GetContainerItemPurchaseInfo(bag, slot, isEquipped)
+    if not money then return nil end
+    return {
+        money = money, honorPoints = honor, arenaPoints = arena, itemCount = itemCount,
+        refundSeconds = refundSec,
+    }
+end
 -- C_MerchantFrame.SellAllJunkItems: every grey with a sell price in the bags,
 -- sold one by one (UseContainerItem with a merchant open sells).
 Stub("C_MerchantFrame", "SellAllJunkItems", function()
