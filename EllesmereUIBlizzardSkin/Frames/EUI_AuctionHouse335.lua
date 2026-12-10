@@ -277,6 +277,13 @@ local function Controls()
         WSkin.PageButton(_G.BrowseNextPageButton, ">", 12)
     end
     SellSlot()
+    -- the tabs flush under the shell (it ends 8 above the frame, see
+    -- Windows335); Blizzard hangs them 11 up, 12 px below the old shell
+    local tab1 = _G.AuctionFrameTab1
+    if tab1 then
+        tab1:ClearAllPoints()
+        tab1:SetPoint("TOPLEFT", _G.AuctionFrame, "BOTTOMLEFT", 15, 8)
+    end
 end
 
 -------------------------------------------------------------------------------
