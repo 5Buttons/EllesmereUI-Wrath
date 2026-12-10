@@ -60,6 +60,9 @@ local ALIAS = {
     ACTIVE_TALENT_GROUP_CHANGED = { reals = { "ACTIVE_TALENT_GROUP_CHANGED" } },
     TRAIT_CONFIG_UPDATED = { reals = { "PLAYER_TALENT_UPDATE" }, xform = xNone },
     TRAIT_CONFIG_LIST_UPDATED = { reals = { "PLAYER_TALENT_UPDATE" }, xform = xNone },
+    -- a dual spec switch is the one combat config change 3.3.5 has
+    ACTIVE_COMBAT_CONFIG_CHANGED = { reals = { "ACTIVE_TALENT_GROUP_CHANGED" }, xform = xNone },
+    LEARNED_SPELL_IN_SKILL_LINE = { reals = { "LEARNED_SPELL_IN_TAB" }, xform = xNone },
     PLAYER_PVP_TALENT_UPDATE = { reals = { "PLAYER_TALENT_UPDATE" }, xform = xNone },
     CURSOR_CHANGED = { reals = { "CURSOR_UPDATE" }, xform = xNone },
     UNIT_CONNECTION = { reals = { "PARTY_MEMBER_ENABLE", "PARTY_MEMBER_DISABLE" },
@@ -154,6 +157,7 @@ local SYNTH = {
     PLAYER_STARTED_MOVING = true, PLAYER_STOPPED_MOVING = true,
     INVENTORY_SEARCH_UPDATE = true,   -- C_Container.SetItemSearch (Compat_API)
     PLAYER_SWING = true, PLAYER_SWING_RANGE_UPDATE = true,   -- Compat_Swing
+    ENCOUNTER_START = true, ENCOUNTER_END = true,   -- LibEncounter-1.0 (below)
 }
 if not C.HAS_AWESOME then
     SYNTH.NAME_PLATE_CREATED = true
@@ -177,7 +181,8 @@ local DROP = {
     SPELL_ACTIVATION_OVERLAY_GLOW_SHOW = true, SPELL_ACTIVATION_OVERLAY_GLOW_HIDE = true,
     SPELL_ACTIVATION_OVERLAY_SHOW = true, SPELL_ACTIVATION_OVERLAY_HIDE = true,
     UPDATE_OVERRIDE_ACTIONBAR = true,
-    ENCOUNTER_START = true, ENCOUNTER_END = true,
+    -- ENCOUNTER_START = true, ENCOUNTER_END = true,
+    -- (now SYNTH, from LibEncounter-1.0)
     CHALLENGE_MODE_START = true, CHALLENGE_MODE_COMPLETED = true, CHALLENGE_MODE_RESET = true,
     CHALLENGE_MODE_DEATH_COUNT_UPDATED = true, CHALLENGE_MODE_KEYSTONE_SLOTTED = true,
     SCENARIO_CRITERIA_UPDATE = true, SCENARIO_UPDATE = true, SCENARIO_COMPLETED = true,
@@ -198,6 +203,9 @@ local DROP = {
     UPDATE_EXTRA_ACTIONBAR = true, LOSS_OF_CONTROL_ADDED = true, LOSS_OF_CONTROL_UPDATE = true,
     PLAYER_CAN_GLIDE_CHANGED = true, PLAYER_IS_GLIDING_CHANGED = true,
     INPUT_DEVICE_INTERFACE_TRANSITION = true,
+    -- talent loadouts and UI widgets are retail-only (AuraBuff Reminders, HUD skin)
+    TRAIT_CONFIG_CREATED = true, TRAIT_CONFIG_DELETED = true, SELECTED_LOADOUT_CHANGED = true,
+    UPDATE_ALL_UI_WIDGETS = true,
 }
 C.EVENT_ALIAS, C.EVENT_TRANSFORM, C.EVENT_SYNTH, C.EVENT_DROP = ALIAS, TRANSFORM, SYNTH, DROP
 
@@ -221,6 +229,22 @@ local function FireSynthetic(event, ...)
     end
 end
 C.FireSynthetic = FireSynthetic
+
+-- Boss encounters: LibEncounter-1.0 detects pulls, kills and wipes the way DBM
+-- does and calls back with retail's arguments (plus a DBM mod key, left out).
+-- ENCOUNTER_END's success is retail's 1 / 0.
+-- Silent lookup: the lib is a new TOC file, so after a plain /reload (no client
+-- restart) it is absent and the events simply never fire.
+local LE = LibStub("LibEncounter-1.0", true)
+if LE then
+    local owner = {}
+    LE.RegisterCallback(owner, "ENCOUNTER_START", function(_, id, name, difficultyID, groupSize)
+        FireSynthetic("ENCOUNTER_START", id, name, difficultyID, groupSize)
+    end)
+    LE.RegisterCallback(owner, "ENCOUNTER_END", function(_, id, name, difficultyID, groupSize, success)
+        FireSynthetic("ENCOUNTER_END", id, name, difficultyID, groupSize, (success and success ~= 0) and 1 or 0)
+    end)
+end
 
 local function HasSubs(event)
     local s = synthSubs[event]

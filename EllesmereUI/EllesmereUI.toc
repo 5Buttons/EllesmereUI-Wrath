@@ -24,6 +24,9 @@ Libs\SpecializedAbsorbs-1.0\SpecializedAbsorbs-1.0.lua
 # Role detection from talents (as used by WeakAuras-WotLK)
 Libs\LibGroupTalents-1.0\LibTalentQuery-1.0.lua
 Libs\LibGroupTalents-1.0\LibGroupTalents-1.0.lua
+# Boss pulls / kills / wipes: ENCOUNTER_START / ENCOUNTER_END (5Buttons/LibEncounter-1.0)
+Libs\LibEncounter-1.0\LibEncounter-1.0.lua
+Libs\LibEncounter-1.0\Encounters.lua
 
 # 3.3.5a compat layer: private global environment for every suite file
 # (retail API shims visible to EllesmereUI only; see Compat\Compat_Env.lua)
