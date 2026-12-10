@@ -386,8 +386,33 @@ function CS.LayoutStats()
     if side.scroll:GetVerticalScroll() > max then side.scroll:SetVerticalScroll(max) end
 end
 
+-- A list pane with the modern scroll bar (ns.ScrollBar335) inside its right
+-- edge, shown only when the list overflows (scrollBarHideable). Blizzard's
+-- template wires the bar to the scroll; the wheel steps 40 px.
+local SB_GAP = 14 -- bar width plus its gap to the rows
+local function ListScroll(parent, name)
+    local pane = CreateFrame("ScrollFrame", name, parent, "UIPanelScrollFrameTemplate")
+    pane.scrollBarHideable = 1
+    local child = CreateFrame("Frame", nil, pane)
+    child:SetWidth(SIDE_W - SB_GAP)
+    child:SetHeight(1)
+    pane:SetScrollChild(child)
+    local bar = _G[name .. "ScrollBar"]
+    bar:ClearAllPoints()
+    bar:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, -12)
+    bar:SetPoint("BOTTOMRIGHT", pane, "BOTTOMRIGHT", 0, 12)
+    if ns.ScrollBar335 then ns.ScrollBar335(bar) end
+    pane:EnableMouseWheel(true)
+    pane:SetScript("OnMouseWheel", function(self, delta)
+        local max = math.max(0, child:GetHeight() - self:GetHeight())
+        self:SetVerticalScroll(math.min(max, math.max(0, self:GetVerticalScroll() - delta * 40)))
+    end)
+    return pane, child
+end
+
 -- Titles: the known ones, "No Title" first; a click wears it.
 local function BuildTitles(parent)
+    --[==[ 2026-12-10: wheel-only pane; now ListScroll with the modern bar (owner request)
     local pane = CreateFrame("ScrollFrame", nil, parent)
     local child = CreateFrame("Frame", nil, pane)
     child:SetWidth(SIDE_W)
@@ -397,6 +422,8 @@ local function BuildTitles(parent)
         local max = math.max(0, child:GetHeight() - self:GetHeight())
         self:SetVerticalScroll(math.min(max, math.max(0, self:GetVerticalScroll() - delta * 40)))
     end)
+    ]==]
+    local pane, child = ListScroll(parent, "EUICharacterTitlesScroll")
     pane.buttons = {}
     function pane.Update()
         local list = { { id = -1, name = PLAYER_TITLE_NONE or NONE } }
@@ -463,13 +490,20 @@ local function BuildEquipment(parent)
         end
     end)
     if WSkin.Button then WSkin.Button(save) end
+    -- The sets scroll above the save button (2026-12-10; they were placed
+    -- on the pane itself and ran under the button past ~10 sets).
+    local scroll, list = ListScroll(pane, "EUICharacterEquipmentScroll")
+    scroll:SetPoint("TOPLEFT")
+    scroll:SetPoint("BOTTOMRIGHT", save, "TOPRIGHT", 4, 6)
+    pane.scroll = scroll
     function pane.Update()
         local n = GetNumEquipmentSets()
         for i = 1, n do
             local name, icon = GetEquipmentSetInfo(i)
             local b = pane.buttons[i]
             if not b then
-                b = CreateFrame("Button", nil, pane)
+                -- b = CreateFrame("Button", nil, pane)
+                b = CreateFrame("Button", nil, list)
                 b:SetHeight(30)
                 b.icon = b:CreateTexture(nil, "ARTWORK")
                 b.icon:SetSize(26, 26)
@@ -486,14 +520,17 @@ local function BuildEquipment(parent)
                 pane.buttons[i] = b
             end
             b:ClearAllPoints()
-            b:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -(i - 1) * 32)
-            b:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, -(i - 1) * 32)
+            -- b:SetPoint("TOPLEFT", pane, "TOPLEFT", 0, -(i - 1) * 32)
+            -- b:SetPoint("TOPRIGHT", pane, "TOPRIGHT", 0, -(i - 1) * 32)
+            b:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -(i - 1) * 32)
+            b:SetPoint("TOPRIGHT", list, "TOPRIGHT", 0, -(i - 1) * 32)
             b.setName = name
             b.icon:SetTexture(icon)
             b.text:SetText(name)
             b:Show()
         end
         for i = n + 1, #pane.buttons do pane.buttons[i]:Hide() end
+        list:SetHeight(math.max(1, n * 32))
     end
     pane:SetScript("OnShow", pane.Update)
     return pane
