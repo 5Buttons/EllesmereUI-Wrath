@@ -335,7 +335,21 @@ return {
             H.call(G.EUICollectionsFrameRandom:GetScript("OnClick"), G.EUICollectionsFrameRandom)
             H.expect(H.companionCalls[#H.companionCalls] == "MOUNT:1", "random favourite did not call the favourite")
             CO.ToggleFavorite("MOUNT", 28302)
+            -- move filter: All -> Ground (Frostwolf only) -> Flying (Proto-Drake only) -> All
+            local mf = G.EUICollectionsFrameMoveFilter
+            H.expect(mf and mf:IsShown(), "no Ground/Flying filter on the mounts tab")
+            if mf then
+                H.call(mf:GetScript("OnClick"), mf)
+                H.expect(G.EUICollectionsFrameRow1.name:GetText() == "Swift Frostwolf"
+                    and not G.EUICollectionsFrameRow2:IsShown(), "Ground filter wrong")
+                H.call(mf:GetScript("OnClick"), mf)
+                H.expect(G.EUICollectionsFrameRow1.name:GetText() == "Red Proto-Drake"
+                    and not G.EUICollectionsFrameRow2:IsShown(), "Flying filter wrong")
+                H.call(mf:GetScript("OnClick"), mf)
+                H.expect(G.EUICollectionsFrameRow2:IsShown(), "All does not show both mounts again")
+            end
             H.call(G.EUICollectionsFrameTab2:GetScript("OnClick"), G.EUICollectionsFrameTab2)
+            H.expect(not (mf and mf:IsShown()), "Ground/Flying filter shown on the pets tab")
             H.expect(G.EUICollectionsFrameRow1.name:GetText() == "Black Tabby Cat", "pets tab shows no pets")
             G.EUICollectionsFrameSearch:SetText("zzz")
             H.expect(not G.EUICollectionsFrameRow1:IsShown(), "search does not filter")
