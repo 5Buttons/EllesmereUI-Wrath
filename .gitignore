@@ -1,3 +1,8 @@
 __pycache__/
 *.foldfail
 _dev/.cache/
+
+# local notes, not published
+PLAN.md
+PORTING.md
+PERF_AUDIT.md
