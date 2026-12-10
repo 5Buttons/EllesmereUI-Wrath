@@ -140,6 +140,13 @@ return {
                 local c = G.RAID_CLASS_COLORS.MAGE
                 H.out(("  Jaina name colour %.2f %.2f %.2f"):format(r, g, b))
                 H.expect(math.abs(r - c.r) < 0.02 and math.abs(g - c.g) < 0.02, "Name Only name not in class colour")
+                -- the client repaints the name white from C on mouseover: the keeper restores it
+                uf.name:SetTextColor(1, 1, 1)
+                H.fireEvent("UPDATE_MOUSEOVER_UNIT")
+                H.run(0.1)
+                local r2, g2 = uf.name:GetTextColor()
+                H.out(("  after the client's white + mouseover %.2f %.2f"):format(r2, g2))
+                H.expect(math.abs(r2 - c.r) < 0.02 and math.abs(g2 - c.g) < 0.02, "mouseover leaves the name-only name white")
                 -- the Nameplate style gives the parts back on a live plate
                 fp.friendlyNameOnly = false
                 H.call(npNs.UpdateFriendlyNameplateSystem)

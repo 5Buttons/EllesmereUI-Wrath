@@ -1917,6 +1917,10 @@ end
 -- the client hands the same plate to the next unit. The name takes the class
 -- colour Blizzard's CVar would give it (Name Color "Class", or the default).
 local nameOnly335 = setmetatable({}, { __mode = "k" })
+-- [name FontString] = { r, g, b, unit }: the colour a name-only name keeps
+-- (NameOnlyColor335 below; the keeper restores it after the client's own writes)
+-- (on ns: this file is at the 200-locals limit)
+ns.nameColor335 = setmetatable({}, { __mode = "k" })
 local function NativeParts335(uf, hide)
     local parts = uf and uf.nativeParts335
     if not parts then return end
@@ -1926,6 +1930,7 @@ local function NativeParts335(uf, hide)
         return
     else
         nameOnly335[uf] = nil
+        if uf.name then ns.nameColor335[uf.name] = nil end
     end
     for i = 1, #parts do
         local part = parts[i]
@@ -1943,9 +1948,16 @@ local function NameOnlyColor335(uf, unit)
         local _, class = UnitClass(unit)
         c = class and (CUSTOM_CLASS_COLORS and CUSTOM_CLASS_COLORS[class] or RAID_CLASS_COLORS[class])
     end
-    if c then fs:SetTextColor(c.r, c.g, c.b) else fs:SetTextColor(1, 1, 1) end
+    -- if c then fs:SetTextColor(c.r, c.g, c.b) else fs:SetTextColor(1, 1, 1) end
+    local r, g, b = 1, 1, 1
+    if c then r, g, b = c.r, c.g, c.b end
+    fs:SetTextColor(r, g, b)
+    local keep = ns.nameColor335[fs]
+    if not keep then keep = {}; ns.nameColor335[fs] = keep end
+    keep[1], keep[2], keep[3], keep[4] = r, g, b, unit
 end
 
+--[==[ 2026-12-10: replaced by the keeper below
 -- A friendly player's class learnt later (compat cache: target, mouseover,
 -- focus, group; awesome_wotlk answers at once): its name-only plate takes the
 -- colour then. The compat fires UNIT_NAME_UPDATE for the plate's token.
@@ -1959,6 +1971,54 @@ do
         if not UnitIsPlayer(unit) or UnitCanAttack("player", unit) then return end
         local np = C_NamePlate.GetNamePlateForUnit(unit)
         if np and np.UnitFrame then NameOnlyColor335(np.UnitFrame, unit) end
+    end)
+end
+]==]
+
+-- Name colour keeper (2026-12-10, "mouseover turns them white"): the 3.3.5
+-- client rewrites a plate's name colour from C when the mouse enters or leaves
+-- it (no Lua hook sees that). While a mouseover exists, and half a second after
+-- it or a target change, each frame puts every kept name-only colour back; the
+-- driver idles otherwise. The compat (no awesome_wotlk) fires UNIT_NAME_UPDATE
+-- when it learns a class: that plate is coloured again then.
+do
+    local f = CreateFrame("Frame")
+    local burst = 0
+    local function Check(_, elapsed)
+        if UnitExists("mouseover") then
+            burst = 0.5
+        else
+            burst = burst - (elapsed or 0)
+        end
+        for fs, k in pairs(ns.nameColor335) do
+            local unit = k[4]
+            local np = unit and C_NamePlate.GetNamePlateForUnit(unit)
+            if not (np and np.UnitFrame and np.UnitFrame.name == fs) then
+                ns.nameColor335[fs] = nil   -- the client gave this name to another plate
+            elseif fs:IsVisible() then
+                local r, g, b = fs:GetTextColor()
+                if math.abs(r - k[1]) > 0.01 or math.abs(g - k[2]) > 0.01 or math.abs(b - k[3]) > 0.01 then
+                    fs:SetTextColor(k[1], k[2], k[3])
+                end
+            end
+        end
+        if burst <= 0 then f:SetScript("OnUpdate", nil) end
+    end
+    local function Wake()
+        burst = 0.5
+        if next(ns.nameColor335) then f:SetScript("OnUpdate", Check) end
+    end
+    f:RegisterEvent("UPDATE_MOUSEOVER_UNIT")
+    f:RegisterEvent("PLAYER_TARGET_CHANGED")
+    f:RegisterEvent("UNIT_NAME_UPDATE")
+    f:SetScript("OnEvent", function(_, event, unit)
+        if event ~= "UNIT_NAME_UPDATE" then return Wake() end
+        if type(unit) ~= "string" or unit:sub(1, 9) ~= "nameplate" then return end
+        local fp = FP()
+        if not (fp and fp.showFriendlyPlayers ~= false and fp.friendlyNameOnly ~= false) then return end
+        if not UnitIsPlayer(unit) or UnitCanAttack("player", unit) then return end
+        local np = C_NamePlate.GetNamePlateForUnit(unit)
+        if np and np.UnitFrame and nameOnly335[np.UnitFrame] then NameOnlyColor335(np.UnitFrame, unit) end
     end)
 end
 
