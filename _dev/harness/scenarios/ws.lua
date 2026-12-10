@@ -460,7 +460,7 @@ return {
             local d = WSkin.FFD[row]
             H.expect(d and d.plate and d.plate:IsShown(), "filled mail row has no plate")
             local d4 = WSkin.FFD[G.MailItem4]
-            H.expect(d4 and d4.plate and not d4.plate:IsShown(), "empty mail row shows a plate")
+            H.expect(d4 and d4.plate and d4.plate:IsShown(), "empty mail row has no box (retail shows all seven)")
             local r, g, b = G.MailItem1Sender:GetTextColor()
             H.expect(r > 0.95 and g > 0.95 and b > 0.95, "unread sender is not white")
             H.expect(G.MailItem1ButtonSlot:GetAlpha() == 0, "empty-slot art under the mail icon")

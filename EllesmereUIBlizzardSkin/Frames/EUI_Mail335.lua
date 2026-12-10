@@ -22,7 +22,12 @@ if not (WSkin and WSkin.RegisterWindow) then return end
 local Theme = WSkin.Theme
 local GetFFD = WSkin.GetFFD
 
-local PLATE = { 0.15, 0.15, 0.15, 0.55 }
+-- local PLATE = { 0.15, 0.15, 0.15, 0.55 }
+-- retail draws all seven rows, empty or not: dark boxes split by grey lines
+-- (wish 2026-12-10, retail vs 3.3.5 screenshot)
+local PLATE = { 0.09, 0.09, 0.09, 0.85 }        -- empty row
+local PLATE_FILLED = { 0.14, 0.14, 0.14, 0.9 }  -- row with a letter
+local LINE = { 0.28, 0.28, 0.28, 1 }
 local OPEN_ALL = "Open All"
 local TICK = 0.35          -- seconds between two take requests
 local STUCK = 8            -- same letter unchanged this many ticks -> skip it
@@ -41,10 +46,25 @@ local function Row(i)
         if r:GetObjectType() == "Texture" then r:Hide() end
     end
     local plate = WSkin.SolidTex(row, "BACKGROUND", PLATE[1], PLATE[2], PLATE[3], PLATE[4])
-    plate:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -1)
-    plate:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, 1)
-    plate:Hide()
+    -- plate:SetPoint("TOPLEFT", row, "TOPLEFT", 0, -1)
+    -- plate:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, 1)
+    -- plate:Hide()
+    plate:SetAllPoints(row)
     d.plate = plate
+    -- 1px lines: top, left, right on every row; the bottom one only under the
+    -- last, so neighbours share a single separator
+    local function line()
+        return WSkin.SolidTex(row, "BORDER", LINE[1], LINE[2], LINE[3], LINE[4])
+    end
+    local t, l, r = line(), line(), line()
+    t:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0); t:SetPoint("TOPRIGHT", row, "TOPRIGHT", 0, 0); t:SetHeight(1)
+    l:SetPoint("TOPLEFT", row, "TOPLEFT", 0, 0); l:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0); l:SetWidth(1)
+    r:SetPoint("TOPRIGHT", row, "TOPRIGHT", 0, 0); r:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, 0); r:SetWidth(1)
+    if i == INBOXITEMS_TO_DISPLAY then
+        local b = line()
+        b:SetPoint("BOTTOMLEFT", row, "BOTTOMLEFT", 0, 0); b:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", 0, 0)
+        b:SetHeight(1)
+    end
 
     local btn = _G["MailItem" .. i .. "Button"]
     local slot = _G["MailItem" .. i .. "ButtonSlot"]
@@ -175,7 +195,9 @@ local function UpdateInbox()
         local btn = _G["MailItem" .. i .. "Button"]
         if d and d.plate and btn then
             local has = btn:IsShown() and btn.index
-            d.plate:SetShown(has and true or false)
+            -- d.plate:SetShown(has and true or false)
+            local p = has and PLATE_FILLED or PLATE
+            d.plate:SetTexture(p[1], p[2], p[3], p[4])
             if has then
                 local wasRead = select(9, GetInboxHeaderInfo(btn.index))
                 local sender = _G["MailItem" .. i .. "Sender"]
