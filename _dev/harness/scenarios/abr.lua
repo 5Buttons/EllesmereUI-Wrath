@@ -90,6 +90,37 @@ return {
         if cls == "PRIEST" then H.expect(G.EABR_Icon1 ~= nil, "no reminder icon for the second priest buff") end
         H.out("  EABR_Icon1 " .. tostring(G.EABR_Icon1 and G.EABR_Icon1:IsShown()) .. " provider " .. tostring(G.EABR_ProviderCast and G.EABR_ProviderCast:IsShown()))
         G.IsSpellKnown = known
+
+        -- 3.3.5a Flask or Elixirs: a Flask of the Frost Wyrm in the bags, no flask
+        -- up -> an icon that uses it; with the flask's aura up -> none.
+        H.phase = "flask"
+        local cInfo, cLink = G.GetContainerItemInfo, G.GetContainerItemLink
+        local FLASK = "|cffffffff|Hitem:46376:0:0:0:0:0:0:0:80|h[Flask of the Frost Wyrm]|h|r"
+        G.GetContainerItemInfo = function(bag, slot)
+            if bag == 0 and slot == 1 then return "Interface\\Icons\\INV_Alchemy_EndlessFlask_04", 2, nil, 1, nil, nil, FLASK end
+            return cInfo(bag, slot)
+        end
+        G.GetContainerItemLink = function(bag, slot)
+            if bag == 0 and slot == 1 then return FLASK end
+            return cLink(bag, slot)
+        end
+        local function FlaskIcon()
+            for i = 1, 20 do
+                local b = G["EABR_Icon" .. i]
+                if b and b:IsShown() and tostring(b:GetAttribute("item1") or b:GetAttribute("macrotext1") or ""):find("46376") then return b end
+            end
+        end
+        ev("BAG_UPDATE", 0)
+        ev("BAG_UPDATE_DELAYED")
+        H.run(2)
+        H.expect(FlaskIcon() ~= nil, "no Flask reminder with a Flask of the Frost Wyrm in the bags")
+        H.auras.player = { { name = "Flask of the Frost Wyrm", spellId = 53755, duration = 3600, remaining = 3600, caster = "player" } }
+        ev("UNIT_AURA", "player")
+        H.call(G._EABR_RequestRefresh)
+        H.run(2)
+        H.expect(FlaskIcon() == nil, "Flask reminder still shown with the flask up")
+        H.auras.player = {}
+        G.GetContainerItemInfo, G.GetContainerItemLink = cInfo, cLink
         E.SectionShows = sectionShows
 
         H.phase = "options"

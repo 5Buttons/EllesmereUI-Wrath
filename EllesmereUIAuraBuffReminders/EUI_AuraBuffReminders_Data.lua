@@ -632,7 +632,8 @@ end
 local function RebuildBagCounts()
     wipe(_bagCounts)
     _itemCountDirty = false
-    for bag = 0, Enum.BagIndex.ReagentBag do
+    -- for bag = 0, Enum.BagIndex.ReagentBag do
+    for bag = 0, NUM_BAG_SLOTS do  -- 3.3.5a: backpack + 4 bags, no reagent bag
         local numSlots = C_Container and C_Container.GetContainerNumSlots(bag) or 0
         for slot = 1, numSlots do
             local info = C_Container and C_Container.GetContainerItemInfo(bag, slot)

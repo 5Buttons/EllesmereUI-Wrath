@@ -44,6 +44,141 @@ EABR.WELL_FED = 19705
 -- Dirge's Chops, Blessed Sunfruit and its juice): counted by ID, since their names are
 -- shared with other buffs (Mana Regeneration is also Mageblood Potion's).
 EABR.FOOD_BUFFS = { 18192, 18194, 22730, 25661, 18125, 18141 }
+-- 3.3.5a: Flask or Elixirs (WotLK stacking): a flask, or one battle plus one
+-- guardian elixir. Aura sets from AzerothCore spell_group 1 (battle elixirs and
+-- flasks) and 2 (guardian elixirs and flasks), flasks = both; items from its
+-- item_template (consumables of subclass elixir/flask whose spell is in a set),
+-- { itemID, kind F/B/G, required level }, highest item level first.
+EABR.FLASK_AURAS = {
+    17626, 17627, 17628, 17629, 28518, 28519, 28520, 28521, 28540, 40567, 40568, 40572, 40573, 40575, 40576,
+    41608, 41609, 41610, 41611, 42735, 46837, 46839, 53752, 53755, 53758, 53760, 54212, 62380, 65252, 65253,
+    65254, 65255, 67016, 67017, 67018, 67019,
+}
+EABR.BATTLE_ELIXIR_AURAS = {
+    2367, 2374, 3160, 3164, 7844, 8212, 10667, 10669, 11328, 11334, 11390, 11405, 11406, 11474, 16322, 16323,
+    16329, 17038, 17537, 17538, 17539, 21920, 26276, 28490, 28491, 28493, 28497, 28501, 28503, 33053, 33720,
+    33721, 33726, 38954, 45373, 53746, 53748, 53749, 54452, 54494, 60340, 60341, 60344, 60345, 60346, 63729,
+}
+EABR.GUARDIAN_ELIXIR_AURAS = {
+    673, 2378, 2380, 3166, 3219, 3220, 3222, 3223, 3593, 10668, 10692, 10693, 11319, 11348, 11349, 11371,
+    11396, 15231, 15233, 16321, 16325, 16326, 16327, 17535, 24361, 24363, 24382, 24383, 24417, 27652, 27653,
+    28502, 28509, 28514, 29348, 39625, 39626, 39627, 39628, 53747, 53751, 53763, 53764, 60343, 60347,
+}
+EABR.FLASK_ELIXIR_ITEMS = {
+    { 40082, "F", 0 },  -- Mixture of the Frost Wyrm (ilvl 85)
+    { 40083, "F", 0 },  -- Mixture of Stoneblood (ilvl 85)
+    { 40084, "F", 0 },  -- Mixture of Endless Rage (ilvl 85)
+    { 40404, "F", 0 },  -- Mixture of Pure Mojo (ilvl 85)
+    { 45006, "F", 75 },  -- Jillian's Tonic of Endless Rage (ilvl 85)
+    { 45007, "F", 75 },  -- Jillian's Tonic of Pure Mojo (ilvl 85)
+    { 45008, "F", 75 },  -- Jillian's Tonic of Stoneblood (ilvl 85)
+    { 45009, "F", 75 },  -- Jillian's Tonic of the Frost Wyrm (ilvl 85)
+    { 46376, "F", 75 },  -- Flask of the Frost Wyrm (ilvl 85)
+    { 46377, "F", 75 },  -- Flask of Endless Rage (ilvl 85)
+    { 46378, "F", 75 },  -- Flask of Pure Mojo (ilvl 85)
+    { 46379, "F", 75 },  -- Flask of Stoneblood (ilvl 85)
+    { 39666, "B", 70 },  -- Elixir of Mighty Agility (ilvl 80)
+    { 40068, "B", 70 },  -- Wrath Elixir (ilvl 80)
+    { 40070, "B", 70 },  -- Spellpower Elixir (ilvl 80)
+    { 40072, "G", 70 },  -- Elixir of Spirit (ilvl 80)
+    { 40073, "B", 70 },  -- Elixir of Mighty Strength (ilvl 80)
+    { 40076, "B", 70 },  -- Guru's Elixir (ilvl 80)
+    { 40078, "G", 70 },  -- Elixir of Mighty Fortitude (ilvl 80)
+    { 40079, "F", 70 },  -- Lesser Flask of Toughness (ilvl 80)
+    { 40097, "G", 70 },  -- Elixir of Protection (ilvl 80)
+    { 40109, "G", 70 },  -- Elixir of Mighty Mageblood (ilvl 80)
+    { 44325, "B", 70 },  -- Elixir of Accuracy (ilvl 80)
+    { 44327, "B", 70 },  -- Elixir of Deadly Strikes (ilvl 80)
+    { 44328, "G", 70 },  -- Elixir of Mighty Defense (ilvl 80)
+    { 44329, "B", 70 },  -- Elixir of Expertise (ilvl 80)
+    { 44330, "B", 70 },  -- Elixir of Armor Piercing (ilvl 80)
+    { 44331, "B", 70 },  -- Elixir of Lightning Speed (ilvl 80)
+    { 44332, "G", 70 },  -- Elixir of Mighty Thoughts (ilvl 80)
+    { 44939, "F", 70 },  -- Lesser Flask of Resistance (ilvl 80)
+    { 47499, "F", 0 },  -- Flask of the North (ilvl 80)
+    { 32764, "F", 65 },  -- Flaskataur's Celestial Brew (ilvl 75)
+    { 32765, "F", 65 },  -- Flaskataur's Tears (ilvl 75)
+    { 32766, "F", 65 },  -- Flaskataur's Flask of Flaskocity (ilvl 75)
+    { 22835, "B", 60 },  -- Elixir of Major Shadow Power (ilvl 70)
+    { 22840, "G", 60 },  -- Elixir of Major Mageblood (ilvl 70)
+    { 22848, "G", 60 },  -- Elixir of Empowerment (ilvl 70)
+    { 22851, "F", 65 },  -- Flask of Fortification (ilvl 70)
+    { 22853, "F", 65 },  -- Flask of Mighty Restoration (ilvl 70)
+    { 22854, "F", 65 },  -- Flask of Relentless Assault (ilvl 70)
+    { 22861, "F", 65 },  -- Flask of Blinding Light (ilvl 70)
+    { 22866, "F", 65 },  -- Flask of Pure Death (ilvl 70)
+    { 32596, "F", 65 },  -- Unstable Flask of the Elder (ilvl 70)
+    { 32597, "F", 65 },  -- Unstable Flask of the Soldier (ilvl 70)
+    { 32598, "F", 65 },  -- Unstable Flask of the Beast (ilvl 70)
+    { 32599, "F", 65 },  -- Unstable Flask of the Bandit (ilvl 70)
+    { 32600, "F", 65 },  -- Unstable Flask of the Physician (ilvl 70)
+    { 32601, "F", 65 },  -- Unstable Flask of the Sorcerer (ilvl 70)
+    { 32898, "F", 70 },  -- Shattrath Flask of Fortification (ilvl 70)
+    { 32899, "F", 70 },  -- Shattrath Flask of Mighty Restoration (ilvl 70)
+    { 32900, "F", 70 },  -- Shattrath Flask of Supreme Power (ilvl 70)
+    { 32901, "F", 70 },  -- Shattrath Flask of Relentless Assault (ilvl 70)
+    { 33208, "F", 65 },  -- Flask of Chromatic Wonder (ilvl 70)
+    { 34537, "B", 70 },  -- Bloodberry Elixir (ilvl 70)
+    { 35716, "F", 70 },  -- Shattrath Flask of Pure Death (ilvl 70)
+    { 35717, "F", 70 },  -- Shattrath Flask of Blinding Light (ilvl 70)
+    { 22834, "G", 55 },  -- Elixir of Major Defense (ilvl 69)
+    { 31679, "B", 60 },  -- Fel Strength Elixir (ilvl 67)
+    { 22831, "B", 55 },  -- Elixir of Major Agility (ilvl 66)
+    { 32068, "G", 55 },  -- Elixir of Ironskin (ilvl 66)
+    { 22827, "B", 50 },  -- Elixir of Major Frost Power (ilvl 64)
+    { 22833, "B", 50 },  -- Elixir of Major Firepower (ilvl 64)
+    { 32067, "G", 50 },  -- Elixir of Draenic Wisdom (ilvl 64)
+    { 28104, "B", 50 },  -- Elixir of Mastery (ilvl 63)
+    { 32063, "G", 50 },  -- Earthen Elixir (ilvl 63)
+    { 22824, "B", 50 },  -- Elixir of Major Strength (ilvl 61)
+    { 22825, "B", 50 },  -- Elixir of Healing Power (ilvl 61)
+    { 32062, "G", 50 },  -- Elixir of Major Fortitude (ilvl 61)
+    { 13510, "F", 50 },  -- Flask of the Titans (ilvl 60)
+    { 13511, "F", 50 },  -- Flask of Distilled Wisdom (ilvl 60)
+    { 13512, "F", 50 },  -- Flask of Supreme Power (ilvl 60)
+    { 13513, "F", 50 },  -- Flask of Chromatic Resistance (ilvl 60)
+    { 28102, "B", 50 },  -- Onslaught Elixir (ilvl 60)
+    { 28103, "B", 50 },  -- Adept's Elixir (ilvl 60)
+    { 32767, "F", 50 },  -- Flaskataur's Flask of Pretty Good Power (ilvl 60)
+    { 20004, "G", 53 },  -- Mighty Troll's Blood Elixir (ilvl 58)
+    { 13454, "B", 47 },  -- Greater Arcane Elixir (ilvl 57)
+    { 13452, "B", 46 },  -- Elixir of the Mongoose (ilvl 56)
+    { 13453, "B", 45 },  -- Elixir of Brute Force (ilvl 55)
+    { 13447, "G", 44 },  -- Elixir of the Sages (ilvl 54)
+    { 13445, "G", 43 },  -- Elixir of Superior Defense (ilvl 53)
+    { 8827, "G", 35 },  -- Elixir of Water Walking (ilvl 50)
+    { 9224, "B", 40 },  -- Elixir of Demonslaying (ilvl 50)
+    { 9264, "B", 40 },  -- Elixir of Shadow Power (ilvl 50)
+    { 12820, "B", 45 },  -- Winterfall Firewater (ilvl 50)
+    { 20007, "G", 40 },  -- Mageblood Elixir (ilvl 50)
+    { 21546, "B", 40 },  -- Elixir of Greater Firepower (ilvl 50)
+    { 9088, "G", 38 },  -- Gift of Arthas (ilvl 48)
+    { 9187, "B", 38 },  -- Elixir of Greater Agility (ilvl 48)
+    { 9206, "B", 38 },  -- Elixir of Giants (ilvl 48)
+    { 9155, "B", 37 },  -- Arcane Elixir (ilvl 47)
+    { 9179, "G", 37 },  -- Elixir of Greater Intellect (ilvl 47)
+    { 8951, "G", 29 },  -- Elixir of Greater Defense (ilvl 39)
+    { 17708, "B", 28 },  -- Elixir of Frost Power (ilvl 38)
+    { 8949, "B", 27 },  -- Elixir of Agility (ilvl 37)
+    { 3826, "G", 26 },  -- Major Troll's Blood Elixir (ilvl 36)
+    { 3825, "G", 25 },  -- Elixir of Fortitude (ilvl 35)
+    { 3391, "B", 20 },  -- Elixir of Ogre's Strength (ilvl 30)
+    { 3390, "B", 18 },  -- Elixir of Lesser Agility (ilvl 28)
+    { 6373, "B", 18 },  -- Elixir of Firepower (ilvl 28)
+    { 3389, "G", 16 },  -- Elixir of Defense (ilvl 26)
+    { 3388, "G", 15 },  -- Strong Troll's Blood Elixir (ilvl 25)
+    { 3383, "G", 10 },  -- Elixir of Wisdom (ilvl 20)
+    { 45621, "B", 15 },  -- Elixir of Minor Accuracy (ilvl 20)
+    { 6662, "B", 8 },  -- Elixir of Giant Growth (ilvl 18)
+    { 2457, "B", 2 },  -- Elixir of Minor Agility (ilvl 12)
+    { 2458, "G", 2 },  -- Elixir of Minor Fortitude (ilvl 12)
+    { 23444, "G", 0 },  -- Goldenmist Special Brew (ilvl 10)
+    { 3382, "G", 1 },  -- Weak Troll's Blood Elixir (ilvl 8)
+    { 2454, "B", 1 },  -- Elixir of Lion's Strength (ilvl 5)
+    { 5997, "G", 1 },  -- Elixir of Minor Defense (ilvl 5)
+    { 34641, "F", 0 },  -- NPC Equip 34641 (ilvl 0)
+    { 46336, "F", 0 },  -- NPC Equip 46336 (ilvl 0)
+}
 -- WoW Forever Mage armors: the three lines, ranks weakest first, the lines
 -- ordered weakest to strongest. Only one can be up and any of them satisfies
 -- the reminder; the icon and the click follow the line last seen up (its
