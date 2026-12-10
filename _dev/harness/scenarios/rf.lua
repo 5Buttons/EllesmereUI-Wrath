@@ -159,6 +159,9 @@ return {
         n, units = shownButtons("ERF")
         H.out("raid buttons shown: " .. n .. "  " .. units)
         H.expect(n >= 10, "expected 10 raid buttons, got " .. n)
+        -- every raid unit exactly once (a re-entrant header update once showed
+        -- group 2 in group 1's buttons: raid6-8 twice, raid2/4/5 missing)
+        H.expect(units == "raid1 raid10 raid2 raid3 raid4 raid5 raid6 raid7 raid8 raid9", "raid units wrong: " .. units)
 
         H.phase = "raid role sort"
         H.units.raid4.assignedRole = "TANK"; H.units.raid3.assignedRole = "HEALER"

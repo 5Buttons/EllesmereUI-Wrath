@@ -134,11 +134,19 @@ local function visible(self)
     return true
 end
 H.visible = visible
+-- OnShow/OnHide fire once per real visibility change of each frame. A handler
+-- that shows or hides a child itself has already fired that child's script, so
+-- the cascade compares every frame with the state it last fired (st.firedVis),
+-- not with the parent's old visibility (the client never fires a second OnShow).
 local function fireShowHide(self, was)
+    local st = S[self]
     local now = visible(self)
-    if now == was then return end
+    local last = st.firedVis
+    if last == nil then last = was end
+    if now == last then return end
+    st.firedVis = now
     H.fire(self, now and "OnShow" or "OnHide")
-    for _, c in ipairs(S[self].children) do
+    for _, c in ipairs(st.children) do
         if S[c].shown then fireShowHide(c, was) end
     end
 end
