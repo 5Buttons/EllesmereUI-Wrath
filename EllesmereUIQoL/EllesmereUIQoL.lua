@@ -619,7 +619,12 @@ qolFrame:SetScript("OnEvent", function(self)
             trainBtn:SetText("Train All")
             trainBtn:SetHeight(ClassTrainerTrainButton:GetHeight() or 22)
             trainBtn:SetWidth(80)
-            trainBtn:SetPoint("RIGHT", ClassTrainerTrainButton, "LEFT", -2, 0)
+            -- trainBtn:SetPoint("RIGHT", ClassTrainerTrainButton, "LEFT", -2, 0)
+            -- 3.3.5a: the bottom row holds the money display left of Train / Exit,
+            -- so Train All sat on the gold (2026-12-10). It goes in the top row
+            -- instead, left of the Filter dropdown (whose box starts 16px in).
+            trainBtn:SetHeight(20)
+            trainBtn:SetPoint("RIGHT", ClassTrainerFrameFilterDropDown, "LEFT", 12, 2)
 
             trainBtn:SetScript("OnClick", function()
                 if IsPetTrainer() then return end
