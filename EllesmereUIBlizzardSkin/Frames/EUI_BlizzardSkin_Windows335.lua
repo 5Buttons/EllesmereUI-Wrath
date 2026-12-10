@@ -924,8 +924,14 @@ local WINDOWS = {
         { "TradeSkillFrame", STD, title = { "TradeSkillFrameTitleText" } } } },
     { key = "socket", addon = "Blizzard_ItemSocketingUI", frames = {
         { "ItemSocketingFrame", { 11, 12, 2, 31 }, title = { "ItemSocketingFrameTitleText" } } } },
+    -- { key = "auctionhouse", addon = "Blizzard_AuctionUI", frames = {
+    --     { "AuctionFrame", { 11, 0, 0, 23 }, tabs = "AuctionFrameTab" } } },
+    -- the retail look (2026-12-10): lists, sort bar and controls in
+    -- EUI_AuctionHouse335.lua; here the shell plus the two side windows
     { key = "auctionhouse", addon = "Blizzard_AuctionUI", frames = {
-        { "AuctionFrame", { 11, 0, 0, 23 }, tabs = "AuctionFrameTab" } } },
+        { "AuctionFrame", { 11, 0, 0, 23 }, tabs = "AuctionFrameTab" },
+        { "AuctionDressUpFrame", nil, art = { "auctionhousedressupframe" } },
+        { "AuctionProgressFrame", nil, art = { "ui-auctionpost" } } } },
     { key = "achievements", addon = "Blizzard_AchievementUI", frames = {
         -- { "AchievementFrame", { 4, -34, 4, 4 }, tabs = "AchievementFrameTab",
         -- the MoP fork's layout (2026-12-10): the shell starts at the frame,
