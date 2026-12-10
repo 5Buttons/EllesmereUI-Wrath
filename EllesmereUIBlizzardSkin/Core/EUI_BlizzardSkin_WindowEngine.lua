@@ -2116,9 +2116,19 @@ function WSkin.ItemButton(btn, opts)
         if nt then nt:SetAlpha(0) end
         if btn.IconBorder and btn.IconBorder.SetAlpha then btn.IconBorder:SetAlpha(0) end
         if not Theme.insetR then ResolveTheme() end
-        local plate = btn:CreateTexture(nil, "BACKGROUND", nil, -7)
-        plate:SetTexture(Theme.insetR, Theme.insetG, Theme.insetB, 1)
-        plate:SetAllPoints(icon)
+        -- local plate = btn:CreateTexture(nil, "BACKGROUND", nil, -7)
+        -- plate:SetTexture(Theme.insetR, Theme.insetG, Theme.insetB, 1)
+        -- plate:SetAllPoints(icon)
+        -- 3.3.5a: CreateTexture has no sublevel (Script_CreateTexture reads
+        -- name, layer, inherits), so a plate in the icon's own layer draws
+        -- OVER it: the LargeItemButtonTemplate icon (LFD rewards) is in
+        -- BACKGROUND and vanished under its plate. No plate there.
+        if icon:GetDrawLayer() ~= "BACKGROUND" then
+            local plate = btn:CreateTexture(nil, "BACKGROUND")
+            plate:SetTexture(Theme.insetR, Theme.insetG, Theme.insetB, 1)
+            plate:SetAllPoints(icon)
+            d.itemPlate = plate
+        end
         local ht = btn.GetHighlightTexture and btn:GetHighlightTexture()
         if ht then
             ht:SetTexture(1, 1, 1, 0.08)

@@ -856,8 +856,16 @@ do
             if team then
                 local c = CreateFrame("Frame", nil, team)
                 c:SetFrameLevel(team:GetFrameLevel())
-                c:SetPoint("TOPLEFT", team, "TOPLEFT", -34, 0)
-                c:SetPoint("BOTTOMRIGHT", team, "BOTTOMRIGHT", 0, 0)
+                -- c:SetPoint("TOPLEFT", team, "TOPLEFT", -34, 0)
+                -- c:SetPoint("BOTTOMRIGHT", team, "BOTTOMRIGHT", 0, 0)
+                -- the team frame runs past the sheet's 22..342 column (over the
+                -- shell's right edge, 2026-12-10): height from the team, width
+                -- from the column the cards above use
+                c:SetPoint("TOP", team, "TOP", 0, 0)
+                c:SetPoint("BOTTOM", team, "BOTTOM", 0, 0)
+                c:SetPoint("LEFT", pvp, "LEFT", 22, 0)
+                c:SetPoint("RIGHT", pvp, "LEFT", 342, 0)
+                GetFFD(team).pvpCard = c
                 local bg = WSkin.SolidTex(c, "BACKGROUND", Theme.bgR + 0.04, Theme.bgG + 0.04, Theme.bgB + 0.04, 0.9, -7)
                 bg:SetAllPoints(c)
                 WSkin.AddBorder(c)
