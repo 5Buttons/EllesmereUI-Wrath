@@ -215,10 +215,18 @@ local function StartAddon()
         if GetCursorInfo() ~= "item" then return false end
         -- The cursor item's own location is its pickup source: a slot of the
         -- player's bags (bag 0-5, reagent bag included) when it came from them.
-        local loc = C_Cursor.GetCursorItem()
-        if loc and loc:IsBagAndSlot() then
-            local bag = loc:GetBagAndSlot()
-            if bag >= 0 and bag <= 5 then return false end
+        -- local loc = C_Cursor.GetCursorItem()
+        -- if loc and loc:IsBagAndSlot() then
+        --     local bag = loc:GetBagAndSlot()
+        --     if bag >= 0 and bag <= 5 then return false end
+        -- end
+        -- 3.3.5a: no C_Cursor. A pickup locks its source slot, so an item
+        -- from the bags leaves a locked slot in bags 0-4 behind.
+        for bag = 0, 4 do
+            for slot = 1, GetContainerNumSlots(bag) do
+                local _, _, locked = GetContainerItemInfo(bag, slot)
+                if locked then return false end
+            end
         end
         return true
     end
