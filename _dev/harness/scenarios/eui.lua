@@ -37,6 +37,24 @@ return {
         end
         H.out(("visited %d modules, %d pages"):format(#keys, pages))
 
+        -- Patch notes (port): the port's card on top; upstream lines for modules
+        -- the port does not ship, and retail-only lines, are filtered out
+        H.phase = "patch notes"
+        local patches = EUI._WHATSNEW_PATCHES
+        H.expect(patches[1] and patches[1].version == "10.1.1 (3.3.5a)", "port card is not the newest patch")
+        local leaked
+        for _, p in ipairs(patches) do
+            for _, k in ipairs({ "heroes", "features", "fixes" }) do
+                for _, e in ipairs(p[k] or {}) do
+                    if e.retail or e.module == "Cooldown Manager" or e.module == "Quickdraw" then leaked = (e.title or e.text) end
+                end
+            end
+        end
+        H.expect(not leaked, "patch notes still list: " .. tostring(leaked))
+        H.call(EUI.SelectModule, EUI, "_EUIPatchNotes")
+        H.run(0.2)
+        H.expect(#H.findText("10%.1%.1 %(3%.3%.5a%)") > 0, "port card title not shown")
+
         -- Dual Spec (PLAN 4d): Primary/Secondary buttons, profile follows the talent group
         H.phase = "dual spec buttons"
         H.call(EUI.SelectModule, EUI, "_EUIProfiles")

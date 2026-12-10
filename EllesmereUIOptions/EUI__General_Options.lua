@@ -1338,6 +1338,85 @@ EllesmereUI._WHATSNEW_PATCHES = {
 }
 
 -------------------------------------------------------------------------------
+--  3.3.5a port: upstream's notes lose what this client does not have (retail-
+--  only lines, modules the port does not ship, fixes that cannot apply here),
+--  and the port's own card goes on top.
+-------------------------------------------------------------------------------
+do
+    local PORT_UNSHIPPED_MODULES = {
+        ["Cooldown Manager"] = true, ["Quickdraw"] = true, ["Damage Meters"] = true,
+        ["Group Finder"] = true, ["Mythic+ Tools"] = true, ["Simple Loot Council"] = true,
+        ["Party Mode"] = true,
+    }
+    -- Upstream lines that are wrong on 3.3.5a (matched by their start).
+    local PORT_NOT_HERE = {
+        "Units 10 or more levels above you now show their level", -- the 3.3.5 client sends -1 for them
+    }
+    local function Keep(e)
+        if e.retail or (e.module and PORT_UNSHIPPED_MODULES[e.module]) then return false end
+        local text = e.text or e.desc
+        if text then
+            for i = 1, #PORT_NOT_HERE do
+                if text:sub(1, #PORT_NOT_HERE[i]) == PORT_NOT_HERE[i] then return false end
+            end
+        end
+        return true
+    end
+    for _, patch in ipairs(EllesmereUI._WHATSNEW_PATCHES) do
+        for _, key in ipairs({ "heroes", "features", "fixes" }) do
+            local list = patch[key]
+            if list then
+                for i = #list, 1, -1 do
+                    if not Keep(list[i]) then table.remove(list, i) end
+                end
+            end
+        end
+    end
+
+    table.insert(EllesmereUI._WHATSNEW_PATCHES, 1, {
+        -- The 3.3.5a port of 10.1.1: what it adds on this client, and its own fixes.
+        version = "10.1.1 (3.3.5a)",
+        features = {
+            {
+                module = "General",
+                title  = "EllesmereUI 10.1.1 on 3.3.5a",
+                desc   = "The suite runs on the Wrath of the Lich King client (build 12340), with or without !!!ClassicAPI, on the WoW Forever look and options",
+            },
+            {
+                module = "AuraBuff Reminders",
+                title  = "WotLK Reminders",
+                desc   = "Raid buffs on their full rank chains, Flask or Elixirs, scrolls, weapon poisons, imbues, warlock stones and sharpening stones or oils",
+                nav    = { module = "EllesmereUIAuraBuffReminders", page = "Auras, Buffs & Consumables" },
+            },
+            {
+                module = "Blizzard Skins+",
+                title  = "Retail-Style Windows",
+                desc   = "The character sheet, achievements, auction house, mail, friends list, dungeon finder and PvP windows in the retail look",
+                nav    = { module = "EllesmereUIBlizzardSkin", page = "Blizzard Window Skins" },
+            },
+            {
+                module = "Nameplates",
+                title  = "Nameplates Without Client Mods",
+                desc   = "Plate GUIDs, auras and casts from the combat log, class-coloured friendly names and raid icons, also without awesome_wotlk",
+            },
+            {
+                module = "Wrath Essentials",
+                title  = "Wrath Essentials",
+                desc   = "Forever Essentials for 3.3.5a: flight timer, loot feed, threat meter, map reveal, zone levels and more",
+            },
+        },
+        fixes = {
+            { module = "General", text = "Less memory use and garbage: aura scans, timers, nameplate caches and action bar visibility reuse their tables." },
+            { module = "Blizzard Skins+", text = "The character, friends, mail and vendor windows are skinned when they first open instead of at login, so logging in is quicker." },
+            { module = "Raid & Party Frames", text = "Raid frames are built when you join a group instead of at login while you play solo." },
+            { module = "Raid & Party Frames", text = "In a raid of 10 or more each member shows exactly once, also with !!!ClassicAPI." },
+            { module = "Raid & Party Frames", text = "Pet heal prediction stops at the end of the health bar." },
+            { module = "Nameplates", text = "Units 10 or more levels above you still show ??: the 3.3.5 client does not send their level." },
+        },
+    })
+end
+
+-------------------------------------------------------------------------------
 --  FCT font -- handled by EllesmereUI_Startup.lua which runs earlier.
 -------------------------------------------------------------------------------
 
