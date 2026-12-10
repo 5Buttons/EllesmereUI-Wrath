@@ -983,7 +983,9 @@ local WINDOWS = {
         { "BattlefieldFrame", STD, backdrops = true },
         -- { "LFDParentFrame", { 11, 12, 3, 4 }, backdrops = true, icons = true },
         { "LFDParentFrame", { 11, 12, 3, 4 }, backdrops = true, icons = true, art = LFD_ART },
-        { "LFRParentFrame", { 11, 12, 3, 4 }, tabs = "LFRParentFrameTab", backdrops = true } } },
+        -- { "LFRParentFrame", { 11, 12, 3, 4 }, tabs = "LFRParentFrameTab", backdrops = true } } },
+        { "LFRParentFrame", { 11, 12, 3, 4 }, tabs = "LFRParentFrameTab", backdrops = true,
+          art = { "ui-lfr-frame" } } } },
     { key = "gamemenu", frames = {
         { "GameMenuFrame", nil, art = { "dialogbox-header" }, backdrops = true,
           after = function(f) return GameMenuBig(f) end },

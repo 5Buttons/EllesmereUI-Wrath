@@ -1,0 +1,60 @@
+-- EllesmereUI 3.3.5 port: dungeon finder, raid browser and PvP panes in the retail look
+-- (Windows335 shells + EUI_GroupFinder335.lua). Opens each pane and tab and checks that no
+-- stock art of the kinds we replace is left visible.
+-- Run from the repo root:  python _dev/harness/run.py _dev/harness/scenarios/lfg.lua
+local STOCK = { "ui-lfr-frame", "lfg-eye", "ui-lfg-portrait", "ui-questitemnameframe",
+    "charactercreate-labelframe", "whoframe-columntabs", "ui-checkbox-up", "ui-chaticon-scrolldown",
+    "ui-battlefield-icon", "ui-lfg-frame", "ui-character-pvp" }
+return {
+    framexml = "C:/Games/Chromiefresh/DetailsPortTools/framexml",
+    addonDirs = { "../../..", "C:/Games/Chromiefresh/Interface/AddOns" },
+    enable = { "!!!ClassicAPI", "EllesmereUI", "EllesmereUIOptions", "EllesmereUILocales", "EllesmereUIBlizzardSkin" },
+    tested = { "EllesmereUI", "EllesmereUIBlizzardSkin" },
+    savedVariables = { wtf = "C:/Games/Chromiefresh/WTF" },
+    player = { class = "Hunter", classFile = "HUNTER", classId = 3, race = "Orc", raceFile = "Orc", level = 80 },
+    run = function(H)
+        local G = H.G
+        H.phase = "after login"
+        H.run(3)
+        local ns = H.addonByName.ellesmereuiblizzardskin.ns
+        H.expect(ns.GroupFinder335 ~= nil, "group finder module did not load")
+        local function Leftovers(root)
+            local found = {}
+            local function Walk(f)
+                for _, r in ipairs({ f:GetRegions() }) do
+                    if r:GetObjectType() == "Texture" and r:IsVisible() and r:GetAlpha() > 0
+                        and r:GetDrawLayer() ~= "HIGHLIGHT" then
+                        local p = r:GetTexture()
+                        p = type(p) == "string" and p:lower() or ""
+                        for _, s in ipairs(STOCK) do
+                            if p:find(s, 1, true) then found[#found + 1] = (r:GetName() or "?") .. " " .. p; break end
+                        end
+                    end
+                end
+                for _, c in ipairs({ f:GetChildren() }) do Walk(c) end
+            end
+            Walk(root)
+            return found
+        end
+        local function Check(label, f)
+            local left = Leftovers(f)
+            for i = 1, math.min(#left, 8) do H.out("  left: " .. left[i]) end
+            H.expect(#left == 0, ("%s: %d stock textures still drawn"):format(label, #left))
+        end
+        for _, n in ipairs({ "LFDParentFrame", "LFRParentFrame", "PVPParentFrame" }) do
+            H.phase = n
+            H.call(G.ShowUIPanel, G[n]); H.run(0.4)
+            Check(n, G[n])
+            local tab2 = G[n == "LFRParentFrame" and "LFRParentFrameTab2" or n == "PVPParentFrame" and "PVPParentFrameTab2"]
+            if tab2 then
+                H.phase = n .. " tab 2"
+                H.call(tab2:GetScript("OnClick"), tab2); H.run(0.3)
+                Check(n .. " tab 2", G[n])
+            end
+            H.call(G.HideUIPanel, G[n]); H.run(0.2)
+        end
+        H.phase = "rewards"
+        local item = G.LFDQueueFrameRandomScrollFrameChildFrameItem1
+        H.expect(item and ns.WSkin.GetFFD(item).lfg335, "random dungeon reward not skinned")
+    end,
+}

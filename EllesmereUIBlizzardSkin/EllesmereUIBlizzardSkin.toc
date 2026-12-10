@@ -49,6 +49,7 @@ Frames\EUI_CharacterSheet335.lua
 Frames\EUI_CharacterPanes335.lua
 Frames\EUI_Mail335.lua
 Frames\EUI_AuctionHouse335.lua
+Frames\EUI_GroupFinder335.lua
 Frames\EUI_Friends335.lua
 Frames\EUI_MountSpeeds335.lua
 Frames\EUI_Collections335.lua
