@@ -1053,11 +1053,24 @@ end
 -- SetBackdropBorderColor calls (achievement rows) do nothing on a frame
 -- without a backdrop. The window itself (depth 0) only loses its backdrop.
 local function Backdrop(frame, depth)
-    if not frame:GetBackdrop() then return end
+    -- if not frame:GetBackdrop() then return end
+    local bd = frame:GetBackdrop()
+    if not bd then return end
     frame:SetBackdrop(nil)
     if depth == 0 then return end
     local d = GetFFD(frame)
     if d.plate then return end
+    -- A border-only backdrop (no bgFile) has no fill, and some lie OVER the
+    -- content: the achievement and statistics panes' setAllPoints border
+    -- frame is raised above its list (AchievementFrameAchievementsBackdrop_
+    -- OnLoad), and its black 0.3 plate dimmed every row to 70% (2026-12-10
+    -- "completed achievements still dimmed"). Such a frame keeps the house
+    -- border only.
+    if not bd.bgFile then
+        d.plate = false
+        WSkin.AddBorder(frame)
+        return
+    end
     local plate = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
     plate:SetTexture(0, 0, 0, 0.3)
     plate:SetAllPoints(frame)
