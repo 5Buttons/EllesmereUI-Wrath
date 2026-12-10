@@ -138,8 +138,14 @@ return {
         -- MoP layout: header plate above the shell, slim scroll bars
         local hp = WSkin.FFD[G.AchievementFrameHeader] and WSkin.FFD[G.AchievementFrameHeader].plate
         H.expect(hp, "achievement header has no plate")
-        local _, _, _, _, hy = G.AchievementFrameHeader:GetPoint(1)
-        H.expect(hy == 5, "achievement header not lifted above the shell (" .. tostring(hy) .. ")")
+        -- local _, _, _, _, hy = G.AchievementFrameHeader:GetPoint(1)
+        -- H.expect(hy == 5, "achievement header not lifted above the shell (" .. tostring(hy) .. ")")
+        if hp then
+            local _, rel, _, _, py = hp:GetPoint(1)
+            H.expect(rel == G.AchievementFrame and py == 7, "header plate not on the shell's top edge")
+            local _, trel = G.AchievementFrameHeaderTitle:GetPoint(1)
+            H.expect(trel == hp, "achievement title not inside its plate")
+        end
         local th = G.AchievementFrameAchievementsContainerScrollBar:GetThumbTexture()
         H.expect(th and th:GetWidth() == 4, "achievement scroll thumb not slim")
         G.ShowUIPanel(G.AchievementFrame)
