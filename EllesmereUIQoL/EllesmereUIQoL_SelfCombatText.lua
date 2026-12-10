@@ -329,8 +329,16 @@ local function FormatAmount(n)
     return BreakUpLargeNumbers(n)
 end
 
+-- 3.3.5a: no C_CombatText. The client passes the event data as arguments
+-- (type, data, arg3: decomp UnitCombatLog_C.cpp SendToCombatText), the values
+-- retail reads from GetCurrentEventInfo; OnEvent keeps them here. The active
+-- unit is CombatTextSetActiveUnit.
+local curData, curArg3
+local function CurrentEventInfo() return curData, curArg3 end
+
 local function SetUnit()
-    C_CombatText.SetActiveUnit(UnitHasVehicleUI("player") and "vehicle" or "player")
+    -- C_CombatText.SetActiveUnit(UnitHasVehicleUI("player") and "vehicle" or "player")
+    CombatTextSetActiveUnit(UnitHasVehicleUI("player") and "vehicle" or "player")
 end
 
 -- A power token's localized name (MANA -> "Mana"); nil when the token is secret
@@ -345,7 +353,8 @@ end
 -- A secret one is never compared: IsZeroValue tells a zero (a gain at a full
 -- resource) without reading it, and any other secret gain shows.
 local function EmitPower()
-    local amount, token = C_CombatText.GetCurrentEventInfo()
+    -- local amount, token = C_CombatText.GetCurrentEventInfo()
+    local amount, token = CurrentEventInfo()
     if IsSecret(amount) then
         if IsZeroValue(amount) then return end
     elseif not ((amount and tonumber(amount) or 0) > 0) then
@@ -355,26 +364,31 @@ local function EmitPower()
     Emit(label and "+%s %s" or "+%s", FormatAmount(amount), S.powerColor, false, label)
 end
 
-local function OnEvent(_, event, arg1, arg2)
+-- local function OnEvent(_, event, arg1, arg2)
+local function OnEvent(_, event, arg1, arg2, arg3)
     if event == "COMBAT_TEXT_UPDATE" then
+        curData, curArg3 = arg2, arg3   -- 3.3.5a: see CurrentEventInfo
         -- data = amount (damage) or source name (heals); arg3 = heal amount
         local crit = DAMAGE[arg1]
         if crit ~= nil then
             if not S.damage then return end
-            local data = C_CombatText.GetCurrentEventInfo()
+            -- local data = C_CombatText.GetCurrentEventInfo()
+            local data = CurrentEventInfo()
             Emit("-%s", FormatAmount(data), S.damageColor, crit)
             return
         end
         crit = HEAL[arg1]
         if crit ~= nil then
             if not S.heal then return end
-            local _, arg3 = C_CombatText.GetCurrentEventInfo()
+            -- local _, arg3 = C_CombatText.GetCurrentEventInfo()
+            local _, arg3 = CurrentEventInfo()
             Emit("+%s", FormatAmount(arg3), S.healColor, crit)
             return
         end
         -- A partial absorb/block/resist is damage taken (Soul Link, shields)
         if partialFmt[arg1] then
-            local data, arg3 = C_CombatText.GetCurrentEventInfo()
+            -- local data, arg3 = C_CombatText.GetCurrentEventInfo()
+            local data, arg3 = CurrentEventInfo()
             if arg3 ~= nil and not IsZeroValue(data) then
                 if S.damage then
                     Emit(partialFmt[arg1], FormatAmount(data), S.damageColor, false, arg3)
@@ -393,9 +407,11 @@ local function OnEvent(_, event, arg1, arg2)
     elseif event == "PLAYER_REGEN_ENABLED" then
         Emit("%s", _G.LEAVING_COMBAT or "-Combat", S.combatColor, false)
     elseif event == "UNIT_ENTERED_VEHICLE" then
-        C_CombatText.SetActiveUnit(arg2 and "vehicle" or "player")
+        -- C_CombatText.SetActiveUnit(arg2 and "vehicle" or "player")
+        CombatTextSetActiveUnit(arg2 and "vehicle" or "player")
     elseif event == "UNIT_EXITING_VEHICLE" then
-        C_CombatText.SetActiveUnit("player")
+        -- C_CombatText.SetActiveUnit("player")
+        CombatTextSetActiveUnit("player")
     elseif event == "ADDON_LOADED" then
         if arg1 == "Blizzard_CombatText" and _G.CombatText then
             _G.CombatText:Hide()
