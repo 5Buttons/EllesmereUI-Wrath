@@ -47,6 +47,7 @@ Frames\Spellbook\book_access.lua
 Frames\EUI_BlizzardSkin_Windows335.lua
 Frames\EUI_CharacterSheet335.lua
 Frames\EUI_CharacterPanes335.lua
+Frames\EUI_Mail335.lua
 Frames\EUI_Collections335.lua
 Frames\EUI_AddonManager335.lua
 Frames\Unmigrated\EUI_BlizzardSkin_TooltipSkin.lua
