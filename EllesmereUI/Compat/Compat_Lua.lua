@@ -324,7 +324,11 @@ DefMissing("UnmuteSoundFile", C.noop)
 DefMissing("IsUsingGamepad", C.retFalse)
 DefMissing("CanAutoSetGamePadCursorControl", C.retFalse)
 DefMissing("SetGamePadCursorControl", C.noop)
-DefMissing("IsEncounterInProgress", C.retFalse)
+-- DefMissing("IsEncounterInProgress", C.retFalse)
+DefMissing("IsEncounterInProgress", function()
+    local LE = LibStub("LibEncounter-1.0", true)  -- silent: absent until a client restart loads the new lib
+    return LE and LE:IsEncounterInProgress() and true or false
+end)
 DefMissing("CanCancelScene", C.retFalse)
 DefMissing("CancelScene", C.noop)
 DefMissing("IsKeyPressIgnoredForBinding", C.retFalse)
