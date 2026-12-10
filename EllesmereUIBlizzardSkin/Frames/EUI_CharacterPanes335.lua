@@ -445,6 +445,7 @@ ns335.SkinTokens = SkinTokens
 
 WSkin.RegisterWindow({
     key = "charsheet",
+    frames = { "CharacterFrame" },   -- built on first open (perf)
     apply = WSkin.WindowCallback("charsheet", function()
         SkinReputation()
         SkinSkills()

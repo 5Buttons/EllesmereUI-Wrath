@@ -269,6 +269,7 @@ end
 
 WSkin.RegisterWindow({
     key = "mail",
+    frames = { "MailFrame" },   -- built on first open (perf)
     apply = WSkin.WindowCallback("mail", function()
         SkinInbox()
         SkinOpenMail()

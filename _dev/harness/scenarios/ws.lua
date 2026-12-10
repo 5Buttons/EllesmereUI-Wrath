@@ -39,6 +39,17 @@ return {
         H.expect(WSkin ~= nil, "the window engine did not load")
         if not WSkin then return end
 
+        -- a vendor with no items: Blizzard's MerchantFrame OnShow errors without one,
+        -- and the skin now runs from a hook after it (first show)
+        if G.GetMerchantNumItems() == nil then G.GetMerchantNumItems = function() return 0 end end
+
+        -- PERF_AUDIT 1: these are skinned on their first show, not at login
+        H.phase = "not built before first open"
+        for _, name in ipairs({ "CharacterFrame", "FriendsFrame", "MailFrame", "MerchantFrame" }) do
+            local d = WSkin.FFD[G[name]]
+            H.expect(not (d and d.bg), name .. " skinned at login")
+        end
+
         for _, w in ipairs(WINDOWS) do
             local name, addon = w[1], w[2]
             H.phase = "window " .. name

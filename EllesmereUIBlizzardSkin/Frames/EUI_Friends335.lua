@@ -417,5 +417,6 @@ end
 
 WSkin.RegisterWindow({
     key = "socialui",
+    frames = { "FriendsFrame" },   -- built on first open (perf)
     apply = WSkin.WindowCallback("socialui", SkinFriends),
 })

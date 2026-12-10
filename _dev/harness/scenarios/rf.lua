@@ -31,6 +31,15 @@ return {
             return n, table.concat(units, " ")
         end
 
+        -- Solo: no raid headers yet (PERF_AUDIT 2, built on the first group join)
+        H.phase = "solo"
+        local rfns = H.addonByName.ellesmereuiraidframes.ns
+        local soloOn = rfns.db.profile.showWhenSolo
+        if not soloOn then
+            H.expect(not G.ERFGroupHeader1 and not G.ERFFlatHeader, "raid headers built while solo")
+            H.expect(rfns._headersDeferredSolo == true, "header build not marked deferred")
+        end
+
         -- Party of five
         H.phase = "party"
         local roster = {
@@ -47,6 +56,10 @@ return {
         H.fireEvent("PARTY_MEMBERS_CHANGED")
         H.fireEvent("GROUP_ROSTER_UPDATE")
         H.run(2)
+        H.expect(G.ERFGroupHeader1 or G.ERFFlatHeader, "raid headers not built on group join")
+        H.expect(not rfns._headersDeferredSolo, "header build still deferred in a group")
+        local hdr1 = G.ERFGroupHeader1 or G.ERFFlatHeader
+        H.expect(hdr1 and hdr1[1] and rfns._internals.GetFFD(hdr1[1]).styled, "late raid buttons not styled")
         local n, units = shownButtons("ERFParty")
         H.out("party buttons shown: " .. n .. "  " .. units)
         H.expect(n == 5, "expected 5 party buttons, got " .. n)

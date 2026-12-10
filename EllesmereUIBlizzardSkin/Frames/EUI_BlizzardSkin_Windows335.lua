@@ -1441,8 +1441,16 @@ for _, entry in ipairs(WINDOWS) do
     local apply = WSkin.WindowCallback(key, function()
         for _, spec in ipairs(entry.frames) do SkinFrame(key, spec) end
     end)
+    -- skinned on first show (perf), except load-on-demand ones (their addon
+    -- loading is the trigger already) and the spell book (secure)
+    local names
+    if not entry.addon and key ~= "playerspells" then
+        names = {}
+        for _, spec in ipairs(entry.frames) do names[#names + 1] = spec[1] end
+    end
     WSkin.RegisterWindow({
         key = key,
+        frames = names,
         addons = entry.addon and { [entry.addon] = true } or nil,
         apply = function()
             apply()

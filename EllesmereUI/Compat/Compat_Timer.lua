@@ -40,7 +40,13 @@ end
 local function Run(t)
     local cb = t._cb
     if t._isHandle then
-        return xpcall(function() cb(t) end, errh)
+        -- return xpcall(function() cb(t) end, errh)
+        local run = t._run   -- one closure per handle, not one per fire
+        if not run then
+            run = function() return cb(t) end
+            t._run = run
+        end
+        return xpcall(run, errh)
     end
     return xpcall(cb, errh)
 end

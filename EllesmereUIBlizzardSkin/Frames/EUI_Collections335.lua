@@ -619,5 +619,6 @@ CO.State = state
 
 WSkin.RegisterWindow({
     key = "charsheet",
+    frames = { "CharacterFrame", "EUICollectionsFrame" },   -- on first open (perf)
     apply = WSkin.WindowCallback("charsheet", TakePetTab),
 })

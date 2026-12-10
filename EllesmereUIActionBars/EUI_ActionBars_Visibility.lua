@@ -44,6 +44,8 @@ function EAB_VTABLE.ExtraBars.GetManagedNonSecureFrame(info)
     return info.frameName and _G[info.frameName] or nil
 end
 
+-- One reused table: the only caller reads it right away (perf: no table per call).
+local managedVisState = {}
 function EAB_VTABLE.ExtraBars.GetManagedNonSecureVisibilityState()
     local inCombat = EAB_VTABLE.ExtraBars._managedNonSecureInCombat
     if inCombat == nil then
@@ -51,11 +53,15 @@ function EAB_VTABLE.ExtraBars.GetManagedNonSecureVisibilityState()
     end
     local inRaid = IsInRaid and IsInRaid() or false
     local inGroup = IsInGroup and IsInGroup() or false
-    return {
-        inCombat = inCombat,
-        inRaid = inRaid,
-        inParty = inGroup and not inRaid,
-    }
+    -- return {
+    --     inCombat = inCombat,
+    --     inRaid = inRaid,
+    --     inParty = inGroup and not inRaid,
+    -- }
+    managedVisState.inCombat = inCombat
+    managedVisState.inRaid = inRaid
+    managedVisState.inParty = inGroup and not inRaid
+    return managedVisState
 end
 
 function EAB_VTABLE.ExtraBars.ShouldShowManagedNonSecureBar(s)

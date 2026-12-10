@@ -340,6 +340,15 @@ local function OnEvent(self, event, arg1, ...)
         -- Unit tokens reindex on roster changes; a latched rez offer keyed by the
         -- old token would paint on the wrong player, so drop them all.
         if event == "GROUP_ROSTER_UPDATE" then
+            -- Headers skipped while solo (ns._BuildHeaderSet): build them now,
+            -- or at combat end (the size-tier flag runs the full reload there).
+            if ns._headersDeferredSolo then
+                if inCombat or InCombatLockdown() then
+                    ns._sizeTierDirtyInCombat = true
+                else
+                    ReloadFrames()
+                end
+            end
             wipe(ns._rezPend)
             -- Pet frames: flushed once by the roster pass below, or at combat end.
             ns.PF_MarkDirty()
