@@ -235,6 +235,109 @@ do
         end
     end
 
+    -- Statistics rows (StatTemplate / ComparisonStatTemplate), after the
+    -- MoP fork's SkinStatRow (EllesmereUI MoP, same author and licence):
+    -- Blizzard's yellow stripes and header art gone, a faint white stripe
+    -- on every other row and a plate under the headers instead, a hover
+    -- wash. Blizzard re-shows and re-alphas its art on every Set*, so this
+    -- runs from those hooks each time.
+    local STAT_ART = { "background", "left", "middle", "right", "left2", "middle2", "right2" }
+    local function StatRow(btn, isHeader)
+        if not btn then return end
+        local d = WSkin.GetFFD(btn)
+        if not d.statPlate then
+            d.statPlate = WSkin.SolidTex(btn, "BACKGROUND", 1, 1, 1, 0.05)
+            d.statPlate:SetAllPoints(btn)
+            local hl = btn.GetHighlightTexture and btn:GetHighlightTexture()
+            if hl then hl:SetAlpha(0) end
+            local hov = WSkin.SolidTex(btn, "HIGHLIGHT", 1, 1, 1, 0.06)
+            hov:SetAllPoints(btn)
+        end
+        -- odd rows: Blizzard's BLEND stripe (SetStat sets it before we run)
+        local odd = btn.background and btn.background:GetBlendMode() == "BLEND"
+        for _, k in ipairs(STAT_ART) do
+            if btn[k] then btn[k]:SetAlpha(0) end
+        end
+        if isHeader then
+            d.statPlate:SetTexture(1, 1, 1, 0.08)
+            d.statPlate:Show()
+        elseif odd then
+            d.statPlate:SetTexture(1, 1, 1, 0.035)
+            d.statPlate:Show()
+        else
+            d.statPlate:Hide()
+        end
+    end
+
+    -- Comparison cards (ComparisonPlayerTemplate / ComparisonFriendTemplate):
+    -- parchment, title bar and glow gone (Blizzard only re-textures them,
+    -- never re-alphas), the achievement row's plate, icon and text colours.
+    local function CompText(card, earned)
+        local d = WSkin.GetFFD(card)
+        if d.plate then
+            if earned then d.plate:SetTexture(0.2, 0.2, 0.2, 0.95) else d.plate:SetTexture(0.12, 0.12, 0.12, 0.9) end
+        end
+        if card.label then
+            WSkin.Font(card.label, nil, nil, nil, 14)
+            card.label:SetVertexColor(1, 1, 1)
+            if earned then card.label:SetTextColor(1, 0.85, 0.35) else card.label:SetTextColor(0.62, 0.62, 0.62) end
+        end
+        if card.description then
+            local c = earned and 1 or 0.62
+            card.description:SetTextColor(c, c, c, 1)
+            card.description:SetShadowOffset(1, -1)
+            card.description:SetShadowColor(0, 0, 0, 1)
+        end
+        if card.dateCompleted then
+            if earned then card.dateCompleted:SetTextColor(1, 0.9, 0.55) else card.dateCompleted:SetTextColor(0.6, 0.6, 0.6) end
+        end
+        if card.status then
+            if earned then card.status:SetVertexColor(1, 0.85, 0.35) else card.status:SetVertexColor(0.62, 0.62, 0.62) end
+        end
+    end
+    local function CompCard(card)
+        if not card then return end
+        local d = WSkin.GetFFD(card)
+        if d.compCard then return end
+        d.compCard = true
+        local n = card:GetName()
+        for _, k in ipairs({ "Background", "TitleBackground", "Glow" }) do
+            local t = n and _G[n .. k]
+            if t then t:SetAlpha(0) end
+        end
+        if card:GetBackdrop() then card:SetBackdrop(nil) end
+        d.plate = card:CreateTexture(nil, "BACKGROUND", nil, -8)
+        d.plate:SetAllPoints(card)
+        WSkin.AddBorder(card)
+        RowIcon(card.icon)
+        hooksecurefunc(card, "Saturate", function(self) CompText(self, true) end)
+        hooksecurefunc(card, "Desaturate", function(self) CompText(self, false) end)
+        CompText(card, false)
+    end
+    local function Comparison()
+        local c = _G.AchievementFrameComparisonContainer
+        for _, b in ipairs(c and c.buttons or {}) do
+            CompCard(b.player)
+            CompCard(b.friend)
+        end
+        for _, side in ipairs({ "AchievementFrameComparisonSummaryPlayer",
+                                "AchievementFrameComparisonSummaryFriend" }) do
+            local s = _G[side]
+            if s then
+                if s:GetBackdrop() then s:SetBackdrop(nil) end
+                AccentBar(_G[side .. "StatusBar"])
+            end
+        end
+        for _, tn in ipairs({ "AchievementFrameComparisonHeaderBG",
+                              "AchievementFrameComparisonHeaderPortraitBg" }) do
+            if _G[tn] then _G[tn]:SetAlpha(0) end
+        end
+        for _, tn in ipairs({ "AchievementFrameComparisonHeaderName",
+                              "AchievementFrameComparisonHeaderPoints" }) do
+            if _G[tn] then WSkin.Font(_G[tn]); WSkin.White(_G[tn]) end
+        end
+    end
+
     -- Criteria, meta criteria and progress bars Blizzard makes as a row opens.
     local function Dynamic()
         Rows()
@@ -429,6 +532,7 @@ do
         end
         NoBlackIn(f)
         Dynamic()
+        Comparison()
         -- the close X to the shell's top right (the shell reaches 34 above
         -- the frame, 4 in from its sides; Blizzard pins it to the frame's)
         -- the bottom tabs hung 4 px under the shell (its bottom inset is 4):
@@ -473,15 +577,40 @@ do
                     button.value:SetVertexColor(1, 1, 1)
                     button.value:SetShadowColor(0, 0, 0, 1); button.value:SetShadowOffset(1, -1)
                 end
-                if button.background and button.background:GetBlendMode() == "BLEND" then
-                    button.background:SetAlpha(0.45)
-                end
+                -- if button.background and button.background:GetBlendMode() == "BLEND" then
+                --     button.background:SetAlpha(0.45)
+                -- end
+                StatRow(button, false)   -- MoP-style faint stripes instead
             end)
             hooksecurefunc("AchievementFrameStats_SetHeader", function(button)
                 if button.title then
                     WSkin.Font(button.title, 1, 0.82, 0, 14)
                     button.title:SetShadowColor(0, 0, 0, 1); button.title:SetShadowOffset(1, -1)
                 end
+                StatRow(button, true)
+            end)
+            -- comparison (inspect) statistics: same rows, a second value column
+            hooksecurefunc("AchievementFrameComparisonStats_SetStat", function(button)
+                for _, k in ipairs({ "text", "value", "friendValue" }) do
+                    local fs = button[k]
+                    if fs then
+                        WSkin.Font(fs, nil, nil, nil, 12)
+                        fs:SetTextColor(1, 1, 1); fs:SetVertexColor(1, 1, 1)
+                        fs:SetShadowColor(0, 0, 0, 1); fs:SetShadowOffset(1, -1)
+                    end
+                end
+                StatRow(button, false)
+            end)
+            hooksecurefunc("AchievementFrameComparisonStats_SetHeader", function(button)
+                if button.title then
+                    WSkin.Font(button.title, 1, 0.82, 0, 14)
+                    button.title:SetShadowColor(0, 0, 0, 1); button.title:SetShadowOffset(1, -1)
+                end
+                StatRow(button, true)
+            end)
+            hooksecurefunc("AchievementFrameComparison_DisplayAchievement", function(button)
+                CompCard(button.player)
+                CompCard(button.friend)
             end)
         end
     end
