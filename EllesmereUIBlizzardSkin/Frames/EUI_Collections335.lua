@@ -158,12 +158,25 @@ grip:RegisterForDrag("LeftButton")
 grip:SetScript("OnDragStart", function() f:StartMoving() end)
 grip:SetScript("OnDragStop", function() f:StopMovingOrSizing() end)
 
-local state = { kind = "MOUNT", selected = {}, filter = "" }
+-- local state = { kind = "MOUNT", selected = {}, filter = "" }
+-- move: "ALL", "GROUND", "FLYING" (mounts only; EUI_MountSpeeds335.lua)
+local state = { kind = "MOUNT", selected = {}, filter = "", move = "ALL" }
+
+-- Ground: runs but cannot fly; Flying: has a flying speed. Scaling mounts
+-- (Invincible, the Headless Horseman's) are not in the table and fit both.
+local function MoveFits(e)
+    if state.kind ~= "MOUNT" or state.move == "ALL" then return true end
+    local sp = ns.MountSpeeds and e.spellID and ns.MountSpeeds[e.spellID]
+    if not sp then return true end
+    if state.move == "FLYING" then return sp[2] > 0 end
+    return sp[2] == 0
+end
 local Refresh
 
 -- Left: search, count, list ---------------------------------------------------
 local search = CreateFrame("EditBox", "EUICollectionsFrameSearch", f)
-search:SetSize(LIST_W - 70, 22)
+-- search:SetSize(LIST_W - 70, 22)
+search:SetSize(LIST_W - 70 - 62, 22)   -- room for the move filter
 search:SetPoint("TOPLEFT", f, "TOPLEFT", 14, -TOP + 6)
 search:SetAutoFocus(false)
 search:SetFontObject(ChatFontNormal)
@@ -184,8 +197,26 @@ search:SetScript("OnEditFocusLost", function(self) hint:SetShown((self:GetText()
 search:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
 
+-- Move filter: one button cycling All -> Ground -> Flying (mounts tab only)
+local MOVES = { "ALL", "GROUND", "FLYING" }
+local MOVE_TEXT = { ALL = ALL or "All", GROUND = "Ground", FLYING = "Flying" }
+local moveBtn = CreateFrame("Button", "EUICollectionsFrameMoveFilter", f, "UIPanelButtonTemplate")
+moveBtn:SetSize(56, 22)
+moveBtn:SetPoint("LEFT", search, "RIGHT", 6, 0)
+moveBtn:SetText(MOVE_TEXT.ALL)
+moveBtn:SetScript("OnClick", function(self)
+    local nxt = 1
+    for i, m in ipairs(MOVES) do if m == state.move then nxt = i % #MOVES + 1 end end
+    state.move = MOVES[nxt]
+    self:SetText(MOVE_TEXT[state.move])
+    FauxScrollFrame_SetOffset(EUICollectionsFrameScroll, 0)
+    EUICollectionsFrameScrollScrollBar:SetValue(0)
+    Refresh()
+end)
+
 local count = Text(f, 11, 0.7, 0.7, 0.7)
-count:SetPoint("LEFT", search, "RIGHT", 8, 0)
+-- count:SetPoint("LEFT", search, "RIGHT", 8, 0)
+count:SetPoint("LEFT", moveBtn, "RIGHT", 8, 0)
 count:SetPoint("RIGHT", f, "LEFT", 14 + LIST_W, 0)
 count:SetJustifyH("RIGHT")
 
@@ -359,9 +390,13 @@ Refresh = function()
     local kind = state.kind
     local all = CO.List(kind)
     title:SetText(TITLES[kind])
+    moveBtn:SetShown(kind == "MOUNT")
     wipe(shown)
     for _, e in ipairs(all) do
-        if state.filter == "" or e.name:lower():find(state.filter, 1, true) then shown[#shown + 1] = e end
+        -- if state.filter == "" or e.name:lower():find(state.filter, 1, true) then shown[#shown + 1] = e end
+        if (state.filter == "" or e.name:lower():find(state.filter, 1, true)) and MoveFits(e) then
+            shown[#shown + 1] = e
+        end
     end
     count:SetText(#all .. " " .. TITLES[kind])
 
@@ -425,6 +460,7 @@ local function Style()
     if ns.ScrollBar335 then ns.ScrollBar335(EUICollectionsFrameScrollScrollBar) end
     WSkin.Button(summon)
     WSkin.Button(random)
+    WSkin.Button(moveBtn)
     WSkin.CloseButton(close)
 end
 
