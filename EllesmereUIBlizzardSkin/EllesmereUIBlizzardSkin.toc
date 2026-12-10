@@ -15,6 +15,23 @@
 # disk unlisted.
 Core\EUI_BlizzardSkin_Core.lua
 Core\EUI_BlizzardSkin_WindowEngine.lua
+# DragonUI's talent window (MIT): before Windows335, so the window exists when its skin spec runs.
+Frames\Talents\EUI_TalentsShim335.lua
+Frames\Talents\menu.lua
+Frames\Talents\build_code.lua
+Frames\Talents\namespace.lua
+Frames\Talents\window_shell.lua
+Frames\Talents\tree_canvas.lua
+Frames\Talents\live_view.lua
+Frames\Talents\footer_bar.lua
+Frames\Talents\tab_strip.lua
+Frames\Talents\glyph_page.lua
+Frames\Talents\build_model.lua
+Frames\Talents\build_editor.lua
+Frames\Talents\build_menu.lua
+Frames\Talents\build_sharing.lua
+Frames\Talents\pvp_orb.lua
+Frames\Talents\entry_points.lua
 Frames\EUI_BlizzardSkin_Windows335.lua
 Frames\EUI_CharacterSheet335.lua
 Frames\EUI_CharacterPanes335.lua

@@ -81,7 +81,7 @@ return {
             G.GetCategoryNumAchievements = function() return 2, 1 end
             G.GetAchievementInfo = function(cat, i)
                 local names = { [92] = { "Shutout", "Nerf Engineering" }, [96] = { "Justly Rewarded", "Three Car Garage" } }
-                return cat * 10 + i, names[cat][i], 10, i == 1, 1, 1, 9, "", 0, "Interface\Icons\INV_Misc_QuestionMark"
+                return cat * 10 + i, names[cat][i], 10, i == 1, 1, 1, 9, "", 0, "Interface\\Icons\\INV_Misc_QuestionMark"
             end
             H.call(eb.SetText, eb, "car")
             H.call(eb.Refresh)
@@ -215,6 +215,9 @@ return {
             if r:GetObjectType() == "Texture" then H.expect(r:GetAlpha() == 0, "paper doll art still drawn: " .. tostring(r:GetTexture())) end
         end
         H.expect(G.CharacterModelFrameRotateLeftButton:GetAlpha() == 0, "model rotate buttons still drawn")
+        for _, n in ipairs({ "EUICharacterTitlesScrollScrollBar", "EUICharacterEquipmentScrollScrollBar" }) do
+            H.expect(G[n] and G[n]:GetWidth() == 8, n .. " not the minimal scroll bar")
+        end
         H.call(G.ToggleCharacter, "ReputationFrame")
         H.run(0.3)
         H.expect(G.CharacterFrame:GetWidth() == 384, "character frame stays wide on reputation")
@@ -325,6 +328,32 @@ return {
             H.expect(WSkin.FFD[G.EUICollectionsFrameTab1] and WSkin.FFD[G.EUICollectionsFrameTab1].bg, "collections tabs not skinned")
             H.call(G.HideUIPanel, G.EUICollectionsFrame)
             H.expect(not G.CharacterFrameTab2:IsShown(), "character Pets tab still shown (no combat pet)")
+        end
+        H.run(0.2)
+
+        H.phase = "talents (DragonUI port)"
+        local TN = ns.DUI and ns.DUI.TalentModule and ns.DUI.TalentModule.ns
+        H.expect(TN and TN.win and G.EUI_TalentFrame, "talent window not built")
+        if TN and TN.win then
+            H.call(G.TalentMicroButton:GetScript("OnClick"), G.TalentMicroButton)
+            H.run(0.3)
+            H.out("  talent window shown: " .. tostring(G.EUI_TalentFrame:IsShown()) .. ", level " .. tostring(G.UnitLevel("player")))
+            H.expect(G.EUI_TalentFrame:IsShown(), "talent micro button did not open the window")
+            H.expect(not TN.portrait:IsShown(), "talent window still shows the class portrait")
+            H.expect(WSkin.FFD[G.EUI_TalentFrameTab1] and WSkin.FFD[G.EUI_TalentFrameTab1].bg, "talent tabs not skinned")
+            H.expect(G.EUI_TalentFrameTitleText:GetText() ~= nil, "talent title empty")
+            H.call(TN.OpenGlyphs)
+            H.run(0.3)
+            H.call(TN.ToggleTalents)
+            H.run(0.2)
+            if TN.win:IsShown() then H.call(TN.ToggleTalents) end
+            H.call(G.SlashCmdList.EUI_TALENTS)
+            H.run(0.2)
+            H.expect(G.EUI_TalentFrame:IsShown(), "/talents did not open the window")
+            TN.viewGroup = 2
+            H.call(TN.Repaint)
+            H.run(0.2)
+            H.call(G.EUI_TalentFrame.Hide, G.EUI_TalentFrame)
         end
         H.run(0.2)
 
