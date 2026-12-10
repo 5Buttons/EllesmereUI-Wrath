@@ -345,6 +345,9 @@ EnterAssignSelectMode = function(catKey, junk)
         local fg = ov:CreateAnimationGroup()
         local a = fg:CreateAnimation("Alpha")
         a:SetFromAlpha(0); a:SetToAlpha(1); a:SetDuration(0.15)
+        -- 3.3.5a: the client writes the start alpha (0) back after OnFinished,
+        -- so the dim vanished right after fading in; keep the final alpha
+        fg:SetToFinalAlpha(true)
         fg:SetScript("OnFinished", function() ov:SetAlpha(1) end)
         ov._fadeIn = fg
     end
@@ -873,6 +876,9 @@ EnterPinSelectMode = function()
         local fg = ov:CreateAnimationGroup()
         local a = fg:CreateAnimation("Alpha")
         a:SetFromAlpha(0); a:SetToAlpha(1); a:SetDuration(0.15)
+        -- 3.3.5a: the client writes the start alpha (0) back after OnFinished,
+        -- so the dim vanished right after fading in; keep the final alpha
+        fg:SetToFinalAlpha(true)
         fg:SetScript("OnFinished", function() ov:SetAlpha(1) end)
         ov._fadeIn = fg
     end
