@@ -1394,8 +1394,10 @@ ns.RF_LEVEL_ATTACH = {
 -- The level as text: a secret level goes straight to the setter (never compared),
 -- "??" for a unit too far above to read, blank while it is not known yet.
 ns._RFLevelInto = function(fs, unit)
-    local lvl = UnitEffectiveLevel(unit)
-    if not lvl or lvl == 0 then
+    local lvl = ns.EllesmereUI.UnitShownLevel(unit)
+    if issecretvalue(lvl) then
+        fs:SetFormattedText("%d", lvl)
+    elseif not lvl or lvl == 0 then
         fs:SetText("")
     elseif lvl < 0 then
         fs:SetText("??")
@@ -1416,8 +1418,8 @@ end
 -- format setter; an unknown level, or a name not known yet (empty), leaves the
 -- name alone.
 ns._RFNameWithLevel = function(fs, name, unit, fmt)
-    local lvl = UnitEffectiveLevel(unit)
-    local nameKnown = (name ~= nil and name ~= "")
+    local lvl = ns.EllesmereUI.UnitShownLevel(unit)
+    local nameKnown = issecretvalue(name) or (name ~= nil and name ~= "")
     if not nameKnown then
         fs:SetText(name)
     elseif not lvl or lvl == 0 then
