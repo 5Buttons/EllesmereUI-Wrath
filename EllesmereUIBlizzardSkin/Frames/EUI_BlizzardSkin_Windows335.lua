@@ -506,7 +506,9 @@ local WINDOWS = {
         { "SpellBookFrame", STD, tabs = "SpellBookFrameTabButton", title = { "SpellBookTitleText" } } } },
     -- DragonUI's talent window (Frames\Talents), built at login by its shim's engine entry.
     { key = "playerspells", frames = {
-        { "EUI_TalentFrame", { 0, 0, 0, 0 }, tabs = "EUI_TalentFrameTab", title = { "EUI_TalentFrameTitleText" } } } },
+        { "EUI_TalentFrame", { 0, 0, 0, 0 }, tabs = "EUI_TalentFrameTab", title = { "EUI_TalentFrameTitleText" } },
+        -- and its spell book (Frames\Spellbook); Blizzard's SpellBookFrame below stays for combat
+        { "EUI_SpellbookFrame", { 0, 0, 0, 0 }, tabs = "EUI_SpellbookFrameTab", title = { "EUI_SpellbookFrameTitleText" } } } },
     { key = "playerspells", addon = "Blizzard_TalentUI", frames = {
         { "PlayerTalentFrame", STD, tabs = "PlayerTalentFrameTab", title = { "PlayerTalentFrameTitleText" } } } },
     { key = "trainer", addon = "Blizzard_TrainerUI", frames = {

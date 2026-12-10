@@ -32,10 +32,15 @@ DUI.L = setmetatable({}, { __index = function(t, k)
 end })
 
 -- Atlas subset: generated from DragonUI utils/atlas.lua (every talents-*,
--- pvptalents-*, common-dropdown-*, questlog-icon-setting and glyph-* entry);
+-- pvptalents-*, common-dropdown-*, questlog-icon-setting, glyph-*, spellbook-*,
+-- redbutton-* entry and the action bar icon frame / flyout rows the book uses);
 -- { file, width, height, left, right, top, bottom, horizTile, vertTile }.
 local rui_Dropdown = D .. 'UI\\dropdownbutton'
 local rui_MapQuestLog = D .. 'WorldMap\\questlog'
+local rui_RedButton = D .. 'UI\\redbutton2x'
+local rui_SpellbookBg = D .. 'Spellbook\\spellbook-background'
+local rui_SpellbookElements = D .. 'Spellbook\\spellbookelements'
+local rui_SpellbookRibbon = D .. 'Spellbook\\spellbook-ribbon'
 local rui_TalentsBgDeathKnight = D .. 'Talents\\talents-bg-deathknight'
 local rui_TalentsBgDeathKnightUnholy = D .. 'Talents\\talents-bg-deathknight-unholy'
 local rui_TalentsBgDruid = D .. 'Talents\\talents-bg-druid'
@@ -60,6 +65,7 @@ local rui_TalentsClouds = D .. 'Talents\\talents-animations-clouds'
 local rui_TalentsPack = D .. 'Talents\\talents-sheet'
 local rui_TalentsParticles = D .. 'Talents\\talents-animations-particles'
 local rui_TalentsWarmodeAtlas = D .. 'Talents\\talentframeatlas'
+local uiactionbar2x_new = D .. 'ActionBars\\uiactionbar2x_new'
 
 local ATLAS = {
     ['common-dropdown-b-button'] = { rui_Dropdown, 97, 26, 0/128, 97/128, 0/256, 26/256 },
@@ -78,6 +84,13 @@ local ATLAS = {
     ['common-dropdown-a-button-pressedhover'] = { rui_Dropdown, 27, 27, 84/128, 111/128, 202/256, 229/256 },
     ['common-dropdown-a-button-open'] = { rui_Dropdown, 27, 27, 0/128, 27/128, 229/256, 256/256 },
     ['common-dropdown-a-button-disabled'] = { rui_Dropdown, 27, 27, 28/128, 55/128, 229/256, 256/256 },
+    ['redbutton-expand'] = { rui_RedButton, 36, 38, 77/256, 113/256, 1/128, 39/128 },
+    ['redbutton-expand-pressed'] = { rui_RedButton, 36, 38, 77/256, 113/256, 81/128, 119/128 },
+    ['redbutton-expand-disabled'] = { rui_RedButton, 36, 38, 77/256, 113/256, 41/128, 79/128 },
+    ['redbutton-condense'] = { rui_RedButton, 36, 38, 1/256, 37/256, 1/128, 39/128 },
+    ['redbutton-condense-pressed'] = { rui_RedButton, 36, 38, 1/256, 37/256, 81/128, 119/128 },
+    ['redbutton-condense-disabled'] = { rui_RedButton, 36, 38, 1/256, 37/256, 41/128, 79/128 },
+    ['redbutton-highlight'] = { rui_RedButton, 36, 38, 115/256, 151/256, 1/128, 39/128 },
     ['questlog-icon-setting'] = { rui_MapQuestLog, 15, 16, 0.138672, 0.167969, 0.035156, 0.066406 },
     ['talents-background-bottombar-left'] = { rui_TalentsPack, 806, 82, 3/1024, 809/1024, 209/512, 291/512 },
     ['talents-background-bottombar-right'] = { rui_TalentsPack, 806, 82, 6/1024, 812/1024, 297/512, 379/512 },
@@ -139,7 +152,35 @@ local ATLAS = {
     ['talents-background-deathknight-blood'] = { rui_TalentsBgDeathKnight, 1612, 774, 0.000488, 0.787598, 0.000488, 0.378418 },
     ['talents-background-deathknight-frost'] = { rui_TalentsBgDeathKnight, 1612, 774, 0.000488, 0.787598, 0.379395, 0.757324 },
     ['talents-background-deathknight-unholy'] = { rui_TalentsBgDeathKnightUnholy, 1612, 774, 0.000488, 0.787598, 0.000977, 0.756836 },
+    ['spellbook-background-evergreen-header'] = { rui_SpellbookBg, 1614, 58, 4/2048, 1618/2048, 4/1024, 62/1024 },
+    ['spellbook-header-left-half'] = { rui_SpellbookBg, 807, 58, 4/2048, 811/2048, 4/1024, 62/1024 },
+    ['spellbook-background-evergreen-right'] = { rui_SpellbookBg, 807, 805, 4/2048, 811/2048, 68/1024, 873/1024 },
+    ['spellbook-background-evergreen-ribbon'] = { rui_SpellbookRibbon, 102, 557, 0/128, 102/128, 0/1024, 557/1024 },
+    ['spellbook-background-evergreen-left'] = { rui_SpellbookBg, 806, 805, 924/2048, 1730/2048, 68/1024, 873/1024 },
+    ['spellbook-divider'] = { rui_SpellbookBg, 657, 11, 8/2048, 665/2048, 880/1024, 891/1024 },
+    ['spellbook-list-backplate'] = { rui_SpellbookBg, 316, 106, 672/2048, 988/2048, 880/1024, 986/1024 },
+    ['spellbook-item-backplate'] = { rui_SpellbookBg, 256, 64, 992/2048, 1248/2048, 880/1024, 944/1024 },
+    ['spellbook-corner-flipbook-evergreen'] = { rui_SpellbookElements, 600, 310, 4/1024, 604/1024, 4/512, 314/512 },
+    ['spellbook-item-needtrainer-shadow'] = { rui_SpellbookElements, 270, 270, 608/1024, 878/1024, 4/512, 274/512 },
+    ['spellbook-item-iconframe'] = { rui_SpellbookElements, 138, 131, 884/1024, 1022/1024, 4/512, 135/512 },
+    ['spellbook-item-needtrainer-iconframe-backplate'] = { rui_SpellbookElements, 137, 131, 4/1024, 141/1024, 320/512, 451/512 },
+    ['spellbook-item-iconframe-inactive'] = { rui_SpellbookElements, 136, 127, 148/1024, 284/1024, 320/512, 447/512 },
+    ['spellbook-item-iconframe-hover'] = { rui_SpellbookElements, 132, 125, 288/1024, 420/1024, 320/512, 445/512 },
+    ['spellbook-item-unassigned-glow'] = { rui_SpellbookElements, 127, 127, 424/1024, 551/1024, 320/512, 447/512 },
+    ['spellbook-item-needtrainer-passive-backplate'] = { rui_SpellbookElements, 113, 115, 556/1024, 669/1024, 320/512, 435/512 },
+    ['spellbook-item-iconframe-passive-hover'] = { rui_SpellbookElements, 108, 108, 792/1024, 900/1024, 320/512, 428/512 },
+    ['spellbook-item-petautocast-corners'] = { rui_SpellbookElements, 90, 90, 904/1024, 994/1024, 320/512, 410/512 },
+    -- retail HUD rows (DragonUI retailHudSheets, pixels on the 512 x 2048 sheet)
+    ['ui-hud-actionbar-iconframe'] = { uiactionbar2x_new, 64, 64, 359/512, 451/512, 649/2048, 739/2048 },
+    ['_ui-hud-actionbar-iconborder-highlight'] = { uiactionbar2x_new, 64, 64, 359/512, 451/512, 1065/2048, 1155/2048 },
+    ['ui-hud-actionbar-flyout-2x'] = { uiactionbar2x_new, 18, 7, 453/512, 489/512, 899/2048, 913/2048 },
+    ['ui-hud-actionbar-flyout-mouseover-2x'] = { uiactionbar2x_new, 18, 7, 453/512, 489/512, 915/2048, 929/2048 },
+    ['ui-hud-actionbar-flyout-down-2x'] = { uiactionbar2x_new, 19, 8, 453/512, 491/512, 881/2048, 897/2048 },
+    ['ui-hud-actionbar-iconframe-flyoutbutton-2x'] = { uiactionbar2x_new, 47, 29, 359/512, 453/512, 1157/2048, 1215/2048 },
+    ['ui-hud-actionbar-iconframe-flyoutbottom-2x'] = { uiactionbar2x_new, 47, 5, 359/512, 453/512, 1217/2048, 1227/2048 },
+    ['_ui-hud-actionbar-iconframe-flyoutmidleft-2x'] = { uiactionbar2x_new, 32, 47, 0/512, 64/512, 1/2048, 95/2048 },
 }
+
 DUI.atlasinfo = ATLAS
 
 -- DragonUI's SetAtlasTexture (utils/core.lua): texture, coords and tiling;
@@ -212,6 +253,37 @@ function DUI:SafeExecute(moduleId, op, fn, ...)
     return fn(...)
 end
 
+DUI._noop = function() end
+
+-- DragonUI's combat queue (core/api.lua CQ:Add(id, fn)): the BlizzardSkin one.
+DUI.CombatQueue = {
+    Add = function(_, id, fn)
+        ns.CombatQueue.Defer(id, fn)
+    end,
+}
+
+-- Module settings with DragonUI's defaults (database.lua), saved per profile.
+local MODULE_DEFAULTS = {
+    spellbook = {
+        scale = 0.8, minimized = false, forceWide = false, hidePassives = false,
+        hideUnlearned = false, rankSelector = "flyout", rankSelectorShown = true,
+        highlightUnbound = false,
+    },
+}
+function DUI:GetModuleConfig(id)
+    local profile = DUI.db.profile
+    profile.modules = profile.modules or {}
+    local c = profile.modules[id]
+    if not c then
+        c = {}
+        profile.modules[id] = c
+    end
+    for k, v in pairs(MODULE_DEFAULTS[id] or {}) do
+        if c[k] == nil then c[k] = v end
+    end
+    return c
+end
+
 -- EUI look -----------------------------------------------------------------------
 function DUI.SkinRedButton(btn)
     WSkin.Button(btn)
@@ -247,5 +319,7 @@ WSkin.RegisterWindow({
     apply = WSkin.WindowCallback("playerspells", function()
         if DUI.ApplyTalentSystem then DUI.ApplyTalentSystem() end
         EUILook()
+        -- the spell book (Frames\Spellbook) the same way; it waits out combat itself
+        if DUI.ApplySpellbookSystem then DUI.ApplySpellbookSystem() end
     end),
 })
