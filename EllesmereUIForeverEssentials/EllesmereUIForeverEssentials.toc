@@ -4,7 +4,7 @@
 ## Group: EllesmereUI
 ## Notes: Essential tools for Wrath of the Lich King (3.3.5a).
 ## Author: Ellesmere
-## Version: 10.0.7
+## Version: 10.1.1
 ## Dependencies: EllesmereUI
 
 # Main Lua
