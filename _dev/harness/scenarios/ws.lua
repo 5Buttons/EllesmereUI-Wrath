@@ -626,6 +626,14 @@ return {
             H.run(0.3)
             H.call(G.FriendsList_Update)
             H.run(0.2)
+            do
+                -- the status box on the tabs' left edge (2026-12-10, retail / Forever)
+                local box = ns.WSkin.GetFFD(G.FriendsFrameStatusDropDown).box
+                local t1 = G.FriendsTabHeaderTab1
+                H.out(("  status box left %s, tabs left %.0f"):format(tostring(box and box:GetLeft()), t1:GetLeft()))
+                H.expect(box and math.abs(box:GetLeft() - t1:GetLeft()) < 1, "status box not on the tabs' left edge")
+                H.expect(box and box:GetBottom() >= t1:GetTop(), "status box overlaps the tabs")
+            end
             local sf = G.FriendsFrameFriendsScrollFrame
             local on, off
             for _, b in ipairs(sf.buttons or {}) do
