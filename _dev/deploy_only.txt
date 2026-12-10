@@ -16,3 +16,4 @@ EllesmereUIResourceBars
 EllesmereUIQuestTracker
 EllesmereUIForeverEssentials
 EllesmereUIBlizzardSkin
+EllesmereUIAuraBuffReminders
