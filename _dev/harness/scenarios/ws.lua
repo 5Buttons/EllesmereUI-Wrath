@@ -238,6 +238,53 @@ return {
         for _, n in ipairs({ "EUICharacterTitlesScrollScrollBar", "EUICharacterEquipmentScrollScrollBar" }) do
             H.expect(G[n] and G[n]:GetWidth() == 8, n .. " not the minimal scroll bar")
         end
+        -- slot readout: gem fields are enchant ids, the icon must come through GetItemGem
+        do
+            local CR = EUI._CharSheetReadout
+            H.expect(CR ~= nil, "character sheet readout handle missing")
+            local oLink, oGem, oIcon = G.GetInventoryItemLink, G.GetItemGem, G.GetItemIcon
+            G.GetInventoryItemLink = function(u, slot)
+                if slot == G.CharacterHeadSlot:GetID() then return "|cffa335ee|Hitem:40000:0:3621:0:0:0:0:0:80|h[Helm]|h|r" end
+                return oLink(u, slot)
+            end
+            G.GetItemGem = function(link, i)
+                if i == 1 and link:find("item:40000:0:3621") then return "Gem", "|cff0070dd|Hitem:41285:0:0:0:0:0:0:0:80|h[Gem]|h|r" end
+            end
+            G.GetItemIcon = function(x)
+                if type(x) == "string" and x:find("item:41285") then return "Interface\\Icons\\INV_Jewelcrafting_ShadowsongAmethyst_02" end
+                return oIcon and oIcon(x)
+            end
+            local function GemShown()
+                for _, c in ipairs({ G.CharacterHeadSlot:GetChildren() }) do
+                    for _, r in ipairs({ c:GetRegions() }) do
+                        if r:GetObjectType() == "Texture" and r:GetTexture() == "Interface\\Icons\\INV_Jewelcrafting_ShadowsongAmethyst_02" then
+                            return c:IsShown()
+                        end
+                    end
+                end
+                return false
+            end
+            if CR then
+                H.call(CR.Set, "showGems", true)   -- builds the scan tooltip
+                -- the harness tooltip has no item cache: give the fake helm a name line
+                local tip = G.EUICharSheetScanTooltip
+                H.expect(tip ~= nil, "scan tooltip not built")
+                if tip then
+                    local oSet = tip.SetHyperlink
+                    tip.SetHyperlink = function(self, l)
+                        oSet(self, l)
+                        if l:find("item:40000") and self:NumLines() == 0 then self:AddLine("Helm") end
+                    end
+                end
+                H.call(CR.Set, "showGems", true)
+                H.expect(GemShown(), "gem icon not taken through GetItemGem")
+                H.call(CR.Set, "showGems", false)
+                H.expect(not GemShown(), "Show Gems off still draws the gem")
+                H.expect(CR.Get("showGems") == false, "showGems not stored")
+                H.call(CR.Set, "showGems", true)
+            end
+            G.GetInventoryItemLink, G.GetItemGem, G.GetItemIcon = oLink, oGem, oIcon
+        end
         H.call(G.ToggleCharacter, "ReputationFrame")
         H.run(0.3)
         H.expect(G.CharacterFrame:GetWidth() == 384, "character frame stays wide on reputation")

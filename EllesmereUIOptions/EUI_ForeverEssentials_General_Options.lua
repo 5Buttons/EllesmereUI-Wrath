@@ -430,6 +430,27 @@ _G._EUI_BuildForeverGeneralPage = function(pageName, parent, yOffset)
     end
 
     ---------------------------------------------------------------------------
+    --  CHARACTER SHEET (3.3.5a: the slot readout of EUI_CharacterSheet335.lua)
+    ---------------------------------------------------------------------------
+    local CR = EllesmereUI._CharSheetReadout
+    if CR then
+        _, h = W:Spacer(parent, y, 20);  y = y - h
+        _, h = W:SectionHeader(parent, "CHARACTER SHEET", y);  y = y - h
+
+        -- Show Enchants | Show Gems
+        _, h = W:DualRow(parent, y,
+            { type = "toggle", text = "Show Enchants",
+              tooltip = "The enchant beside each item slot of the character sheet.",
+              getValue = function() return CR.Get("showEnchants") end,
+              setValue = function(v) CR.Set("showEnchants", v) end },
+            { type = "toggle", text = "Show Gems",
+              tooltip = "Socketed gems and empty sockets beside each item slot.",
+              getValue = function() return CR.Get("showGems") end,
+              setValue = function(v) CR.Set("showGems", v) end }
+        );  y = y - h
+    end
+
+    ---------------------------------------------------------------------------
     --  ACTIVE STANCE, FORM, ASPECT & AURA
     ---------------------------------------------------------------------------
     local AF = EllesmereUI._ActiveForm

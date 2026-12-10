@@ -6,8 +6,8 @@ return {
     framexml = "C:/Games/Chromiefresh/DetailsPortTools/framexml",
     addonDirs = { "../../..", "C:/Games/Chromiefresh/Interface/AddOns" },
     enable = { "!!!ClassicAPI", "EllesmereUI", "EllesmereUIOptions", "EllesmereUILocales",
-               "EllesmereUIBlizzardSkin" },
-    tested = { "EllesmereUI", "EllesmereUIOptions", "EllesmereUIBlizzardSkin" },
+               "EllesmereUIBlizzardSkin", "EllesmereUIForeverEssentials" },
+    tested = { "EllesmereUI", "EllesmereUIOptions", "EllesmereUIBlizzardSkin", "EllesmereUIForeverEssentials" },
     savedVariables = { wtf = "C:/Games/Chromiefresh/WTF" },
     player = { class = "Hunter", classFile = "HUNTER", classId = 3,
                race = "Orc", raceFile = "Orc", level = 80 },
@@ -68,10 +68,23 @@ return {
         H.expect(OverlayWith("late yell") ~= nil, "late bubble not claimed by the retry")
         H.expect(bg2:GetAlpha() == 0, "late bubble chrome not blanked")
 
-        H.phase = "options page"
-        H.call(G.EllesmereUI.ShowModule or function() end, G.EllesmereUI, "EllesmereUIBlizzardSkin")
-        H.run(0.2)
+        H.phase = "options pages"
+        H.slash("/eui")
+        H.run(1)
+        local EUI = G.EllesmereUI
+        H.call(EUI.SelectModule, EUI, "EllesmereUIBlizzardSkin")
+        H.run(0.3)
+        H.call(EUI.SelectPage, EUI, "Chat Bubbles")
+        H.run(0.3)
+        H.expect(H.countVisibleText(G.EllesmereUIFrame) >= 5, "chat bubbles page empty")
         H.expect(#H.findText("Only works outside of Instances") == 0, "instance warning still shown")
+        H.expect(#H.findText("^Emotes$") == 0, "emote channel still offered")
+        H.call(EUI.SelectModule, EUI, "EllesmereUIForeverEssentials")
+        H.run(0.3)
+        H.call(EUI.SelectPage, EUI, "General")
+        H.run(0.3)
+        H.expect(#H.findText("CHARACTER SHEET") > 0, "character sheet section missing on Wrath Essentials > General")
+        H.expect(#H.findText("Show Gems") > 0, "Show Gems toggle missing")
 
         H.phase = "disable"
         db.enabled = false
