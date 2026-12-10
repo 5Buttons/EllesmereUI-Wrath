@@ -1910,7 +1910,47 @@ function ns.RemoveFriendlyNPCOverlayForUnit(unit, nameplate)
 end
 
 -- Name-only player plate setup, run on the plate's add and again at duel end.
+-- 3.3.5: the client has no Name Only form for friendly players (retail draws
+-- it by the nameplateShowOnlyNameForFriendlyPlayerUnits CVar). The plate's own
+-- parts (bar, border, level, cast bar ...; Compat_API's nativeParts335) go to
+-- alpha 0 while it holds a Name Only player, and come back on every add, since
+-- the client hands the same plate to the next unit. The name takes the class
+-- colour Blizzard's CVar would give it (Name Color "Class", or the default).
+local nameOnly335 = setmetatable({}, { __mode = "k" })
+local function NativeParts335(uf, hide)
+    local parts = uf and uf.nativeParts335
+    if not parts then return end
+    if hide then
+        nameOnly335[uf] = true
+    elseif not nameOnly335[uf] then
+        return
+    else
+        nameOnly335[uf] = nil
+    end
+    for i = 1, #parts do
+        local part = parts[i]
+        if part and part.SetAlpha then part:SetAlpha(hide and 0 or 1) end
+    end
+end
+ns.NP_NativeParts335 = NativeParts335
+
+local function NameOnlyColor335(uf, unit)
+    local fs = uf and uf.name
+    if not fs then return end
+    local fp = FP()
+    local c
+    if fp and ns.FriendlyNameClass(fp, true) then
+        local _, class = UnitClass(unit)
+        c = class and (CUSTOM_CLASS_COLORS and CUSTOM_CLASS_COLORS[class] or RAID_CLASS_COLORS[class])
+    end
+    if c then fs:SetTextColor(c.r, c.g, c.b) else fs:SetTextColor(1, 1, 1) end
+end
+
 local function SetupNameOnlyPlayer(nameplate, unit)
+    if nameplate and nameplate.UnitFrame then
+        NativeParts335(nameplate.UnitFrame, true)
+        NameOnlyColor335(nameplate.UnitFrame, unit)
+    end
     if nameplate and nameplate.UnitFrame and nameplate.UnitFrame.name then
         -- Name-only player plates render ONLY the name, but Blizzard's
         -- CompactUnitFrame keeps its full ~47-event surface live behind
@@ -1967,6 +2007,8 @@ function ns.NP_FriendlyOnPlateAdded(unit)
     -- The player path below re-attaches it.
     local nfs = nameplate and nameplate.UnitFrame and nameplate.UnitFrame.name
     if nfs then ForgetNameText(nfs) end
+    -- 3.3.5: a plate the last Name Only player left gets its parts back first
+    if nameplate then NativeParts335(nameplate.UnitFrame, false) end
 
     if UnitCanAttack("player", unit) then return end
     if UnitIsUnit(unit, "player") then return end
@@ -3237,6 +3279,25 @@ function ns.UpdateFriendlyNameplateSystem()
     -- a nameplate toggle off never leaves a plate parked with nobody asking for it
     -- (the CVar pass above can take a plate away a frame later).
     if nameOnly and next(suppressedNPCPlates) ~= nil then ReleaseUnclaimedNPCOverlays() end
+
+    -- 3.3.5: the live friendly player plates follow a style change at once
+    -- (Name Only hides the plate's own parts; leaving it gives them back)
+    do
+        local allPlates = C_NamePlate.GetNamePlates()
+        for _, nameplate in ipairs(allPlates or {}) do
+            local unit = GetNamePlateUnitToken(nameplate)
+            local uf = nameplate.UnitFrame
+            if unit and uf and UnitIsPlayer(unit) and not UnitCanAttack("player", unit)
+                and not UnitIsUnit(unit, "player") then
+                if nameOnly then
+                    NativeParts335(uf, true)
+                    NameOnlyColor335(uf, unit)
+                else
+                    NativeParts335(uf, false)
+                end
+            end
+        end
+    end
 
     if shouldEnable and not friendlyEnabled then
         -- Switching TO health-bar mode

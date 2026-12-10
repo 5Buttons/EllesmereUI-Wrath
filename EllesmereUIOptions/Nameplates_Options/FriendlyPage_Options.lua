@@ -162,7 +162,11 @@ local function BuildFriendlyPage(pageName, parent, yOffset)
                     -- Show Realm Names' CVar (retail only: EUI never writes it on WoW Forever).
                     false,
                 }) do
-                    local d = GetCVarDefault(cvar)
+                    -- local d = GetCVarDefault(cvar)
+                    -- 3.3.5a: GetCVarDefault raises "Couldn't find CVar" for the
+                    -- retail-only ones (nameplateShowOnlyNameForFriendlyPlayerUnits ...)
+                    local okd, d = pcall(GetCVarDefault, cvar)
+                    if not okd then d = nil end
                     if d ~= nil then pcall(EllesmereUI.SetCVar, cvar, d, "EllesmereUINameplates") end
                 end
             end

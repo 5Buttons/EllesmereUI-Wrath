@@ -1182,7 +1182,12 @@ CCVar.GetCVarBool = function(n)
     if GetCVarBool then return GetCVarBool(n) and true or false end
     return GetCVar(n) == "1"
 end
-CCVar.GetCVarDefault = function(n) return GetCVarDefault(n) end
+-- CCVar.GetCVarDefault = function(n) return GetCVarDefault(n) end
+-- retail answers nil for an unknown CVar; 3.3.5's raises "Couldn't find CVar"
+CCVar.GetCVarDefault = function(n)
+    local ok, v = pcall(GetCVarDefault, n)
+    if ok then return v end
+end
 -- value, default, isStoredServerAccount, isStoredServerCharacter, isLockedFromUser;
 -- nil for an unknown CVar. 3.3.5 stores every CVar client-side.
 CCVar.GetCVarInfo = function(n)
@@ -1726,6 +1731,10 @@ local function NativeUnitFrame(plate)
         uf.healthBar, uf.castBar, uf.name, uf.levelText = health, cast, name, level
         uf.aggroHighlight, uf.RaidTargetFrame, uf.ClassificationFrame = threat, raid, elite
         uf.HealthBarsContainer = health and { healthBar = health } or nil
+        -- everything but the name and the raid icon: what Name Only hides
+        -- on a friendly player's plate (retail's client draws that form itself)
+        uf.nativeParts335 = { health, cast, threat, border, castBorder, castShield, castIcon, highlight,
+                              level, boss, elite }
         plate.UnitFrame = uf
     end
     uf.unit = plate.unit
