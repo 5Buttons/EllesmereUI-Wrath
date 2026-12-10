@@ -833,7 +833,9 @@ end
 -- and the groups -- sidebar, install picker, font and texture cards -- rather
 -- than sit in them disabled. Extend the set whenever a TOC gets that line.
 EllesmereUI.FOREVER_HIDDEN_ADDONS = {
-    EllesmereUIMythicTimer = true, EllesmereUIFriends = true,
+    -- EllesmereUIMythicTimer = true, EllesmereUIFriends = true,
+    -- 3.3.5a port: Friends ships (the port's module: friends list extras)
+    EllesmereUIMythicTimer = true,
     -- Not an addon: the Dragon Riding profile pseudo-folder (its file returns at
     -- load on Forever), listed so the profile import/export checklists drop it.
     EllesmereUIDragonRiding = true,
@@ -863,7 +865,9 @@ EllesmereUI.HELD_BACK_ADDONS = {
 -- 3.3.5a port: modules this port does not ship (their profile data stays in
 -- the profile map, so Forever/retail profiles still import whole).
 EllesmereUI.PORT_UNSHIPPED_ADDONS = {
-    EllesmereUICooldownManager = true, EllesmereUIAuraBuffReminders = true, EllesmereUIFriends = true,
+    -- EllesmereUICooldownManager = true, EllesmereUIAuraBuffReminders = true, EllesmereUIFriends = true,
+    -- Friends ships again (2026-12-10): the port's module holds the friends list extras
+    EllesmereUICooldownManager = true, EllesmereUIAuraBuffReminders = true,
     EllesmereUIMythicTimer = true, EllesmereUIDamageMeters = true, EllesmereUIQuickdraw = true,
     EllesmereUIGroupFinder = true, EllesmereUIPartyMode = true,
     EllesmereUISimpleLootCouncil = true,

@@ -17,8 +17,8 @@ return {
     framexml = "C:/Games/Chromiefresh/DetailsPortTools/framexml",
     addonDirs = { "../../..", "C:/Games/Chromiefresh/Interface/AddOns" },
     enable = { "!!!ClassicAPI", "EllesmereUI", "EllesmereUIOptions", "EllesmereUILocales",
-               "EllesmereUIBlizzardSkin" },
-    tested = { "EllesmereUI", "EllesmereUIOptions", "EllesmereUIBlizzardSkin" },
+               "EllesmereUIBlizzardSkin", "EllesmereUIFriends" },
+    tested = { "EllesmereUI", "EllesmereUIOptions", "EllesmereUIBlizzardSkin", "EllesmereUIFriends" },
     savedVariables = { wtf = "C:/Games/Chromiefresh/WTF" },
     player = { class = "Hunter", classFile = "HUNTER", classId = 3,
                race = "Orc", raceFile = "Orc", level = 80 },
@@ -544,12 +544,37 @@ return {
                 H.out("  offline info: " .. info .. " | online: " .. on.name:GetText())
                 H.expect(info:find("Last online 3", 1, true), "offline friend shows no last online")
             end
+            -- Friends List module settings: Class Icons off hides the icon
+            local fr = G._EFR_DB and G._EFR_DB.profile and G._EFR_DB.profile.friends
+            H.expect(fr ~= nil, "Friends List module settings missing (_EFR_DB)")
+            if fr and on then
+                fr.classIcons = false
+                H.call(G.FriendsList_Update)
+                H.run(0.1)
+                H.expect(not WSkin.FFD[on].classIcon:IsShown(), "Class Icons off still shows the icon")
+                fr.classIcons = true
+                H.call(G.FriendsList_Update)
+                -- auto-accept: an invite from a friend is taken, a stranger's is not
+                local accepted = 0
+                G.AcceptGroup = function() accepted = accepted + 1 end
+                fr.autoAcceptFriendInvites = true
+                H.call(G._EFR_SyncAutoAccept)
+                H.fireEvent("PARTY_INVITE_REQUEST", "Aertz")
+                H.fireEvent("PARTY_INVITE_REQUEST", "Stranger")
+                H.run(0.1)
+                H.expect(accepted == 1, "auto-accept: friend invites accepted " .. accepted .. " times (want 1)")
+                fr.autoAcceptFriendInvites = false
+                H.call(G._EFR_SyncAutoAccept)
+            end
             H.call(G.ToggleFriendsFrame, 1)
         end
 
         H.phase = "options"
         H.slash("/eui")
         H.run(1)
+        H.call(EUI.SelectModule, EUI, "EllesmereUIFriends")
+        H.run(0.3)
+        H.expect(#H.findText("Class Icons") >= 1, "Friends List options page not built")
         H.call(EUI.SelectModule, EUI, "EllesmereUIBlizzardSkin")
         H.run(0.3)
         H.call(EUI.SelectPage, EUI, "Blizzard Window Skins")

@@ -13,6 +13,9 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --                   EllesmereUIDB.friends335 whenever a friend is seen online
 --  3.3.5's GetFriendInfo has no class or level for an offline friend (it
 --  answers 0 / "Unknown"), hence the cache.
+--  Each of the four is a setting of the Friends List module (EllesmereUIFriends,
+--  sidebar "Friends List" under UI Enhancements; _G._EFR_DB). With that module
+--  off only the skin stays: row plates, flat hover, status box, divider.
 --  Hooks the friends scroll frame's buttonFunc (FriendsFrame_SetButton is
 --  stored there at OnLoad, a hook on the global would never run).
 -------------------------------------------------------------------------------
@@ -52,7 +55,9 @@ local function Remember(name, level, class, area)
     c[name] = { level, classFile[class] or class, area, time() }
 end
 
+local Cfg   -- below: the Friends List module's settings
 local function RememberAll()
+    if not Cfg() then return end   -- module off: nothing is remembered
     local _, online = GetNumFriends()
     for i = 1, online or 0 do
         local name, level, class, area, connected = GetFriendInfo(i)
@@ -100,6 +105,7 @@ local function Row(button)
     return d
 end
 
+--[==[ before the Friends List module's settings (2026-12-10): every feature always on
 -- Blizzard's layout, for rows that are not WoW friends (Real ID, header)
 local function DefaultLayout(button, d)
     d.classIcon:Hide()
@@ -194,6 +200,126 @@ local function SetButton(button, index)
         button.info:SetTextColor(FRIENDS_GRAY_COLOR.r, FRIENDS_GRAY_COLOR.g, FRIENDS_GRAY_COLOR.b)
     end
     button.info:SetText(info)
+end
+]==]
+
+-- The Friends List module's settings (EllesmereUIFriends, sidebar "Friends
+-- List" under UI Enhancements). nil while that module is off: then only the
+-- skin stays (plates, hover) and Blizzard's row content is left as it is.
+Cfg = function()
+    local db = _G._EFR_DB
+    local p = db and db.profile
+    return p and p.friends
+end
+
+-- Blizzard's layout: rows that are not WoW friends (Real ID, header), and
+-- every row while the module is off
+local function DefaultLayout(button, d)
+    d.classIcon:Hide()
+    button.status:SetSize(16, 16)
+    button.status:ClearAllPoints()
+    button.status:SetPoint("TOPLEFT", button, "TOPLEFT", 4, -2)
+    button.name:ClearAllPoints()
+    button.name:SetPoint("TOPLEFT", button, "TOPLEFT", 20, -3)
+    button.name:SetWidth(248)
+end
+
+local function SetButton(button, index)
+    if not (button and button.name and button.status) then return end
+    local d = Row(button)
+    if button.buttonType ~= FRIENDS_BUTTON_TYPE_WOW then
+        DefaultLayout(button, d)
+        return
+    end
+    local name, level, class, area, connected = GetFriendInfo(button.id)
+    if not name then return end
+
+    -- plate (skin)
+    local p = connected and PLATE_ON or PLATE_OFF
+    button.background:SetTexture(p[1], p[2], p[3], p[4])
+
+    local cfg = Cfg()
+    if not cfg then
+        DefaultLayout(button, d)
+        return
+    end
+
+    local file = classFile[class]
+    if connected then
+        Remember(name, level, class, area)
+    else
+        local c = Cache()
+        local seen = c and c[name]
+        if seen then
+            level, file = seen[1], seen[2]
+        else
+            level, file = nil, nil
+        end
+    end
+
+    -- left to right: [status dot] [class icon] name
+    local x = 4
+    local st = button.status
+    if cfg.statusAfterName then
+        st:SetSize(12, 12)
+    else
+        st:SetSize(16, 16)
+        st:ClearAllPoints()
+        st:SetPoint("TOPLEFT", button, "TOPLEFT", 4, -2)
+        x = 20
+    end
+
+    -- class icon
+    local tc = cfg.classIcons and file and CLASS_ICON_TCOORDS[file]
+    if tc then
+        -- trim the icon's own bevel (about 2px of a 64px cell)
+        local w, h = (tc[2] - tc[1]) * 0.06, (tc[4] - tc[3]) * 0.06
+        d.classTex:SetTexCoord(tc[1] + w, tc[2] - w, tc[3] + h, tc[4] - h)
+        d.classTex:SetDesaturated(not connected)
+        d.classIcon:SetAlpha(connected and 1 or 0.6)
+        d.classIcon:ClearAllPoints()
+        d.classIcon:SetPoint("LEFT", button, "LEFT", x, 0)
+        d.classIcon:Show()
+        x = x + ICON + 6
+    else
+        d.classIcon:Hide()
+    end
+
+    -- name: the whole line in the class colour (Blizzard's text and gold otherwise)
+    if cfg.classColorNames then
+        local text = name
+        if connected and level and level > 0 then
+            text = text .. ", " .. format(FRIENDS_LEVEL_TEMPLATE, level, class)
+        end
+        button.name:SetText(ClassHex(file, not connected) .. text .. "|r")
+    end
+    button.name:ClearAllPoints()
+    button.name:SetPoint("TOPLEFT", button, "TOPLEFT", x, tc and -4 or -3)
+    button.name:SetWidth(button:GetWidth() - x - 34)
+
+    -- status dot right after the name (Blizzard set its texture)
+    if cfg.statusAfterName then
+        st:ClearAllPoints()
+        st:SetPoint("LEFT", button.name, "LEFT",
+            math.min(button.name:GetStringWidth(), button.name:GetWidth()) + 3, 0)
+    end
+
+    -- info: last online for an offline friend
+    if not connected and cfg.lastOnline then
+        local c = Cache()
+        local seen = c and c[name]
+        local info
+        if seen and seen[4] then
+            -- "last online %s ago": capitalised as the line's start
+            info = format(BNET_LAST_ONLINE_TIME, FriendsFrame_GetLastOnline(seen[4])):gsub("^%l", string.upper)
+        else
+            info = FRIENDS_LIST_OFFLINE
+        end
+        button.info:SetText(info)
+        button.info:SetTextColor(FRIENDS_GRAY_COLOR.r, FRIENDS_GRAY_COLOR.g, FRIENDS_GRAY_COLOR.b)
+    elseif connected then
+        button.info:SetTextColor(0.8, 0.8, 0.8)
+    end
 end
 
 -------------------------------------------------------------------------------

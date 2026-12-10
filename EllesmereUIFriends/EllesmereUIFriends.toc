@@ -1,0 +1,14 @@
+## Interface: 30300
+## Title: |cff0cd29fEllesmereUI|r Friends
+## Category: |cff0cd29fEllesmere|rUI
+## Group: EllesmereUI
+## Notes: Friends list extras: class icons, class-coloured names, status after the name, last online, auto-accept invites.
+## Author: Ellesmere
+## Version: 10.0.7
+## Dependencies: EllesmereUI
+## SavedVariables: EllesmereUIFriendsDB
+## IconTexture: Interface\AddOns\EllesmereUI\media\eg-logo.tga
+
+# 3.3.5a port: the settings and the invite handling. The rows themselves are drawn
+# by EllesmereUIBlizzardSkin (Frames\EUI_Friends335.lua), which reads _G._EFR_DB.
+EllesmereUIFriends.lua
