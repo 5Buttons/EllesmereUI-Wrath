@@ -823,6 +823,52 @@ do
     end
 end
 
+-- NPC dialog (wish 2026-12-10 "NPC dialog text shouldn't be black, but
+-- white"): the gossip greeting is QuestFont (black), the options use the
+-- black QuestFontLeft, and quest titles carry an inline black code
+-- (NORMAL_QUEST_DISPLAY / TRIVIAL_QUEST_DISPLAY = "|cff000000%s...|r") that
+-- beats any text color. Post-hooks repaint after Blizzard's own updates: the
+-- greeting and options light, quest titles white, low-level ones grey (told
+-- apart by Blizzard's trivial format). The globals stay untouched.
+local GossipText
+do
+    local TEXT, TRIVIAL = "|cffebebeb", "|cff8c8c8c"
+    local function Pattern(fmt)
+        return "^" .. fmt:gsub("[%^%$%(%)%%%.%[%]%*%+%-%?]", "%%%0"):gsub("%%%%s", "(.-)") .. "$"
+    end
+    local function Paint(btn)
+        if not (btn and btn:IsShown()) then return end
+        local fs = btn:GetFontString()
+        if fs then fs:SetTextColor(0.92, 0.92, 0.92); fs:SetShadowColor(0, 0, 0, 1); fs:SetShadowOffset(1, -1) end
+        local text = btn:GetText()
+        if not (text and text:find("|cff000000", 1, true)) then return end
+        local trivial = text:match(Pattern(TRIVIAL_QUEST_DISPLAY))
+        btn:SetText((text:gsub("|cff000000", trivial and TRIVIAL or TEXT)))
+    end
+    local function Greeting(fs)
+        if not fs then return end
+        fs:SetTextColor(0.92, 0.92, 0.92)
+        fs:SetShadowColor(0, 0, 0, 1)
+        fs:SetShadowOffset(1, -1)
+    end
+    local function Gossip()
+        Greeting(_G.GossipGreetingText)
+        for i = 1, (NUMGOSSIPBUTTONS or 32) do Paint(_G["GossipTitleButton" .. i]) end
+    end
+    local function QuestGreeting()
+        Greeting(_G.GreetingText)
+        for i = 1, (MAX_NUM_QUESTS or 32) do Paint(_G["QuestTitleButton" .. i]) end
+    end
+    local hooked
+    GossipText = function()
+        if hooked then return end
+        hooked = true
+        hooksecurefunc("GossipFrameUpdate", Gossip)
+        hooksecurefunc("QuestFrameGreetingPanel_OnShow", QuestGreeting)
+    end
+    EllesmereUI._GossipTextPattern = Pattern  -- harness
+end
+
 -- PvP window (wish 2026-12-10 "better skinning for pvp tab"): the 3.3.5 sheet
 -- (UI-Character-PVP: crossed swords, header bars, team frames) goes through
 -- the art list; here dark cards in its place: the honor and arena headers, the
@@ -903,10 +949,13 @@ local WINDOWS = {
     { key = "trade", frames = {
         { "TradeFrame", { 11, 12, 21, 49 }, title = { "TradeFramePlayerNameText", "TradeFrameRecipientNameText" } } } },
     { key = "gossip", frames = {
-        { "GossipFrame", { 11, 12, 32, 62 }, title = { "GossipFrameNpcNameText" } } } },
+        -- { "GossipFrame", { 11, 12, 32, 62 }, title = { "GossipFrameNpcNameText" } } } },
+        { "GossipFrame", { 11, 12, 32, 62 }, title = { "GossipFrameNpcNameText" },
+          after = function() return GossipText() end } } },
     { key = "quest", frames = {
         { "QuestFrame", { 11, 12, 32, 62 }, title = { "QuestFrameNpcNameText" },
-          after = function() return QuestText() end },
+          -- after = function() return QuestText() end },
+          after = function() GossipText(); return QuestText() end },
         { "QuestLogFrame", { 11, 12, 1, 11 }, title = { "QuestLogTitleText" },
           after = function() return QuestText() end } } },
     { key = "itemtext", frames = {
