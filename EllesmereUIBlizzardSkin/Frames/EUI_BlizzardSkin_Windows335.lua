@@ -191,6 +191,10 @@ do
             if earned then d.plate:SetTexture(0.2, 0.2, 0.2, 0.95) else d.plate:SetTexture(0.12, 0.12, 0.12, 0.9) end
         end
         if row.label and earned then row.label:SetTextColor(1, 0.85, 0.35) end
+        -- MoP fork (2026-12-10): unearned titles a dim gold, not grey, and
+        -- every description white
+        if row.label and not earned then row.label:SetTextColor(0.64, 0.56, 0.3) end
+        if row.description then row.description:SetTextColor(1, 1, 1, 1) end
         if row.description then
             row.description:SetShadowOffset(1, -1)
             row.description:SetShadowColor(0, 0, 0, 1)
@@ -258,15 +262,20 @@ do
         for _, k in ipairs(STAT_ART) do
             if btn[k] then btn[k]:SetAlpha(0) end
         end
-        if isHeader then
-            d.statPlate:SetTexture(1, 1, 1, 0.08)
-            d.statPlate:Show()
-        elseif odd then
-            d.statPlate:SetTexture(1, 1, 1, 0.035)
-            d.statPlate:Show()
-        else
-            d.statPlate:Hide()
-        end
+        -- if isHeader then
+        --     d.statPlate:SetTexture(1, 1, 1, 0.08)
+        --     d.statPlate:Show()
+        -- elseif odd then
+        --     d.statPlate:SetTexture(1, 1, 1, 0.035)
+        --     d.statPlate:Show()
+        -- else
+        --     d.statPlate:Hide()
+        -- end
+        -- as the MoP screenshot (2026-12-10): plain rows, a plate only
+        -- behind the headers
+        local _ = odd
+        d.statPlate:SetTexture(1, 1, 1, 0.08)
+        if isHeader then d.statPlate:Show() else d.statPlate:Hide() end
     end
 
     -- Comparison cards (ComparisonPlayerTemplate / ComparisonFriendTemplate):
@@ -280,11 +289,10 @@ do
         if card.label then
             WSkin.Font(card.label, nil, nil, nil, 14)
             card.label:SetVertexColor(1, 1, 1)
-            if earned then card.label:SetTextColor(1, 0.85, 0.35) else card.label:SetTextColor(0.62, 0.62, 0.62) end
+            if earned then card.label:SetTextColor(1, 0.85, 0.35) else card.label:SetTextColor(0.64, 0.56, 0.3) end
         end
         if card.description then
-            local c = earned and 1 or 0.62
-            card.description:SetTextColor(c, c, c, 1)
+            card.description:SetTextColor(1, 1, 1, 1)
             card.description:SetShadowOffset(1, -1)
             card.description:SetShadowColor(0, 0, 0, 1)
         end
@@ -366,7 +374,8 @@ do
         return (out:gsub("^,", ""))
     end
     local function HeaderPoints()
-        if _G.AchievementFrameHeaderShield then _G.AchievementFrameHeaderShield:SetAlpha(0) end
+        -- if _G.AchievementFrameHeaderShield then _G.AchievementFrameHeaderShield:SetAlpha(0) end
+        -- the small shield stays beside the points (MoP fork's header)
         local fs = _G.AchievementFrameHeaderPoints
         if not fs or WSkin.GetFFD(fs).thousands then return end
         WSkin.GetFFD(fs).thousands = true
@@ -380,6 +389,67 @@ do
         local t = fs:GetText()
         if tonumber(t) then fs:SetText(t) end
     end
+
+    -- Header as in the MoP fork (SkinAchHeader, EllesmereUI MoP, same author
+    -- and licence): the banner lifted above the shell (Blizzard never
+    -- re-anchors it), title and points on a black bordered plate that follows
+    -- the text. 3.3.5 hangs the header 39 px into the frame; +44 puts the
+    -- plate's bottom just over the shell's top edge.
+    local function HeaderPlate()
+        local host = _G.AchievementFrameHeader
+        local title, points = _G.AchievementFrameHeaderTitle, _G.AchievementFrameHeaderPoints
+        if not (host and title and points) then return end
+        local hd = WSkin.GetFFD(host)
+        if hd.plate then return hd.plate end
+        host:ClearAllPoints()
+        host:SetPoint("BOTTOMLEFT", _G.AchievementFrame, "TOPLEFT", 26, -39 + 44)
+        local plate = CreateFrame("Frame", nil, host)
+        plate:SetFrameLevel(math.max(0, host:GetFrameLevel() - 1))
+        plate:SetPoint("TOP", title, "TOP", 0, 9)
+        plate:SetPoint("BOTTOM", points, "BOTTOM", 0, -9)
+        plate:SetPoint("LEFT", title, "LEFT", -28, 0)
+        plate:SetPoint("RIGHT", title, "RIGHT", 28, 0)
+        local fill = plate:CreateTexture(nil, "BACKGROUND")
+        fill:SetTexture(0.0275, 0.0235, 0.0157, 1)
+        fill:SetAllPoints(plate)
+        WSkin.AddBorder(plate)
+        hd.plate = plate
+        return plate
+    end
+
+    -- Hybrid scroll bars as the MoP fork's ClassicScrollBar: track and arrow
+    -- art faded (the arrows stay clickable), the thumb a slim 4 px strip.
+    local function SlimScrollBar(sb)
+        if not sb then return end
+        local d = WSkin.GetFFD(sb)
+        if d.slim then return end
+        d.slim = true
+        local thumb = sb:GetThumbTexture()
+        WSkin.FadeRegions(sb, thumb and { [thumb] = true } or nil)
+        local n = sb:GetName() or ""
+        for _, k in ipairs({ "ScrollUpButton", "ScrollDownButton" }) do
+            local b = _G[n .. k]
+            if b then
+                for _, g in ipairs({ "GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture" }) do
+                    local t = b[g](b)
+                    if t then t:SetAlpha(0) end
+                end
+            end
+        end
+        if thumb then
+            thumb:SetTexture(FLAT)
+            thumb:SetVertexColor(1, 1, 1, 0.3)
+            thumb:SetWidth(4)
+        end
+        -- the dark trough Blizzard draws beside the hybrid lists
+        local bg = _G[n .. "BG"]
+        if bg then bg:SetAlpha(0) end
+    end
+    local ACH_SCROLLBARS = { "AchievementFrameCategoriesContainerScrollBar",
+                             "AchievementFrameAchievementsContainerScrollBar",
+                             "AchievementFrameStatsContainerScrollBar",
+                             "AchievementFrameComparisonContainerScrollBar",
+                             "AchievementFrameComparisonStatsContainerScrollBar" }
 
     -- Search (3.3.5 has no achievement search API): every achievement
     -- category is walked once per search (GetCategoryList: achievements
@@ -409,11 +479,24 @@ do
         -- eb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -216, 4)
         -- right of the filter (wish 2026-12-09): the box at the right edge,
         -- Blizzard's filter dropdown moved left of it
-        eb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -36, 4)
+        -- eb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -36, 4)
         local filter = _G.AchievementFrameFilterDropDown
-        if filter then
+        -- if filter then
+        --     filter:ClearAllPoints()
+        --     filter:SetPoint("TOPRIGHT", f, "TOPRIGHT", -36 - 140 - 14, 10)
+        -- end
+        -- beside the header plate as in the MoP fork (2026-12-10): the
+        -- filter to its right, the search box to its left
+        local plate = HeaderPlate()
+        if plate then
+            eb:SetPoint("RIGHT", plate, "LEFT", -16, 0)
+        else
+            eb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -36, 4)
+        end
+        if filter and plate then
             filter:ClearAllPoints()
-            filter:SetPoint("TOPRIGHT", f, "TOPRIGHT", -36 - 140 - 14, 10)
+            -- UIDropDownMenu frames carry ~16 px of empty art on the left
+            filter:SetPoint("LEFT", plate, "RIGHT", -4, -2)
         end
         -- AchievementFrameHeader (726x106, enableMouse) covers the box's spot
         -- and took every click (2026-12-10 "search bar doesn't work"): above it
@@ -521,7 +604,9 @@ do
     local hooked
     AchievementExtras = function(f)
         HeaderPoints()
+        HeaderPlate()
         AchievementSearch(f)
+        for _, n in ipairs(ACH_SCROLLBARS) do SlimScrollBar(_G[n]) end
         local cats = _G.AchievementFrameCategoriesContainer
         for _, btn in ipairs(cats and cats.buttons or {}) do CategoryButton(btn) end
         AccentBar(_G.AchievementFrameSummaryCategoriesStatusBar)
@@ -546,7 +631,8 @@ do
         if cb then
             cb:SetSize(24, 24)
             cb:ClearAllPoints()
-            cb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, 32)
+            -- cb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, 32)
+            cb:SetPoint("TOPRIGHT", f, "TOPRIGHT", -6, 6)   -- shell top is 8 above now
         end
         if not hooked then
             hooked = true
@@ -584,7 +670,8 @@ do
             end)
             hooksecurefunc("AchievementFrameStats_SetHeader", function(button)
                 if button.title then
-                    WSkin.Font(button.title, 1, 0.82, 0, 14)
+                    -- WSkin.Font(button.title, 1, 0.82, 0, 14)
+                    WSkin.Font(button.title, 1, 1, 1, 15)   -- white as the MoP header
                     button.title:SetShadowColor(0, 0, 0, 1); button.title:SetShadowOffset(1, -1)
                 end
                 StatRow(button, true)
@@ -603,7 +690,8 @@ do
             end)
             hooksecurefunc("AchievementFrameComparisonStats_SetHeader", function(button)
                 if button.title then
-                    WSkin.Font(button.title, 1, 0.82, 0, 14)
+                    -- WSkin.Font(button.title, 1, 0.82, 0, 14)
+                    WSkin.Font(button.title, 1, 1, 1, 15)   -- white as the MoP header
                     button.title:SetShadowColor(0, 0, 0, 1); button.title:SetShadowOffset(1, -1)
                 end
                 StatRow(button, true)
@@ -819,7 +907,10 @@ local WINDOWS = {
     { key = "auctionhouse", addon = "Blizzard_AuctionUI", frames = {
         { "AuctionFrame", { 11, 0, 0, 23 }, tabs = "AuctionFrameTab" } } },
     { key = "achievements", addon = "Blizzard_AchievementUI", frames = {
-        { "AchievementFrame", { 4, -34, 4, 4 }, tabs = "AchievementFrameTab",
+        -- { "AchievementFrame", { 4, -34, 4, 4 }, tabs = "AchievementFrameTab",
+        -- the MoP fork's layout (2026-12-10): the shell starts at the frame,
+        -- the header rides above it on its own plate (HeaderPlate)
+        { "AchievementFrame", { 4, -8, 4, 4 }, tabs = "AchievementFrameTab",
           title = { "AchievementFrameHeaderTitle", "AchievementFrameHeaderPoints" },
           art = ACHIEVEMENT_ART, backdrops = true, icons = true,
           after = function(f) return AchievementExtras(f) end } } },
