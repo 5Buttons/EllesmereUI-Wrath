@@ -177,10 +177,12 @@ local GLOW_KEYS = { "_euiGlowActive", "_euiScrollData", "_euiFlipData", "_euiSgD
 -- A template's own script handlers (Blizzard_SharedXML/Backdrop.xml), put back
 -- on a slot code had changed.
 local TEMPLATE_SCRIPTS = {
-    BackdropTemplate = {
-        OnLoad = function(self, ...) return self:OnBackdropLoaded(...) end,
-        OnSizeChanged = function(self, ...) return self:OnBackdropSizeChanged(...) end,
-    },
+    -- 3.3.5a: BackdropTemplate is dropped (Compat_Widgets): a native backdrop,
+    -- no template handlers and no mixin methods to call.
+    -- BackdropTemplate = {
+    --     OnLoad = function(self, ...) return self:OnBackdropLoaded(...) end,
+    --     OnSizeChanged = function(self, ...) return self:OnBackdropSizeChanged(...) end,
+    -- },
 }
 
 -- An accent registry slot whose object was reset: inert until the object
