@@ -126,6 +126,13 @@ local playerGUID = {}           -- [name] = GUID of a player (names are unique)
 local iconGUID, iconName = {}, {} -- [raid icon] = GUID / name of the marked unit
 local unitByGUID = {}           -- [GUID] = fixed unit token
 local unitByName = {}           -- [name] = fixed unit token, false when two carry it
+-- [name] = class file of a player seen as group member, target, mouseover or
+-- focus (wish 2026-12-10): 3.3.5 colours friendly player plates by reaction
+-- only, so an unresolved friendly plate knows its class from here. With
+-- awesome_wotlk this file does not run: its real nameplate tokens answer
+-- UnitClass themselves, this cache is the fallback without it.
+local classByName = {}
+local LearnClass   -- below: repaints shown plates of a newly learnt name
 
 local function AddUnit(u)
     if not UnitExists(u) then return end
@@ -133,6 +140,7 @@ local function AddUnit(u)
     if g and not unitByGUID[g] then unitByGUID[g] = u end
     if not n then return end
     if UnitIsPlayer(u) and g then playerGUID[n] = g end
+    if LearnClass then LearnClass(u, n) end
     local had = unitByName[n]
     if had == nil then
         unitByName[n] = u
@@ -156,6 +164,18 @@ local function RebuildUnits()
     for i = 1, 4 do AddUnit("boss" .. i) end
     for i = 1, 5 do AddUnit("arena" .. i) end
     for i = 1, 5 do AddUnit("arenapet" .. i) end
+end
+
+LearnClass = function(u, n)
+    if not UnitIsPlayer(u) then return end
+    n = n or UnitName(u)
+    local _, file = UnitClass(u)
+    if not (n and file) or classByName[n] == file then return end
+    classByName[n] = file
+    -- plates already shown under that name: their name colour follows now
+    for st in pairs(shown) do
+        if st.name == n and st.isPlayer then FireUnit("UNIT_NAME_UPDATE", st.token) end
+    end
 end
 
 local function RealUnit(st)
@@ -207,8 +227,19 @@ local function PlateGUID(st)
     if i and iconName[i] == name then return iconGUID[i] end
 end
 
+-- The name the client wrote: an addon's own text on the native name (the
+-- friendly "80 | Name" form) is not the unit's name. The client writes from C,
+-- so the SetText post-hook (Adopt) records only addon writes (2026-12-10: the
+-- scan read "80 | 80 | ... | Jaina" back and re-showed the plate every pass).
+local function NativeName(st)
+    local t = st.nameFS and st.nameFS:GetText() or nil
+    if t ~= nil and t == st.ownText then return st.name end
+    return t
+end
+
 local function ResolveName(st)
-    st.name = st.nameFS and st.nameFS:GetText() or nil
+    -- st.name = st.nameFS and st.nameFS:GetText() or nil
+    st.name = NativeName(st)
     st.reaction, st.isPlayer, st.class = ReadReaction(st)
     st.fixed = ResolveFixed(st)
 end
@@ -450,6 +481,7 @@ local function OnHide(plate)
     C.FireSynthetic("NAME_PLATE_UNIT_REMOVED", st.token)
     shown[st] = nil
     st.isTarget, st.isMouse, st.fixed, st.guid = false, false, nil, nil
+    st.ownText = nil
 end
 
 local function Adopt(plate)
@@ -469,6 +501,9 @@ local function Adopt(plate)
     health:HookScript("OnMinMaxChanged", function()
         if shown[st] and not RealUnit(st) then FireUnit("UNIT_MAXHEALTH", st.token) end
     end)
+    if name then
+        hooksecurefunc(name, "SetText", function(fs) st.ownText = fs:GetText() end)
+    end
     plate:HookScript("OnShow", OnShow)
     plate:HookScript("OnHide", OnHide)
     C.FireSynthetic("NAME_PLATE_CREATED", plate)
@@ -557,7 +592,8 @@ driver:SetScript("OnUpdate", function(_, elapsed)
         if a < 1 then plate:SetAlpha(1) end
         -- A plate passed to another unit without hiding: removed and added
         -- (after this loop, which must not add to the table it walks).
-        if st.nameFS and st.nameFS:GetText() ~= st.name then
+        -- if st.nameFS and st.nameFS:GetText() ~= st.name then
+        if st.nameFS and NativeName(st) ~= st.name then
             renamed = renamed or {}
             renamed[#renamed + 1] = plate
         end
@@ -629,6 +665,7 @@ watch:SetScript("OnEvent", function(_, event, unit, ...)
         local hit, ties = nil, 0
         if name then
             Learn(UnitGUID("target"), name, UnitIsPlayer("target") and TYPE_PLAYER or 0)
+            LearnClass("target", name)
             for st in pairs(shown) do
                 if st.name == name then hit = st; ties = ties + 1 end
             end
@@ -640,6 +677,7 @@ watch:SetScript("OnEvent", function(_, event, unit, ...)
     elseif event == "UPDATE_MOUSEOVER_UNIT" then
         if UnitExists("mouseover") then
             Learn(UnitGUID("mouseover"), UnitName("mouseover"), UnitIsPlayer("mouseover") and TYPE_PLAYER or 0)
+            LearnClass("mouseover")
             Snapshot("mouseover")
         end
         return
@@ -754,12 +792,17 @@ end)
 Wrap("UnitIsPlayer", function(st) return st.isPlayer and 1 or nil end)
 Wrap("UnitPlayerControlled", function(st) return st.isPlayer and 1 or nil end)
 Wrap("UnitClass", function(st)
-    local file = st.class
+    -- local file = st.class
+    local file = st.class or (st.isPlayer and st.name and classByName[st.name])
     if not file then return nil end
     local loc = LOCALIZED_CLASS_NAMES_MALE and LOCALIZED_CLASS_NAMES_MALE[file] or file
     return loc, file, C.CLASS_ID and C.CLASS_ID[file]
 end)
-Wrap("UnitClassBase", function(st) return st.class, st.class and C.CLASS_ID and C.CLASS_ID[st.class] end)
+-- Wrap("UnitClassBase", function(st) return st.class, st.class and C.CLASS_ID and C.CLASS_ID[st.class] end)
+Wrap("UnitClassBase", function(st)
+    local file = st.class or (st.isPlayer and st.name and classByName[st.name])
+    return file, file and C.CLASS_ID and C.CLASS_ID[file]
+end)
 Wrap("UnitIsTapDenied", function(st) return st.reaction == 1 end)
 Wrap("UnitIsDeadOrGhost", function(st) return Health(st) <= 0 and 1 or nil end)
 Wrap("UnitIsDead", function(st) return Health(st) <= 0 and 1 or nil end)

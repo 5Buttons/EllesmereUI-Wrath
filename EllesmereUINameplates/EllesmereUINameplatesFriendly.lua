@@ -1946,6 +1946,22 @@ local function NameOnlyColor335(uf, unit)
     if c then fs:SetTextColor(c.r, c.g, c.b) else fs:SetTextColor(1, 1, 1) end
 end
 
+-- A friendly player's class learnt later (compat cache: target, mouseover,
+-- focus, group; awesome_wotlk answers at once): its name-only plate takes the
+-- colour then. The compat fires UNIT_NAME_UPDATE for the plate's token.
+do
+    local f = CreateFrame("Frame")
+    f:RegisterEvent("UNIT_NAME_UPDATE")
+    f:SetScript("OnEvent", function(_, _, unit)
+        if type(unit) ~= "string" or unit:sub(1, 9) ~= "nameplate" then return end
+        local fp = FP()
+        if not (fp and fp.showFriendlyPlayers ~= false and fp.friendlyNameOnly ~= false) then return end
+        if not UnitIsPlayer(unit) or UnitCanAttack("player", unit) then return end
+        local np = C_NamePlate.GetNamePlateForUnit(unit)
+        if np and np.UnitFrame then NameOnlyColor335(np.UnitFrame, unit) end
+    end)
+end
+
 local function SetupNameOnlyPlayer(nameplate, unit)
     if nameplate and nameplate.UnitFrame then
         NativeParts335(nameplate.UnitFrame, true)
