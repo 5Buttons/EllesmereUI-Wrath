@@ -863,13 +863,17 @@ local function StartPull(secs)
         EllesmereUI.Print(EllesmereUI.COLOR_CODES.BRAND .. "EllesmereUI:|r " .. EllesmereUI.L("In-game countdown unavailable in combat; the boss mod pull timer still started."))
         return
     end
-    C_PartyInfo.DoCountdown(secs)
+    -- C_PartyInfo.DoCountdown(secs)
+    -- 3.3.5a: Blizzard has no countdown; the boss mod's pull timer is all there is
+    if not handler then
+        EllesmereUI.Print(EllesmereUI.COLOR_CODES.BRAND .. "EllesmereUI:|r " .. EllesmereUI.L("Pull timers need DBM or BigWigs on this client."))
+    end
 end
 
 local function StopPull()
     local handler = BossModPullHandler()
     if handler then handler("0") end
-    if not ChatLocked() then C_PartyInfo.DoCountdown(0) end
+    -- if not ChatLocked() then C_PartyInfo.DoCountdown(0) end   -- 3.3.5a: no Blizzard countdown
 end
 
 -------------------------------------------------------------------------------
