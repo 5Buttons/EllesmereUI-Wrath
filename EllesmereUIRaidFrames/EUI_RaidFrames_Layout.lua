@@ -44,6 +44,14 @@ ns._BuildHeaderSet = function(merge)
         ns._sizeTierDirtyInCombat = true
         return
     end
+    -- EUI perf (PERF_AUDIT 2): solo, with raid frames not shown solo, builds no
+    -- headers (45 buttons, ~4,000 widgets). The first group join builds them out
+    -- of combat (GROUP_ROSTER_UPDATE, EUI_RaidFrames_Events.lua), or at combat end.
+    if not (IsInRaid() or GetNumGroupMembers() > 0 or db.profile.showWhenSolo) then
+        ns._headersDeferredSolo = true
+        return
+    end
+    ns._headersDeferredSolo = nil
 
     local s = db.profile
 

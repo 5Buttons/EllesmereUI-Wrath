@@ -1202,6 +1202,8 @@ local function BuildMainPage(pageName, parent, yOffset)
           getValue=function() return SVal("showWhenSolo", false) end,
           setValue=function(v)
               SSet("showWhenSolo", v)
+              -- solo builds no raid headers until needed (perf); build them now
+              if v and ns._headersDeferredSolo and ns.ReloadFrames then ns.ReloadFrames() end
               if ns.UpdateVisibility then ns.UpdateVisibility() end
               if ns._UpdatePartyVisibility then ns._UpdatePartyVisibility() end
               EllesmereUI:RefreshPage()

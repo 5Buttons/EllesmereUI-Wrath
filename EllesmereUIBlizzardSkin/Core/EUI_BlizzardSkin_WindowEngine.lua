@@ -3104,6 +3104,28 @@ function WSkin.RegisterWindow(entry)
     _windows[#_windows + 1] = entry
 end
 
+-- EUI perf (PERF_AUDIT 1): an entry that names its windows (entry.frames, global
+-- frame names) is skinned on the first show of any of them instead of at login,
+-- so windows never opened build nothing. Shown or missing frames apply now.
+-- Only for windows that combat cannot block (no secure frames).
+local function ApplyNowOrOnShow(entry)
+    if not entry.frames then return TryApply(entry) end
+    local hooked = {}
+    for _, name in ipairs(entry.frames) do
+        local f = _G[name]
+        if f and f:IsShown() then return TryApply(entry) end
+        if f then hooked[#hooked + 1] = f end
+    end
+    if #hooked == 0 then return TryApply(entry) end
+    local function OnFirstShow()
+        if entry._applied then return end
+        entry._applied = true
+        TryApply(entry)
+        WSkin.RefreshStyles()
+    end
+    for _, f in ipairs(hooked) do f:HookScript("OnShow", OnFirstShow) end
+end
+
 local boot = CreateFrame("Frame")
 boot:RegisterEvent("PLAYER_LOGIN")
 boot:RegisterEvent("ADDON_LOADED")
@@ -3122,7 +3144,8 @@ boot:SetScript("OnEvent", function(_, event, name)
                     end
                 end
             end
-            if ready then TryApply(entry) end
+            -- if ready then TryApply(entry) end
+            if ready then ApplyNowOrOnShow(entry) end
         end
         WSkin.RefreshStyles()
     elseif event == "ADDON_LOADED" then
