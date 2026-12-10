@@ -134,7 +134,7 @@ return {
         H.run(1)
         local EUI = G.EllesmereUI
         local modules = H.addonByName.ellesmereui.ns.modules or {}
-        local pages = 0
+        local pages, units = 0, 0
         for key, m in pairs(modules) do
             if key:find("UnitFrames") then
                 H.call(EUI.SelectModule, EUI, key)
@@ -147,10 +147,25 @@ return {
                     local n = H.countVisibleText(G.EllesmereUIFrame)
                     H.out(("  %-28s %-30s %4d texts"):format(key, tostring(page), n))
                     H.expect(n >= 5, ("page %s / %s shows only %d texts"):format(key, tostring(page), n))
+                    -- 2026-12-10: the Focus unit's page crashed (retail SetPassThroughButtons
+                    -- on the unsupported-setting hit frames): every unit of the unit picker.
+                    local env = EUI._ModuleNS.EllesmereUIUnitFrames._UFO_OptEnv
+                    if env and env.optState and env.optState.selectedUnit then
+                        local was = env.optState.selectedUnit
+                        for _, unit in ipairs({ "player", "target", "focus" }) do
+                            H.phase = "page " .. key .. " / " .. tostring(page) .. " / " .. unit
+                            env.optState.selectedUnit = unit
+                            H.call(EUI.RefreshPage, EUI, true)
+                            H.run(0.2)
+                            units = units + 1
+                        end
+                        env.optState.selectedUnit = was
+                    end
                 end
             end
         end
         H.expect(pages > 0, "no Unit Frames option pages")
+        H.expect(units > 0, "no unit picker page was visited per unit")
         H.slash("/eui")
         H.run(1)
     end,

@@ -2685,7 +2685,7 @@ initFrame:SetScript("OnEvent", function(self)
                         EllesmereUI.ShowWidgetTooltip(anchor, tip)
                     end)
                     hitFrame:SetScript("OnLeave", function() EllesmereUI.HideWidgetTooltip() end)
-                    securecallfunction(hitFrame.SetPassThroughButtons, hitFrame, "LeftButton", "RightButton")
+                    -- securecallfunction(hitFrame.SetPassThroughButtons, hitFrame, "LeftButton", "RightButton")  -- 3.3.5a: no SetPassThroughButtons
                 end
                 MakeSupportHit(region._label)
                 MakeSupportHit(region._control)
