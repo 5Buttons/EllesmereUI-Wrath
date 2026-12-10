@@ -292,7 +292,15 @@ local function BuildFrame()
     bgFrame:SetAlpha(1)  -- mainFrame controls overall window opacity
 
     -- Permanent base background: backdrop shadow (always visible behind everything)
-    local bgBase = bgFrame:CreateTexture(nil, "BACKGROUND", nil, -1)
+    -- local bgBase = bgFrame:CreateTexture(nil, "BACKGROUND", nil, -1)
+    -- 3.3.5a ignores texture sublevels: in bgFrame's BACKGROUND layer this plain
+    -- panel (no X, no logo) sometimes drew over the theme art and hid its painted
+    -- close X. A frame one level below keeps it underneath for sure.
+    local bgBaseFrame = CreateFrame("Frame", nil, body)
+    bgBaseFrame:SetAllPoints(mainFrame)
+    bgBaseFrame:SetFrameLevel(math.max(0, bgFrame:GetFrameLevel() - 1))
+    bgBaseFrame:EnableMouse(false)
+    local bgBase = bgBaseFrame:CreateTexture(nil, "BACKGROUND")
     bgBase:SetTexture(MEDIA_PATH .. "backgrounds\\eui-bg.tga")
     bgBase:SetAllPoints()
     bgBase:SetAlpha(1)
