@@ -203,23 +203,50 @@ if EABR.FOREVER then
         EABR.SACRIFICE_BUFFS.all[#EABR.SACRIFICE_BUFFS.all + 1] = d.buff
         EABR.SACRIFICE_BUFFS[d.key] = { d.buff }
     end
+    -- EABR.FV_WEAPON_BUFFS = {
+        -- { key = "instant", name = "Instant Poison", imbue = true, class = "ROGUE", items = { 6947, 6949, 6950, 8926, 8927, 8928 } },
+        -- { key = "deadly", name = "Deadly Poison", imbue = true, class = "ROGUE", items = { 2892, 2893, 8984, 8985, 20844 } },
+        -- { key = "crippling", name = "Crippling Poison", imbue = true, class = "ROGUE", items = { 3775, 3776 } },
+        -- { key = "mindnumbing", name = "Mind-numbing Poison", imbue = true, class = "ROGUE", items = { 5237, 6951, 9186 } },
+        -- { key = "wound", name = "Wound Poison", imbue = true, class = "ROGUE", items = { 10918, 10920, 10921, 10922 } },
+        -- { key = "windfury", imbue = true, class = "SHAMAN", spells = { 8232, 8235, 10486, 16362 } },
+        -- { key = "flametongue", imbue = true, class = "SHAMAN", spells = { 8024, 8027, 8030, 16339, 16341, 16342 } },
+        -- { key = "frostbrand", imbue = true, class = "SHAMAN", spells = { 8033, 8038, 10456, 16355, 16356 } },
+        -- { key = "rockbiter", imbue = true, class = "SHAMAN", spells = { 8017, 8018, 8019, 10399, 16314, 16315, 16316 } },
+        -- { key = "firestone", name = "Firestone", imbue = true, class = "WARLOCK", items = { 1254, 13699, 13700, 13701 }, create = { 6366, 17951, 17952, 17953 } },
+        -- { key = "spellstone", name = "Spellstone", imbue = true, class = "WARLOCK", items = { 5522, 13602, 13603 }, create = { 2362, 17727, 17728 } },
+        -- { key = "sharpening", name = "Sharpening Stone", weapon = "BLADED", items = { 2862, 287978, 2863, 2871, 7964, 12404 } },
+        -- { key = "weightstone", name = "Weightstone", weapon = "BLUNT", items = { 3239, 3240, 3241, 7965, 12643 } },
+        -- { key = "elemental", name = "Elemental Sharpening Stone", items = { 18262, 287980 } },
+        -- { key = "wizardoil", name = "Wizard Oil", items = { 20744, 20746, 287979, 20750, 20749 } },
+        -- { key = "manaoil", name = "Mana Oil", items = { 20745, 20747, 20748 } },
+        -- { key = "shadowoil", name = "Shadow Oil", items = { 3824 } },
+        -- { key = "frostoil", name = "Frost Oil", items = { 3829 } },
+        -- { key = "blessedoil", name = "Blessed Wizard Oil", items = { 23123 } },
+        -- { key = "consecrated", name = "Consecrated Sharpening Stone", items = { 23122 } },
+    -- }
+    -- 3.3.5a: the WotLK ranks and items (AzerothCore item_template; imbue and create
+    -- ranks from Spell.dbc). Items lowest rank first; the warlock stones are the
+    -- 3.0 items, one per Create rank (Lesser .. Grand).
     EABR.FV_WEAPON_BUFFS = {
-        { key = "instant", name = "Instant Poison", imbue = true, class = "ROGUE", items = { 6947, 6949, 6950, 8926, 8927, 8928 } },
-        { key = "deadly", name = "Deadly Poison", imbue = true, class = "ROGUE", items = { 2892, 2893, 8984, 8985, 20844 } },
-        { key = "crippling", name = "Crippling Poison", imbue = true, class = "ROGUE", items = { 3775, 3776 } },
-        { key = "mindnumbing", name = "Mind-numbing Poison", imbue = true, class = "ROGUE", items = { 5237, 6951, 9186 } },
-        { key = "wound", name = "Wound Poison", imbue = true, class = "ROGUE", items = { 10918, 10920, 10921, 10922 } },
-        { key = "windfury", imbue = true, class = "SHAMAN", spells = { 8232, 8235, 10486, 16362 } },
-        { key = "flametongue", imbue = true, class = "SHAMAN", spells = { 8024, 8027, 8030, 16339, 16341, 16342 } },
-        { key = "frostbrand", imbue = true, class = "SHAMAN", spells = { 8033, 8038, 10456, 16355, 16356 } },
-        { key = "rockbiter", imbue = true, class = "SHAMAN", spells = { 8017, 8018, 8019, 10399, 16314, 16315, 16316 } },
-        { key = "firestone", name = "Firestone", imbue = true, class = "WARLOCK", items = { 1254, 13699, 13700, 13701 }, create = { 6366, 17951, 17952, 17953 } },
-        { key = "spellstone", name = "Spellstone", imbue = true, class = "WARLOCK", items = { 5522, 13602, 13603 }, create = { 2362, 17727, 17728 } },
-        { key = "sharpening", name = "Sharpening Stone", weapon = "BLADED", items = { 2862, 287978, 2863, 2871, 7964, 12404 } },
-        { key = "weightstone", name = "Weightstone", weapon = "BLUNT", items = { 3239, 3240, 3241, 7965, 12643 } },
-        { key = "elemental", name = "Elemental Sharpening Stone", items = { 18262, 287980 } },
-        { key = "wizardoil", name = "Wizard Oil", items = { 20744, 20746, 287979, 20750, 20749 } },
-        { key = "manaoil", name = "Mana Oil", items = { 20745, 20747, 20748 } },
+        { key = "instant", name = "Instant Poison", imbue = true, class = "ROGUE", items = { 6947, 6949, 6950, 8926, 8927, 8928, 21927, 43230, 43231 } },
+        { key = "deadly", name = "Deadly Poison", imbue = true, class = "ROGUE", items = { 2892, 2893, 8984, 8985, 20844, 22053, 22054, 43232, 43233 } },
+        { key = "crippling", name = "Crippling Poison", imbue = true, class = "ROGUE", items = { 3775 } },
+        { key = "mindnumbing", name = "Mind-numbing Poison", imbue = true, class = "ROGUE", items = { 5237 } },
+        { key = "wound", name = "Wound Poison", imbue = true, class = "ROGUE", items = { 10918, 10920, 10921, 10922, 22055, 43234, 43235 } },
+        { key = "anesthetic", name = "Anesthetic Poison", imbue = true, class = "ROGUE", items = { 21835, 43237 } },
+        { key = "windfury", imbue = true, class = "SHAMAN", spells = { 8232, 8235, 10486, 16362, 25505, 58801, 58803, 58804 } },
+        { key = "flametongue", imbue = true, class = "SHAMAN", spells = { 8024, 8027, 8030, 16339, 16341, 16342, 25489, 58785, 58789, 58790 } },
+        { key = "frostbrand", imbue = true, class = "SHAMAN", spells = { 8033, 8038, 10456, 16355, 16356, 25500, 58794, 58795, 58796 } },
+        { key = "earthliving", imbue = true, class = "SHAMAN", spells = { 51730, 51988, 51991, 51992, 51993, 51994 } },
+        { key = "rockbiter", imbue = true, class = "SHAMAN", spells = { 8017, 8018, 8019, 10399 } },
+        { key = "firestone", name = "Firestone", imbue = true, class = "WARLOCK", items = { 41170, 41169, 41171, 41172, 40773, 41173, 41174 }, create = { 6366, 17951, 17952, 17953, 27250, 60219, 60220 } },
+        { key = "spellstone", name = "Spellstone", imbue = true, class = "WARLOCK", items = { 41191, 41192, 41193, 41194, 41195, 41196 }, create = { 2362, 17727, 17728, 28172, 47886, 47888 } },
+        { key = "sharpening", name = "Sharpening Stone", weapon = "BLADED", items = { 2862, 2863, 2871, 7964, 12404, 23528, 23529 } },
+        { key = "weightstone", name = "Weightstone", weapon = "BLUNT", items = { 3239, 3240, 3241, 7965, 12643, 28420, 28421 } },
+        { key = "elemental", name = "Elemental Sharpening Stone", items = { 18262 } },
+        { key = "wizardoil", name = "Wizard Oil", items = { 20744, 20746, 20750, 20749, 22522, 36900 } },
+        { key = "manaoil", name = "Mana Oil", items = { 20745, 20747, 20748, 22521, 36899 } },
         { key = "shadowoil", name = "Shadow Oil", items = { 3824 } },
         { key = "frostoil", name = "Frost Oil", items = { 3829 } },
         { key = "blessedoil", name = "Blessed Wizard Oil", items = { 23123 } },
@@ -277,6 +304,38 @@ if EABR.FOREVER then
                 { key = "demonarmor", label = EllesmereUI.L("Armor"), on = true, lines = { { 687, 696, 706, 1086, 11733, 11734, 11735 } } },
             },
         }
+        -- 3.3.5a: every line grown to the client's rank chain (Compat_SpellRanks,
+        -- lowest rank first, so the strongest known stays last), and the WotLK
+        -- buffs Classic lacks: Crusader Aura, Aspect of the Dragonhawk, Blessing
+        -- of Sanctuary, Water Shield and Fel Armor.
+        do
+            local B = {}
+            for _, list in pairs(t) do for _, b in ipairs(list) do B[b.key] = b end end
+            local function add(key, line, also)
+                local b = B[key]; if not b then return end
+                b.lines[#b.lines + 1] = line
+                if also then b.also = b.also or {}; b.also[#b.lines] = also end
+            end
+            add("paladinaura", { 32223 })               -- Crusader Aura
+            add("aspect", { 61846, 61847 })             -- Aspect of the Dragonhawk
+            add("blessing", { 20911 }, { 25899 })       -- Blessing / Greater Blessing of Sanctuary
+            add("shield", { 52127 })                    -- Water Shield
+            add("demonarmor", { 28176 })                -- Fel Armor
+            local Ranks = EUI_COMPAT.SpellRanks
+            local function Grow(line)
+                local out, seen = {}, {}
+                for _, id in ipairs(line) do
+                    for _, r in ipairs(Ranks(id) or { id }) do
+                        if not seen[r] then seen[r] = true; out[#out + 1] = r end
+                    end
+                end
+                return out
+            end
+            for _, b in pairs(B) do
+                for i, line in ipairs(b.lines) do b.lines[i] = Grow(line) end
+                if b.also then for i, line in pairs(b.also) do b.also[i] = Grow(line) end end
+            end
+        end
         EABR._fvClassBuffs = t
         return t
     end
