@@ -304,6 +304,9 @@ local function Apply()
 end
 
 ns.AuctionHouse335 = Apply   -- harness
+-- shared with EUI_GroupFinder335.lua (LFR browse headers, LFD / LFR dropdowns)
+ns.Dropdown335 = Dropdown
+ns.SortButton335 = SortButton
 
 WSkin.RegisterWindow({
     key = "auctionhouse",
