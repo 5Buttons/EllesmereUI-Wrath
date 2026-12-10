@@ -71,6 +71,8 @@ function EQT.ApplyQuestLinks()
         return
     end
     if logHandle then return end
+    -- 3.3.5a: no Menu.ModifyMenu / EventRegistry to hook; a profile import can carry the setting on
+    do return end
     if not addedMenus then addedMenus = setmetatable({}, { __mode = "k" }) end
     logHandle = Menu.ModifyMenu("MENU_QUEST_MAP_LOG_TITLE", AddQuestLink)
     detailHandle = Menu.ModifyMenu("MENU_QUEST_LOG_POPUP_DETAIL_FRAME", AddQuestLink)

@@ -1141,8 +1141,13 @@ function ns.ERB_BuildClassResourceSection(parent, y, ctx)
     if not EllesmereUI._prebuilding then
         local settingsRgn = classColorRow._rightRegion
         -- Thresholds have their own per-spec system, so lock the slot during a Spec Overrides editing session.
-        EllesmereUI.SpecOverrides_AttachEditLock(settingsRgn,
-            "Thresholds have their own per-spec system and can't be edited while editing a spec group")
+        -- EllesmereUI.SpecOverrides_AttachEditLock(settingsRgn,
+        --     "Thresholds have their own per-spec system and can't be edited while editing a spec group")
+        -- as the Health / Power sections: the port has no Spec Overrides edit lock
+        if EllesmereUI.SpecOverrides_AttachEditLock then
+            EllesmereUI.SpecOverrides_AttachEditLock(settingsRgn,
+                "Thresholds have their own per-spec system and can't be edited while editing a spec group")
+        end
 
         -- Vengeance soul fragments and the Prot Ignore Pain bar are SECRET values, so recoloring text cannot work there
         local TI_BLOCK_TIP = "Not available for this spec: Vengeance soul fragments and the Protection Ignore Pain bar use secret values that can't be read into a text color, so recoloring the text would have no effect."
