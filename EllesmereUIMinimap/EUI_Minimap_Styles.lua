@@ -314,6 +314,10 @@ EBS._MinimapStyle = function()
         local m = EBS.db and EBS.db.profile and EBS.db.profile.minimap
         if not m then return "eui" end
         v = (m.useClassicStyle and "classic") or (m.useBlizzardStyle and "blizzard") or "eui"
+        -- 3.3.5a: no Blizzard Style / WoW Forever art for the minimap (its header
+        -- atlases are missing; the style cards offer neither look). A profile that
+        -- still carries one (an import, an old save) renders the EllesmereUI look.
+        if v == "blizzard" then v = "eui" end
         -- The WoW Forever variant of Blizzard Style, latched with it: the
         -- Forever client, Blizzard Style, and the sibling useForeverStyle
         -- flag set together with the Blizzard one.
