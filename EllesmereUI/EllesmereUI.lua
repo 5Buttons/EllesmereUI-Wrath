@@ -915,6 +915,14 @@ EllesmereUI._FOREVER_ICON = {
     [7548911] = 133975,   -- Bags "Consumables" default: an apple
     [7549094] = 136249,   -- Bags "Gear Enhancements": classic enchantment icon
     [7548925] = 134332,   -- Bags "Professions": classic trade-skill icon
+    -- 3.3.5 port (wish 2026-12-10, red "?" in the bag sidebar): ids newer
+    -- than the client's art, each to a 3.3.5 icon (Compat_FileIDs path table)
+    [3751725] = 135349,   -- Bags "Weapons / Trinkets" (and "The Armory" group): inv_sword_39
+    [4382688] = 132751,   -- Bags "Armor": inv_chest_plate16
+    [4871338] = 133831,   -- Bags "Item Set Gear": inv_misc_desecrated_platechest (tier token)
+    [5524917] = 132595,   -- Bags "Miscellaneous": inv_box_02
+    [3622222] = 133639,   -- Bags "Reagent Bag" / bag portrait: inv_misc_bag_10
+    [7726459] = 132764,   -- Bags "Housing": inv_crate_04
 }
 function EllesmereUI.ClientIcon(icon)
     if EUI_CLIENT_FOREVER ~= true then return icon end

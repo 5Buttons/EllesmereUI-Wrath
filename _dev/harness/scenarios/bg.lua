@@ -275,6 +275,27 @@ return {
         H.run(0.3)
 
         -- Options: every Bags page
+        -- 2026-12-10: every numeric default category icon draws on 3.3.5 (red "?"
+        -- for ids newer than the client's art); read from the source, the
+        -- defaults table is local to EllesmereUIBags_Categories.lua
+        H.phase = "category icons"
+        do
+            local f = io.open("EllesmereUIBags/EllesmereUIBags_Categories.lua", "r")
+            H.expect(f, "cannot read EllesmereUIBags_Categories.lua (run from the repo root)")
+            if f then
+                local src = f:read("*a"); f:close()
+                local ids = G.EUI_COMPAT.FILE_IDS
+                local n, bad = 0, {}
+                for id in src:gmatch("icon = (%d+)") do
+                    n = n + 1
+                    local c = G.EllesmereUI.ClientIcon(tonumber(id))
+                    if not ids[c] then bad[#bad + 1] = id end
+                end
+                H.out("  numeric category icons: " .. n .. ", without 3.3.5 art: " .. #bad)
+                H.expect(#bad == 0, "category icons with no 3.3.5 art: " .. table.concat(bad, ", "))
+            end
+        end
+
         H.phase = "options"
         H.slash("/eui")
         H.run(1)
