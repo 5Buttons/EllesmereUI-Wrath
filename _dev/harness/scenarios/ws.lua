@@ -69,7 +69,8 @@ return {
         end
 
         H.phase = "achievement search and points"
-        H.expect(G.AchievementFrameHeaderShield:GetAlpha() == 0, "points shield still drawn")
+        -- H.expect(G.AchievementFrameHeaderShield:GetAlpha() == 0, "points shield still drawn")
+        H.expect(G.AchievementFrameHeaderShield:GetAlpha() > 0, "points shield hidden (the MoP header keeps it)")
         G.AchievementFrameHeaderPoints:SetText(24910)
         H.expect(G.AchievementFrameHeaderPoints:GetText() == "24,910",
             "points not formatted: " .. tostring(G.AchievementFrameHeaderPoints:GetText()))
@@ -121,6 +122,10 @@ return {
             H.expect(select(1, row.description:GetTextColor()) > 0.9, "earned achievement text not white")
             H.call(row.Desaturate, row)
             H.expect(select(1, row.label:GetTextColor()) < 0.7, "unearned achievement title not grey")
+            -- MoP look: dim gold title, white description
+            local ur, ug, ub = row.label:GetTextColor()
+            H.expect(ur > ub + 0.2, "unearned achievement title not dim gold")
+            H.expect(select(1, row.description:GetTextColor()) > 0.9, "unearned achievement text not white")
         end
         H.expect(not G.AchievementFrame:GetBackdrop(), "achievement frame keeps its wood border")
         -- close X drawn (uitools-icon-close has a 3.3.5 file) and the active
@@ -128,7 +133,15 @@ return {
         local xd = WSkin.FFD[G.AchievementFrameCloseButton]
         H.expect(xd and xd.x and xd.x:GetTexture(), "achievement close button draws no X")
         local _, _, _, cx, cy = G.AchievementFrameCloseButton:GetPoint(1)
-        H.expect(cy == 32, "achievement close X not at the shell top (" .. tostring(cy) .. ")")
+        -- H.expect(cy == 32, "achievement close X not at the shell top (" .. tostring(cy) .. ")")
+        H.expect(cy == 6, "achievement close X not at the shell top (" .. tostring(cy) .. ")")
+        -- MoP layout: header plate above the shell, slim scroll bars
+        local hp = WSkin.FFD[G.AchievementFrameHeader] and WSkin.FFD[G.AchievementFrameHeader].plate
+        H.expect(hp, "achievement header has no plate")
+        local _, _, _, _, hy = G.AchievementFrameHeader:GetPoint(1)
+        H.expect(hy == 5, "achievement header not lifted above the shell (" .. tostring(hy) .. ")")
+        local th = G.AchievementFrameAchievementsContainerScrollBar:GetThumbTexture()
+        H.expect(th and th:GetWidth() == 4, "achievement scroll thumb not slim")
         G.ShowUIPanel(G.AchievementFrame)
         H.call(G.AchievementFrameTab2:GetScript("OnClick"), G.AchievementFrameTab2, "LeftButton")
         local t1, t2 = WSkin.FFD[G.AchievementFrameTab1], WSkin.FFD[G.AchievementFrameTab2]
