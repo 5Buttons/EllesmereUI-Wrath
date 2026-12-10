@@ -186,6 +186,21 @@ local function holds(spells, exact, top)
     return spells[exact] ~= nil or (top ~= nil and spells[top] ~= nil)
 end
 
+-- EUI: EllesmereUIActionBars builds its own buttons (EABButton<n>, Blizzard's
+-- ActionBarButtonTemplate, so a checked texture to pulse); their action slot
+-- is the "action" attribute (paged bars) or the template's .action.
+local EAB_MAX = 180
+local function forEachEUIButton(fn)
+    for i = 1, EAB_MAX do
+        local button = _G["EABButton" .. i]
+        if button then fn(button) end
+    end
+end
+local function euiAction(button)
+    local action = button:GetAttribute("action") or button.action
+    return tonumber(action)
+end
+
 local function lightActionButtons(exact, top)
     for _, prefix in ipairs(BUTTON_PREFIXES) do
         for index = 1, NUM_ACTIONBAR_BUTTONS do
@@ -194,6 +209,11 @@ local function lightActionButtons(exact, top)
             if spells and holds(spells, exact, top) and button:IsVisible() then light(button) end
         end
     end
+    forEachEUIButton(function(button)
+        local action = euiAction(button)
+        local spells = action and slotSpells[action]
+        if spells and holds(spells, exact, top) and button:IsVisible() then light(button) end
+    end)
     for button, spells in pairs(extraSpells) do
         if holds(spells, exact, top) and button:IsVisible() then light(button) end
     end
@@ -323,6 +343,7 @@ local function dropTargets(index, book)
     if addon.ForEachExtrabarButton then
         addon.ForEachExtrabarButton(function(button) add(button:GetParent()) end)
     end
+    forEachEUIButton(function(button) add(button:GetParent()) end)   -- EUI bars
     local name = GetSpellName(index, book)
     if name and isTotem(name) then add(MultiCastActionBarFrame) end
     return targets
