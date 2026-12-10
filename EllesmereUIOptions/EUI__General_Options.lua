@@ -1532,17 +1532,11 @@ initFrame:SetScript("OnEvent", function(self)
         -- }
         -- 3.3.5a: the retail graphics* CVars do not exist (SetCVar errors). The
         -- client's own names (registered in the client, checked against the decomp).
+        -- A light touch (user's wish 2026-12-10): Ultra shadows (5) cost the most
+        -- FPS for little over High (4); the other sliders cost looks. cap = only
+        -- lowered to the value, never raised.
         local OPTIMIZED_CVARS = {
-            { "extShadowQuality",           "1" },     -- Shadow Quality: Fair (0-5)
-            { "weatherDensity",             "0" },     -- Weather Intensity: off
-            { "particleDensity",            "1" },     -- Particle Density: Ultra (keeps spell effects)
-            { "baseMip",                    "0" },     -- Texture Resolution: High
-            { "projectedTextures",          "1" },     -- Projected Textures: on (ground effects)
-            { "farclip",                    "600" },   -- View Distance: reduced (177-1277)
-            { "environmentDetail",          "0.5" },   -- Environment Detail: lowest
-            { "groundEffectDensity",        "16" },    -- Ground Clutter Density: lowest
-            { "groundEffectDist",           "70" },    -- Ground Clutter Radius: lowest
-            { "ffxGlow",                    "0" },     -- Full Screen Glow: off
+            { "extShadowQuality",           "4", cap = true },  -- Shadow Quality: at most High (0-5)
             { "Sound_EnableReverb",         "0" },
         }
 
@@ -1569,7 +1563,11 @@ initFrame:SetScript("OnEvent", function(self)
                 end
             end
             for _, entry in ipairs(OPTIMIZED_CVARS) do
-                SetGfxCVar(entry[1], entry[2])
+                -- SetGfxCVar(entry[1], entry[2])
+                local cur = tonumber(GetCVar(entry[1]))
+                if not (entry.cap and cur and cur <= tonumber(entry[2])) then
+                    SetGfxCVar(entry[1], entry[2])
+                end
             end
             -- 3.3.5a: no Contrast CVar (only Gamma)
             -- local curContrast = tonumber(GetCVar("Contrast")) or 50
@@ -1688,17 +1686,9 @@ initFrame:SetScript("OnEvent", function(self)
             -- .. "Enable Reverb - Disabled (spell and interrupt audio cues stay crisp)\n\n"
             -- .. "These settings prioritize frame rate and visual clarity over environmental detail. Textures stay high quality so your character and the world still look perfect."
             local CHANGES = "What we change:\n\n"
-                .. "Shadow Quality - Fair (balanced quality/FPS)\n"
-                .. "Weather Intensity - Disabled\n"
-                .. "Particle Density - Set to Ultra (keeps important spell effects)\n"
-                .. "Texture Resolution - Set to High\n"
-                .. "Projected Textures - Enabled (needed for ground effects)\n"
-                .. "View Distance - Reduced\n"
-                .. "Environment Detail - Reduced to lowest\n"
-                .. "Ground Clutter - Density and radius reduced to lowest\n"
-                .. "Full Screen Glow - Disabled\n"
+                .. "Shadow Quality - Ultra lowered to High (Ultra costs the most frame rate and looks almost the same; lower settings stay as they are)\n"
                 .. "Enable Reverb - Disabled (spell and interrupt audio cues stay crisp)\n\n"
-                .. "These settings prioritize frame rate and visual clarity over environmental detail. Textures stay high quality so your character and the world still look perfect."
+                .. "Everything else stays as you set it, so the world looks the same."
             infoBtn:SetScript("OnClick", function()
                 EllesmereUI:ShowInfoPopup({
                     title = "FPS & Graphics Optimization",
