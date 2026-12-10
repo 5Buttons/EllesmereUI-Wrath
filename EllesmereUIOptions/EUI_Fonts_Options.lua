@@ -1040,6 +1040,9 @@ end
 -- GLOBAL FONT and of the Combat Text card.
 local function CombatTextSizeCfg()
     return { type = "slider", text = "Combat Text Size", min = 0.5, max = 2.5, step = 0.1,
+        -- 3.3.5a: no WorldTextScale CVar (the combat text size is fixed)
+        disabled = function() return true end,
+        disabledTooltip = "Not available in the 3.3.5 port.", rawTooltip = true,
         getValue = function() return tonumber(GetCVar("WorldTextScale_v2")) or 1 end,
         setValue = function(v)
             if InCombatLockdown() then return end

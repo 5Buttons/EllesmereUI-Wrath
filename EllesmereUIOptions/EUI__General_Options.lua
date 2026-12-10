@@ -2069,26 +2069,42 @@ initFrame:SetScript("OnEvent", function(self)
         -- has; each extra only applies while the item it refines is on (the
         -- damage extras under Damage, Absorb Shields under Healing, Others'
         -- Target Effects under Target Effects).
-        local function DmgOff() return not GetCVarBool("floatingCombatTextCombatDamage_v2") end
-        local function HealOff() return not GetCVarBool("floatingCombatTextCombatHealing_v2") end
-        local function FxOff() return not GetCVarBool("floatingCombatTextSpellMechanics_v2") end
+        -- local function DmgOff() return not GetCVarBool("floatingCombatTextCombatDamage_v2") end
+        -- local function HealOff() return not GetCVarBool("floatingCombatTextCombatHealing_v2") end
+        -- local function FxOff() return not GetCVarBool("floatingCombatTextSpellMechanics_v2") end
+        -- 3.3.5a: the client's own names (Interface Options > Combat), no _v2.
+        local function DmgOff() return not GetCVarBool("CombatDamage") end
+        local function HealOff() return not GetCVarBool("CombatHealing") end
+        local function FxOff() return not GetCVarBool("fctSpellMechanics") end
         local dmgTip = EllesmereUI.DisabledTooltip("Damage")
         local healTip = EllesmereUI.DisabledTooltip("Healing")
         local fxTip = EllesmereUI.DisabledTooltip("Target Effects")
         local COMBAT_TEXT = {}
         for _, item in ipairs({
-            { key="floatingCombatTextCombatDamage_v2",            label="Damage" },
-            { key="floatingCombatTextCombatLogPeriodicSpells_v2", label="Periodic Damage",
+            -- { key="floatingCombatTextCombatDamage_v2",            label="Damage" },
+            -- { key="floatingCombatTextCombatLogPeriodicSpells_v2", label="Periodic Damage",
+              -- lockedFn=DmgOff, lockedTooltip=dmgTip, excludeFromSummaryFn=DmgOff },
+            -- { key="floatingCombatTextPetMeleeDamage_v2",          label="Pet Melee Damage",
+              -- lockedFn=DmgOff, lockedTooltip=dmgTip, excludeFromSummaryFn=DmgOff },
+            -- { key="floatingCombatTextPetSpellDamage_v2",          label="Pet Spell Damage",
+              -- lockedFn=DmgOff, lockedTooltip=dmgTip, excludeFromSummaryFn=DmgOff },
+            -- { key="floatingCombatTextCombatHealing_v2",           label="Healing" },
+            -- { key="floatingCombatTextCombatHealingAbsorbTarget_v2", label="Absorb Shields",
+              -- lockedFn=HealOff, lockedTooltip=healTip, excludeFromSummaryFn=HealOff },
+            -- { key="floatingCombatTextSpellMechanics_v2",          label="Target Effects" },
+            -- { key="floatingCombatTextSpellMechanicsOther_v2",     label="Others' Target Effects",
+              -- lockedFn=FxOff, lockedTooltip=fxTip, excludeFromSummaryFn=FxOff },
+            { key="CombatDamage",                 label="Damage" },
+            { key="CombatLogPeriodicSpells",      label="Periodic Damage",
               lockedFn=DmgOff, lockedTooltip=dmgTip, excludeFromSummaryFn=DmgOff },
-            { key="floatingCombatTextPetMeleeDamage_v2",          label="Pet Melee Damage",
+            { key="PetMeleeDamage",               label="Pet Melee Damage",
               lockedFn=DmgOff, lockedTooltip=dmgTip, excludeFromSummaryFn=DmgOff },
-            { key="floatingCombatTextPetSpellDamage_v2",          label="Pet Spell Damage",
+            { key="PetSpellDamage",               label="Pet Spell Damage",
               lockedFn=DmgOff, lockedTooltip=dmgTip, excludeFromSummaryFn=DmgOff },
-            { key="floatingCombatTextCombatHealing_v2",           label="Healing" },
-            { key="floatingCombatTextCombatHealingAbsorbTarget_v2", label="Absorb Shields",
-              lockedFn=HealOff, lockedTooltip=healTip, excludeFromSummaryFn=HealOff },
-            { key="floatingCombatTextSpellMechanics_v2",          label="Target Effects" },
-            { key="floatingCombatTextSpellMechanicsOther_v2",     label="Others' Target Effects",
+            { key="CombatHealing",                label="Healing" },
+            -- (no Absorb Shields CVar on 3.3.5a)
+            { key="fctSpellMechanics",            label="Target Effects" },
+            { key="fctSpellMechanicsOther",       label="Others' Target Effects",
               lockedFn=FxOff, lockedTooltip=fxTip, excludeFromSummaryFn=FxOff },
         }) do
             if C_CVar.GetCVarInfo(item.key) then COMBAT_TEXT[#COMBAT_TEXT + 1] = item end
@@ -2109,17 +2125,18 @@ initFrame:SetScript("OnEvent", function(self)
                 rgn._lastInline = nil
                 EllesmereUI.RegisterWidgetRefresh(cbDDRefresh)
             end
-            EllesmereUI.BuildInlineCog(rgn, {
-                title = "Combat Text Size",
-                rows = {
-                    { type="slider", label="Size", min=0.5, max=2.5, step=0.1,
-                      get=function() return GetCVarNum("WorldTextScale_v2") end,
-                      set=function(v)
-                          v = floor(v * 10 + 0.5) / 10
-                          SetCVarSafe("WorldTextScale_v2", v)
-                      end },
-                },
-            })
+            -- 3.3.5a: no WorldTextScale CVar, so no size cog
+            -- EllesmereUI.BuildInlineCog(rgn, {
+                -- title = "Combat Text Size",
+                -- rows = {
+                    -- { type="slider", label="Size", min=0.5, max=2.5, step=0.1,
+                      -- get=function() return GetCVarNum("WorldTextScale_v2") end,
+                      -- set=function(v)
+                          -- v = floor(v * 10 + 0.5) / 10
+                          -- SetCVarSafe("WorldTextScale_v2", v)
+                      -- end },
+                -- },
+            -- })
         end
 
         -- Swiftmend Brightness Fix (Druid only): the right slot beside Round
