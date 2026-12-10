@@ -1164,27 +1164,34 @@ function EAB:FinishSetup()
 
     -- Spell updates: refresh button icons and visibility
     -- Also re-layout the stance bar since GetNumShapeshiftForms() may have changed
+    -- The stance bar follows the number of forms, which only a talent or a
+    -- newly learned spell changes. SPELLS_CHANGED also fires mid-combat on
+    -- every spell swap (procs, Holy Armaments), where both passes are
+    -- combat-gated and would only flag a full ApplyAll for combat end.
+    -- 3.3.5a: also run on UPDATE_SHAPESHIFT_FORMS, the client's own event for a
+    -- changed form list (forms counted after the first layout kept a 1-slot bar).
+    local function SyncStanceForms()
+        local nForms = GetNumShapeshiftForms() or 0
+        if nForms ~= _gridState.spellsForms then
+            _gridState.spellsForms = nForms
+            LayoutBar("StanceBar")
+            -- A newly learned form's button was parked while its slot had no
+            -- form, statehidden set: LayoutBar shows it again but leaves that
+            -- mark, and Blizzard's stance bar update on the next form change
+            -- (its UpdateShownButtons, run on the reused StanceButtons) hides
+            -- every button still carrying it. The AlwaysShow pass owns it.
+            self:ApplyAlwaysShowButtons("StanceBar")
+            self:RefreshRuntimeVisibility() -- re-eval stance bar show/hide
+        end
+    end
+    self:RegisterEvent("UPDATE_SHAPESHIFT_FORMS", function() C_Timer_After(0, SyncStanceForms) end)
     self:RegisterEvent("SPELLS_CHANGED", function()
         if _gridState.spellsPending then return end
         _gridState.spellsPending = true
         C_Timer_After(0, function()
             _gridState.spellsPending = false
-            -- The stance bar follows the number of forms, which only a talent or a
-            -- newly learned spell changes. SPELLS_CHANGED also fires mid-combat on
-            -- every spell swap (procs, Holy Armaments), where both passes are
-            -- combat-gated and would only flag a full ApplyAll for combat end.
-            local nForms = GetNumShapeshiftForms() or 0
-            if nForms ~= _gridState.spellsForms then
-                _gridState.spellsForms = nForms
-                LayoutBar("StanceBar")
-                -- A newly learned form's button was parked while its slot had no
-                -- form, statehidden set: LayoutBar shows it again but leaves that
-                -- mark, and Blizzard's stance bar update on the next form change
-                -- (its UpdateShownButtons, run on the reused StanceButtons) hides
-                -- every button still carrying it. The AlwaysShow pass owns it.
-                self:ApplyAlwaysShowButtons("StanceBar")
-                self:RefreshRuntimeVisibility() -- re-eval stance bar show/hide
-            end
+            -- (form count: SyncStanceForms above; the inline copy is folded into it)
+            SyncStanceForms()
             -- Content-signature gate: SPELLS_CHANGED also fires mid-combat on
             -- spell-override flips (proc morphs), where slot CONTENTS are identical and
             -- the full AlwaysShow + ForceButtonRefresh sweep below (~140 buttons;
