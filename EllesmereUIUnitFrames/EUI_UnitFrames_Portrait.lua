@@ -25,7 +25,8 @@ I.dbSetters[#I.dbSetters + 1] = function(v) db = v end
 -- unit that is neither player-controlled nor in the group). A model refuses
 -- such a unit (PlayerModel:SetUnit needs the identity), so the 3D lanes
 -- stand down for it. An answer that cannot be read counts as withheld.
-local ShouldUnitIdentityBeSecret = true
+-- local ShouldUnitIdentityBeSecret = true
+local ShouldUnitIdentityBeSecret = false  -- 3.3.5a: no secret identities (true here was called as a function)
 local function IdentityHidden(unit)
     if not ShouldUnitIdentityBeSecret then return false end
     local hidden = ShouldUnitIdentityBeSecret(unit)
