@@ -348,6 +348,12 @@ local function SkinStatus()
     box:SetPoint("LEFT", dot, "LEFT", -5, 0)
     box:SetPoint("RIGHT", btn, "RIGHT", -3, 0)
     box:SetHeight(22)
+    GetFFD(dd).box = box
+    -- top left like retail / Forever (2026-12-10): Blizzard's 56 left the box
+    -- floating mid-row; 11 puts its edge on the Friends / Ignore tabs' edge
+    -- (the box starts 19 in from the dropdown frame: dot - 5)
+    dd:ClearAllPoints()
+    dd:SetPoint("TOPLEFT", dd:GetParent(), "TOPLEFT", 11, -40)
     local bg = WSkin.SolidTex(box, "BACKGROUND", WSkin.Theme.bgR, WSkin.Theme.bgG, WSkin.Theme.bgB, WSkin.Theme.bgA)
     bg:SetAllPoints(box)
     WSkin.AddBorder(box)
