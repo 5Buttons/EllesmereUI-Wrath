@@ -242,6 +242,31 @@ return {
         H.expect(hasTop, "Renew preset lacks rank 14 (48068)")
         t:SetAtlas("No-Such-Atlas")
         H.expect(t:GetTexture() == nil, "unknown atlas left old art: " .. tostring(t:GetTexture()))
+        -- Pet frames' heal prediction (upstream 10.1.1): no SetClipsChildren on
+        -- 3.3.5, so the value is capped at the missing health instead
+        H.phase = "pet heal prediction"
+        do
+            local PF = rfns._PF
+            local b = G.CreateFrame("Frame", nil, G.UIParent)
+            b._health = G.CreateFrame("StatusBar", nil, b)
+            b._health:SetSize(80, 20)
+            b._health:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
+            local E = G.EUI_ENV
+            local oInc, oHp, oMax = rawget(E, "UnitGetIncomingHeals"), rawget(E, "UnitHealth"), rawget(E, "UnitHealthMax")
+            E.UnitGetIncomingHeals = function() return 9000 end
+            E.UnitHealth = function() return 7000 end
+            E.UnitHealthMax = function() return 10000 end
+            local s = { healPredictionPets = true }
+            H.call(PF.PaintPred, b, "player", s)
+            local p = PF.pred[b]
+            H.expect(p and p.bar, "no pet prediction bar built")
+            if p then
+                local v = p.bar:GetValue()
+                H.out("pet prediction value: " .. tostring(v))
+                H.expect(v == 3000, "pet prediction not capped at missing health: " .. tostring(v))
+            end
+            E.UnitGetIncomingHeals, E.UnitHealth, E.UnitHealthMax = oInc, oHp, oMax
+        end
         H.slash("/eui")
         H.run(1)
     end,
