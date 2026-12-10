@@ -591,6 +591,21 @@ return {
             H.call(G.HideUIPanel, G.QuestLogFrame)
             H.run(0.2)
         end
+        H.phase = "character stats scroll bar"
+        do
+            H.call(G.ShowUIPanel, G.CharacterFrame)
+            H.run(0.3)
+            local sc, bar = G.EUICharacterStatsScroll, G.EUICharacterStatsScrollScrollBar
+            H.expect(sc and bar, "the stat column has no scroll bar")
+            if sc and bar then
+                local child = sc:GetScrollChild()
+                local over = child:GetHeight() > sc:GetHeight() + 1
+                H.out(("  stats %d in %d px, bar shown %s"):format(child:GetHeight(), sc:GetHeight(), tostring(bar:IsShown())))
+                H.expect((bar:IsShown() and true or false) == over, "stat scroll bar shown " .. tostring(bar:IsShown()) .. " with overflow " .. tostring(over))
+            end
+            H.call(G.HideUIPanel, G.CharacterFrame)
+            H.run(0.2)
+        end
         H.phase = "pvp + lfd"
         do
             H.call(G.ShowUIPanel, G.PVPParentFrame)
