@@ -73,6 +73,28 @@ return {
         ev("TAXIMAP_OPENED")
         ev("TAXIMAP_CLOSED")
 
+        -- 2026-12-10: AzerothCore sends no PLAYER_CONTROL_LOST at takeoff;
+        -- the timer finds the flight by polling UnitOnTaxi after the click
+        H.phase = "flight timer takeoff by polling"
+        do
+            local onTaxi = false
+            local realOnTaxi = G.UnitOnTaxi
+            G.UnitOnTaxi = function(u) return onTaxi and 1 or nil end
+            H.call(G.TakeTaxiNode, 2)
+            H.run(0.3)
+            local FT = G.EllesmereUI._FlightTimer
+            H.expect(not FT.Flight(), "flight started before takeoff")
+            onTaxi = true
+            H.run(0.5)
+            H.out("  flight after takeoff: " .. tostring(FT.Flight() ~= nil))
+            H.expect(FT.Flight() and FT.Flight().polled, "no flight timer without PLAYER_CONTROL_LOST")
+            H.run(5)
+            onTaxi = false
+            H.run(1.5)
+            H.expect(not FT.Flight(), "flight timer still running after landing")
+            G.UnitOnTaxi = realOnTaxi
+        end
+
         H.phase = "tooltip"
         G.GameTooltip:SetOwner(G.UIParent, "ANCHOR_CURSOR")
         H.call(G.GameTooltip.SetHyperlink, G.GameTooltip, "item:2589:0:0:0:0:0:0:0")

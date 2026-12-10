@@ -547,7 +547,10 @@ local function UpdateText()
     if GetTime() - flight.takeoff > 2 and not UnitOnTaxi("player") then
         -- Landing edge missed (PLAYER_CONTROL_GAINED is the precise one): end the
         -- flight here instead of running on, but learn nothing from a late read.
-        flight.early = true
+        -- flight.early = true
+        -- 3.3.5: a flight found by polling has no control edge at all, so
+        -- this check is its landing (up to a tick late; LearnRoute averages)
+        if not flight.polled then flight.early = true end
         Land()
     elseif flight.eta then
         Repace(flight)
@@ -681,10 +684,35 @@ local function OnEvent(_, event)
     end
 end
 
+-- 3.3.5 (2026-12-10 "no timer while flying"): PLAYER_CONTROL_LOST comes only
+-- from a server client-control packet (CGUnit_C::ExecuteClientControlUpdate),
+-- and AzerothCore sends none at a taxi takeoff, so the bar never started.
+-- After the click, UnitOnTaxi is polled for up to 5 s (the approach of the
+-- 3.3.5 Leatrix Plus fork, idea only): the first true starts the flight, and
+-- the landing is UpdateText's not-on-taxi check (counted as a normal one).
+local takeoffWatch
+local function WatchTakeoff()
+    if takeoffWatch then takeoffWatch:Cancel() end
+    takeoffWatch = C_Timer.NewTicker(0.1, function(self)
+        local p = pending
+        if flight or not p or GetTime() - p.clicked > 5 then
+            self:Cancel(); takeoffWatch = nil
+            return
+        end
+        if UnitOnTaxi("player") then
+            self:Cancel(); takeoffWatch = nil
+            pending = nil
+            StartFlight(p.yards, p.points, p.key)
+            flight.polled = true
+        end
+    end)
+end
+
 local function OnTakeTaxiNode(slot)
     if not Enabled() then return end
     local yards, points, key = RouteInfo(slot)
     pending = { yards = yards, points = points, key = key, clicked = GetTime() }
+    WatchTakeoff()
 end
 
 -------------------------------------------------------------------------------
@@ -857,6 +885,7 @@ EllesmereUI._FlightTimer = {
     ApplyPosition = function() F.Place(bar) end,
     textures = { lookup = BAR_TEXTURES, names = BAR_TEXTURE_NAMES, order = BAR_TEXTURE_ORDER },
     CreateSettingsPreview = CreateSettingsPreview,
+    Flight = function() return flight end,   -- harness: the flight being timed
 }
 
 F.Start(Apply, {
