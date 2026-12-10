@@ -385,6 +385,21 @@ return {
             H.expect(G.EUI_SpellbookFrame:IsShown(), "Blizzard's book was not handed over")
             H.expect(not G.SpellBookFrame:IsShown(), "Blizzard's book still open")
             H.expect(G.EUI_SpellbookFrameTitleText:GetText() ~= nil, "spell book title empty")
+            -- the page art survives the skin sweep ("spellbook-background" matched "-background")
+            local pages, faded = 0, 0
+            local function walk(f, depth)
+                if depth > 6 then return end
+                for _, r in ipairs({ f:GetRegions() }) do
+                    local p = r.GetTexture and r:GetObjectType() == "Texture" and r:GetTexture()
+                    if type(p) == "string" and p:find("spellbook-background", 1, true) then
+                        pages = pages + 1
+                        if r:GetAlpha() == 0 then faded = faded + 1 end
+                    end
+                end
+                for _, c in ipairs({ f:GetChildren() }) do walk(c, depth + 1) end
+            end
+            walk(G.EUI_SpellbookFrame, 0)
+            H.expect(pages > 0 and faded == 0, ("spell book pages faded: %d of %d"):format(faded, pages))
             if Book.search then
                 Book.search:SetText("frost")
                 H.run(0.2)
