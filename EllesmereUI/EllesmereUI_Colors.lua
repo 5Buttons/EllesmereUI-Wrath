@@ -550,7 +550,8 @@ function EllesmereUI.GetClassColorForRestrictedUnit(unit, secretClassToken)
     local base = C_ClassColor.GetClassColor(secretClassToken)
     if not base then return false end
     local r, g, b = base.r, base.g, base.b
-    local canCompare = true
+    -- local canCompare = true
+    local canCompare = false  -- 3.3.5a: no CanCompareUnitTokens (true here was called as a function)
     for i = 1, count, 2 do
         local u = candidates[i]
         -- CanCompareUnitTokens false means UnitIsUnit answers nothing, not that it goes secret.
