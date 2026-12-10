@@ -53,8 +53,36 @@ return {
             end
             H.call(G.HideUIPanel, G[n]); H.run(0.2)
         end
+        -- 2026-12-10: the arena cards ran over the shell's right edge
+        H.phase = "arena cards"
+        H.call(G.ShowUIPanel, G.PVPParentFrame); H.run(0.4)
+        local shellRight = G.PVPParentFrame:GetRight() - 32   -- STD right inset
+        for i = 1, 3 do
+            for _, c in ipairs({ G["PVPTeam" .. i]:GetChildren() }) do
+                local r = c:GetRight()
+                if r and c:IsVisible() and r > shellRight + 0.5 then
+                    H.expect(false, ("PVPTeam%d child ends at %.0f, shell at %.0f"):format(i, r, shellRight))
+                end
+            end
+        end
+        H.call(G.HideUIPanel, G.PVPParentFrame); H.run(0.2)
+
         H.phase = "rewards"
         local item = G.LFDQueueFrameRandomScrollFrameChildFrameItem1
         H.expect(item and ns.WSkin.GetFFD(item).lfg335, "random dungeon reward not skinned")
+        -- 2026-12-10: the emblem icon was gone in game
+        H.phase = "reward icon"
+        H.call(G.ShowUIPanel, G.LFDParentFrame); H.run(0.3)
+        H.call(G.SetItemButtonTexture, item, "Interface\\Icons\\Spell_Holy_ChampionsBond")
+        H.call(G.HideUIPanel, G.LFDParentFrame); H.run(0.2)
+        H.call(G.ShowUIPanel, G.LFDParentFrame); H.run(0.4)
+        local icon = G.LFDQueueFrameRandomScrollFrameChildFrameItem1IconTexture
+        H.out(("  icon shown %s alpha %s tex %s layer %s"):format(tostring(icon:IsShown()), icon:GetAlpha(),
+            tostring(icon:GetTexture()), tostring(icon:GetDrawLayer())))
+        H.expect(icon:IsShown() and icon:GetAlpha() > 0 and icon:GetTexture(), "reward icon not drawn")
+        -- 3.3.5 has no sublevels: a plate in the icon's layer covers it
+        local plate = ns.WSkin.GetFFD(item).itemPlate
+        H.expect(not plate or plate:GetDrawLayer() ~= icon:GetDrawLayer(), "item plate shares the icon's layer")
+        H.call(G.HideUIPanel, G.LFDParentFrame); H.run(0.2)
     end,
 }
