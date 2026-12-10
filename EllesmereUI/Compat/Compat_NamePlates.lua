@@ -683,7 +683,7 @@ watch:SetScript("OnEvent", function(_, event, unit, ...)
         return
     elseif event == "PLAYER_ENTERING_WORLD" then
         -- wipe(auraOf); wipe(castOf); wipe(iconGUID); wipe(iconName)
-        wipe(auraOf); wipe(castOf); wipe(iconGUID); wipe(iconName); wipe(playerGUID)   -- the combat log refills names per zone
+        wipe(auraOf); wipe(castOf); wipe(iconGUID); wipe(iconName); wipe(playerGUID)   -- only here (login, reload, loading screens): the combat log refills it
         Reresolve()
         return
     elseif REBUILD[event] then
