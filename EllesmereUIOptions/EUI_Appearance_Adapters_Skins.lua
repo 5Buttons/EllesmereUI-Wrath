@@ -820,8 +820,8 @@ end
 
 -------------------------------------------------------------------------------
 --  Windows: Quest Tracker (its background; the border is opt-in: Border Size
---  0 draws none, and the border controls skip it while it is off). The WoW
---  Forever EUI tracker always draws its own look (no style gate then).
+--  0 draws none, and the border controls skip it while it is off). The EUI
+--  tracker always draws its own look (no style gate then).
 -------------------------------------------------------------------------------
 do
     local QT = "EllesmereUIQuestTracker"
