@@ -1301,9 +1301,20 @@ end
 --  C_ActionBar
 --------------------------------------------------------------------------------
 local CAB = NS("C_ActionBar")
+-- One table per slot, refilled each call: callers read the fields right away
+-- and none keeps it. isOnGCD: 3.3.5 has no flag, so a cooldown no longer than
+-- the 1.5s global one counts as the GCD.
+local actionCooldownInfo = {}
 CAB.GetActionCooldown = function(slot)
     local start, duration, enabled = GetActionCooldown(slot)
-    return { startTime = start or 0, duration = duration or 0, isEnabled = enabled == 1, modRate = 1, isActive = (duration or 0) > 0 }
+    -- return { startTime = start or 0, duration = duration or 0, isEnabled = enabled == 1, modRate = 1, isActive = (duration or 0) > 0 }
+    duration = duration or 0
+    local info = actionCooldownInfo[slot]
+    if not info then info = { modRate = 1 }; actionCooldownInfo[slot] = info end
+    info.startTime, info.duration, info.isEnabled = start or 0, duration, enabled == 1
+    info.isActive = duration > 0
+    info.isOnGCD = duration > 0 and duration <= 1.5
+    return info
 end
 CAB.GetActionCharges = retNil
 CAB.GetActionCooldownDuration = function(slot) return NewDuration(GetActionCooldown(slot)) end

@@ -109,6 +109,8 @@ local function prepare()
 				for _, cid in ipairs(list) do bossIds[cid] = true end
 			end
 			for _, cid in ipairs(mobs) do bossIds[cid] = true end
+			-- the record holds what this client needs: drop the other locales' strings
+			enc.names, enc.pullMsgs, enc.killMsgs = nil, nil, nil
 			for _, zone in ipairs(enc.zones or {}) do
 				byZone[zone] = byZone[zone] or {}
 				local list = byZone[zone]
