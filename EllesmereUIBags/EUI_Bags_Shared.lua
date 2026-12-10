@@ -280,6 +280,15 @@ end
 
 -- Tint over an empty slot's backdrop. Keep painted regions weakly so a
 -- color change can retint them without a relayout.
+function ns.GetBagSlotBackground(btn)
+    if not btn._emptyBg then
+        btn._emptyBg = btn:CreateTexture(nil, "BACKGROUND", nil, 1)
+        btn._emptyBg:SetAllPoints()
+        ns.SetSlotBackgroundTexture(btn._emptyBg, true)
+    end
+    return btn._emptyBg
+end
+
 local slotBgs = setmetatable({}, { __mode = "k" })
 function ns.PaintSlotBackground(tex, alpha)
     tex._slotBgAlpha = alpha
@@ -329,6 +338,19 @@ function ns.UnmaskItemButton(btn)
     if not m then return end
     DropMask(btn.icon, m)
     DropMask(btn:GetPushedTexture(), m)
+end
+
+-- Item-level labels on live and saved bank slots follow the Bags color settings.
+function ns.BankItemLevelColor(link, quality)
+    local p = BP()
+    local color = p.itemlevelUseCustomColor and p.itemlevelCustomColor
+    if not color and link and EUI.GetUpgradeTrack then
+        local rank, trackColor = EUI.GetUpgradeTrack(link)
+        color = rank and rank ~= "" and trackColor or EUI.GetCraftedTrackColor(link)
+    end
+    if color then return color.r, color.g, color.b end
+    local r, g, b = C_Item.GetItemQualityColor(quality)
+    return r, g, b
 end
 
 -- An item's icon on a slot. WoW Forever's SetItemButtonTexture resets the
