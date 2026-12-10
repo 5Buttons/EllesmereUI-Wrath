@@ -267,6 +267,8 @@ local function SanitizeLineList(lines)
                     timestamp = (type(L.timestamp) == "number" and L.timestamp) or GetTime(),
                     serverTime = (type(L.serverTime) == "number" and L.serverTime) or GetServerTime(),
                     captureSeq = (type(L.captureSeq) == "number" and L.captureSeq) or nil,
+                    -- 3.3.5a: the windows that showed the line (see FrameShowedLine)
+                    frames = (type(L.frames) == "table" and L.frames) or nil,
                 }
             end
         end
@@ -297,6 +299,18 @@ local function FrameShowsEvent(cf, event)
     return false
 end
 
+-- 3.3.5a (2026-12-10, "whisper-only tab shows everything"): which channels a
+-- window shows is its channelList, not messageTypeList ("CHANNEL" there is the
+-- join/leave notices), so the type test let every saved channel line into a
+-- window with notices on. A line now remembers the windows that showed it and
+-- goes back only into those; a line saved before that keeps the type test,
+-- channel lines only into the main window.
+local function FrameShowedLine(cf, frameName, entry)
+    if type(entry.frames) == "table" then return entry.frames[frameName] == true end
+    if entry.event == "CHAT_MSG_CHANNEL" then return cf == DEFAULT_CHAT_FRAME end
+    return FrameShowsEvent(cf, entry.event)
+end
+
 local function AppendLogEntry(entry)
     local sv = GetSV()
     local log = sv.sessionLog
@@ -306,7 +320,15 @@ local function AppendLogEntry(entry)
         -- the same message can arrive more than once back to back.
         local checkN = math.min(#log, 10)
         for i = #log, #log - checkN + 1, -1 do
-            if NormalizeForDedup(log[i].message) == norm then return end
+            -- if NormalizeForDedup(log[i].message) == norm then return end
+            if NormalizeForDedup(log[i].message) == norm then
+                -- the same line in another window: that window showed it too
+                if entry.frames then
+                    log[i].frames = log[i].frames or {}
+                    for n in pairs(entry.frames) do log[i].frames[n] = true end
+                end
+                return
+            end
         end
     end
     log[#log + 1] = entry
@@ -383,6 +405,7 @@ local function OnBridgeLine(cf, msg, r, g, b, chatTypeID, event)
         timestamp = GetTime(),
         serverTime = GetServerTime(),
         captureSeq = captureSeq,
+        frames = cf.GetName and cf:GetName() and { [cf:GetName()] = true } or nil,
     })
 end
 
@@ -458,7 +481,8 @@ local function RestoreWindow(cf, frameName, log)
     -- on-screen order is chronological, above whatever login produced.
     for i = #lines, 1, -1 do
         local entry = lines[i]
-        if entry and entry.event and entry.message and FrameShowsEvent(cf, entry.event) then
+        -- if entry and entry.event and entry.message and FrameShowsEvent(cf, entry.event) then
+        if entry and entry.event and entry.message and FrameShowedLine(cf, frameName, entry) then
             local norm = NormalizeForDedup(entry.message)
             if not (norm and existingSet[norm]) then
                 local text = RestoreDisplayMessage(entry)
