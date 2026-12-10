@@ -232,6 +232,17 @@ return {
                 H.out("  Jaina after mouseover: " .. tostring(after))
                 H.expect(after == "MAGE", "the mouseover's class is not cached for its plate: " .. tostring(after))
                 H.expect(E.UnitName(p5.unit) == "Jaina", "the plate name reads our own level-prefixed text: " .. tostring(E.UnitName(p5.unit)))
+                -- name-only: the class colour rides the text as an escape, which the
+                -- client's own colour writes cannot undo (2026-12-10)
+                local np = G.EUI_ENV.C_NamePlate.GetNamePlateForUnit(p5.unit)
+                local fs = np and np.UnitFrame and np.UnitFrame.name
+                local db = G.EllesmereUI.Lite and H.addonByName.ellesmereuinameplates.ns.db
+                local fp = db and db.profile
+                H.out("  Jaina name text: " .. tostring(fs and fs:GetText()) .. " nameOnly " .. tostring(fp and fp.friendlyNameOnly))
+                if fs and fp and fp.friendlyNameOnly ~= false and fp.showFriendlyPlayers ~= false then
+                    H.expect((fs:GetText() or ""):lower():find("|cff69ccf0", 1, true),
+                        "the friendly name carries no class colour escape: " .. tostring(fs:GetText()))
+                end
             end
             p5:Hide()
             H.run(0.2)

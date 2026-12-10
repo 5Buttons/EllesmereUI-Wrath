@@ -1183,10 +1183,27 @@ end
 -- The color a friendly player's name-only text is written in, as an escape:
 -- a target highlight (friend, guild, group, ...) wins over Name Color's Custom
 -- pick. nil leaves Blizzard's own color (the class color by its CVar).
+-- local function NameOnlyEsc(unit)
+--     local r, g, b = ns.Allied.GetOverrideColor(unit)
+--     if r then return ns.Allied.HexEsc(r, g, b) end
+--     return NameEsc.Get()
+-- end
+-- 3.3.5a (2026-12-10, "class colour comes late and gets lost"): the client
+-- rewrites the name string's colour from C (on its first update after the
+-- plate shows, on mouse enter/leave and more), which no hook sees. The class
+-- colour rides the text as an escape too, which those writes cannot reach.
 local function NameOnlyEsc(unit)
     local r, g, b = ns.Allied.GetOverrideColor(unit)
     if r then return ns.Allied.HexEsc(r, g, b) end
-    return NameEsc.Get()
+    local esc = NameEsc.Get()
+    if esc then return esc end
+    local fp = FP()
+    if fp and ns.FriendlyNameClass(fp, true) then
+        local _, class = UnitClass(unit)
+        local c = class and (CUSTOM_CLASS_COLORS and CUSTOM_CLASS_COLORS[class] or RAID_CLASS_COLORS[class])
+        if c then return ns.Allied.HexEsc(c.r, c.g, c.b) end
+    end
+    return nil
 end
 -- Name Format (friendlyNameFormat: "first", "last", "abbr" or a Character
 -- Count; unset = Full Name): a friendly PLAYER's name, in both friendly
@@ -1541,6 +1558,8 @@ local function NeedsNameOnlyTextUpdate(unit)
     if not fp then return false end
     if NameEsc.Get() then return true end
     if not (unit ~= nil and UnitIsPlayer(unit)) then return false end
+    -- 3.3.5a: the class colour is written into the text (NameOnlyEsc)
+    if ns.FriendlyNameClass(fp, true) then return true end
     -- An away or busy player's name carries the tag, which only we write: on an
     -- otherwise untouched plate that is the one reason to compose at all.
     if PlayerStatusTag(unit) then return true end
@@ -2018,7 +2037,15 @@ do
         if not (fp and fp.showFriendlyPlayers ~= false and fp.friendlyNameOnly ~= false) then return end
         if not UnitIsPlayer(unit) or UnitCanAttack("player", unit) then return end
         local np = C_NamePlate.GetNamePlateForUnit(unit)
-        if np and np.UnitFrame and nameOnly335[np.UnitFrame] then NameOnlyColor335(np.UnitFrame, unit) end
+        if np and np.UnitFrame and nameOnly335[np.UnitFrame] then
+            NameOnlyColor335(np.UnitFrame, unit)
+            -- the class escape in the text (NameOnlyEsc) once the class is known
+            local fs = np.UnitFrame.name
+            if fs and NeedsNameOnlyTextUpdate(unit) then
+                nameFSText[fs] = nil
+                AttachNameOnlyText(fs, unit)
+            end
+        end
     end)
 end
 
