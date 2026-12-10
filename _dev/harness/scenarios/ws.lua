@@ -355,6 +355,9 @@ return {
             H.out("  talent window shown: " .. tostring(G.EUI_TalentFrame:IsShown()) .. ", level " .. tostring(G.UnitLevel("player")))
             H.expect(G.EUI_TalentFrame:IsShown(), "talent micro button did not open the window")
             H.expect(not TN.portrait:IsShown(), "talent window still shows the class portrait")
+            -- the class background survives the EUI shell's fades (art host child)
+            H.expect(TN.classArt:GetTexture() and TN.classArt:GetAlpha() == 1 and TN.classArt:IsShown(),
+                "talent class background faded or missing: " .. tostring(TN.classArt:GetTexture()) .. " a=" .. tostring(TN.classArt:GetAlpha()))
             H.expect(WSkin.FFD[G.EUI_TalentFrameTab1] and WSkin.FFD[G.EUI_TalentFrameTab1].bg, "talent tabs not skinned")
             H.expect(G.EUI_TalentFrameTitleText:GetText() ~= nil, "talent title empty")
             H.call(TN.OpenGlyphs)
@@ -369,6 +372,30 @@ return {
             H.call(TN.Repaint)
             H.run(0.2)
             H.call(G.EUI_TalentFrame.Hide, G.EUI_TalentFrame)
+        end
+        H.run(0.2)
+
+        local Book = ns.DUI and ns.DUI.SpellbookModule
+        H.expect(Book and Book.applied and G.EUI_SpellbookFrame, "spell book not built")
+        if Book and Book.applied then
+            -- Blizzard's toggle (micro button / key outside the catcher) hands over to ours
+            H.call(G.ToggleSpellBook, G.BOOKTYPE_SPELL)
+            H.run(0.3)
+            H.out("  spellbook shown: " .. tostring(G.EUI_SpellbookFrame:IsShown()) .. ", blizzard " .. tostring(G.SpellBookFrame:IsShown()))
+            H.expect(G.EUI_SpellbookFrame:IsShown(), "Blizzard's book was not handed over")
+            H.expect(not G.SpellBookFrame:IsShown(), "Blizzard's book still open")
+            H.expect(G.EUI_SpellbookFrameTitleText:GetText() ~= nil, "spell book title empty")
+            if Book.search then
+                Book.search:SetText("frost")
+                H.run(0.2)
+                Book.search:SetText("")
+            end
+            H.call(Book.CloseBook)
+            H.run(0.2)
+            H.expect(not G.EUI_SpellbookFrame:IsShown(), "spell book did not close")
+            H.call(Book.OpenBook, true)
+            H.run(0.2)
+            H.call(Book.CloseBook)
         end
         H.run(0.2)
 

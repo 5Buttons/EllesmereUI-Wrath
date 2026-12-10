@@ -802,6 +802,38 @@ function G.UnitXP() return 0 end
 function G.UnitXPMax() return 1 end
 function G.GetCurrentResolution() return 1 end
 
+-- Spell book: two tabs, seven spells (General 1-3, Frost 4-7); no pet spells.
+-- Blizzard's SpellBookFrame_OnShow does arithmetic on the tab's numSpells.
+local BOOK = {
+    { "Attack", "Ability_MeleeDamage", "" }, { "Auto Shot", "Ability_Whirlwind", "" },
+    { "Hearthstone", "INV_Misc_Rune_01", "" },
+    { "Frostbolt", "Spell_Frost_FrostBolt02", "Rank 16" }, { "Frostbolt", "Spell_Frost_FrostBolt02", "Rank 15" },
+    { "Frost Nova", "Spell_Frost_FrostNova", "Rank 6" }, { "Ice Block", "Spell_Frost_Frost", "" },
+}
+local function Icon(n) return "Interface\\Icons\\" .. n end
+function G.GetNumSpellTabs() return 2 end
+-- 3.3.5 returns six: name, texture, offset, numSpells, then the same pair for
+-- the highest-rank-only list (SpellBookFrame_Scripts.cpp returns 6)
+function G.GetSpellTabInfo(tab)
+    if tab == 1 then return "General", Icon("INV_Misc_Book_09"), 0, 3, 0, 3 end
+    if tab == 2 then return "Frost", Icon("Spell_Frost_FrostBolt02"), 3, 4, 3, 3 end
+end
+-- top-rank list slot -> book slot (Frostbolt rank 15 at 5 is a lower rank)
+local TOP_SLOT = { 1, 2, 3, 4, 6, 7 }
+function G.GetKnownSlotFromHighestRankSlot(slot) return TOP_SLOT[slot] or 0 end
+function G.GetSpellName(i, book)
+    if book == "pet" then return nil end
+    local s = BOOK[i]
+    if s then return s[1], s[3] end
+end
+function G.GetSpellTexture(i, book)
+    if book == "pet" then return nil end
+    local s = type(i) == "number" and BOOK[i]
+    if s then return Icon(s[2]) end
+end
+function G.IsPassiveSpell() return nil end
+function G.HasPetSpells() return nil end
+
 -- Scenario overrides: H.config.stubs = { GetMoney = function() return 5 end }
 for k, fn in pairs(cfg.stubs or {}) do G[k] = fn end
 

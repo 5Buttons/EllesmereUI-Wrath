@@ -357,7 +357,10 @@ local function buildCloseButton(win, level)
 end
 
 local function regionTexture(win)
-    local tex = win:CreateTexture(nil, "BORDER")
+    -- local tex = win:CreateTexture(nil, "BORDER")
+    -- EUI: on a child host, not the window: the EUI shell fades (and re-fades)
+    -- every texture region of the window itself, which blanked the class art.
+    local tex = (ns.artHost or win):CreateTexture(nil, "BORDER")
     tex:SetPoint("TOPLEFT", win, "TOPLEFT", 0, -ns.ART_TOP)
     tex:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", 0, ns.FOOTER_H)
     return tex
@@ -386,7 +389,14 @@ function ns.BuildWindow()
 
     local base = win:GetFrameLevel()
 
-    local fill = win:CreateTexture(nil, "BACKGROUND", nil, -8)
+    -- EUI: the art host (see regionTexture), at the window's own level so the
+    -- ambient layer (base + 1) and the trees stay above it
+    ns.artHost = CreateFrame("Frame", nil, win)
+    ns.artHost:SetAllPoints(win)
+    ns.artHost:SetFrameLevel(base)
+
+    -- local fill = win:CreateTexture(nil, "BACKGROUND", nil, -8)
+    local fill = ns.artHost:CreateTexture(nil, "BACKGROUND", nil, -8)
     fill:SetTexture(0.04, 0.04, 0.05, 1)
     fill:SetPoint("TOPLEFT", win, "TOPLEFT", 2, -21)
     fill:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -2, 2)
