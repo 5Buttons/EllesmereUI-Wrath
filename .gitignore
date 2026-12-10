@@ -6,3 +6,6 @@ _dev/.cache/
 PLAN.md
 PORTING.md
 PERF_AUDIT.md
+
+# dev tools and the headless harness stay local
+_dev/
