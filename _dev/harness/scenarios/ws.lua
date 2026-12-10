@@ -221,6 +221,19 @@ return {
         H.call(G.ToggleCharacter, "ReputationFrame")
         H.run(0.3)
         H.expect(G.CharacterFrame:GetWidth() == 384, "character frame stays wide on reputation")
+        -- the minimal bars keep their art (a second skin pass faded it, 2026-12-10)
+        local function probe(n)
+            local sb = G[n]
+            H.expect(sb and sb:GetWidth() == 8, n .. " not the minimal scroll bar")
+            for _, r in ipairs(sb and { sb:GetRegions() } or {}) do
+                local f = r:GetTexture()
+                if type(f) == "string" and f:find("retail335", 1, true) then
+                    H.expect(r:GetAlpha() == 1, n .. " art faded: " .. f)
+                end
+            end
+        end
+
+        probe("ReputationListScrollFrameScrollBar")
         H.phase = "narrow character tabs"
         H.expect(G.ReputationBar1ReputationBarLeftTexture:GetAlpha() == 0, "reputation bar caps still drawn")
         H.expect((G.ReputationBar2ReputationBar:GetStatusBarTexture():GetTexture() or ""):find("WHITE8X8", 1, true),
@@ -234,6 +247,7 @@ return {
         H.expect(G.SkillTypeLabel1:GetNormalTexture():GetAlpha() == 0, "skill header +/- art still drawn")
         local r, g, b, a = G.SkillRankFrame2:GetStatusBarColor()
         H.expect(a == 0.85, "skill fill not repainted (" .. tostring(a) .. ")")
+        probe("SkillListScrollFrameScrollBar"); probe("SkillDetailScrollFrameScrollBar")
         H.call(G.LoadAddOn, "Blizzard_TokenUI")
         H.call(G.ToggleCharacter, "TokenFrame")
         H.run(0.3)
@@ -241,6 +255,7 @@ return {
         H.out("  token row 2: " .. tostring(tb and tb.name:GetText()) .. " shown " .. tostring(tb and tb:IsShown()))
         H.expect(tb and (tb.highlight:GetTexture() or ""):find("WHITE8X8", 1, true), "token highlight not flat")
         H.expect(G.TokenFrameContainerButton1CategoryLeft:GetAlpha() == 0, "token header art still drawn")
+        probe("TokenFrameContainerScrollBar")
         H.call(G.ToggleCharacter, "PaperDollFrame")
         H.run(0.3)
         H.expect(G.CharacterFrame:GetWidth() == 663, "character frame not wide again")

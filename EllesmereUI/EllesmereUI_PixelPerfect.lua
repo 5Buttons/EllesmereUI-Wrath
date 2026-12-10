@@ -1849,7 +1849,9 @@ do
                 bdFrame:SetScript("OnSizeChanged", function(self)
                     local usable, w = ReadBorderSize(self)
                     if not usable or not w then return end
-                    self:OnBackdropSizeChanged()
+                    -- 3.3.5a: BackdropTemplate is dropped (Compat_Widgets), the
+                    -- native backdrop refits on resize and has no mixin method.
+                    -- self:OnBackdropSizeChanged()
                     if self._euiBackdropGradient then RepaintBackdropGradient(self) end
                 end)
                 _bdBorderData[borderFrame] = bdFrame

@@ -837,7 +837,12 @@ local function Sweep(frame, depth, spec)
         elseif kind == "Slider" then
             local t = c:GetThumbTexture()
             local p = t and TexPath(t)
-            if p and p:find("scrollbar", 1, true) then ScrollBar(c); walk = false end
+            -- a bar ScrollBar() already did has a blank thumb (no "scrollbar"
+            -- path): it is never walked, or FadeChrome blanks its new art
+            -- (the sheet is named scrollbar) on the next pass
+            if GetFFD(c).done then
+                walk = false
+            elseif p and p:find("scrollbar", 1, true) then ScrollBar(c); walk = false end
         elseif kind == "EditBox" and IsInputBox(c) then
             WSkin.EditBox(c)
         end
