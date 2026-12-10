@@ -375,6 +375,7 @@ return {
         end
         H.run(0.2)
 
+        H.phase = "spellbook (DragonUI port)"
         local Book = ns.DUI and ns.DUI.SpellbookModule
         H.expect(Book and Book.applied and G.EUI_SpellbookFrame, "spell book not built")
         if Book and Book.applied then
