@@ -588,6 +588,8 @@ local function BuildSidebar()
     side.ilvl = Text(stats, 22)
     side.ilvl:SetPoint("TOP", stats, "TOP", 0, -4)
     side.ilvl:SetTextColor(0.64, 0.21, 0.93)
+    --[==[ 2026-12-10: wheel-only, no bar; now ListScroll like titles/equipment
+    -- (wish: retail shows a slim bar right of the stats)
     local scroll = CreateFrame("ScrollFrame", nil, stats)
     scroll:SetPoint("TOPLEFT", stats, "TOPLEFT", 0, -36)
     scroll:SetPoint("BOTTOMRIGHT", stats, "BOTTOMRIGHT", 0, 0)
@@ -600,6 +602,10 @@ local function BuildSidebar()
         local max = math.max(0, child:GetHeight() - self:GetHeight())
         self:SetVerticalScroll(math.min(max, math.max(0, self:GetVerticalScroll() - delta * 40)))
     end)
+    ]==]
+    local scroll, child = ListScroll(stats, "EUICharacterStatsScroll")
+    scroll:SetPoint("TOPLEFT", stats, "TOPLEFT", 0, -36)
+    scroll:SetPoint("BOTTOMRIGHT", stats, "BOTTOMRIGHT", 0, 0)
     side.scroll, side.child = scroll, child
     side.cats = {}
     for key in pairs(CATEGORIES) do side.cats[key] = MakeCategory(key, child) end
