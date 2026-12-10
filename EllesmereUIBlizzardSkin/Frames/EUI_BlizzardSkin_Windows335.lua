@@ -1066,7 +1066,10 @@ local function Backdrop(frame, depth)
     -- OnLoad), and its black 0.3 plate dimmed every row to 70% (2026-12-10
     -- "completed achievements still dimmed"). Such a frame keeps the house
     -- border only.
-    if not bd.bgFile then
+    -- if not bd.bgFile then
+    -- 3.3.5 GetBackdrop gives bgFile = "" when there is none, never nil
+    -- (CSimpleFrame_Scripts.cpp Script_GetBackdrop)
+    if not bd.bgFile or bd.bgFile == "" then
         d.plate = false
         WSkin.AddBorder(frame)
         return
