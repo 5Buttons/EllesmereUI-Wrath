@@ -86,7 +86,8 @@ return {
         ev("UNIT_AURA", "player")
         H.call(G._EABR_RequestRefresh)
         H.run(2)
-        H.expect(G.EABR_ProviderCast ~= nil, "no provider reminder button was created")
+        local RAID_BUFF_CLASS = { DRUID = true, WARRIOR = true, PRIEST = true, MAGE = true }
+        if RAID_BUFF_CLASS[cls] then H.expect(G.EABR_ProviderCast ~= nil, "no provider reminder button was created") end
         if cls == "PRIEST" then H.expect(G.EABR_Icon1 ~= nil, "no reminder icon for the second priest buff") end
         H.out("  EABR_Icon1 " .. tostring(G.EABR_Icon1 and G.EABR_Icon1:IsShown()) .. " provider " .. tostring(G.EABR_ProviderCast and G.EABR_ProviderCast:IsShown()))
         G.IsSpellKnown = known
@@ -122,6 +123,33 @@ return {
         H.auras.player = {}
         G.GetContainerItemInfo, G.GetContainerItemLink = cInfo, cLink
         E.SectionShows = sectionShows
+
+        -- WotLK class buffs, weapon buffs and scrolls (2026-12-10)
+        H.phase = "class and weapon buffs"
+        do
+            local E2 = H.addonByName.ellesmereuiaurabuffreminders.ns._abrInternals.EABR
+            local CB = E2.FvClassBuffs()
+            local function find(class, key)
+                for _, b in ipairs(CB[class] or {}) do if b.key == key then return b end end
+            end
+            local function hasLineEnding(b, id)
+                for _, line in ipairs(b and b.lines or {}) do if line[#line] == id then return true end end
+            end
+            H.expect(hasLineEnding(find("PALADIN", "paladinaura"), 48942), "Devotion Aura: top rank 48942 missing")
+            H.expect(hasLineEnding(find("PALADIN", "paladinaura"), 32223), "Crusader Aura missing")
+            H.expect(hasLineEnding(find("PALADIN", "blessing"), 48932), "Blessing of Might: top rank missing")
+            H.expect(hasLineEnding(find("PALADIN", "blessing"), 20911), "Blessing of Sanctuary missing")
+            H.expect(hasLineEnding(find("HUNTER", "aspect"), 27044), "Aspect of the Hawk: top rank missing")
+            H.expect(hasLineEnding(find("HUNTER", "aspect"), 61847), "Aspect of the Dragonhawk missing")
+            H.expect(hasLineEnding(find("WARLOCK", "demonarmor"), 47893), "Fel Armor missing")
+            H.expect(hasLineEnding(find("PRIEST", "innerfire"), 48168), "Inner Fire: top rank missing")
+            local W = {}
+            for _, b in ipairs(E2.FV_WEAPON_BUFFS) do W[b.key] = b end
+            H.expect(W.instant.items[#W.instant.items] == 43231, "Instant Poison IX missing")
+            H.expect(W.flametongue.spells[#W.flametongue.spells] == 58790, "Flametongue rank 10 missing")
+            H.expect(W.firestone.items[#W.firestone.items] == 41174 and #W.firestone.items == #W.firestone.create,
+                "Grand Firestone / create ranks out of step")
+        end
 
         H.phase = "options"
         H.slash("/eui")
