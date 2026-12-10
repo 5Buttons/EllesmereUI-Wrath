@@ -333,6 +333,171 @@ end
 --- @param b number  blue
 --- @param a number  alpha
 --- @return Frame  the ring frame with :StartRing / :StopRing / :SetRingColor / :SetRingTexture
+-- 3.3.5a: Cooldown frames have no SetSwipeTexture/SetSwipeColor, so the
+-- swipe drew the default dark square instead of the ring. The ring is drawn
+-- here instead: four ScrollFrame clips, one per quadrant (clockwise from 12
+-- o'clock). A quadrant the arc has passed shows the full ring through its
+-- clip; the quadrant the arc ends in shows a quarter of the ring turned by a
+-- Rotation animation (pivot: the ring centre) so its arc ends at the progress
+-- angle, and the clip cuts off the part in the previous quadrant (the way
+-- WeakAuras-WotLK draws circular progress). The ring fills clockwise from
+-- 12 o'clock, as the retail reversed swipe does.
+local QUAD_SCROLL = { { 1, 0 }, { 1, 1 }, { 0, 1 }, { 0, 0 } }   -- x/y scroll in half-sizes
+local QUAD_POINT  = { "TOPRIGHT", "BOTTOMRIGHT", "BOTTOMLEFT", "TOPLEFT" }
+local function CreateRing(parent, radius, ringTex, r, g, b, a)
+    local ring = CreateFrame("Frame", nil, parent)
+    ring:SetSize(radius * 2, radius * 2)
+    ring:SetPoint("CENTER", parent, "CENTER", 0, 0)
+    ring:SetFrameLevel(parent:GetFrameLevel() + 1)
+
+    ring.radius = radius
+    ring.dur = 0
+    ring.maxDur = 0
+    ring._r, ring._g, ring._b, ring._a = r, g, b, a
+
+    local texPath = RING_TEXTURES[ringTex] or RING_TEXTURES.normal
+
+    -- Ring texture: static full ring for non-animated display
+    ring._fg = ring:CreateTexture(nil, "ARTWORK")
+    ring._fg:SetAllPoints(ring)
+    ring._fg:SetTexture(texPath)
+    ring._fg:SetVertexColor(r, g, b, a)
+    ring._fg:Hide()
+
+    local quads = {}
+    for q = 1, 4 do
+        local clip = CreateFrame("ScrollFrame", nil, ring)
+        clip:SetPoint(QUAD_POINT[q], ring, "CENTER", 0, 0)
+        local canvas = CreateFrame("Frame", nil, clip)
+        clip:SetScrollChild(canvas)
+        local full = canvas:CreateTexture(nil, "ARTWORK")
+        full:SetAllPoints(canvas)
+        local wedge = canvas:CreateTexture(nil, "ARTWORK")
+        wedge:SetPoint("BOTTOMLEFT", canvas, "CENTER", 0, 0)
+        wedge:SetTexCoord(0.5, 1, 0, 0.5)   -- the 12-to-3 o'clock quarter
+        -- Hold the turn: zero duration and a long end delay keep the final
+        -- transform applied on every tick (WeakAuras-WotLK's 12340 recipe)
+        local grp = wedge:CreateAnimationGroup()
+        grp:SetLooping("REPEAT")
+        local rot = grp:CreateAnimation("Rotation")
+        rot:SetOrder(1)
+        rot:SetOrigin("BOTTOMLEFT", 0, 0)
+        rot:SetDuration(0)
+        rot:SetEndDelay(1e9)
+        quads[q] = { clip = clip, canvas = canvas, full = full, wedge = wedge, grp = grp, rot = rot }
+    end
+    ring._quads = quads
+
+    local function Layout(self)
+        local size = self.radius * 2
+        local half = self.radius
+        for q, d in ipairs(quads) do
+            d.clip:SetSize(half, half)
+            d.canvas:SetSize(size, size)
+            d.clip:SetHorizontalScroll(QUAD_SCROLL[q][1] * half)
+            d.clip:SetVerticalScroll(QUAD_SCROLL[q][2] * half)
+            d.wedge:SetSize(half, half)
+        end
+    end
+
+    local function Paint(self)
+        local tex = RING_TEXTURES[self._texKey] or RING_TEXTURES.normal
+        for _, d in ipairs(quads) do
+            d.full:SetTexture(tex)
+            d.wedge:SetTexture(tex)
+            d.wedge:SetTexCoord(0.5, 1, 0, 0.5)
+            d.full:SetVertexColor(self._r, self._g, self._b, self._a)
+            d.wedge:SetVertexColor(self._r, self._g, self._b, self._a)
+        end
+    end
+
+    -- angle: degrees of the arc drawn, clockwise from 12 o'clock (0..360)
+    local function DrawArc(angle)
+        for q, d in ipairs(quads) do
+            local lo = (q - 1) * 90
+            if angle >= lo + 90 then
+                d.full:Show()
+                if d.grp:IsPlaying() then d.grp:Stop() end
+                d.wedge:Hide()
+                d.clip:Show()
+            elseif angle <= lo then
+                d.clip:Hide()
+            else
+                d.full:Hide()
+                -- the quarter covers [angle - 90, angle]; positive degrees turn
+                -- counterclockwise, the arc runs clockwise
+                d.rot:SetDegrees(90 - angle)
+                d.wedge:Show()
+                if not d.grp:IsPlaying() then d.grp:Play() end
+                d.clip:Show()
+            end
+        end
+    end
+    ring._drawArc = DrawArc
+
+    ring._texKey = ringTex
+    Layout(ring)
+    Paint(ring)
+    DrawArc(0)
+
+    function ring:SetRingColor(nr, ng, nb, na)
+        self._r, self._g, self._b, self._a = nr, ng, nb, na
+        self._fg:SetVertexColor(nr, ng, nb, na)
+        Paint(self)
+    end
+
+    function ring:SetRingRadius(newRadius)
+        self.radius = newRadius
+        self:SetSize(newRadius * 2, newRadius * 2)
+        Layout(self)
+    end
+
+    function ring:SetRingTexture(newKey)
+        local tp = RING_TEXTURES[newKey] or RING_TEXTURES.normal
+        self._fg:SetTexture(tp)
+        self._texKey = newKey
+        Paint(self)
+    end
+
+    function ring:StartRing(elapsed, maxDur)
+        self.dur = max(elapsed, 0)
+        self.maxDur = maxDur
+        self._fg:Hide()
+        DrawArc(maxDur > 0 and 360 * min(self.dur / maxDur, 1) or 0)
+        self:Show()
+    end
+
+    -- Retail's secret-value path; 3.3.5 has no secrets, so a duration object
+    -- is plain numbers: start from it like StartRing
+    function ring:StartRingFromDuration(durObj, ceiling)
+        local d = durObj and durObj.duration or ceiling or 0
+        local s0 = durObj and durObj.startTime or GetTime()
+        self:StartRing(GetTime() - s0, d)
+    end
+
+    function ring:StopRing()
+        DrawArc(0)
+        self._fg:Hide()
+        self.dur = 0
+        self.maxDur = 0
+        self:Hide()
+    end
+
+    ring:SetScript("OnUpdate", function(self, dt)
+        if self.maxDur <= 0 then return end
+        self.dur = self.dur + dt
+        if self.dur >= self.maxDur then
+            self:StopRing()
+            return
+        end
+        DrawArc(360 * self.dur / self.maxDur)
+    end)
+
+    ring:Hide()
+    return ring
+end
+
+--[==[ retail 10.x CreateRing (cooldown swipe with SetSwipeTexture), replaced on 3.3.5a
 local function CreateRing(parent, radius, ringTex, r, g, b, a)
     local ring = CreateFrame("Frame", nil, parent)
     ring:SetSize(radius * 2, radius * 2)
@@ -416,6 +581,7 @@ local function CreateRing(parent, radius, ringTex, r, g, b, a)
     ring:Hide()
     return ring
 end
+]==]
 
 -------------------------------------------------------------------------------
 --  GCD Circle
