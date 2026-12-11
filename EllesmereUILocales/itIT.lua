@@ -8415,6 +8415,7 @@ L["Only Dispellable can show just the enemy buffs you or your group can dispel, 
 L["Only Dispellable"] = "Solo dissolvibili"
 L["Only East Asian clients have their own units"] = "Solo i client dell'Asia orientale hanno unità proprie"
 L["Only from players out of combat. The cog adds combat resurrections."] = "Solo da giocatori fuori dal combattimento. L'ingranaggio aggiunge le resurrezioni in combattimento."
+L["Only while you and your group are out of combat. The cog adds combat resurrections."] = "Solo mentre tu e il tuo gruppo siete fuori dal combattimento. L'ingranaggio aggiunge le resurrezioni in combattimento."
 L["Only Gold"] = "Solo oro"
 L["Only Group & Pull"] = "Solo gruppo e pull"
 L["Only groups whose leader has at least this Mythic+ rating. Applied on Search Again."] = "Solo gruppi il cui capo ha almeno questo punteggio Mitica+. Applicato con Cerca di nuovo."

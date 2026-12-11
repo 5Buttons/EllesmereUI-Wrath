@@ -1431,8 +1431,29 @@ do
         return v and true or false
     end
 
+    -- 3.3.5a: the event passes the caster's NAME, which UnitAffectingCombat
+    -- resolves only for group members it can see (decomp
+    -- Script_GetGUIDFromString), so a battle res from outside the group read as
+    -- out of combat. Also hold while you or anyone in the group is in combat,
+    -- as Leatrix Plus (3.3.5) does.
+    local function GroupInCombat()
+        if UnitAffectingCombat("player") then return true end
+        if IsInRaid() then
+            for i = 1, GetNumGroupMembers() do
+                if UnitAffectingCombat("raid" .. i) then return true end
+            end
+        else
+            for i = 1, GetNumSubgroupMembers() do
+                if UnitAffectingCombat("party" .. i) then return true end
+            end
+        end
+        return false
+    end
+
     local function OnEvent(_, _, caster)
-        if not EllesmereUIDB.autoAcceptResCombat and CasterInCombat(caster) then return end
+        -- if not EllesmereUIDB.autoAcceptResCombat and CasterInCombat(caster) then return end
+        if not EllesmereUIDB.autoAcceptResCombat
+            and (CasterInCombat(caster) or GroupInCombat()) then return end
         AcceptResurrect()
     end
 

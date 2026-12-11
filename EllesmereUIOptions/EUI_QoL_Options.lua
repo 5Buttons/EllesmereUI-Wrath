@@ -1679,7 +1679,8 @@ initFrame:SetScript("OnEvent", function(self)
         end
         -- Auto-Accept Resurrection: right of Row 6, or its own row on WoW Forever.
         local resCfg = { type="toggle", text="Auto-Accept Resurrection",
-            tooltip="Only from players out of combat. The cog adds combat resurrections.",
+            -- tooltip="Only from players out of combat. The cog adds combat resurrections.",
+            tooltip="Only while you and your group are out of combat. The cog adds combat resurrections.",
             getValue=function()
                 return EllesmereUIDB and EllesmereUIDB.autoAcceptRes or false
             end,

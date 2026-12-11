@@ -10150,6 +10150,7 @@ L["Target Distance Settings"] = "Настройки расстояния до ц
 L["Environment Ping"] = "Метка на местности"
 L["While held, left-click pings the environment only."] = "Пока зажато, ЛКМ отмечает только местность."
 L["Only from players out of combat. The cog adds combat resurrections."] = "Только от игроков вне боя. Шестеренка добавляет боевое воскрешение."
+L["Only while you and your group are out of combat. The cog adds combat resurrections."] = "Только пока вы и ваша группа вне боя. Шестеренка добавляет боевое воскрешение."
 L["Accept Combat Resurrections"] = "Принимать боевое воскрешение"
 L["World Map Sidebars Settings"] = "Настройки боковых полос карты мира"
 L["CROSSHAIR"] = "ПРИЦЕЛ"

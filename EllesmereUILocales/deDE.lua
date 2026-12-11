@@ -6659,6 +6659,7 @@ L["Only Debuffs with Crowd Control, or the Elite/Rare and Quest Indicators with 
 L["Only Dispellable by You"] = "Nur von Dir bannbar"
 L["Only East Asian clients have their own units"] = "Nur ostasiatische Clients haben eigene Einheiten"
 L["Only from players out of combat. The cog adds combat resurrections."] = "Nur von Spielern außerhalb des Kampfes. Das Zahnrad fügt Kampfbelebungen hinzu."
+L["Only while you and your group are out of combat. The cog adds combat resurrections."] = "Nur solange du und deine Gruppe außerhalb des Kampfes seid. Das Zahnrad fügt Kampfbelebungen hinzu."
 L["Only Gold"] = "Nur Gold"
 L["Only Group & Pull"] = "Nur Gruppe & Pull"
 L["Only groups whose leader has at least this Mythic+ rating. Applied on Search Again."] = "Nur Gruppen, deren Anführer mindestens diese M+ Wertung besitzt. Wird bei erneuter Suche angewendet."
