@@ -133,6 +133,8 @@ EllesmereUI_LayoutSets.lua
 EllesmereUI_SetupWizard_Layout.lua
 EllesmereUI_SetupWizard_MotionTheme.lua
 EllesmereUI_SetupWizard_Windows.lua
+# 3.3.5a port: UI Scale step (720p / 1080p / 1440p pixel perfect)
+EllesmereUI_SetupWizard_Scale.lua
 EllesmereUI_FirstInstall.lua
 EllesmereUI_StyleCards.lua
 EllesmereUI_StyleChoicePopup.lua
