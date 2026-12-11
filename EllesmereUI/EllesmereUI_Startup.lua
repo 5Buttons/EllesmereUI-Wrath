@@ -132,7 +132,19 @@ do
 
             -- First install or reset: snapshot the user's Blizzard scale
             if EllesmereUIDB.ppUIScale == nil then
-                local blizzScale = UIParent:GetScale()
+                -- local blizzScale = UIParent:GetScale()
+                -- 3.3.5a: with Use UI Scale off (useUiScale 0, the default) the
+                -- client reports 1.0, where WoW Forever reports its auto scale
+                -- (768 / screen height, 0.711 at 1080p) and the snapshot took
+                -- that. Take the same pixel-perfect value; a scale the player
+                -- set in Blizzard's options is kept as before.
+                local blizzScale
+                if GetCVar("useUiScale") == "1" then
+                    blizzScale = UIParent:GetScale()
+                else
+                    local _, physH = GetPhysicalScreenSize()
+                    blizzScale = 768 / physH
+                end
                 local clamped = max(0.4, min(blizzScale, 1.15))
                 EllesmereUIDB.ppUIScale = clamped
                 EllesmereUIDB.ppUIScaleAuto = false
