@@ -10396,6 +10396,7 @@ L["Shows the power or shapeshifted mana bar while mana is below full, even if Vi
 L["Accept Combat Resurrections"] = "Aceptar resurr. en combate"
 L["Auto-Accept Resurrection"] = "Aceptar resurr. auto."
 L["Only from players out of combat. The cog adds combat resurrections."] = "Solo de jugadores fuera de combate. El engranaje añade las resurrecciones en combate."
+L["Only while you and your group are out of combat. The cog adds combat resurrections."] = "Solo mientras tú y tu grupo estéis fuera de combate. El engranaje añade las resurrecciones en combate."
 L["Council can manage queue"] = "El consejo puede gestionar la cola"
 L["Transparent World Map Sidebars"] = "Barras lat. del mapa transp."
 L["World Map Sidebars Settings"] = "Ajustes de barras lat. del mapa"
