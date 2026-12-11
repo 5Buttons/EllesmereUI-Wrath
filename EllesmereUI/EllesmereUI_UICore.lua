@@ -1671,11 +1671,14 @@ do
         -- other mode, and a nil unit (an options preview), comes back as given.
         -- Retail returns every mode as given: its player names are one word,
         -- so there these two modes only ever shorten other names.
+        -- 3.3.5a: player names are one word, as on retail, so the Forever rule
+        -- left First/Last Name doing nothing at all; take retail's path (every
+        -- mode as given: they shorten NPC and boss names).
         function EllesmereUI.UnitNameFormat(mode, unit)
-            if unit and (mode == "first" or mode == "last") then
-                local isPlayer = UnitIsPlayer(unit)
-                if not isPlayer then return nil end
-            end
+            -- if unit and (mode == "first" or mode == "last") then
+            --     local isPlayer = UnitIsPlayer(unit)
+            --     if not isPlayer then return nil end
+            -- end
             return mode
         end
 
