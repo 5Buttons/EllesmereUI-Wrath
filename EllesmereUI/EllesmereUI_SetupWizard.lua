@@ -761,7 +761,8 @@ local function FadeIn(host)
     Fades(host)
     host:SetAlpha(1)
     host:Show()
-    host._fadeIn:Play()
+    -- host._fadeIn:Play()
+    -- 3.3.5a: no fade; its end writes the child frames' start alpha 0 back (CSimpleFrame::AnimActivated), the cards stayed invisible
 end
 
 -- The step that goes hides at once (two busy steps drawn over each other
