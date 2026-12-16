@@ -6,6 +6,8 @@
 ## Author: Ellesmere
 ## Version: 10.1.8
 ## Dependencies: EllesmereUI
+# 3.3.5a: off until turned on in the AddOn list (wish 2026-12-16)
+## DefaultState: disabled
 ## SavedVariables: EllesmereUICooldownManagerDB
 
 # 3.3.5a: stand-in for C_CooldownViewer and the four viewers, with the WotLK catalog
