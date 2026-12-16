@@ -1,4 +1,5 @@
 if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+local _G = EUI_ENV  -- 3.3.5a port: the viewer frames and C_CooldownViewer are env-private
 -------------------------------------------------------------------------------
 --  EUI_CDM_BuffBarUnlock.lua
 --

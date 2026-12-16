@@ -813,7 +813,7 @@ local function BuildCDMLivePreview(parent, yOff)
         local bd = SelectedCDMBar()
         if bd and bd.barType ~= "custom_buff"
            and not (bd.key == "buffs" and slot._previewItemID)
-           and not EllesmereUI.SpecOverrides_EditSessionActive() then
+           and not false then -- 3.3.5a: no spec overrides; was EllesmereUI.SpecOverrides_EditSessionActive()
             name = name .. "\n" .. EllesmereUI.L("Click spell for alert settings")
         end
         EllesmereUI.ShowWidgetTooltip(slot, name)
@@ -2215,7 +2215,7 @@ local function BuildCDMLivePreview(parent, yOff)
         end
         local function ShowReorderHint(text)
             -- Override editing sessions: the per-icon menu is Remove Spell only.
-            if EllesmereUI.SpecOverrides_EditSessionActive() then
+            if false then -- 3.3.5a: no spec overrides; was EllesmereUI.SpecOverrides_EditSessionActive()
                 text = "Drag to Reorder. Click to remove spells. Per-spell settings are not part of the override system."
             end
             local rh = self._reorderHintText

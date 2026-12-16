@@ -398,7 +398,8 @@ end
 --  Cooldown
 --------------------------------------------------------------------------------
 local cd = byType.Cooldown
-for _, n in ipairs({ "SetDrawEdge", "SetBlingTexture" }) do
+-- SetSwipeColor/SetDrawSwipe/SetUseAuraDisplayTime: hook points for the Cooldown Manager (3.3.5 draws one fixed swipe)
+for _, n in ipairs({ "SetDrawEdge", "SetBlingTexture", "SetSwipeColor", "SetDrawSwipe", "SetUseAuraDisplayTime" }) do
     AddMissingOne(cd, n, noop)
 end
 -- No built-in countdown text here; OmniCC & co. honour noCooldownCount.
