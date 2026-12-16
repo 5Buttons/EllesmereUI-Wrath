@@ -61,7 +61,7 @@ local CARDS = {
       names = { "ProfessionsBookFrame" } },
     { key = "professions", title = "Profession Crafting",
       desc = "The profession crafting window: recipe list, schematic, specializations, and crafting orders.",
-      search = { "Profession Tabs", "Unlearned Sort" },
+      search = { "Profession Tabs", "Unlearned Sort", "Recipe Rows" },
       names = { "ProfessionsFrame" } },
     { key = "worldmap", title = "Map & Quest Log",
       desc = "The world map window chrome and the quest log side panel.",

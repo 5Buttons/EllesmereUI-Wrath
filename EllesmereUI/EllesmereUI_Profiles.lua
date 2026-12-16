@@ -2294,6 +2294,7 @@ do
         "mailAltList", "mailAltListMax", "mailAltListMinLevel", "mailAltListSort",
         -- Profession Crafting card
         "professionTabs", "professionUnlearnedSort", "professionTitleTabs",
+        "professionRowIcons", "professionRowChance",
         -- Friends List card (WoW Forever: the friend tiles and auto-accept)
         "friendsListCard",
     })
