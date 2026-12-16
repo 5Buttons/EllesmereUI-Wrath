@@ -113,8 +113,9 @@ initFrame:SetScript("OnEvent", function(self)
         parent._showRowDivider = true
         -- Our own tracker frame is the one in use (latched until reload).
         local CUSTOM = ns.UseCustomTracker()
-        -- The EUI Quest Tracker page (WoW Forever); any other build of this
-        -- function is Blizzard's tracker's page.
+        local FOREVER = EllesmereUI.IS_FOREVER
+        -- The EUI Quest Tracker page; any other build of this function is
+        -- Blizzard's tracker's page.
         local EUI_TAB = pageName == PAGE_EUI
         -- The EUI tracker's own rows grey out while it is not the one in use.
         local function Off() return not CUSTOM end
@@ -405,7 +406,7 @@ initFrame:SetScript("OnEvent", function(self)
                 local texValues, texOrder = EllesmereUI.GetBorderTextureDropdown()
                 local borderRow
                 borderRow, h = W:DualRow(parent, y,
-                    { type="dropdown", text="Border Style",
+                    { type="dropdown", text="Border Style", undoDeep=true,
                       values=texValues, order=texOrder,
                       getValue=function() return Cfg("bgBorderTexture") or "solid" end,
                       setValue=function(v)
@@ -597,10 +598,14 @@ initFrame:SetScript("OnEvent", function(self)
         local function BuildQuestText()
             _, h = W:SectionHeader(parent, "QUEST TEXT", y); y = y - h
 
-            -- Font | Quest Status Colors (Completed and Focused, both always
-            -- live: formerly Completed Color and Focused Color)
+            -- Font | Quest Status Colors (Completed and Focused: formerly
+            -- Completed Color and Focused Color; its cog turns either off, which
+            -- greys that swatch)
             local fontValues, fontOrder = EllesmereUI.BuildFontDropdownData()
-            _, h = W:DualRow(parent, y,
+            local function FocusColorOff() return Cfg("hideFocusColor") == true end
+            local function DoneColorOff() return Cfg("hideCompletedColor") == true end
+            local colorRow
+            colorRow, h = W:DualRow(parent, y,
                 { type="dropdown", text="Font", undoDeep=true,
                   values=fontValues, order=fontOrder,
                   getValue=function() return Cfg("font") or "__global" end,
@@ -619,10 +624,29 @@ initFrame:SetScript("OnEvent", function(self)
                 { type="multiSwatch", text="Quest Status Colors",
                   swatches = {
                     { tooltip = "Completed", hasAlpha = false,
+                      disabled = DoneColorOff, disabledTooltip = "Disable Completed Color",
+                      requireState = "disabled",
                       getValue = ColorGetter(DONE_KEYS, DONE_DEFAULT), setValue = ColorSetter(DONE_KEYS) },
                     { tooltip = "Focused", hasAlpha = false,
+                      disabled = FocusColorOff, disabledTooltip = "Disable Focused Color",
+                      requireState = "disabled",
                       getValue = ColorGetter(FOCUS_KEYS, FOCUS_DEFAULT), setValue = ColorSetter(FOCUS_KEYS) },
                   } })
+            EllesmereUI.BuildInlineCog(colorRow._rightRegion, {
+                title = "Quest Status Colors",
+                rows = {
+                    { type="toggle", label="Disable Completed Color",
+                      get=DoneColorOff,
+                      set=function(v)
+                          Set("hideCompletedColor", v); RefreshAll(); EllesmereUI:RefreshPage()
+                      end },
+                    { type="toggle", label="Disable Focused Color",
+                      get=FocusColorOff,
+                      set=function(v)
+                          Set("hideFocusColor", v); RefreshAll(); EllesmereUI:RefreshPage()
+                      end },
+                },
+            })
             y = y - h
 
             local titleSizeCfg = { type="slider", text="Title Text Size",
@@ -881,7 +905,7 @@ initFrame:SetScript("OnEvent", function(self)
 
             -- Quest Icons (owner 2026-11-29; its own key, not Blizzard's
             -- tracker's Show Quest Icons): None / Blizzard (the default) /
-            -- Dynamic (the progress ring) | Quest Click Behavior (owner
+            -- Map Style / Dynamic (the progress ring) | Quest Click Behavior (owner
             -- 2026-12-01; its own key, customQuestClick, so a saved choice of
             -- the removed Quest Click is never read): Open Quest Details /
             -- Open Quest Log (the default; through Blizzard's header, out of
@@ -890,8 +914,8 @@ initFrame:SetScript("OnEvent", function(self)
                 { type="dropdown", text="Quest Icons",
                   tooltip="Dynamic fills each quest's ring with its progress.",
                   disabled=Off, disabledTooltip=OFF_TIP,
-                  values={ none = "None", blizzard = "Blizzard", dynamic = "Dynamic" },
-                  order={ "none", "blizzard", "dynamic" },
+                  values={ none = "None", blizzard = "Blizzard", map = "Map Style", dynamic = "Dynamic" },
+                  order={ "none", "blizzard", "map", "dynamic" },
                   getValue=function() return Cfg("customQuestIcons") or "blizzard" end,
                   setValue=function(v) Set("customQuestIcons", v); RefreshAll() end },
                 { type="dropdown", text="Quest Click Behavior",

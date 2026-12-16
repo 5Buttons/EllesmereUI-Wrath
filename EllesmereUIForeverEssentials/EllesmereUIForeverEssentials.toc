@@ -4,7 +4,7 @@
 ## Group: EllesmereUI
 ## Notes: Essential tools for Wrath of the Lich King (3.3.5a).
 ## Author: Ellesmere
-## Version: 10.1.1
+## Version: 10.1.4
 ## Dependencies: EllesmereUI
 
 # Main Lua
@@ -14,7 +14,9 @@ EllesmereUIForeverEssentials.lua
 # EllesmereUI.LoadGameNames loads them through EllesmereUILocales.
 
 # General (junk items, simplified stats, gathering skill, map fade, active stance icon, map reveal, quest rewards)
+EllesmereUIForeverEssentials_SyncActionBars.lua
 EllesmereUIForeverEssentials_JunkItems.lua
+EllesmereUIForeverEssentials_Restock.lua
 EllesmereUIForeverEssentials_SimplifiedStats.lua
 EllesmereUIForeverEssentials_GatherSkill.lua
 EllesmereUIForeverEssentials_MapFade.lua

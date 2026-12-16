@@ -5,7 +5,7 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --  The options preview's shared data: the sample rosters and icon tables,
 --  and ns._previewInternals for the EUI_RaidFrames_Preview*.lua files behind
 --  it, which hold the preview itself (fake members, the tickers, the
---  real-frame overlay, the size preview). Loads behind the EUI_RaidFrames_*.lua
+--  real-frame overlay). Loads behind the EUI_RaidFrames_*.lua
 --  chain and reads it through ns and ns._internals.
 -------------------------------------------------------------------------------
 local _, ns = ...
@@ -16,7 +16,7 @@ if not I or I.broken then return end
 
 -------------------------------------------------------------------------------
 --  Options preview (fake raid members when options panel is open)
---  Shows ns.RF_PREVIEW_N (25) buttons with randomized class colors and names so the user
+--  Shows ns.PvRaidCount() buttons with randomized class colors and names so the user
 --  can see their settings applied without needing a real group.
 -------------------------------------------------------------------------------
 ns._PV_CLASS_TOKENS = EllesmereUI.CLASS_TOKEN_ORDER
@@ -51,6 +51,11 @@ ns._PV_DISPEL_DB_ICONS = {
 ns._PV_DEBUFF_ICONS = { 135813, 136139, 132090, 136197, 135849, 136188 }
 ns._pvActiveAuras = {}
 
+-- The raid preview's size (Preview Size, for the session): 20 unless picked.
+function ns.PvRaidCount()
+    return ns._previewRaidSize or 25 -- 3.3.5a: WotLK raids are 10/25
+end
+
 -- What the EUI_RaidFrames_Preview*.lua files share: each file adds the names
 -- later files re-import. previewActiveSetters and the list beside it: every file
 -- that reads one of these keeps its own copy and adds a setter here; each
@@ -62,7 +67,7 @@ EllesmereUI.NewInternals(ns, "_previewInternals", {
     -- Created here: files that load ahead of CreatePreviewFrame and
     -- BuildPreviewRoles read them too.
     previewFrames = {},
-    previewClassTokens = {}, -- [1..25] class token per slot
+    previewClassTokens = {}, -- [slot] = class token
     previewActiveSetters = {}, previewContainerSetters = {},
 }, {
     SetPreviewActive = "previewActiveSetters", SetPreviewContainer = "previewContainerSetters",

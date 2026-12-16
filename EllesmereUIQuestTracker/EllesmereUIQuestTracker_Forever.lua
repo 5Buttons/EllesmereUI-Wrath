@@ -11,7 +11,6 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 -- this file).
 -------------------------------------------------------------------------------
 local _, ns = ...
-if EllesmereUI.IS_FOREVER ~= true and ns.TRACKER_DEV ~= true then return end   -- RETAIL TRACKER GATE
 local EQT = ns.EQT
 local function Cfg(k) return EQT.Cfg(k) end
 

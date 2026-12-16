@@ -55,6 +55,14 @@ local function GetFocusRGB()
     local c = EQT.DB()
     return c.focusR or 0.871, c.focusG or 0.251, c.focusB or 1.0
 end
+-- False under Disable Focused Color: the focused quest colors like any other.
+function EQT.FocusColorOn()
+    return EQT.DB().hideFocusColor ~= true
+end
+-- False under Disable Completed Color, likewise for a quest ready to turn in.
+function EQT.CompletedColorOn()
+    return EQT.DB().hideCompletedColor ~= true
+end
 local SUB_TRACKERS = {
     "ScenarioObjectiveTracker",
     "UIWidgetObjectiveTracker",
@@ -314,7 +322,9 @@ local function EnsureAccentDivider(header)
     end
     local tex = _headerDividers[header]
     if not tex then
-        tex = otf:CreateTexture(nil, "OVERLAY")
+        -- Under our own tracker Blizzard's tracker is alpha 0: the kept
+        -- modules' dividers draw on a frame of ours (EQT.dividerHost).
+        tex = (EQT.dividerHost or otf):CreateTexture(nil, "OVERLAY")
         _headerDividers[header] = tex
     end
     tex:ClearAllPoints()
@@ -834,7 +844,7 @@ local function ApplyFocusHighlight(block)
     local fs = GetBlockTitleFS(block)
     if not fs then return end
     local qID     = (type(block.id) == "number") and block.id or nil
-    local isFocus = qID and (qID == GetSuperTrackedIDCached())
+    local isFocus = qID and EQT.FocusColorOn() and (qID == GetSuperTrackedIDCached())
     local isDone  = qID and C_QuestLog and C_QuestLog.IsComplete
                     and C_QuestLog.IsComplete(qID)
     -- With Title Difficulty Colors off, a code Blizzard wrote while it was on
@@ -844,7 +854,7 @@ local function ApplyFocusHighlight(block)
     local r, g, b
     if isFocus then
         r, g, b = GetFocusRGB()
-    elseif isDone then
+    elseif isDone and EQT.CompletedColorOn() then
         r, g, b = GetCompletedRGB()
     else
         -- On: the quest's difficulty color, for a title Blizzard has not set
@@ -1785,6 +1795,40 @@ function EQT.SetKept(on, again)
         ns.CombatQueue.Defer("EQT_Kept", function() EQT.SetKept(_kept, true) end)
     end
     return _kept
+end
+
+-- A kept header's minimize button draws nothing: under our tracker the
+-- module cannot be collapsed (EQT.SetKept leaves the button muted). Its
+-- state textures are emptied with SetTexture("") as StripTextures empties
+-- header art, never through alpha; Blizzard puts the art back with SetAtlas
+-- (a header's SetCollapsed), so every pass asks whether one is drawn again.
+local function BlankTexture(tex)
+    if tex and (tex:GetAtlas() or tex:GetTexture()) then tex:SetTexture("") end
+end
+local function BlankMinimize(header)
+    local btn = header.MinimizeButton
+    if not btn then return end
+    BlankTexture(btn:GetNormalTexture())
+    BlankTexture(btn:GetPushedTexture())
+    BlankTexture(btn:GetHighlightTexture())
+    BlankTexture(btn:GetDisabledTexture())
+end
+
+-- The kept modules' headers under our own tracker (retail), dressed as the
+-- skin dresses them on Blizzard's tracker: the header look and the divider
+-- under it, and nothing inside the module (SharesWidgetPool); no minimize
+-- button. dividersOnly: the dividers alone, after a layout change (shown,
+-- placed and colored again).
+function EQT.SkinKeptHeaders(dividersOnly)
+    for i = 1, 2 do
+        local module
+        if i == 1 then module = _G.ScenarioObjectiveTracker else module = _G.UIWidgetObjectiveTracker end
+        local header = module and module.Header
+        if header then
+            if dividersOnly then EnsureAccentDivider(header) else SkinHeader(header) end
+            BlankMinimize(header)
+        end
+    end
 end
 
 -------------------------------------------------------------------------------

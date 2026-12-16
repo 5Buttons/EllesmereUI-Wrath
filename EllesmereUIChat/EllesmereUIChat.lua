@@ -15,7 +15,7 @@ if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gat
 --    - Copy Chat button + session history (own message store)
 -------------------------------------------------------------------------------
 local addonName, ns = ...
-if not (EllesmereUI and EllesmereUI._ModuleNS and EllesmereUI.NewInternals and EllesmereUI.NewCombatQueue and EllesmereUI.PadGamepadUI and EllesmereUI.Gradient and EllesmereUI.GetBorderGradientPainter and EllesmereUI.GradientEndColor and EllesmereUI.RoundCorners and EllesmereUI.RoundedRadiusCap) then EUI_CLIENT_BLOCKED = true; return end -- stale-parent guard: a partially updated install (old parent, new child) goes dormant via the line-1 failsafe instead of erroring (the panel and tab backgrounds paint their gradients through Gradient, and the panel border its gradient through GetBorderGradientPainter; the panel border's and the selected tab's Gradient ends follow their End mode through GradientEndColor; the panel's Corner Radius rounds through RoundCorners, capped by RoundedRadiusCap)
+if not (EllesmereUI and EllesmereUI._ModuleNS and EllesmereUI.NewInternals and EllesmereUI.NewCombatQueue and EllesmereUI.PadGamepadUI and EllesmereUI.Gradient and EllesmereUI.GetBorderGradientPainter and EllesmereUI.GradientEndColor and EllesmereUI.RoundCorners and EllesmereUI.RoundedRadiusCap and EllesmereUI.ApplyModuleFontFamily) then EUI_CLIENT_BLOCKED = true; return end -- stale-parent guard: a partially updated install (old parent, new child) goes dormant via the line-1 failsafe instead of erroring (the panel and tab backgrounds paint their gradients through Gradient, and the panel border its gradient through GetBorderGradientPainter; the panel border's and the selected tab's Gradient ends follow their End mode through GradientEndColor; the panel's Corner Radius rounds through RoundCorners, capped by RoundedRadiusCap)
 EllesmereUI._ModuleNS[addonName] = ns  -- LOD options files read this module ns via the registry
 ns.CombatQueue = EllesmereUI.NewCombatQueue(CreateFrame("Frame"))
 local EUI = _G.EllesmereUI
@@ -155,6 +155,8 @@ local CHAT_DEFAULTS = {
             abbreviateChannels = true,  -- same key as live: saved settings carry over
             abbreviateChannelLetters = false,  -- world channels as letters (Ge, T, LD, WD, LFG) instead of their numbers
             classColorNames = true,
+            lootRollResultsOnly = false,  -- in dungeons/raids, hide every loot roll line but the result
+            lootRollShowDrops = false,  -- with it on, keep the "[Loot]: [item]" line that opens a roll
             classColorChatter = true,  -- the sender's name keeps the game's class colors (read ~= false)
             hideSidebarBg = false,
             sidebarIconScale = 1.0,

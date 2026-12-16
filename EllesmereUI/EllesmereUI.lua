@@ -3612,7 +3612,7 @@ end
 -------------------------------------------------------------------------------
 --  Slash commands
 -------------------------------------------------------------------------------
-EllesmereUI.VERSION = "10.1.3"
+EllesmereUI.VERSION = "10.1.4"
 
 -- Register this addon's version into a shared global table (taint-free at load time)
 if not _G._EUI_AddonVersions then _G._EUI_AddonVersions = {} end
@@ -5025,6 +5025,11 @@ initFrame:SetScript("OnEvent", function(self, event)
                     if right then
                         local short = string.format("%s %d", ITEM_LEVEL_ABBR or "iLvl", ilvl) .. suffix
                         local cur = right:IsShown() and right:GetText() or nil
+                        -- Chat link tooltips: blank spacer keeps the text left of the close button.
+                        local close = tooltip.CloseButton
+                        if close and close.IsShown and close:IsShown() then
+                            short = short .. "|TInterface\\Common\\spacer:1:16|t"
+                        end
                         if not cur or cur == "" or cur == short then
                             right:SetText(short)
                             right:SetTextColor(r, g, b)

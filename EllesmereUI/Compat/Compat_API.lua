@@ -240,6 +240,7 @@ Def("GetSpecializationInfoForClassID", function(classID, index)
     return id, name, desc, icon, role, false, true
 end)
 Def("GetLootSpecialization", retZero)
+Def("GetNumSpecGroups", function() return GetNumTalentGroups(false, false) end)
 Def("SetLootSpecialization", noop)
 do
     local SI = NS("C_SpecializationInfo")
@@ -248,6 +249,7 @@ do
     SI.GetNumSpecializationsForClassID = EUI_ENV.GetNumSpecializationsForClassID
     SI.CanPlayerUseTalentSpecUI = retFalse
     SI.IsInitialized = function() return true end
+    SI.GetActiveSpecGroup = function() return GetActiveTalentGroup(false, false) end
 end
 
 --------------------------------------------------------------------------------
@@ -620,6 +622,11 @@ local function SpellName(spell)
 end
 
 local CSpell = NS("C_Spell")
+-- PickupSpell takes a book slot or "Name(Rank N)", never an ID.
+function CSpell.PickupSpell(spell)
+    local name, rank = GetSpellInfo(spell)
+    if name then PickupSpell(rank and rank ~= "" and name .. "(" .. rank .. ")" or name) end
+end
 function CSpell.GetSpellInfo(spell)
     if spell == nil then return nil end
     local name, rank, icon, cost, isFunnel, powerType, castTime, minRange, maxRange = GetSpellInfo(spell)
@@ -859,6 +866,7 @@ end
 CItem.GetItemQualityByID = function(id) return (select(3, GetItemInfo(id))) end
 CItem.GetItemMaxStackSizeByID = function(id) return (select(8, GetItemInfo(id))) end
 CItem.GetItemCount = function(...) return GetItemCount(...) end
+CItem.PickupItem = function(item) PickupItem(item) end
 CItem.GetItemSpell = function(item) return GetItemSpell(item) end
 CItem.GetItemCooldown = function(id) return GetItemCooldown(ItemID(id)) end
 CItem.IsUsableItem = function(item) return IsUsableItem(item) end
@@ -881,6 +889,7 @@ CItem.GetItemFamily = function(item) return GetItemFamily(item) end
 -- index (GetEquipmentSetInfo), stable until a set is added or removed.
 local CEquip = NS("C_EquipmentSet")
 CEquip.GetNumEquipmentSets = function() return GetNumEquipmentSets() end
+CEquip.PickupEquipmentSet = function(id) PickupEquipmentSet(id) end
 CEquip.GetEquipmentSetIDs = function()
     local ids = {}
     for i = 1, GetNumEquipmentSets() do ids[i] = i end
@@ -1000,6 +1009,14 @@ CCont.GetContainerItemPurchaseInfo = function(bag, slot, isEquipped)
         refundSeconds = refundSec,
     }
 end
+Def("GetMerchantItemID", function(index) return ItemID(GetMerchantItemLink(index)) end)
+NS("C_MerchantFrame").GetItemInfo = function(index)
+    local name, texture, price, stackCount, numAvailable, isPurchasable, extendedCost = GetMerchantItemInfo(index)
+    if not name then return nil end
+    return { name = name, texture = texture, price = price, stackCount = stackCount, numAvailable = numAvailable,
+        isPurchasable = isPurchasable, isUsable = isPurchasable, hasExtendedCost = extendedCost and true or false }
+end
+NS("C_PaperDollInfo").AmmoNeeded = function() return true end
 -- C_MerchantFrame.SellAllJunkItems: every grey with a sell price in the bags,
 -- sold one by one (UseContainerItem with a merchant open sells).
 Stub("C_MerchantFrame", "SellAllJunkItems", function()

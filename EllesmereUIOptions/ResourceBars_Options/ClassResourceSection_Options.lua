@@ -1150,6 +1150,7 @@ function ns.ERB_BuildClassResourceSection(parent, y, ctx)
         end
 
         -- Vengeance soul fragments and the Prot Ignore Pain bar are SECRET values, so recoloring text cannot work there
+        local ES_CEILING_TIP = "Brewmaster Monk Extended Stagger Bar is on: its Scale decides how far the bar fills."
         local TI_BLOCK_TIP = "Not available for this spec: Vengeance soul fragments and the Protection Ignore Pain bar use secret values that can't be read into a text color, so recoloring the text would have no effect."
         local function HasSpec(ent, id)
             local ids = ent and ent.specIDs
@@ -1326,6 +1327,8 @@ function ns.ERB_BuildClassResourceSection(parent, y, ctx)
                 -- "Recolor text instead" no-ops for secret resources (Vengeance soul fragments, Prot Ignore Pain bar)
                 if isVengeance or (isIgnorePain and c.protIgnorePainBar) then r.textBlock = EllesmereUI.L(TI_BLOCK_TIP) end
                 r.barInput = isStagger
+                -- Extended Stagger's Scale owns the ceiling; the stored value returns when it is off
+                if isStagger and c.brewExtendedStaggerBar then r.barBlock = EllesmereUI.L(ES_CEILING_TIP) end
             end,
         })
     end
