@@ -1965,6 +1965,8 @@ ns.nameOnly335 = setmetatable({}, { __mode = "k" }) -- on ns, as the 335 helpers
 -- (NameOnlyColor335 below; the keeper restores it after the client's own writes)
 -- (on ns: this file is at the 200-locals limit)
 ns.nameColor335 = setmetatable({}, { __mode = "k" })
+ns.parts335Holder = CreateFrame("Frame")
+ns.parts335Holder:Hide()
 function ns.NP_NativeParts335(uf, hide)
     local parts = uf and uf.nativeParts335
     if not parts then return end
@@ -1978,7 +1980,9 @@ function ns.NP_NativeParts335(uf, hide)
     end
     for i = 1, #parts do
         local part = parts[i]
-        if part and part.SetAlpha then part:SetAlpha(hide and 0 or 1) end
+        -- if part and part.SetAlpha then part:SetAlpha(hide and 0 or 1) end
+        -- by parent: a texture's alpha is its vertex alpha, which the client rewrites on every cast start
+        if part and part ~= uf then part:SetParent(hide and ns.parts335Holder or uf) end
     end
 end
 

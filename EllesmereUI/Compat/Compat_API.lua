@@ -1776,6 +1776,12 @@ local function NativeUnitFrame(plate)
         local health, cast = plate:GetChildren()
         local threat, border, castBorder, castShield, castIcon, highlight, name, level, boss, raid, elite
             = plate:GetRegions()
+        -- !!!_VirtualPlates got here first: the parts sit in its frame, listed on the plate (children, then the regions)
+        if not threat and rawget(plate, 1) then
+            local n = #plate
+            health, cast = plate[1], plate[2]
+            threat, border, castBorder, castShield, castIcon, highlight, name, level, boss, raid, elite = unpack(plate, n - 10, n)
+        end
         for _, part in ipairs({ health, cast, threat, border, castBorder, castShield, castIcon, highlight,
                                  name, level, boss, raid, elite }) do
             if part and part ~= uf then part:SetParent(uf) end
