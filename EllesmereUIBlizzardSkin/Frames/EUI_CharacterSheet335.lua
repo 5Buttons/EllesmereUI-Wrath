@@ -582,7 +582,8 @@ local function BuildTitles(parent)
     ]==]
     local pane, child = ListScroll(parent, "EUICharacterTitlesScroll")
     pane.buttons = {}
-    function pane.Update()
+    -- pending: the title just asked for (GetCurrentTitle changes only when the server answers)
+    function pane.Update(pending)
         local list = { { id = -1, name = PLAYER_TITLE_NONE or NONE } }
         for i = 1, GetNumTitles() do
             if IsTitleKnown(i) == 1 or IsTitleKnown(i) == true then
@@ -596,7 +597,8 @@ local function BuildTitles(parent)
             if a.id == -1 then return true elseif b.id == -1 then return false end
             return a.name < b.name
         end)
-        local current = GetCurrentTitle()
+        -- local current = GetCurrentTitle()
+        local current = type(pending) == "number" and pending or GetCurrentTitle()
         for i, entry in ipairs(list) do
             local b = pane.buttons[i]
             if not b then
@@ -1079,10 +1081,14 @@ local function Build()
     ev:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
     ev:RegisterEvent("KNOWN_TITLES_UPDATE")
     ev:RegisterEvent("EQUIPMENT_SETS_CHANGED")
-    ev:SetScript("OnEvent", function(_, event)
+    ev:RegisterEvent("UNIT_NAME_UPDATE") -- the server took the title (PaperDollFrame_OnEvent)
+    -- ev:SetScript("OnEvent", function(_, event)
+    ev:SetScript("OnEvent", function(_, event, unit)
         if not PaperDollFrame:IsVisible() then return end
         if event == "PLAYER_EQUIPMENT_CHANGED" then
             UpdateSlots(); CS.UpdateStats()
+        elseif event == "UNIT_NAME_UPDATE" then
+            if unit == "player" and side.titles:IsShown() then side.titles.Update() end
         elseif event == "KNOWN_TITLES_UPDATE" then
             if side.titles:IsShown() then side.titles.Update() end
         elseif event == "EQUIPMENT_SETS_CHANGED" then
@@ -1092,8 +1098,9 @@ local function Build()
         end
     end)
     -- the title worn changes the name line: refresh the list's mark
-    hooksecurefunc("SetCurrentTitle", function()
-        if side.titles and side.titles:IsShown() then side.titles.Update() end
+    -- hooksecurefunc("SetCurrentTitle", function()
+    hooksecurefunc("SetCurrentTitle", function(id)
+        if side.titles and side.titles:IsShown() then side.titles.Update(id) end
     end)
 
     if PaperDollFrame:IsVisible() then
