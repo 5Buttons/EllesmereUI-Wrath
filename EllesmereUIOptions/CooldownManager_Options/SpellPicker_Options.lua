@@ -647,7 +647,7 @@ local function ShowSpellPicker(anchorFrame, barKey, slotIndex, excludeSet, onSel
         -- Per-icon settings: CD/utility bars get the full menu; buff-family bars get a
         -- buff-specific subset. custom_buff (Auras) bars excluded here (separate system).
         -- Override editing sessions: settings would leak outside the override, so Remove only.
-        if slotIndex and not isCustomBuff and not EllesmereUI.SpecOverrides_EditSessionActive() then
+        if slotIndex and not isCustomBuff and not false then -- 3.3.5a: no spec overrides; was EllesmereUI.SpecOverrides_EditSessionActive()
             local sd = ns.GetBarSpellData(barKey)
             -- Buff bars: the preview slot's own _previewSpellID is authoritative. The
             -- default buffs bar's preview maps to a MIXED list (Blizzard buffs +

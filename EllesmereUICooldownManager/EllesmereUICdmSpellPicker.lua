@@ -1,4 +1,5 @@
 if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
+local _G = EUI_ENV  -- 3.3.5a port: the viewer frames and C_CooldownViewer are env-private
 -------------------------------------------------------------------------------
 --  EllesmereUICdmSpellPicker.lua
 --  Interactive Preview Helpers (used by options spell picker): spell list
@@ -2659,7 +2660,7 @@ function ns.RemoveCDMBar(key)
             -- Deletion shifts every later bar's array index, so captured
             -- override paths into cdmBars.bars would point at the WRONG bars.
             -- Drop them all (users re-capture) -- honest beats corrupt.
-            EllesmereUI.SpecOverrides_OnCDMBarsRestructured()
+            -- EllesmereUI.SpecOverrides_OnCDMBarsRestructured()  -- 3.3.5a: no spec overrides
 
             -- Free all spells (don't ghost them): delete the bar's spell data
             -- from every spec of the ACTIVE profile only -- other profiles own

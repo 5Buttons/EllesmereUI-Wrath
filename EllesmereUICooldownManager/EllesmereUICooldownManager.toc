@@ -8,6 +8,26 @@
 ## Dependencies: EllesmereUI
 ## SavedVariables: EllesmereUICooldownManagerDB
 
+# 3.3.5a: stand-in for C_CooldownViewer and the four viewers, with the WotLK catalog
+# (EllesmereUI-wotlk fork, reused with understyx's permission)
+Compat\CooldownViewer.lua
+Compat\CDMData\Shared.lua
+Compat\CDMData\Items.lua
+Compat\CDMData\DeathKnight.lua
+Compat\CDMData\Warrior.lua
+Compat\CDMData\Paladin.lua
+Compat\CDMData\Hunter.lua
+Compat\CDMData\Rogue.lua
+Compat\CDMData\Priest.lua
+Compat\CDMData\Shaman.lua
+Compat\CDMData\Mage.lua
+Compat\CDMData\Warlock.lua
+Compat\CDMData\Druid.lua
+Compat\CDMData\ProcBuffs.lua
+Compat\CDMData\RaidBuffs.lua
+Compat\CDMData\Debuffs.lua
+# Compat\CDMData\SpecDefaults.lua  (the fork's layout defaults; 10.1.8 seeds bars from the viewer sets)
+
 # Main Lua
 EllesmereUICooldownManager.lua
 EUI_CDM_Store.lua
