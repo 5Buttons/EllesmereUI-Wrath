@@ -396,8 +396,11 @@ local function WirePopupEscape(popup, dimmer)
         TakeKeys(true)
         -- Relaxed Animations: the popup fades in as it opens, dropping into place
         -- with its dimmer (closing stays instant).
-        local M = EUI_NS._motion
-        if M then M.Arrive(dimmer, "menu") end
+        -- local M = EUI_NS._motion
+        -- if M then M.Arrive(dimmer, "menu") end
+        -- 3.3.5a: no fade-in; in game it ended at alpha 0 (dimmer and popup), so the popup never showed
+        dimmer:SetAlpha(1)
+        popup:SetAlpha(1)
     end)
     if dimmer:IsShown() then TakeKeys(true) end
     -- Controller Back takes the same route as Escape (modal popups swallow it).
