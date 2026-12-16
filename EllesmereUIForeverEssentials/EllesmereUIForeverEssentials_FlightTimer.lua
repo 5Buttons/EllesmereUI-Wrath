@@ -493,10 +493,30 @@ local function CreateBar()
     F.Place(bar)
 end
 
+-- 3.3.5a: no early exit, so no leave-button fade
+--[==[
+-- Blizzard's leave button repeats ours on a flight. Its shown state stays
+-- Blizzard's; only the alpha and mouse changed here are given back. The button
+-- is EditMode-managed, so the change waits for combat to end.
+local leaveFaded = false
+local function SyncLeaveButton()
+    local want = flight ~= nil and Get("earlyExit") and Get("hideLeave")
+    if want == leaveFaded then return end
+    if InCombatLockdown() then
+        EllesmereUI.CombatQueue.Defer("FlightTimerLeave", SyncLeaveButton)
+        return
+    end
+    leaveFaded = want
+    MainMenuBarVehicleLeaveButton:SetAlpha(want and 0 or 1)
+    MainMenuBarVehicleLeaveButton:EnableMouse(not want)
+end
+]==]
+
 local RefreshPreview -- the options preview's restyle; defined with it below
 
 local function ApplyStyle()
     if bar then StyleBar(bar, flight) end
+    -- SyncLeaveButton()
     RefreshPreview()
 end
 
@@ -535,6 +555,7 @@ end
 
 local function EndFlight()
     flight = nil
+    -- SyncLeaveButton()
     if ticker then ticker:Cancel(); ticker = nil end
     if bar then ShowBar(false) end
 end
@@ -627,6 +648,7 @@ local function StartFlight(yards, points, key)
     ArmTimer(bar, flight)
     ShowBar(true)
     StyleBar(bar, flight)
+    -- SyncLeaveButton()
     UpdateText()
     if not ticker then ticker = C_Timer.NewTicker(1, UpdateText) end
 end

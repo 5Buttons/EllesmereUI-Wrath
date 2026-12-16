@@ -1279,17 +1279,23 @@ initFrame:SetScript("OnEvent", function(self)
                 })
 
                 -- Gold Tracking and History's cog: Show Coins, the coins of the gold summary
+                local goldRows = {
+                    { type="dropdown", label="Show Coins", ddWidth=190,
+                      values={ gold="Only Gold", silver="Gold and Silver", copper="Gold, Silver and Copper" },
+                      order={ "gold", "silver", "copper" },
+                      get=function() return db.profile.bagGoldCoins end,
+                      set=function(v) db.profile.bagGoldCoins = v end },
+                }
+                goldRows[#goldRows + 1] = { type="dropdown", label="Factions", ddWidth=190,
+                    values={ faction="My Faction", all="All Factions" },
+                    order={ "faction", "all" },
+                    get=function() return EllesmereUI.GetGoldLedger().FactionMode() end,
+                    set=function(v) EllesmereUI.GetGoldLedger().SetFactionMode(v) end }
                 EllesmereUI.BuildInlineCog(iconsRow._rightRegion, {
                     disabled = function() return not EllesmereUI.GetGoldLedger().IsTracking() end,
                     disabledTooltip = "Gold Tracking and History",
                     title = "Gold Tracking Options",
-                    rows = {
-                        { type="dropdown", label="Show Coins", ddWidth=190,
-                          values={ gold="Only Gold", silver="Gold and Silver", copper="Gold, Silver and Copper" },
-                          order={ "gold", "silver", "copper" },
-                          get=function() return db.profile.bagGoldCoins end,
-                          set=function(v) db.profile.bagGoldCoins = v end },
-                    },
+                    rows = goldRows,
                 })
             end
 
