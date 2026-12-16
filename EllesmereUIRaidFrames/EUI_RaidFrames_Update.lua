@@ -672,7 +672,11 @@ ns._PaintButtonTail = function(button, d, s, unit)
         if s.showRaidMarker then
             local idx = GetRaidTargetIndex(unit)
             if idx then
-                if RAID_MARKER_TEXCOORDS[idx] then
+                -- 12.2 UNTAGGED [GetRaidTargetIndex]: once tagged, drop the IS_122 branch.
+                if EllesmereUI.IS_122 == true then
+                    EllesmereUI.SetRaidMarkerTexture(d.raidMarker, idx)
+                    d.raidMarker:Show()
+                elseif RAID_MARKER_TEXCOORDS[idx] then
                     local tc = RAID_MARKER_TEXCOORDS[idx]
                     d.raidMarker:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
                     d.raidMarker:Show()
@@ -1007,7 +1011,11 @@ ns._UpdateRaidMarkers = function()
         if d.raidMarker then
             local idx = GetRaidTargetIndex(unit)
             if idx then
-                if RAID_MARKER_TEXCOORDS[idx] then
+                -- 12.2 UNTAGGED [GetRaidTargetIndex]: once tagged, drop the IS_122 branch.
+                if EllesmereUI.IS_122 == true then
+                    EllesmereUI.SetRaidMarkerTexture(d.raidMarker, idx)
+                    d.raidMarker:Show()
+                elseif RAID_MARKER_TEXCOORDS[idx] then
                     local tc = RAID_MARKER_TEXCOORDS[idx]
                     d.raidMarker:SetTexCoord(tc[1], tc[2], tc[3], tc[4])
                     d.raidMarker:Show()
