@@ -1384,15 +1384,61 @@ local function HookTabTemplates()
     hooksecurefunc("PanelTemplates_DeselectTab", After)
 end
 
+-- 3.3.5 tab templates overlap their neighbours (FriendsFrameTab2 sits 15 px
+-- into Tab1, CharacterFrame's 16), so the flat blocks covered each other and
+-- the selected, lighter one reached into the next tab. Each block gives up its
+-- half of every overlap with the shown tab beside it, and its wash, underline,
+-- label and hit rect follow: the blocks meet in the middle of the overlap.
+-- Read from the laid-out positions (a hidden pet tab re-anchors its
+-- neighbours), again whenever a tab of the set moves, resizes, shows or hides.
+local function TrimTab(tab, l, r)
+    local d = WSkin.GetFFD(tab)
+    if not d.bg then return end
+    for _, t in ipairs({ d.bg, d.activeHL }) do
+        t:ClearAllPoints()
+        t:SetPoint("TOPLEFT", tab, "TOPLEFT", l, 0)
+        t:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -r, 0)
+    end
+    if d.underline then
+        d.underline:ClearAllPoints()
+        d.underline:SetPoint("BOTTOMLEFT", tab, "BOTTOMLEFT", l, 0)
+        d.underline:SetPoint("BOTTOMRIGHT", tab, "BOTTOMRIGHT", -r, 0)
+    end
+    if d.label then
+        d.label:ClearAllPoints()
+        d.label:SetPoint("CENTER", tab, "CENTER", (l - r) / 2, 0)
+    end
+    tab:SetHitRectInsets(l, r, 0, 0)
+end
+local function TrimSet(set)
+    local shown, trimL, trimR = {}, {}, {}
+    for _, t in ipairs(set) do
+        trimL[t], trimR[t] = 0, 0
+        if t:IsVisible() and t:GetLeft() then shown[#shown + 1] = t end
+    end
+    table.sort(shown, function(a, b) return a:GetLeft() < b:GetLeft() end)
+    for i = 1, #shown - 1 do
+        local a, b = shown[i], shown[i + 1]
+        local o = a:GetRight() - b:GetLeft()
+        if o > 0 and o < a:GetWidth() and math.abs(a:GetBottom() - b:GetBottom()) < 2 then
+            local half = math.floor(o / 2)
+            trimR[a], trimL[b] = half, o - half
+        end
+    end
+    for _, t in ipairs(set) do TrimTab(t, trimL[t], trimR[t]) end
+end
+
 local function Tabs(prefix)
     HookTabTemplates()
     if type(prefix) == "table" then
         for _, p in ipairs(prefix) do Tabs(p) end
         return
     end
+    local set = {}  -- 3.3.5a: this prefix's tabs, trimmed together (TrimSet)
     for i = 1, 8 do
         local tab = _G[prefix .. i]
         if not tab then break end
+        set[#set + 1] = tab
         local d = GetFFD(tab)
         -- The active tab gets a lighter block (the retail pack's look; the
         -- house underline alone hardly shows on these short tabs).
@@ -1412,9 +1458,17 @@ local function Tabs(prefix)
             if label then label:SetAlpha(0) end
             tab:HookScript("OnEnable", TabState)
             tab:HookScript("OnDisable", TabState)
+            -- 3.3.5a: re-trim the set after a layout change, once a frame
+            -- later (positions settle with the layout pass)
+            local retrim = WSkin.Debounce(function() TrimSet(set) end)
+            tab:HookScript("OnShow", retrim)
+            tab:HookScript("OnHide", retrim)
+            tab:HookScript("OnSizeChanged", retrim)
+            hooksecurefunc(tab, "SetPoint", retrim)
         end
         TabState(tab)
     end
+    TrimSet(set) -- 3.3.5a
 end
 
 local function SkinFrame(key, spec)
