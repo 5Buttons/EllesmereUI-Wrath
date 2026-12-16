@@ -750,6 +750,11 @@ local function BuildFrame()
             EllesmereUI._panelNudge = true
         end)
         EllesmereUI._panelMini = mini
+        -- 3.3.5a ignores texture sublevels: the shadow (plain art) drew over the bar and
+        -- hid its painted X. Shadow and bar sit in a frame below the mini, shadow lowest.
+        local miniBack = CreateFrame("Frame", nil, mini)
+        miniBack:SetAllPoints(mini)
+        miniBack:SetFrameLevel(math.max(0, mini:GetFrameLevel() - 1))
 
         -- Shadow: the panel shadow around the same corner (rows 24-135) and those
         -- rows flipped below, symmetric about the bar's middle; the cut end fades.
@@ -761,7 +766,8 @@ local function BuildFrame()
                 local x1 = (piece == 0) and 1314 or 1480
                 local top, bot = 24 / BG_HEIGHT, 136 / BG_HEIGHT
                 if half == 1 then top, bot = bot, top end
-                local t = mini:CreateTexture(nil, "BACKGROUND", nil, -8)
+                -- local t = mini:CreateTexture(nil, "BACKGROUND", nil, -8)
+                local t = miniBack:CreateTexture(nil, "BACKGROUND")
                 t:SetTexture(shadowFile)
                 t:SetTexCoord(x0 / BG_WIDTH, x1 / BG_WIDTH, top, bot)
                 t:SetSize(x1 - x0, 112)
@@ -771,11 +777,13 @@ local function BuildFrame()
         end
 
         -- Bar: canvas 1244-1403 x 101-157, then rows 101-113 flipped as its bottom edge.
-        local barTop = mini:CreateTexture(nil, "BACKGROUND", nil, 0)
+        -- local barTop = mini:CreateTexture(nil, "BACKGROUND", nil, 0)
+        local barTop = miniBack:CreateTexture(nil, "BORDER")
         barTop:SetSize(159, 57)
         barTop:SetPoint("TOPLEFT", mini, "TOPLEFT", 1244 - MX, -(101 - MY))
         barTop:SetTexCoord(1244 / BG_WIDTH, 1403 / BG_WIDTH, 101 / BG_HEIGHT, 158 / BG_HEIGHT)
-        local barCap = mini:CreateTexture(nil, "BACKGROUND", nil, 0)
+        -- local barCap = mini:CreateTexture(nil, "BACKGROUND", nil, 0)
+        local barCap = miniBack:CreateTexture(nil, "BORDER")
         barCap:SetSize(159, 13)
         barCap:SetPoint("TOPLEFT", mini, "TOPLEFT", 1244 - MX, -(158 - MY))
         barCap:SetTexCoord(1244 / BG_WIDTH, 1403 / BG_WIDTH, 114 / BG_HEIGHT, 101 / BG_HEIGHT)
@@ -798,7 +806,8 @@ local function BuildFrame()
         tbox.Hover(miniClose, mini, MX, MY, 0)
 
         -- Badge: a thin ring (a disc 2 units wider behind it) and the emblem square.
-        local ring = mini:CreateTexture(nil, "ARTWORK", nil, 0)
+        -- local ring = mini:CreateTexture(nil, "ARTWORK", nil, 0)
+        local ring = mini:CreateTexture(nil, "BORDER") -- 3.3.5a: a layer, not a sublevel, keeps it under the logo
         ring:SetSize(H + 4, H + 4)
         ring:SetPoint("CENTER", mini, "TOPLEFT", H / 2, -H / 2)
         local ringMask = mini:CreateMaskTexture()
@@ -808,7 +817,8 @@ local function BuildFrame()
         local badge = mini:CreateTexture(nil, "ARTWORK", nil, 1)
         badge:SetSize(H, H)
         badge:SetPoint("TOPLEFT", mini, "TOPLEFT", 0, 0)
-        local badgeOv = mini:CreateTexture(nil, "ARTWORK", nil, 2)
+        -- local badgeOv = mini:CreateTexture(nil, "ARTWORK", nil, 2)
+        local badgeOv = mini:CreateTexture(nil, "OVERLAY")
         local badgeMask = mini:CreateMaskTexture()
         badgeMask:SetTexture(MASK, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
         badgeMask:SetSize(H * 128 / 104, H * 128 / 104)
