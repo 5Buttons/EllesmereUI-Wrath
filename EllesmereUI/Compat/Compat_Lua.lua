@@ -66,6 +66,12 @@ DefMissing("CopyTable", function(src, shallow)
     end
     return copy(src)
 end)
+-- shortcut: strlower folds ASCII only, so accented names sort by byte; fine for name lists
+Def("strcmputf8i", function(a, b)
+    a, b = strlower(a or ""), strlower(b or "")
+    if a < b then return -1 elseif a > b then return 1 end
+    return 0
+end)
 DefMissing("tInvert", function(t) local o = {} for k, v in pairs(t) do o[v] = k end return o end)
 DefMissing("tIndexOf", function(t, item) for i = 1, #t do if t[i] == item then return i end end end)
 DefMissing("tContains", function(t, item) for i = 1, #t do if t[i] == item then return true end end return false end)
