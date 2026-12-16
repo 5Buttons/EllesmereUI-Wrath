@@ -4351,6 +4351,21 @@ initFrame:SetScript("OnEvent", function(self)
 
         _, h = W:SectionHeader(parent, "GLOBAL SETTINGS", y); y = y - h
         local db = EllesmereUIDB
+        -- 3.3.5a: Window Look (EllesmereUI.ModernWindows); the windows install at load, so a change reloads
+        _, h = W:DualRow(parent, y,
+            { type = "dropdown", text = "Window Look", noUndo = true,
+              tooltip = "EllesmereUI: Blizzard's own WotLK windows in the flat EllesmereUI skin, with EllesmereUI's character sheet. Modern: the Dragonflight spell book, talents and Mounts & Pets, with retail's micro menu, bag bar, game menu and scroll bars. Reloads the UI.",
+              values = { eui = "EllesmereUI", modern = "Modern" }, order = { "eui", "modern" },
+              getValue = function() return db.modernWindows and "modern" or "eui" end,
+              setValue = function(v)
+                  if (v == "modern") == (db.modernWindows == true) then return end
+                  EllesmereUI:ShowConfirmPopup({
+                      title = "Window Look", message = "Changing the window look reloads your UI.",
+                      confirmText = "Reload", cancelText = "Cancel", reload = true,
+                      onConfirm = function() db.modernWindows = (v == "modern") or nil end,
+                      onCancel = function() EllesmereUI:RefreshPage() end,
+                  })
+              end }, nil);  y = y - h
         local function borderOff() return not db.blizzWinBorderTexture end
         local function refreshBorder()
             ns.AdoptForeverLootBorder()

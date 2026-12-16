@@ -45,6 +45,7 @@ local FOOT_H, FOOT_PAD = 48, 8
 -- skin their windows, Blizzard Style and Classic WoW UI keep Blizzard's.
 local function NaturalSide(style)
     if style == "blizzard" or style == "classic" then return "blizzard" end
+    if EllesmereUIDB and EllesmereUIDB.modernWindows then return "modern" end -- 3.3.5a: Window Look Modern
     return "eui"
 end
 
@@ -474,7 +475,8 @@ W.Register({
         local PP = (ctx and ctx.PP) or EllesmereUI.PanelPP
         local font = (ctx and ctx.font) or EllesmereUI.EXPRESSWAY
         local areaW, areaH = (ctx and ctx.W) or 880, (ctx and ctx.H) or 520
-        local cardW = math.min(CARD_W_MAX, math.floor((areaW - CARD_GAP - 2 * SIDE_PAD) / 2))
+        -- local cardW = math.min(CARD_W_MAX, math.floor((areaW - CARD_GAP - 2 * SIDE_PAD) / 2))
+        local cardW = math.min(CARD_W_MAX, math.floor((areaW - 2 * CARD_GAP - 2 * SIDE_PAD) / 3)) -- 3.3.5a: + Modern
         local stageH = math.max(STAGE_H_MIN, math.min(STAGE_H_MAX, areaH - CARDS_TOP - CARD_EXTRA_H - FOOT_H))
         -- BuildStyleCards' stage is its card less 26 units (13 a side).
         local stageW = cardW - 26
@@ -493,12 +495,18 @@ W.Register({
                   title = "EllesmereUI Windows", tag = "MODERN DARK THEME",
                   caption = "Every Blizzard window, from your character sheet to the vendor, in EllesmereUI's dark, flat look.",
                   draw = function(stage) DrawWindowArt(stage, "eui", stageW, stageH, teal, font) end },
+                -- 3.3.5a: the Dragonflight windows (EllesmereUI.ModernWindows); shortcut: previews the flat window, give it its own art if wanted
+                { key = "modern", r = teal.r, g = teal.g, b = teal.b,
+                  title = "Modern Windows", tag = "DRAGONFLIGHT ART",
+                  caption = "The modern spell book, talents and Mounts & Pets, with retail's micro menu, bag bar, game menu and scroll bars.",
+                  draw = function(stage) DrawWindowArt(stage, "eui", stageW, stageH, teal, font) end },
                 { key = "blizzard", r = GOLD_R, g = GOLD_G, b = GOLD_B,
                   title = "Blizzard's Own Windows", tag = "BLIZZARD ART",
                   caption = "Every window keeps Blizzard's own frames and art. The character sheet keeps EllesmereUI's extra details.",
                   draw = function(stage) DrawWindowArt(stage, "blizzard", stageW, stageH, teal, font) end },
             },
-            buttonText = { eui = "Use EllesmereUI Windows", blizzard = "Use Blizzard's Windows" },
+            -- buttonText = { eui = "Use EllesmereUI Windows", blizzard = "Use Blizzard's Windows" },
+            buttonText = { eui = "Use EllesmereUI Windows", modern = "Use Modern Windows", blizzard = "Use Blizzard's Windows" },
             -- The picked card wears the accent, the other light gray (as the
             -- Motion and Theme steps' cards).
             stateColors = true,
@@ -544,7 +552,11 @@ W.Register({
         local setAll = EllesmereUI.SetAllBlizzWindowSkins
         if not setAll then return end
         local side = state.windows
-        if not picked or (side ~= "eui" and side ~= "blizzard") then side = NaturalSide(state.style) end
-        setAll(side == "eui")
+        -- if not picked or (side ~= "eui" and side ~= "blizzard") then side = NaturalSide(state.style) end
+        -- setAll(side == "eui")
+        if not picked or (side ~= "eui" and side ~= "modern" and side ~= "blizzard") then side = NaturalSide(state.style) end
+        setAll(side ~= "blizzard")
+        -- 3.3.5a: Window Look; the wizard's Finish reloads, the windows install at load
+        if picked and EllesmereUIDB then EllesmereUIDB.modernWindows = (side == "modern") or nil end
     end,
 })

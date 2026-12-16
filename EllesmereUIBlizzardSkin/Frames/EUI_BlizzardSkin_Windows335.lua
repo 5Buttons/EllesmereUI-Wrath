@@ -965,7 +965,15 @@ local WINDOWS = {
     { key = "stable", frames = {
         { "PetStableFrame", STD, title = { "PetStableTitleLabel" } } } },
     { key = "playerspells", frames = {
-        { "SpellBookFrame", STD, tabs = "SpellBookFrameTabButton", title = { "SpellBookTitleText" } } } },
+        -- { "SpellBookFrame", STD, tabs = "SpellBookFrameTabButton", title = { "SpellBookTitleText" } } } },
+        { "SpellBookFrame", STD, tabs = "SpellBookFrameTabButton", title = { "SpellBookTitleText" },
+          -- the rank text is SubSpellFont's parchment brown; Blizzard never recolours it
+          after = function()
+              for i = 1, (SPELLS_PER_PAGE or 12) do
+                  local fs = _G["SpellButton" .. i .. "SubSpellName"]
+                  if fs then fs:SetTextColor(0.7, 0.7, 0.7) end
+              end
+          end } } },
     -- DragonUI's talent window (Frames\Talents), built at login by its shim's engine entry.
     { key = "playerspells", frames = {
         { "EUI_TalentFrame", { 0, 0, 0, 0 }, tabs = "EUI_TalentFrameTab", title = { "EUI_TalentFrameTitleText" } },
@@ -1059,7 +1067,8 @@ local WINDOWS = {
           art = { "ui-lfr-frame" } } } },
     { key = "gamemenu", frames = {
         { "GameMenuFrame", nil, art = { "dialogbox-header" }, backdrops = true,
-          after = function(f) return GameMenuBig(f) end },
+          -- after = function(f) return GameMenuBig(f) end },
+          after = function(f) if EllesmereUI.ModernWindows() then return GameMenuBig(f) end end }, -- 3.3.5a: Modern's
         -- the AddOn list (EUI_AddonManager335.lua builds it at load)
         { "EUIAddonListFrame", { 0, 0, 0, 0 }, title = { "EUIAddonListFrameTitleText" } } } },
 }
@@ -1179,8 +1188,8 @@ end
 
 -- Slider scroll bar (UIPanelScrollBarTemplate): the knob kept as the drag
 -- handle (alpha 0) under a slim bar of ours, arrows as page blocks.
---[==[ (2026-12-10: retail's minimal bar below)
-local function ScrollBar(sb)
+-- (2026-12-10: retail's minimal bar below; this flat one again for Window Look EllesmereUI)
+local function ScrollBarFlat(sb)
     local d = GetFFD(sb)
     if d.done then return end
     d.done = true
@@ -1200,7 +1209,6 @@ local function ScrollBar(sb)
         ArrowButton(_G[name .. "ScrollDownButton"], DOWN)
     end
 end
-]==]
 
 -- Retail's minimal scroll bar (wish 2026-12-10) on the 3.3.5 slider: an 8 px
 -- track with round caps, a thumb sized to the visible share, the small
@@ -1311,6 +1319,7 @@ local function ScrollBar(sb)
 end
 -- for windows of ours the sweep does not walk (named addon frames count as
 -- foreign there): EUI_Collections335 / EUI_AddonManager335
+if not EllesmereUI.ModernWindows() then ScrollBar = ScrollBarFlat end -- 3.3.5a: retail's bar is Modern's
 ns.ScrollBar335 = ScrollBar
 
 local function IsInputBox(eb)
@@ -1530,8 +1539,7 @@ end
 -------------------------------------------------------------------------------
 -- 2026-12-09: replaced by the retail art below (the user: retail and WoW
 -- Forever show Blizzard's modern micro menu and bag bar even with the classic
--- look). The flat boxes, kept for reference:
---[==[
+-- look). The flat boxes, again for Window Look EllesmereUI (the retail art is Modern's):
 local Theme = WSkin.Theme
 local MICRO = { "CharacterMicroButton", "SpellbookMicroButton", "TalentMicroButton",
     "AchievementMicroButton", "QuestLogMicroButton", "SocialsMicroButton",
@@ -1571,7 +1579,7 @@ local function Glyph(tex, box)
     tex:SetPoint("BOTTOMRIGHT", box, "BOTTOMRIGHT", -2, 2)
 end
 
-local function SkinMicro()
+local function SkinMicroFlat()
     for _, name in ipairs(MICRO) do
         local btn = _G[name]
         if btn then
@@ -1594,7 +1602,7 @@ end
 -- normal texture: it gets a box like a micro button.
 local BAGS = { "MainMenuBarBackpackButton", "CharacterBag0Slot", "CharacterBag1Slot",
     "CharacterBag2Slot", "CharacterBag3Slot" }
-local function SkinBags()
+local function SkinBagsFlat()
     for _, name in ipairs(BAGS) do
         local btn = _G[name]
         local icon = _G[name .. "IconTexture"]
@@ -1622,7 +1630,6 @@ local function SkinBags()
     end
 end
 
-]==]
 
 -------------------------------------------------------------------------------
 --  Retail art (DragonUI's 3.3.5 exports of retail's UIMicroMenu2x and
@@ -1946,6 +1953,9 @@ local function SkinBags()
     if dock then dock:SetSize(50 + 14 + 4 * 28 + 3 * 6, 50) end
 end
 
-WSkin.RegisterWindow({ key = "micromenu", apply = WSkin.WindowCallback("micromenu", SkinMicro) })
-WSkin.RegisterWindow({ key = "bagbar", apply = WSkin.WindowCallback("bagbar", SkinBags) })
+-- WSkin.RegisterWindow({ key = "micromenu", apply = WSkin.WindowCallback("micromenu", SkinMicro) })
+-- WSkin.RegisterWindow({ key = "bagbar", apply = WSkin.WindowCallback("bagbar", SkinBags) })
+local modern = EllesmereUI.ModernWindows()
+WSkin.RegisterWindow({ key = "micromenu", apply = WSkin.WindowCallback("micromenu", modern and SkinMicro or SkinMicroFlat) })
+WSkin.RegisterWindow({ key = "bagbar", apply = WSkin.WindowCallback("bagbar", modern and SkinBags or SkinBagsFlat) })
 end  -- 3.3.5 window packs

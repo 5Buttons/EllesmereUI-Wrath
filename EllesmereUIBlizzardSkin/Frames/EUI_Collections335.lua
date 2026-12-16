@@ -29,6 +29,7 @@ local ADDON_NAME, ns = ...
 
 local WSkin = ns.WSkin
 if not (WSkin and WSkin.RegisterWindow) then return end
+if not EllesmereUI.ModernWindows() then return end -- Window Look EllesmereUI: Blizzard's 3.3.5 window, flat skin
 local Theme = WSkin.Theme
 
 local CO = {}

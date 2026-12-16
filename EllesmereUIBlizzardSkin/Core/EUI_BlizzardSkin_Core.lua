@@ -289,6 +289,14 @@ function EllesmereUI.GetBlizzWindowStyle(winKey)
     return "eui"
 end
 
+-- 3.3.5a: Window Look "Modern" (setup wizard, Blizzard Skins+): the Dragonflight windows -- DragonUI's
+-- spell book and talents, Mounts & Pets, the retail micro menu, bag
+-- bar, game menu and scroll bars. Off (the default): EUI's flat skin on the stock 3.3.5 windows,
+-- as EllesmereUI-wotlk. Read at load; a change reloads.
+function EllesmereUI.ModernWindows()
+    return EllesmereUIDB ~= nil and EllesmereUIDB.modernWindows == true
+end
+
 -- The pause menu's skin, its Window Skins card (gamemenu, owner 2026-11-30):
 -- "eui" while the card reads EllesmereUI (a saved Modern included), "off" at
 -- Blizz Default or under the kill switch. Read once at login by the pause

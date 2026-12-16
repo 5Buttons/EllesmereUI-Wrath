@@ -236,7 +236,8 @@ end })
 function DUI:RegisterModule() end
 
 function DUI:IsModuleEnabled(id)
-    return WSkin.GetStyle("playerspells") ~= "off"
+    -- return WSkin.GetStyle("playerspells") ~= "off"
+    return WSkin.GetStyle("playerspells") ~= "off" and EllesmereUI.ModernWindows() -- 3.3.5a: Modern windows only
 end
 
 function DUI:After(delay, fn)
