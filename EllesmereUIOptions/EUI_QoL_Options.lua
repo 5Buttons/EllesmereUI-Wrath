@@ -2234,9 +2234,44 @@ initFrame:SetScript("OnEvent", function(self)
             { type="label", text="" }
         );  y = y - h
 
+        local function knownItemsOff()
+            return not (EllesmereUIDB and EllesmereUIDB.tintKnownItems == true)
+        end
+        local knownItemsCfg = {
+            type="toggle", text="Tint Known Items",
+            tooltip="Colors recipes, mounts, toys, cosmetics and pets you already know or own, in bags, banks, vendors and the auction house.",
+            getValue=function()
+                return EllesmereUIDB and EllesmereUIDB.tintKnownItems == true
+            end,
+            setValue=function(v)
+                if not EllesmereUIDB then EllesmereUIDB = {} end
+                EllesmereUIDB.tintKnownItems = v
+                if EllesmereUI._applyTintKnownItems then EllesmereUI._applyTintKnownItems() end
+                EllesmereUI:RefreshPage()
+            end,
+        }
+        local knownItemsSwatch = { {
+            tooltip = "Known Item Tint Color",
+            disabled = knownItemsOff,
+            disabledTooltip = "Tint Known Items",
+            getValue = function() return EllesmereUI._GetKnownItemsColor() end,
+            setValue = function(r, g, b)
+                if not EllesmereUIDB then EllesmereUIDB = {} end
+                EllesmereUIDB.tintKnownItemsColor = { r = r, g = g, b = b }
+                if EllesmereUI._applyTintKnownItemsColor then
+                    EllesmereUI._applyTintKnownItemsColor()
+                end
+            end,
+        } }
+
         -- Bonus Roll Confirmation. Not offered on WoW Forever: no bonus rolls
         -- there, so the row is not built and the runtime block does not exist.
-         -- not IS_FOREVER
+        -- Tint Known Items gets its own row (3.3.5a: no bonus roll row to share)
+        do
+            local knownItemsRow
+            knownItemsRow, h = W:DualRow(parent, y, knownItemsCfg, EllesmereUI.BlankRowCfg());  y = y - h
+            EllesmereUI.BuildInlineSwatches(knownItemsRow._leftRegion, knownItemsSwatch)
+        end -- not IS_FOREVER
 
         -- Keys, Logs & Brez sections live at the bottom of this page (the
         -- separate tab was retired to keep the tab bar at five pages).
@@ -2329,6 +2364,7 @@ initFrame:SetScript("OnEvent", function(self)
                 EllesmereUIDB.skipCinematicsAuto = false
                 EllesmereUIDB.autoFillDelete = false
                 EllesmereUIDB.autoInsertKeystone = false
+                EllesmereUIDB.keystoneGroupButtons = false
                 EllesmereUIDB.instanceResetAnnounce = false
                 EllesmereUIDB.instanceResetAnnounceMsg = ""
                 EllesmereUIDB.quickSignup = false
@@ -2342,6 +2378,8 @@ initFrame:SetScript("OnEvent", function(self)
                 EllesmereUIDB.autoOpenContainers = false
                 EllesmereUIDB.bonusRollConfirmation = false
                 EllesmereUIDB.bonusRollOnly = true
+                EllesmereUIDB.tintKnownItems = false
+                EllesmereUIDB.tintKnownItemsColor = nil
                 EllesmereUIDB.autoRepairGuild = false
                 -- Low Durability Warning settings (its on/off switch is in the
                 -- Global Settings reset).
@@ -2455,6 +2493,7 @@ initFrame:SetScript("OnEvent", function(self)
             -- The Loot Roll Frame, on both clients.
             if _G._EUI_LootRolls_Reset then _G._EUI_LootRolls_Reset() end
             if EllesmereUI._applyBonusRollConfirmation then EllesmereUI._applyBonusRollConfirmation() end
+            if EllesmereUI._applyTintKnownItems then EllesmereUI._applyTintKnownItems() end
             if EllesmereUI._applyHideErrorMessages then EllesmereUI._applyHideErrorMessages() end
             if EllesmereUI._applyAnnounceGroupDeaths then EllesmereUI._applyAnnounceGroupDeaths() end
             if EllesmereUI._applyCombatAlert then EllesmereUI._applyCombatAlert() end
@@ -2466,6 +2505,7 @@ initFrame:SetScript("OnEvent", function(self)
             if EllesmereUI._applyAutoGossip then EllesmereUI._applyAutoGossip() end
             if EllesmereUI._applyDialogKeys then EllesmereUI._applyDialogKeys() end
             if EllesmereUI._applyInstanceResetAnnounce then EllesmereUI._applyInstanceResetAnnounce() end
+            if EllesmereUI._applyKeystoneGroupButtons then EllesmereUI._applyKeystoneGroupButtons() end
             if EllesmereUI._applyAutoOpenContainers then EllesmereUI._applyAutoOpenContainers() end
             if EllesmereUI._ShutdownShifter then EllesmereUI._ShutdownShifter() end
             if _G._EUI_AutoLogging_Check then _G._EUI_AutoLogging_Check() end

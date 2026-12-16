@@ -169,7 +169,8 @@ local ABSORB_STYLE_ALPHA = {
 
 -- Role icon definitions per style. _isTexture = true -> values are file paths
 -- (SetTexture); otherwise atlas names (SetAtlas).
-local ROLE_MEDIA = "Interface\\AddOns\\EllesmereUIRaidFrames\\Media\\"
+-- The suite's shared role art.
+local ROLE_MEDIA = "Interface\\AddOns\\EllesmereUI\\media\\icons\\roles\\"
 local ROLE_ICON_STYLES = {
     modern = {
         _isTexture = true,
@@ -632,7 +633,8 @@ local defaults = {
         showReadyCheck   = true,
         showSummonPending = true,
         showIncomingRez  = true,
-        showInOtherPhase = false,
+        -- showInOtherPhase = true,
+        showInOtherPhase = false, -- 3.3.5a: no phasing API or UNIT_PHASE
         showInOtherParty = false,
         readyCheckSize   = 20,
         readyCheckPosition = "center",  -- "topleft", "top", "topright", "left", "center", "right", "bottomleft", "bottom"

@@ -927,6 +927,7 @@ local function StyleButton(button)
     d.AnchorReadyCheck = AnchorReadyCheck
 
     local function ToggleReadyCheckMouseHandlers()
+        do return end -- 3.3.5a: a Texture takes no scripts or mouse, and the phase / other-party icons it explains never show
         local s = LiveS()
 
         if InCombatLockdown() then

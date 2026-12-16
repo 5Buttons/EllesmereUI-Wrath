@@ -581,24 +581,29 @@ local function BuildVisualIndicators(parent, y, W, onSection, EYE, CustomBorderO
           setValue=function(v) SSet("readyCheckSize", v) end });  y = y - h
     do
         local rgn = rcRow._leftRegion
+        -- Show: a view over the five old toggle keys (each entry reads and
+        -- writes its own key, nothing migrated); unset reads the module default.
+        local STATUS_ICON_DEFAULTS = {
+            showReadyCheck = true, showSummonPending = true, showIncomingRez = true,
+            -- showInOtherPhase = true, showInOtherParty = false,
+            showInOtherPhase = false, showInOtherParty = false, -- 3.3.5a: as the RaidFrames default
+        }
         EllesmereUI.BuildInlineCog(rgn, {
             title = "Status Icon",
             rows = {
-                { type="toggle", label="Show Ready Check",
-                  get=function() return SVal("showReadyCheck", true) end,
-                  set=function(v) SSet("showReadyCheck", v) end },
-                { type="toggle", label="Show Incoming Summon",
-                  get=function() return SVal("showSummonPending", true) end,
-                  set=function(v) SSet("showSummonPending", v) end },
-                { type="toggle", label="Show Incoming Resurrection",
-                  get=function() return SVal("showIncomingRez", true) end,
-                  set=function(v) SSet("showIncomingRez", v) end },
-                { type="toggle", label="Show \"in other phase\"",
-                  get=function() return SVal("showInOtherPhase", false) end,
-                  set=function(v) SSet("showInOtherPhase", v) end },
-                { type="toggle", label="Show \"in other party\"",
-                  get=function() return SVal("showInOtherParty", false) end,
-                  set=function(v) SSet("showInOtherParty", v) end },
+                { type="checkdropdown", label="Show", ddWidth=180, undo=true, countLabel=true,
+                  items={
+                      { key = "showReadyCheck",    label = "Ready Check" },
+                      { key = "showSummonPending", label = "Incoming Summon" },
+                      { key = "showIncomingRez",   label = "Incoming Resurrection" },
+                      -- 3.3.5a: no phasing or other-party API
+                      { key = "showInOtherPhase",  label = "In Other Phase",
+                        lockedFn = function() return true end, lockedTooltip = "Not available in the 3.3.5 port." },
+                      { key = "showInOtherParty",  label = "In Other Party",
+                        lockedFn = function() return true end, lockedTooltip = "Not available in the 3.3.5 port." },
+                  },
+                  get=function(key) return SVal(key, STATUS_ICON_DEFAULTS[key]) and true or false end,
+                  set=function(key, v) SSet(key, v and true or false) end },
                 { type="slider", label="Offset X", min=-50, max=50, step=1,
                   get=function() return SVal("readyCheckOffsetX", 0) end,
                   set=function(v) SSet("readyCheckOffsetX", v) end },

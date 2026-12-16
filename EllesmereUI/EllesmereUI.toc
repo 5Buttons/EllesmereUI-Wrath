@@ -2,7 +2,7 @@
 ## Title: |cff0cd29fEllesmereUI|r
 ## Notes: Shared framework for the EllesmereUI addon suite
 ## Author: Ellesmere
-## Version: 10.1.6
+## Version: 10.1.7
 ## SavedVariables: EllesmereUIDB
 
 # 3.3.5a client gate -- MUST load first (arms the per-file guard line)
@@ -79,6 +79,7 @@ EllesmereUI_AbsorbGlow.lua
 EllesmereUI_Panel.lua
 EllesmereUI_VisibilityRules.lua
 EllesmereUI_SharedHelpers.lua
+EllesmereUI_KnownItems.lua
 EllesmereUI_Popups.lua
 EllesmereUI_IconPicker.lua
 EllesmereUI_DebugMode.lua

@@ -43,6 +43,7 @@ local Enum = {
         SoulShards = 7, LunarPower = 8, HolyPower = 9, Alternate = 10, Maelstrom = 11,
         Chi = 12, Insanity = 13, ArcaneCharges = 16, Fury = 17, Pain = 18, Essence = 19,
     },
+    LootMethod = { Freeforall = 0, Roundrobin = 1, Masterlooter = 2, Group = 3, Needbeforegreed = 4, Personal = 5 },
     ItemQuality = {
         Poor = 0, Common = 1, Uncommon = 2, Good = 2, Rare = 3, Superior = 3,
         Epic = 4, Legendary = 5, Artifact = 6, Heirloom = 7, WoWToken = 8,
@@ -1589,6 +1590,16 @@ Stub("C_PartyInfo", "UninviteUnit", function(n) return UninviteUnit(n) end)
 Stub("C_PartyInfo", "LeaveParty", function() return LeaveParty() end)
 Stub("C_PartyInfo", "ConvertToRaid", function() return ConvertToRaid() end)
 Stub("C_PartyInfo", "IsDelveInProgress", retFalse)
+-- 3.3.5: the loot method is a string, in Enum.LootMethod's order; no Personal loot
+local LOOT_METHODS = { [0] = "freeforall", "roundrobin", "master", "group", "needbeforegreed" }
+local LOOT_METHOD_ID = {}
+for id, m in pairs(LOOT_METHODS) do LOOT_METHOD_ID[m] = id end
+NS("C_PartyInfo").GetLootMethod = function()
+    local m, partyID, raidID = GetLootMethod()
+    return LOOT_METHOD_ID[m], partyID, raidID
+end
+NS("C_PartyInfo").SetLootMethod = function(id, master) SetLootMethod(LOOT_METHODS[id], master) end
+NS("C_PartyInfo").IsLootMethodAvailable = function(id) return LOOT_METHODS[id] ~= nil end
 Stub("C_FriendList", "GetNumFriends", function() return (GetNumFriends()) end)
 Stub("C_FriendList", "GetNumOnlineFriends", function() return (select(2, GetNumFriends())) end)
 Stub("C_FriendList", "GetFriendInfoByIndex", function(i)

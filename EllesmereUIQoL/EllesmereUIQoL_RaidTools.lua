@@ -903,6 +903,8 @@ local function StartPull(secs)
         EllesmereUI.Print(EllesmereUI.COLOR_CODES.BRAND .. "EllesmereUI:|r " .. EllesmereUI.L("Pull timers need DBM or BigWigs on this client."))
     end
 end
+-- The keystone window's Countdown (EllesmereUIQoL.lua) runs the same pull.
+ns.RT.StartPull = StartPull
 
 local function StopPull()
     local handler = BossModPullHandler()
@@ -1445,7 +1447,7 @@ local function BuildCompactContent()
             elseif IsShiftKeyDown() and BuffCheckShown() then
                 ToggleBuffCheck()
             else
-                DoReadyCheck()
+                C_PartyInfo.DoReadyCheck()
             end
         end)
 
