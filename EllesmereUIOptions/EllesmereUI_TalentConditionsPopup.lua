@@ -107,6 +107,12 @@ end
 --  in any way that matters, and a stale read only costs a reopen)
 -------------------------------------------------------------------------------
 local function ReadNode(configID, nodeID, info)
+    -- 3.3.5a: one talent (EllesmereUI.TalentTreeGrid's info), no choice sides or spell IDs
+    do
+        return { nodeID = nodeID, x = 0, y = 0, tab = info.tab, idx = info.idx,
+            entries = { { icon = info.icon or "Interface\\Icons\\INV_Misc_QuestionMark" } },
+            choice = false, taken = info.rank > 0 }
+    end
     local entries = {}
     for _, entryID in ipairs(info.entryIDs or EMPTY) do
         local entry = C_Traits.GetEntryInfo(configID, entryID)
@@ -287,7 +293,8 @@ end
 local function ButtonOnEnter(btn)
     tipOwner = btn
     GameTooltip:SetOwner(btn, "ANCHOR_RIGHT")
-    GameTooltip:SetSpellByID(btn.spellID)
+    -- GameTooltip:SetSpellByID(btn.spellID)
+    GameTooltip:SetTalent(btn.node.tab, btn.node.idx) -- 3.3.5a: talents have no spell ID
     GameTooltip:AddLine(" ")
     local c = ConditionOn(btn)
     if pick then

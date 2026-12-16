@@ -1770,11 +1770,17 @@ do
     -- (name: the game's own). The list is nil while there is no tree.
     -- namesOnly: the node lists stay empty (no walk of the tree).
     function EllesmereUI.ForeverTalentTrees(configID, namesOnly)
-        -- 3.3.5a: no trait trees; the talent tabs' names, in tab order, without nodes
+        -- 3.3.5a: no trait trees. The talent tabs in order; a talent's node ID is
+        -- tab * 100 + index, and the config ID is the dual spec group.
         do
+            configID = configID or GetActiveTalentGroup(false, false)
             local trees = {}
             for i = 1, GetNumTalentTabs(false, false) or 0 do
-                trees[i] = { groupID = i, name = (GetTalentTabInfo(i, false, false)), nodes = {} }
+                local nodes = {}
+                if not namesOnly then
+                    for k = 1, GetNumTalents(i, false, false) or 0 do nodes[k] = i * 100 + k end
+                end
+                trees[i] = { groupID = i, name = (GetTalentTabInfo(i, false, false)), nodes = nodes }
             end
             return configID, nil, trees
         end
@@ -1880,6 +1886,20 @@ do
     -- Each talent's column and row (from 0) in its tree, from the node
     -- positions: cells[nodeID] = { col, row, info } and the row count.
     function EllesmereUI.TalentTreeGrid(configID, nodes)
+        -- 3.3.5a: a talent's tier and column are its row and column (info: the talent's own)
+        do
+            local cells, rows = {}, 0
+            for _, nodeID in ipairs(nodes) do
+                local tab, idx = math.floor(nodeID / 100), nodeID % 100
+                local name, icon, tier, column, rank = GetTalentInfo(tab, idx, false, false, configID)
+                if tier then
+                    cells[nodeID] = { col = column - 1, row = tier - 1,
+                        info = { tab = tab, idx = idx, name = name, icon = icon, rank = rank or 0 } }
+                    if tier > rows then rows = tier end
+                end
+            end
+            return cells, rows
+        end
         local xs, ys, infos = {}, {}, {}
         for i, nodeID in ipairs(nodes) do
             local info = C_Traits.GetNodeInfo(configID, nodeID)
@@ -1932,8 +1952,12 @@ do
             st = false
             -- Guarded: a saved nodeID can outlive a talent-tree rework in a patch.
             -- Runs on a cache miss only (once per node per talent change).
+            -- 3.3.5a: node ID tab * 100 + index (EllesmereUI.ForeverTalentTrees); taken = a
+            -- rank in that dual spec group. A retail profile's node ID matches no talent.
+            local rank = configID and select(5, GetTalentInfo(math.floor(nodeID / 100), nodeID % 100, false, false, configID))
+            st = (rank or 0) > 0
             local ok, info
-            if configID then ok, info = pcall(C_Traits.GetNodeInfo, configID, nodeID) end
+            -- if configID then ok, info = pcall(C_Traits.GetNodeInfo, configID, nodeID) end
             if ok and info then
                 -- Committed state only: activeRank/activeEntry also count picks staged
                 -- in the talent UI and never applied. A granted rank (activeRank above
@@ -1958,7 +1982,8 @@ do
 
     -- True when the node (or, for a choice node, that side of it) is taken now.
     function EllesmereUI.TalentCondIsTaken(nodeID, entryID)
-        return IsTaken(nodeID, entryID, C_ClassTalents.GetActiveConfigID())
+        -- return IsTaken(nodeID, entryID, C_ClassTalents.GetActiveConfigID())
+        return IsTaken(nodeID, entryID, GetActiveTalentGroup(false, false)) -- 3.3.5a: the dual spec group
     end
 
     -- True when every condition in the list holds (an empty or missing list
@@ -1967,7 +1992,8 @@ do
     -- none); nil reads the active one.
     function EllesmereUI.TalentConditionsHold(conds, configID)
         if type(conds) ~= "table" then return true end
-        if configID == nil then configID = C_ClassTalents.GetActiveConfigID() end
+        -- if configID == nil then configID = C_ClassTalents.GetActiveConfigID() end
+        if configID == nil then configID = GetActiveTalentGroup(false, false) end -- 3.3.5a: the dual spec group
         for i = 1, #conds do
             local c = conds[i]
             if type(c) == "table" and c.nodeID then
