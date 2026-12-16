@@ -223,7 +223,8 @@ local function AddTile(e, x, y, w)
     t:SetSize(w, TILE)
     t:ClearAllPoints()
     t:SetPoint("TOPLEFT", child, "TOPLEFT", x, -y)
-    local c = e.quality and ColorManager.GetColorDataForItemQuality(e.quality)
+    -- local c = e.quality and ColorManager.GetColorDataForItemQuality(e.quality)
+    local c = e.quality and ITEM_QUALITY_COLORS[e.quality] -- 3.3.5a: no ColorManager
     if c then t.quality:SetColor(c.r, c.g, c.b, 1) else t.quality:SetColor(0, 0, 0, 1) end
     t.icon:SetTexture(e.texture)
     t.count:SetText((e.count and e.count > 1) and e.count or "")
@@ -731,7 +732,8 @@ local function CardReward(e, y)
     end
     t:ClearAllPoints()
     t:SetPoint("TOPLEFT", card, "TOPLEFT", CARD_PAD, -y)
-    local c = e.quality and ColorManager.GetColorDataForItemQuality(e.quality)
+    -- local c = e.quality and ColorManager.GetColorDataForItemQuality(e.quality)
+    local c = e.quality and ITEM_QUALITY_COLORS[e.quality] -- 3.3.5a: no ColorManager
     if c then t.quality:SetColor(c.r, c.g, c.b, 1) else t.quality:SetColor(0, 0, 0, 1) end
     t.icon:SetTexture(e.texture)
     t.count:SetText((e.count and e.count > 1) and e.count or "")
