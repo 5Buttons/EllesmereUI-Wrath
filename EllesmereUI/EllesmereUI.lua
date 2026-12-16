@@ -47,7 +47,8 @@ local THEME_PRESETS = {
 local THEME_ORDER = { "EllesmereUI", "EllesmereUI Original", "EllesmereUI Forever", "Horde", "Alliance", "Faction (Auto)", "Midnight", "Dark", "Pixels", "Class Colored", "Custom Color" }
 -- The theme in force when none was chosen (3.3.5 port: the house one, not
 -- Forever's bronze). A chosen theme always wins.
-EllesmereUI.DEFAULT_THEME = "EllesmereUI"
+-- EllesmereUI.DEFAULT_THEME = "EllesmereUI"
+EllesmereUI.DEFAULT_THEME = "EllesmereUI Original" -- 3.3.5a: wish 2026-12-16
 -- Background file paths per theme (relative to MEDIA_PATH, in backgrounds/ subfolder)
 local THEME_BG_FILES = {
     ["EllesmereUI"]   = "backgrounds\\eui-bg-new.tga",
