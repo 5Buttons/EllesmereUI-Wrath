@@ -876,7 +876,8 @@ EllesmereUI.PORT_UNSHIPPED_ADDONS = {
     -- Friends ships again (2026-12-10): the port's module holds the friends list extras
     -- EllesmereUICooldownManager = true, EllesmereUIAuraBuffReminders = true,
     -- AuraBuff Reminders ships again (2026-12-10): the Forever path, WotLK buffs
-    EllesmereUICooldownManager = true,
+    -- EllesmereUICooldownManager = true,
+    -- EllesmereUICooldownManager ships (import_module.py)
     EllesmereUIMythicTimer = true, EllesmereUIDamageMeters = true, EllesmereUIQuickdraw = true,
     EllesmereUIGroupFinder = true, EllesmereUIPartyMode = true,
     EllesmereUISimpleLootCouncil = true,
