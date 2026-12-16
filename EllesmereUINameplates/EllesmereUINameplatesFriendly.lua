@@ -2354,6 +2354,7 @@ local friendlyFrameCache = CreateFramePool("Frame", UIParent, nil, nil, false, f
     -- 3.3.5a: only the glow's outer ring (see EUI_Nameplates_Overlays.lua EnsureGlow):
     -- the client draws it over the bar, and the inner half lit the bar's rim white.
     local E, M = GLOW_EXTEND, GLOW_MARGIN * GLOW_EXTEND / GLOW_CORNER
+    plate._glowMax = E -- 3.3.5a: ns.NP_FitGlow keeps the ring
     plate.glowTL = CreateGlowTex(); plate.glowTL:SetSize(E, E); plate.glowTL:SetPoint("TOPLEFT"); plate.glowTL:SetTexCoord(0, M, 0, M)
     plate.glowTR = CreateGlowTex(); plate.glowTR:SetSize(E, E); plate.glowTR:SetPoint("TOPRIGHT"); plate.glowTR:SetTexCoord(1 - M, 1, 0, M)
     plate.glowBL = CreateGlowTex(); plate.glowBL:SetSize(E, E); plate.glowBL:SetPoint("BOTTOMLEFT"); plate.glowBL:SetTexCoord(0, M, 1 - M, 1)

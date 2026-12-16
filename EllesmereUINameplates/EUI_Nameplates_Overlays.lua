@@ -39,7 +39,9 @@ ns.NP_GLOW_CORNER, ns.NP_GLOW_EXTEND = GLOW_CORNER, GLOW_EXTEND
 -- side and center pieces go negative and draw a line past the bar (every glow copy).
 -- corner / extend: the copy's own snapped sizes where it draws them snapped (the preview).
 function ns.NP_FitGlow(g, h, corner, extend)
-    local c = math.min(corner or GLOW_CORNER, (h + 2 * (extend or GLOW_EXTEND)) / 2)
+    -- local c = math.min(corner or GLOW_CORNER, (h + 2 * (extend or GLOW_EXTEND)) / 2)
+    -- 3.3.5a: a ring-only glow (_glowMax) keeps its pieces; 12 px laid their inner half over the bar
+    local c = math.min(corner or g._glowMax or GLOW_CORNER, (h + 2 * (extend or GLOW_EXTEND)) / 2)
     if g._glowC == c then return end
     g._glowC = c
     g.glowTL:SetSize(c, c); g.glowTR:SetSize(c, c)
@@ -88,6 +90,7 @@ local function EnsureGlow(plate)
     -- the bar's rim white. Only the outer ring is drawn: pieces GLOW_EXTEND wide
     -- with the outer half of the texture margin, nothing over the bar.
     local E, M = GLOW_EXTEND, GLOW_MARGIN * GLOW_EXTEND / GLOW_CORNER
+    plate._glowMax = E
     plate.glowTL = MkTex(); plate.glowTL:SetSize(E, E); plate.glowTL:SetPoint("TOPLEFT"); plate.glowTL:SetTexCoord(0, M, 0, M)
     plate.glowTR = MkTex(); plate.glowTR:SetSize(E, E); plate.glowTR:SetPoint("TOPRIGHT"); plate.glowTR:SetTexCoord(1 - M, 1, 0, M)
     plate.glowBL = MkTex(); plate.glowBL:SetSize(E, E); plate.glowBL:SetPoint("BOTTOMLEFT"); plate.glowBL:SetTexCoord(0, M, 1 - M, 1)
