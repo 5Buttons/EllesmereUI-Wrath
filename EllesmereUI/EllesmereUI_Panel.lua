@@ -1965,6 +1965,7 @@ local function BuildSidebar()
         -- Default to unloaded appearance (refreshed each time panel opens)
         label:SetTextColor(NAV_DISABLED_TEXT.r, NAV_DISABLED_TEXT.g, NAV_DISABLED_TEXT.b, NAV_DISABLED_TEXT.a)
         btn._folder = info.folder
+        btn._display = info.display
         btn._loaded = false
         btn._alwaysLoaded = info.alwaysLoaded or false
         btn._comingSoon = info.comingSoon or false
@@ -1991,7 +1992,13 @@ local function BuildSidebar()
                 end
                 return
             end
-            if self._notEnabled then return end
+            if self._notEnabled then
+                -- 3.3.5a port: a module that is not loaded keeps its row, greyed, and says why
+                if EllesmereUI.ShowWidgetTooltip then
+                    EllesmereUI.ShowWidgetTooltip(self, EllesmereUI.Lf("%1$s is not loaded. Turn it on with the power button to edit its settings.", EllesmereUI.L(self._display or "")))
+                end
+                return
+            end
             hlTex:SetAlpha(0.06)
             if activeModule ~= self._folder then
                 if M and M.Blend(self, "hover", 0, 1, NavHoverApply) then return end
