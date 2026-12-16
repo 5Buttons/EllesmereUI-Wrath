@@ -9814,6 +9814,7 @@ L["Warband Currency"] = "Moeda do Bando de Guerra"
 -- == Battleground Frames / Name Format / Raid Frame Text Colors / Text Custom Formats / Debuff Coloring / Auto-Accept Resurrection / Timers ==
 L["%1$d Characters"] = "%1$d Caracteres"
 L["Shows each member's flask, food, augment and vantus status."] = "Mostra o estado de frasco, comida, aumento e vantus de cada membro."
+L["Shows each member's flask or elixirs, food and missing raid buffs."] = "Mostra o frasco ou elixires, a comida e os bônus de raide ausentes de cada membro."
 L["Accept Combat Resurrections"] = "Aceitar Ressurreições em Combate"
 L["Covers the flag carriers and the capture bar."] = "Inclui os carregadores de bandeira e a barra de captura."
 L["Auto-Accept Resurrection"] = "Aceitar Ressurreição Automaticamente"

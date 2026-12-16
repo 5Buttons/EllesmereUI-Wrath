@@ -79,7 +79,7 @@ initFrame:SetScript("OnEvent", function(self)
         local mode = ShowAsVal()
         return Disabled() or mode == "compact" or mode == "markers"
     end
-    -- Raid Buff Check is retail only: its rows are not built on WoW Forever.
+    -- Raid Buff Check: retail only upstream; the 3.3.5a port builds its rows (WotLK lists).
     local function BuffCheckOff()
         return Cfg("buffCheck") ~= true
     end
@@ -335,9 +335,51 @@ initFrame:SetScript("OnEvent", function(self)
                 nil,
                 FullPanelButtonDisabled)
         );  y = y - h
+        -- 3.3.5a: the Raid Buff Check runs on WotLK lists, so its button is back
+        -- (retail's toggle, on a row of its own: Role Check left the one above).
+        _, h = W:DualRow(parent, y,
+            { type = "toggle", text = "Show Buff Check",
+              tooltip = "On Compact Band, Shift + Left Click the ready check button.",
+              disabled = function()
+                  return RoleCheckDisabled() or BuffCheckOff()
+              end,
+              disabledTooltip = function()
+                  if BuffCheckOff() then return "Raid Buff Check" end
+                  if Disabled() then return "Show Raid Tools" end
+                  return "This option requires a Show as layout with the group buttons."
+              end,
+              getValue = function() return Cfg("showBuffCheck") == true end,
+              setValue = function(v)
+                  Set("showBuffCheck", v)
+                  Refresh()
+              end },
+            { type = "spacer" }
+        );  y = y - h
 
         -- RAID BUFF CHECK (retail only)
          -- not IS_FOREVER
+        -- 3.3.5a: built (the check reads WotLK flasks, elixirs, food and raid buffs)
+        _, h = W:SectionHeader(parent, "RAID BUFF CHECK", y);  y = y - h
+
+        _, h = W:DualRow(parent, y,
+            { type = "toggle", text = "Raid Buff Check",
+              -- tooltip = "Shows each member's flask, food, augment and vantus status.",
+              tooltip = "Shows each member's flask or elixirs, food and missing raid buffs.",
+              getValue = function() return Cfg("buffCheck") == true end,
+              setValue = function(v)
+                  Set("buffCheck", v)
+                  Refresh()
+                  EllesmereUI:RefreshPage()
+              end },
+            { type = "toggle", text = "Open on Ready Check",
+              tooltip = "Only while you lead the group or assist.",
+              disabled = BuffCheckOff, disabledTooltip = "Raid Buff Check",
+              getValue = function() return Cfg("buffCheckOnReady") ~= false end,
+              setValue = function(v)
+                  Set("buffCheckOnReady", v)
+                  Refresh()
+              end }
+        );  y = y - h
 
         -- PULL TIMER
         _, h = W:SectionHeader(parent, "PULL TIMER", y);  y = y - h

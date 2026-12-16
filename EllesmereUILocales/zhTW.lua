@@ -3990,6 +3990,7 @@ L["A raid control panel with ready check, pull timer and raid markers."] = "團�
 L["In a raid it only shows for the leader or an assistant."] = "在團隊中僅對隊長或助理顯示。"
 L["a tertiary stat in Stats to Show"] = "「顯示的屬性」中的三級屬性"
 L["Shows each member's flask, food, augment and vantus status."] = "顯示每位成員的藥水、食物、增幅符文與梵陀符文狀態。"
+L["Shows each member's flask or elixirs, food and missing raid buffs."] = "顯示每位成員的藥水或藥劑、食物與缺少的團隊增益。"
 L["Abbreviate Numbers"]            = "縮寫數字"
 L["Abbreviate Stat Labels"]        = "縮寫屬性標籤"
 L["Above Icon"]                    = "圖示上方"

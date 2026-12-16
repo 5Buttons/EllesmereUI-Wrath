@@ -1,5 +1,8 @@
 if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
-do return end
+-- do return end
+-- 3.3.5a: the check runs on WotLK lists (below): a flask or a Battle plus a
+-- Guardian elixir, Well Fed, and the class raid buffs with every rank; no
+-- augment or vantus runes, so those columns and boxes stay hidden.
 -------------------------------------------------------------------------------
 --  EllesmereUIQoL_RaidBuffCheck.lua -- Raid Buff Check, part of Raid Tools
 --
@@ -23,7 +26,8 @@ local IsSecret, PlainString = EllesmereUI.IsSecret, EllesmereUI.PlainString
 local RT = ns.RT
 
 local WELL_FED_ICON = 136000
-local EATING_ICON   = 133950
+-- local EATING_ICON   = 133950
+local EATING_ICON   = "Interface\\Icons\\INV_Misc_Fork&Knife" -- 3.3.5a: the Food channel aura's icon
 local AURA_SCAN_LIMIT = 255
 local EXPIRE_SOON = 600     -- under 10 minutes left shows the time instead of a check
 local TICK = 15             -- countdown repaint interval while one shows
@@ -35,11 +39,88 @@ local VANTUS_ITEM = 272195   -- Vantus Rune: Tides
 
 -- Buff IDs: the shared lists AuraBuff Reminders reads too. Older augment runes
 -- count as missing. Raid buffs: only those whose class is in the group are checked.
+--[==[
 local PREP = EllesmereUI.RAID_PREP_IDS
 local FLASK_BUFF_IDS = PREP.flask
 local RUNE_IDS, OLD_RUNE_IDS = PREP.rune, PREP.oldRune
 local VANTUS_IDS = PREP.vantus
 local RAID_BUFFS = PREP.raidBuffs
+]==]
+
+-- 3.3.5a: the WotLK lists, read only here (the shared RAID_PREP_IDS keep the
+-- retail ones AuraBuff Reminders reads). Flask, elixir and Well Fed spells are
+-- AzerothCore's spell_group tables (1 Battle Elixir, 2 Guardian Elixir, both =
+-- a flask; 1001 Well Fed), expanded to every rank and checked against the
+-- client's Spell.dbc (2026-12-16). No augment or vantus runes.
+local FLASK_BUFF_IDS = {
+    53755, 53758, 53760, 54212, 53752, 62380, 67016, 67017, 67018,  -- Northrend first: the header icon
+    17626, 17627, 17628, 17629, 28518, 28519, 28520, 28521, 28540, 40567, 40568, 40572, 40573, 40575,
+    40576, 41608, 41609, 41610, 41611, 42735, 46837, 46839,
+}
+-- Two different ones are a Battle and a Guardian elixir (the game keeps one of each).
+local ELIXIR_IDS = {
+    673, 2367, 2374, 2378, 2380, 3160, 3164, 3166, 3219, 3220, 3222, 3223, 3593, 7844, 8212, 10667,
+    10668, 10669, 10692, 10693, 11319, 11328, 11334, 11348, 11349, 11371, 11390, 11396, 11405, 11406,
+    11474, 15231, 15233, 16321, 16322, 16323, 16325, 16326, 16327, 16329, 17038, 17535, 17537, 17538,
+    17539, 21920, 24361, 24363, 24382, 24383, 24417, 26276, 27652, 27653, 28490, 28491, 28493, 28497,
+    28501, 28502, 28503, 28509, 28514, 29348, 33053, 33720, 33721, 33726, 38954, 39625, 39626, 39627,
+    39628, 45373, 53746, 53747, 53748, 53749, 53751, 53763, 53764, 54452, 54494, 60340, 60341, 60343,
+    60344, 60345, 60346, 60347, 63729,
+}
+local WELL_FED = {}
+for _, id in ipairs({
+    5020, 5021, 5257, 6114, 15852, 18125, 18141, 18191, 18192, 18193, 18194, 18222, 19705, 19706, 19708,
+    19709, 19710, 19711, 20875, 22730, 22789, 23697, 24799, 24870, 25037, 25661, 25694, 25722, 25804,
+    25941, 33254, 33256, 33257, 33259, 33261, 33263, 33265, 33268, 33272, 35272, 37058, 40323, 42293,
+    43722, 43730, 43764, 43771, 44097, 44098, 44099, 44100, 44101, 44102, 44104, 44105, 44106, 45245,
+    45619, 45694, 46682, 46687, 46899, 53284, 57079, 57097, 57100, 57102, 57107, 57111, 57139, 57286,
+    57288, 57291, 57294, 57325, 57327, 57329, 57332, 57334, 57356, 57358, 57360, 57363, 57365, 57367,
+    57371, 57373, 57399, 58468, 58479, 59230, 62349, 64057, 65247, 65365, 65410, 65412, 65414, 65415,
+    65416, 66623, 66624, 69559,
+}) do WELL_FED[id] = true end
+-- Spells read by their localized names: any other "Well Fed" counts too; Food
+-- and Refreshment are the eating channels.
+local WELL_FED_SPELL, EATING_SPELLS = 57399, { 433, 44166 }
+local RUNE_IDS, OLD_RUNE_IDS, VANTUS_IDS = {}, {}, {}
+
+-- Raid buffs: the WoW Forever families (every WotLK rank and the group
+-- version) plus the spells the game will not stack with them, per spell_group
+-- (Runescroll of Fortitude, Drums of the Wild and of Forgotten Kings, Fel
+-- Intelligence, Blessing of Sanctuary, which takes Kings' place). Expected
+-- while a connected member of the class is here: needs = how many of them it
+-- takes (each paladin blesses a member once); with a single paladin any
+-- blessing covers Kings (oneProvider). only = the classes it serves (Arcane
+-- Intellect: mana users); castFor = the icon for a class when not castSpell.
+-- Shouts, Horn of Winter and totems last minutes and are cast on the pull;
+-- Divine Spirit is a talent and Shadow Protection situational: not checked.
+local RAID_BUFFS
+do
+    local F = EllesmereUI.FOREVER_BUFF_FAMILIES
+    local function Ids(...)
+        local out, have = {}, {}
+        for i = 1, select("#", ...) do
+            local v = select(i, ...)
+            local list = type(v) == "table" and (v.ids or v) or { v }
+            for _, id in ipairs(list) do
+                if not have[id] then have[id] = true; out[#out + 1] = id end
+            end
+        end
+        return out
+    end
+    local KINGS = Ids(F.kings, 43223, 56525, 58054, 72586, 20911, 25899, 67480)
+    local MIGHT_WISDOM = Ids(F.might, F.wisdom, 56520, 56521)
+    local WISDOM_ICON = 25894
+    RAID_BUFFS = {
+        { key = "fort",  class = "PRIEST",  castSpell = 21562, buffIDs = Ids(F.fort, 72590) },
+        { key = "mark",  class = "DRUID",   castSpell = 21849, buffIDs = Ids(F.mark, 72588) },
+        { key = "ai",    class = "MAGE",    castSpell = 23028, only = F.ai.beneficiaries,
+          buffIDs = Ids(F.ai, 54424, 57564, 57565, 57566, 57567) },
+        { key = "kings", class = "PALADIN", castSpell = 25898, buffIDs = KINGS,
+          oneProvider = Ids(KINGS, MIGHT_WISDOM) },
+        { key = "might", class = "PALADIN", castSpell = 25782, buffIDs = MIGHT_WISDOM, needs = 2,
+          castFor = { PRIEST = WISDOM_ICON, MAGE = WISDOM_ICON, WARLOCK = WISDOM_ICON } },
+    }
+end
 
 local PAD, TITLE_H, HEAD_H = 8, RT.TOPBAR_H, 20
 local ROW_H, NAME_W, CELL_W, ICON = 18, 110, 24, 14
@@ -81,7 +162,8 @@ local function SetColumns(runeShown, vantusShown)
     blockW = buffsX + BUFF_SLOTS * BUFF_STEP + 2
     colsKey = colsKey + 1
 end
-SetColumns(true, false)
+-- SetColumns(true, false)
+SetColumns(false, false) -- 3.3.5a: no rune or vantus columns
 local providers = {}        -- [classToken] = true for connected members
 local dirty, flushPending, rosterDirty = {}, false, false
 local runeReadable, vantusReadable  -- every ID of the list is non-secret on this client; set on first open
@@ -108,12 +190,14 @@ end
 
 -- Default on: a missing augment rune makes a player not fully buffed.
 local function RuneRequired()
+    do return false end -- 3.3.5a: no augment runes
     local c = CDB()
     return not c or c.buffCheckRuneRequired ~= false
 end
 
 -- Default off: a missing vantus rune makes a player not fully buffed.
 local function VantusRequired()
+    do return false end -- 3.3.5a: no vantus runes
     local c = CDB()
     return c and c.buffCheckVantusRequired == true or false
 end
@@ -153,9 +237,54 @@ local function Present(aura)
 end
 
 -- Non-nil means the aura is there, even when its fields are secret.
+--[==[
 local function FindID(unit, id)
     local ok, aura = pcall(C_UnitAuras.GetUnitAuraBySpellID, unit, id)
     if ok and aura ~= nil then return Present(aura) end
+end
+]==]
+
+-- 3.3.5a: a lookup by spell ID is a scan of the member's buffs, and the lists
+-- hold hundreds of IDs (every rank), so ComputeState reads each member once
+-- (ScanUnit) and the lookups read that pass: spell ID or name -> what the
+-- aura reads as (Present). An aura of the same ID or name twice keeps the
+-- sooner expiry.
+local seenID, seenName = {}, {}
+local function Keep(t, k, v)
+    local old = t[k]
+    if old == nil or old == true or (v ~= true and v < old) then t[k] = v end
+end
+local function ScanUnit(unit)
+    wipe(seenID)
+    wipe(seenName)
+    for i = 1, 40 do
+        local name, _, _, _, _, _, exp, _, _, _, id = UnitAura(unit, i, "HELPFUL")
+        if not name then break end
+        local v = (exp and exp > 0) and exp or true
+        if id then Keep(seenID, id, v) end
+        Keep(seenName, name, v)
+    end
+end
+local function FindID(unit, id)
+    return seenID[id]
+end
+
+-- 3.3.5a: two different elixirs stand in for a flask; the sooner expiry counts.
+local function ElixirPair()
+    local first
+    for i = 1, #ELIXIR_IDS do
+        local v = seenID[ELIXIR_IDS[i]]
+        if v then
+            if not first then
+                first = v
+            elseif type(first) == "number" and type(v) == "number" then
+                return math.min(first, v)
+            else
+                return type(first) == "number" and first or v
+            end
+        end
+    end
+    return false
 end
 
 -- State values: true or an expiration time = has it, false = verified
@@ -181,7 +310,25 @@ local function MinutesText(left)
 end
 
 -- "eating" while the food channel is up.
+-- 3.3.5a: read from ScanUnit's pass: a Well Fed spell, or any buff of that
+-- name; else the eating channels by name. Auras are never secret here, so a
+-- member without buffs is verified missing.
+local wellFedName, eatingNames
 local function FoodState(unit, restricted)
+    for id, v in pairs(seenID) do
+        if WELL_FED[id] then return v end
+    end
+    wellFedName = wellFedName or C_Spell.GetSpellName(WELL_FED_SPELL)
+    if wellFedName and seenName[wellFedName] then return seenName[wellFedName] end
+    if not eatingNames then
+        eatingNames = {}
+        for i = 1, #EATING_SPELLS do eatingNames[i] = C_Spell.GetSpellName(EATING_SPELLS[i]) end
+    end
+    for i = 1, #EATING_SPELLS do
+        local n = eatingNames[i]
+        if n and seenName[n] then return "eating" end
+    end
+    do return false end
     if restricted then return nil end
     local sawReadable, eating = false, false
     for i = 1, AURA_SCAN_LIMIT do
@@ -464,6 +611,10 @@ local function Build()
     frame.onlyBox:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", PAD + 4, NOTE_H + (CB_H - 14) / 2)
     frame.runeBox:SetPoint("LEFT", frame.onlyBox.label, "RIGHT", 16, 0)
     frame.vantusBox:SetPoint("LEFT", frame.runeBox.label, "RIGHT", 16, 0)
+    -- 3.3.5a: no augment or vantus runes, so only the filter box shows.
+    frame.runeBox:Hide(); frame.runeBox.label:Hide()
+    frame.vantusBox:Hide(); frame.vantusBox.label:Hide()
+    frame.boxes = { frame.onlyBox }
 
     frame.empty = Text(frame, 11, 0.4, 0.9, 0.4)
     frame.empty:SetPoint("TOPLEFT", frame, "TOPLEFT", PAD + 4, -TITLE_H - 6)
@@ -552,7 +703,8 @@ local function CollectUnits()
         local u = units[i]
         isMember[u] = true
         local cls = UnitIsConnected(u) and UnitClassToken(u)
-        if cls then providers[cls] = true end
+        -- if cls then providers[cls] = true end
+        if cls then providers[cls] = (providers[cls] or 0) + 1 end -- 3.3.5a: a count (one blessing per paladin)
     end
 end
 
@@ -574,23 +726,31 @@ local function ComputeState(unit, restricted)
         for j = #icons, 1, -1 do icons[j] = nil end
         return
     end
+    ScanUnit(unit) -- 3.3.5a: one pass, read by every lookup below
     s.flask = ListState(unit, FLASK_BUFF_IDS, true, false)
+    if not s.flask then s.flask = ElixirPair() end -- 3.3.5a
     s.food = FoodState(unit, restricted)
     s.rune = ListState(unit, RUNE_IDS, runeReadable, restricted)
     if not s.rune and ListState(unit, OLD_RUNE_IDS, true, false) then s.rune = false end
     s.vantus = ListState(unit, VANTUS_IDS, vantusReadable, restricted)
     local n = 0
+    local cls = UnitClassToken(unit) -- 3.3.5a
     for _, buff in ipairs(RAID_BUFFS) do
-        if providers[buff.class] then
+        -- if providers[buff.class] then
+        -- 3.3.5a: enough casters here (needs), and a class the buff serves (only)
+        local count = providers[buff.class]
+        if count and count >= (buff.needs or 1) and (not buff.only or (cls and buff.only[cls])) then
             local has
-            local ids = buff.buffIDs
+            -- local ids = buff.buffIDs
+            local ids = (buff.oneProvider and count < 2) and buff.oneProvider or buff.buffIDs -- 3.3.5a
             for k = 1, #ids do
                 has = FindID(unit, ids[k])
                 if has then break end
             end
             if not has then
                 n = n + 1
-                icons[n] = buff.castSpell
+                -- icons[n] = buff.castSpell
+                icons[n] = buff.castFor and cls and buff.castFor[cls] or buff.castSpell -- 3.3.5a
             elseif type(has) == "number" and (not s.buffsExp or has < s.buffsExp) then
                 s.buffsExp = has
             end

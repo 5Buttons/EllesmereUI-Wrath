@@ -8453,6 +8453,7 @@ L["Shows copies of an item as one icon. Never merges gear or OneBag and MultiBag
 L["shows DEAD or OFFLINE"] = "zeigt TOT oder OFFLINE"
 L["shows DEAD"] = "zeigt TOT"
 L["Shows each member's flask, food, augment and vantus status."] = "Zeigt Fläschchen, Essen, Verstärkung und Vantus jedes Mitglieds."
+L["Shows each member's flask or elixirs, food and missing raid buffs."] = "Zeigt Fläschchen oder Elixiere, Essen und fehlende Schlachtzugsbuffs jedes Mitglieds."
 L["Shows elapsed / total (e.g. 0.4 / 2.0) instead of counting down."] = "Zeigt verstrichen / gesamt (z. B. 0.4 / 2.0) statt herunterzuzählen."
 L["Shows empty slots too."] = "Zeigt auch leere Plätze."
 L["Shows every character's gold on hover."] = "Zeigt beim Darüberbewegen das Gold jedes Charakters."
