@@ -1158,6 +1158,18 @@ local function StartInternalCooldown(cdID, startTime)
     end
 end
 
+-- 3.3.5a port: the list with each id's whole rank chain, in rank order (highest last per spell)
+local function WithRanks(list)
+    if not list then return nil end
+    local out, seen = {}, {}
+    for _, id in ipairs(list) do
+        for _, r in ipairs(C.SpellRanks(id) or { id }) do
+            if not seen[r] then seen[r] = true; out[#out + 1] = r end
+        end
+    end
+    return out
+end
+
 -- Registers a logical ability definition into the system.
 -- The cooldownID MUST be globally unique across ALL classes and items.
 -- It acts as a stable handle for UI components (like drag-and-drop or saves).
@@ -1176,6 +1188,11 @@ function C_CooldownViewer.RegisterDefinition(def)
     local tracksAura = def.trackingType == "aura" or def.trackingType == "debuff"
         or def.trackingType == "cooldown_and_aura"
         or def.trackingType == "cooldown_and_debuff"
+    -- 3.3.5a port: a listed spell stands for every rank of it (Compat_SpellRanks), not only the typed ones
+    if not def.spellIDs and def.spellID and C.SpellRanks(def.spellID) then def.spellIDs = { def.spellID } end
+    if not def.auraSpellIDs and tracksAura and def.auraSpellID and def.auraSpellID ~= def.spellID
+        and C.SpellRanks(def.auraSpellID) then def.auraSpellIDs = { def.auraSpellID } end
+    def.spellIDs, def.auraSpellIDs = WithRanks(def.spellIDs), WithRanks(def.auraSpellIDs)
     if tracksAura and def.spellIDs
         and (def.auraSpellID == nil or def.auraSpellID == def.spellID) then
         local merged, seen = {}, {}
