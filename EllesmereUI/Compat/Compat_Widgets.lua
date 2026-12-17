@@ -445,6 +445,9 @@ local ATLAS = {
     -- Bags Protected Items: the Classic bank slot lock (not in retail's atlases),
     -- drawn with the 3.3.5 LFG frame's lock.
     ["bankslot-icon-lock-c60"] = { "Interface\\LFGFrame\\UI-LFG-ICON-LOCK", 0, 1, 0, 1 },
+    -- The "Blizzard" cast bar texture: 3.3.5 CastingBarFrame's fill and background (CastingBarFrame.xml).
+    ["UI-CastingBar-Fill"]       = { "Interface\\TargetingFrame\\UI-StatusBar", 0, 1, 0, 1 },
+    ["UI-CastingBar-Background"] = { rgba = { 0, 0, 0, 0.5 } },
 }
 for _, role in ipairs({ "TANK", "HEALER", "DPS" }) do
     local cap = role == "DPS" and "DPS" or (role:sub(1, 1) .. role:sub(2):lower())
@@ -481,6 +484,7 @@ end
 if type(texMT.SetAtlas) == "function" then
     hooksecurefunc(texMT, "SetAtlas", function(self, name, useAtlasSize)
         local e = name and ATLAS[name]
+        if e and e.rgba then self:SetTexture(nil); self:SetTexture(unpack(e.rgba)); return end
         if e then
             self:SetTexture(e[1])
             self:SetTexCoord(e[2], e[3], e[4], e[5])

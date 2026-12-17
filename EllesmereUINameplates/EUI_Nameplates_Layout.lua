@@ -562,9 +562,20 @@ ns.textSlotKeys = textSlotKeys
 ns._npBarTextKeys = { "textSlotRight", "textSlotLeft", "textSlotCenter" }
 
 local function GetTextSlot(slotKey)
-    return (p and p[slotKey]) or defaults[slotKey]
+    -- return (p and p[slotKey]) or defaults[slotKey]
+    local v = (p and p[slotKey]) or defaults[slotKey]
+    -- 3.3.5a: the Classic border's plate shows the level; the port's default Left Text "level" would show it twice.
+    -- shortcut: a hard rule, not a per-profile seed like NP_SeedForever; seed it if anyone wants both.
+    if v == "level" and slotKey == "textSlotLeft" and ns.NP_Classic() then return "none" end
+    return v
 end
 ns.GetTextSlot = GetTextSlot
+-- 3.3.5a: plates are WorldFrame children at scale 1; retail's follow the UI scale. The factor a frame
+-- on `nameplate` takes to match. shortcut: read when a plate is set up, a UI scale change shows on the next one.
+function ns.NP_UIScale(nameplate)
+    local es = nameplate and nameplate:GetEffectiveScale()
+    return (es and es > 0) and UIParent:GetEffectiveScale() / es or 1
+end
 
 local function FindSlotForElement(element)
     for _, key in ipairs(textSlotKeys) do

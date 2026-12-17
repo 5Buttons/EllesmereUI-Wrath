@@ -631,7 +631,8 @@ do
                 anim[plate] = nil
             end
             plate._curScale = nv
-            plate:SetScale(nv)
+            -- plate:SetScale(nv)
+            plate:SetScale(nv * ns.NP_UIScale(plate.nameplate)) -- 3.3.5a: the UI scale, as on retail
             -- The held "Interrupted" flash keeps the bar visible after isCasting clears; it must ride the shrink-back too.
             if (plate.isCasting or plate._interrupted) and ns.RefreshCastOverlay then ns.RefreshCastOverlay(plate) end
         end
@@ -658,7 +659,8 @@ function NameplateFrame:ApplyScale()
         -- Fresh/recycled plate, or already at the destination: snap instantly.
         self._curScale = dest
         ns._scaleAnim[self] = nil
-        self:SetScale(dest)
+        -- self:SetScale(dest)
+        self:SetScale(dest * ns.NP_UIScale(self.nameplate)) -- 3.3.5a: the UI scale, as on retail
     else
         -- Ease toward the new destination via the shared OnUpdate driver.
         ns._scaleAnim[self] = true

@@ -305,9 +305,14 @@ end
 --     debuffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -300, y = -260 },
 -- }
 -- 3.3.5a: no Edit Mode spot to seed from (BuffFrame has no AuraContainer): the owner's spots (1080p, 0.71), left of the map
+-- local DEFAULT_POS = {
+--     buffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -224, y = 0 },
+--     debuffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -224, y = -120 },
+-- }
+-- 3.3.5a: 13 left and 8 down, where retail's BuffFrame icons end (room for the tracking ring, off the screen top)
 local DEFAULT_POS = {
-    buffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -224, y = 0 },
-    debuffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -224, y = -120 },
+    buffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -237, y = -8 },
+    debuffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -237, y = -128 },
 }
 
 local function BarPositionKey(isBuff)

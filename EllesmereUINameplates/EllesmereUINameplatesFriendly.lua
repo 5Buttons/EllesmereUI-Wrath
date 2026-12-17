@@ -657,6 +657,7 @@ local function ShowNPCOverlay(nameplate, unit)
     overlay.isPet = IsPetUnit(unit)
     if overlay:GetParent() ~= nameplate then
         overlay:SetParent(nameplate)
+        overlay:SetScale(ns.NP_UIScale(nameplate)) -- 3.3.5a: the UI scale, as on retail
         overlay:ClearAllPoints()
         overlay:SetPoint("CENTER", nameplate, "CENTER", 0, -NPC_OVERLAY_Y_OFFSET)
         overlay:SetFrameLevel(nameplate:GetFrameLevel() + 5)
@@ -2484,6 +2485,7 @@ function FriendlyFrame:SetUnit(unit, nameplate)
     self.unit = unit
     self.nameplate = nameplate
     self:SetParent(nameplate)
+    self:SetScale(ns.NP_UIScale(nameplate)) -- 3.3.5a: the UI scale, as on retail
     self:ClearAllPoints()
     -- Single center anchor to prevent pixel shimmer when nameplate bounces.
     -- Distance rides the shared friendly baseline lift so full plates and

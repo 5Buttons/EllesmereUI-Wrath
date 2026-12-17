@@ -1171,7 +1171,17 @@ function ns.UF_ApplyBlizzFrameArt(frame, G)
     -- target and pet frames) draws it OVER the bars instead: above the
     -- clipped group, still under the text overlays.
     if G.artAbove then
-        af:SetFrameLevel(base + 2)
+        -- af:SetFrameLevel(base + 2)
+        -- 3.3.5a: no clip render group, each bar draws at its own level: the art goes over the highest one in the clip.
+        local top = base + 1
+        local function Top(f)
+            for _, c in ipairs({ f:GetChildren() }) do
+                if c ~= af and c:GetFrameLevel() > top then top = c:GetFrameLevel() end
+                Top(c)
+            end
+        end
+        if clip then Top(clip) end
+        af:SetFrameLevel(top + 1)
     else
         af:SetFrameLevel(math.max(0, base - 1))
     end

@@ -63,6 +63,7 @@ local function Refresh(fp)
     end
     b = b or GetBadge(nameplate)
     local sz = ns.NP_GetFactionIconSize()
+    b:SetScale(ns.NP_UIScale(nameplate)) -- 3.3.5a: the UI scale, as on retail
     b:SetSize(sz, sz)
     EllesmereUI.FitFactionArt(b.tex, sz)
     b:SetFrameLevel(nameplate:GetFrameLevel() + 5)

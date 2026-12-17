@@ -323,7 +323,10 @@ DefMissing("IsPlayerSpell", function(spellID)
     local name = GetSpellInfo(spellID)
     return name ~= nil and GetSpellInfo(name) ~= nil
 end)
-DefMissing("GetFileIDFromPath", C.retNil)
+-- DefMissing("GetFileIDFromPath", C.retNil)
+-- 3.3.5a: files are named by path: the path itself when the client loads it (SetTexture returns nil for a missing file).
+local fileProbe = CreateFrame("Frame"):CreateTexture()
+DefMissing("GetFileIDFromPath", function(path) return type(path) == "string" and fileProbe:SetTexture(path) and path or nil end)
 DefMissing("GetMouseFoci", function() local f = GetMouseFocus(); return { f } end)
 DefMissing("MuteSoundFile", C.noop)
 DefMissing("UnmuteSoundFile", C.noop)

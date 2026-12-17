@@ -80,20 +80,32 @@ ns.NP_CLASSIC = {
     -- them and still leaves the rim overlapping the bar's left edge. The
     -- plate end needs none of this: it is a filled box. (The cast sheet's
     -- plain end already reaches 0.26 and covers its own corners.)
+    -- health = { file = "Interface\\Tooltips\\Nameplate-Border",
+    --            l = 0.0049, r = 0.5261, t = 0.5065, b = 0.9610, c1 = 0.0195, c2 = 0.4137,
+    --            capL = 0.187, capR = 1.440, reachL = 0.137, reachR = 1.310 },
+    -- 3.3.5a: the client's Nameplate-Border is laid out differently (128x32): bar x4..107 y19..28, level box x106..125.
     health = { file = "Interface\\Tooltips\\Nameplate-Border",
-               l = 0.0049, r = 0.5261, t = 0.5065, b = 0.9610, c1 = 0.0195, c2 = 0.4137,
-               capL = 0.187, capR = 1.440, reachL = 0.137, reachR = 1.310 },
-    cast   = { file = "Interface\\Tooltips\\Nameplate-Border-Castbar",
-               l = 0.0081, r = 0.9919, t = 0.5065, b = 0.9610, c1 = 0.1710, c2 = 0.9609,
-               capL = 2.086, capR = 0.390, reachL = 1.956, reachR = 0.260 },
+               l = 1/128, r = 127/128, t = 16.93/32, b = 30.06/32, c1 = 8/128, c2 = 100/128,
+               capL = 7/9, capR = 27/9, reachL = 3/9, reachR = 20/9 },
+    -- cast   = { file = "Interface\\Tooltips\\Nameplate-Border-Castbar",
+    --            l = 0.0081, r = 0.9919, t = 0.5065, b = 0.9610, c1 = 0.1710, c2 = 0.9609,
+    --            capL = 2.086, capR = 0.390, reachL = 1.956, reachR = 0.260 },
+    -- 3.3.5a: no Nameplate-Border-Castbar; the client's Nameplate-CastBar (128x32): bar x21..123 y11..20, plate y4..26 (pt/pb).
+    cast   = { file = "Interface\\Tooltips\\Nameplate-CastBar",
+               l = 1/128, r = 127/128, t = 8.93/32, b = 22.06/32, c1 = 23/128, c2 = 118/128,
+               capL = 22/9, capR = 9/9, reachL = 20/9, reachR = 4/9,
+               pt = 4/32, pb = 26/32, plateTop = 7/9, plateBottom = 6/9 },
     spark = "Interface\\CastingBar\\UI-CastingBar-Spark",
     shield = "Interface\\CastingBar\\UI-CastingBar-Small-Shield",
     skull = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull",
     top = 0.230, bottom = 0.229,  -- the art's reach above and below the bar
     gap = 0.35,                   -- clear space between the two borders
-    plateOffL = 0.924,            -- the cast icon's centre, left of the cast bar's left edge
-    plateOffR = 0.584,            -- the level's centre, right of the health bar's right edge
-    icon = 1.4,                   -- the cast icon's side, seated in its plate
+    -- plateOffL = 0.924,            -- the cast icon's centre, left of the cast bar's left edge
+    plateOffL = 8.5/9,            -- 3.3.5a: Nameplate-CastBar's icon well centre (x 12.5)
+    -- plateOffR = 0.584,            -- the level's centre, right of the health bar's right edge
+    plateOffR = 8.5/9,            -- 3.3.5a: Nameplate-Border's level box centre (x 115.5)
+    -- icon = 1.4,                   -- the cast icon's side, seated in its plate
+    icon = 15/9,                  -- 3.3.5a: Nameplate-CastBar's 15 px icon well
     -- The level and the boss icon while their sliders sit at 0 ("follow the
     -- bar"): three quarters of what the bar's height would give, which
     -- overfilled the plate. The Level Size and Elite Icon Size sliders
@@ -175,7 +187,8 @@ function ns.NP_ClassicCastLayout(footprintW, kh, kc)
     local C = ns.NP_CLASSIC
     local lh, rh = C.health.reachL * kh, C.health.reachR * kh
     local lc, rc = C.cast.reachL * kc, C.cast.reachR * kc
-    return lc - lh, footprintW + (lh + rh) - (lc + rc), -((C.bottom + C.gap) * kh + C.top * kc)
+    -- return lc - lh, footprintW + (lh + rh) - (lc + rc), -((C.bottom + C.gap) * kh + C.top * kc)
+    return lc - lh, footprintW + (lh + rh) - (lc + rc), -((C.bottom + C.gap) * kh + (C.cast.plateTop or C.top) * kc) -- 3.3.5a: the plate is the cast art's top
 end
 -- Three pieces of a sheet on `host` (its art cut at the window's two ends);
 -- created once, seated by NP_SeatClassicBorder.
@@ -186,7 +199,8 @@ function ns.NP_ClassicBorderPieces(host, sheet)
         t:SetTexture(sheet.file)
         p[i] = t
     end
-    p[1]:SetTexCoord(sheet.l, sheet.c1, sheet.t, sheet.b)
+    -- p[1]:SetTexCoord(sheet.l, sheet.c1, sheet.t, sheet.b)
+    p[1]:SetTexCoord(sheet.l, sheet.c1, sheet.pt or sheet.t, sheet.pb or sheet.b) -- 3.3.5a: the cast plate is taller than its bar
     p[2]:SetTexCoord(sheet.c1, sheet.c2, sheet.t, sheet.b)
     p[3]:SetTexCoord(sheet.c2, sheet.r, sheet.t, sheet.b)
     return p
@@ -202,13 +216,16 @@ function ns.NP_SeatClassicBorder(p, bar, k)
     local l, r = sheet.reachL * k, sheet.reachR * k
     local t, b = C.top * k, C.bottom * k
     for i = 1, 3 do p[i]:ClearAllPoints() end
-    p[1]:SetPoint("TOPLEFT", bar, "TOPLEFT", -l, t)
-    p[1]:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", -l, -b)
+    -- p[1]:SetPoint("TOPLEFT", bar, "TOPLEFT", -l, t)
+    -- p[1]:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", -l, -b)
+    p[1]:SetPoint("TOPLEFT", bar, "TOPLEFT", -l, (sheet.plateTop or C.top) * k) -- 3.3.5a: the plate's own height
+    p[1]:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", -l, -(sheet.plateBottom or C.bottom) * k)
     p[1]:SetWidth(sheet.capL * k)
     p[3]:SetPoint("TOPRIGHT", bar, "TOPRIGHT", r, t)
     p[3]:SetPoint("BOTTOMRIGHT", bar, "BOTTOMRIGHT", r, -b)
     p[3]:SetWidth(sheet.capR * k)
-    p[2]:SetPoint("TOPLEFT", p[1], "TOPRIGHT", 0, 0)
+    -- p[2]:SetPoint("TOPLEFT", p[1], "TOPRIGHT", 0, 0)
+    p[2]:SetPoint("TOPLEFT", bar, "TOPLEFT", sheet.capL * k - l, t) -- 3.3.5a: the bar's height, not the plate's
     p[2]:SetPoint("BOTTOMRIGHT", p[3], "BOTTOMLEFT", 0, 0)
 end
 -- The vanilla health border round a plate's health bar (enemy and friendly

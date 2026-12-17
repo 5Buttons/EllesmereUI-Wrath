@@ -168,7 +168,8 @@ function ECHAT.SB_ArtOK(e)
         if e.atlas then
             e._ok = (C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(e.atlas)) and true or false
         elseif e.probe then
-            local f = _G.GetFileIDFromPath
+            -- local f = _G.GetFileIDFromPath
+            local f = GetFileIDFromPath -- 3.3.5a: the env's (Compat_Lua.lua); _G has none
             e._ok = (f and f(e.file)) and true or false
         else
             e._ok = true
