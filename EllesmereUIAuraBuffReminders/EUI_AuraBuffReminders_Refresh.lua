@@ -2796,7 +2796,8 @@ local function Refresh()
                and not IsMounted() then
                 local passiveActive, passiveTex, passiveIsToken
                 for i = 1, (NUM_PET_ACTION_SLOTS or 10) do
-                    local nm, tx, tok, active = GetPetActionInfo(i)
+                    -- local nm, tx, tok, active = GetPetActionInfo(i)
+                    local nm, _, tx, tok, active = GetPetActionInfo(i) -- 3.3.5a: subtext 2nd
                     if nm == "PET_MODE_PASSIVE" then
                         if not isSecret(active) then passiveActive = (active == true) end
                         passiveTex, passiveIsToken = tx, tok

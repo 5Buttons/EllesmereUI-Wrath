@@ -1331,14 +1331,16 @@ function EAB:FinishSetup()
     -- engineering mind control: PetHasActionBar false, Blizzard shows no bar,
     -- Attack / Follow / Stay act), so the icons follow the slot's texture alone.
     local function PaintPetSlot(btn, i, ctA)
-        local _, texture, isToken, isActive, autoCastAllowed, autoCastEnabled = GetPetActionInfo(i)
+        -- local _, texture, isToken, isActive, autoCastAllowed, autoCastEnabled = GetPetActionInfo(i)
+        local _, _, texture, isToken, isActive, autoCastAllowed, autoCastEnabled = GetPetActionInfo(i) -- 3.3.5a: subtext 2nd
         if texture then
             if isToken then btn.icon:SetTexture(_G[texture])
             else btn.icon:SetTexture(texture) end
             -- Dim icon when the ability is not currently usable.
             local usable = GetPetActionSlotUsable(i)
-            local shade = usable and 1 or 0.4
-            btn.icon:SetVertexColor(shade, shade, shade)
+            -- local shade = usable and 1 or 0.4
+            -- btn.icon:SetVertexColor(shade, shade, shade)
+            SetDesaturation(btn.icon, not usable) -- 3.3.5a: as Blizzard's 3.3.5 bar, else either look outlives the other's update
             btn.icon:Show()
             -- AutoCastOverlay (AutoCastOverlayMixin) replaced the old
             -- AutoCastShine API in modern WoW. SetShown controls the
@@ -1461,7 +1463,8 @@ function EAB:FinishSetup()
                 for i = 1, NUM_PET_ACTION_SLOTS do
                     local btn = _G["PetActionButton" .. i]
                     if btn then
-                        local name, texture, isToken = GetPetActionInfo(i)
+                        -- local name, texture, isToken = GetPetActionInfo(i)
+                        local name, _, texture, isToken = GetPetActionInfo(i) -- 3.3.5a: subtext 2nd
                         if texture then
                             if isToken then btn.icon:SetTexture(_G[texture])
                             else btn.icon:SetTexture(texture) end
@@ -1568,6 +1571,11 @@ function EAB:FinishSetup()
     _petEventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
     _petEventFrame:RegisterUnitEvent("UNIT_PET", "player")
     _petEventFrame:RegisterUnitEvent("UNIT_AURA", "pet")
+    _petEventFrame:RegisterUnitEvent("UNIT_FLAGS", "pet") -- 3.3.5a: a pet's stun ending (a ghoul's rise) fires no PET_BAR_UPDATE_USABLE
+    -- 3.3.5a: the player's control (fear, taxi, far sight) gates pet actions; Blizzard's 3.3.5 bar repaints on these
+    _petEventFrame:RegisterEvent("PLAYER_CONTROL_LOST")
+    _petEventFrame:RegisterEvent("PLAYER_CONTROL_GAINED")
+    _petEventFrame:RegisterEvent("PLAYER_FARSIGHT_FOCUS_CHANGED")
     _petEventFrame:SetScript("OnEvent", UpdatePetBar)
 
     -- StanceBarMixin:UpdateState owns Blizzard's active highlight and cooldown
@@ -1636,6 +1644,7 @@ function EAB:FinishSetup()
     _stanceEventFrame:RegisterEvent("UPDATE_SHAPESHIFT_COOLDOWN")
     _stanceEventFrame:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
     _stanceEventFrame:RegisterEvent("UPDATE_SHAPESHIFT_FORMS")
+    _stanceEventFrame:RegisterEvent("UPDATE_SHAPESHIFT_USABLE") -- 3.3.5a: un-dims a form whose cost is payable again
     _stanceEventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
     _stanceEventFrame:SetScript("OnEvent", UpdateStanceState)
 
