@@ -669,6 +669,15 @@ AddMissingOne(agMT, "SetPlaying", function(self, on) if on then self:Play() else
 -- would drop a script hook): a group that stops playing without a Stop call has
 -- finished, and its region takes the target alpha.
 local keepPlaying = setmetatable({}, { __mode = "k" })  -- group -> true while playing
+-- 3.3.5a: a fade's end also writes each child frame's alpha at the fade's start (its own times
+-- its parent's: 0 for a fade-in from 0) back as the child's own (CSimpleFrame::AnimDeactivated):
+-- the driver puts the children's own alphas back once no keep group of the region plays
+local kidsOf = setmetatable({}, { __mode = "k" })   -- region -> { child frame = own alpha }
+local pending = setmetatable({}, { __mode = "k" })  -- region -> true: a keep group of it ended
+local function SaveKids(f, t)
+    for _, c in ipairs({ f:GetChildren() }) do t[c] = c:GetAlpha(); SaveKids(c, t) end
+    return t
+end
 local finalizer = CreateFrame("Frame")
 finalizer:SetFrameStrata("TOOLTIP")
 finalizer:SetFrameLevel(120)
@@ -685,17 +694,50 @@ finalizer:SetScript("OnUpdate", function(self)
         if not g:IsPlaying() then
             keepPlaying[g] = nil
             local to, region = TargetAlpha(g), g:GetParent()
+            -- if g.__euiKeepAlpha and region and to then region:SetAlpha(to) end
+            to = g.__euiSetAlpha or to
             if g.__euiKeepAlpha and region and to then region:SetAlpha(to) end
+            if region then pending[region] = true end
         end
     end
-    if not next(keepPlaying) then self:Hide() end
+    for region in pairs(pending) do
+        local busy = false
+        for g in pairs(keepPlaying) do if g:GetParent() == region then busy = true end end
+        if not busy then
+            pending[region] = nil
+            local kids = kidsOf[region]
+            kidsOf[region] = nil
+            if kids then for c, a in pairs(kids) do c:SetAlpha(a) end end
+        end
+    end
+    if not next(keepPlaying) and not next(pending) then self:Hide() end
 end)
+-- 3.3.5a: retail sets the final alpha, then runs OnFinished, whose own SetAlpha (a fade-out's
+-- restore after its hide) wins; the OnFinished wrapper does the same and the driver keeps the result
 local function KeepPlay(g)
     if not g.__euiKeepAlpha then return end
     keepPlaying[g] = true
+    g.__euiSetAlpha = nil
+    local region = g:GetParent()
+    if region and not kidsOf[region] then kidsOf[region] = SaveKids(region, {}) end
+    local fn = g:GetScript("OnFinished")
+    if fn and fn ~= g.__euiFinWrap then
+        g.__euiFinWrap = function(self, ...)
+            local region, to = self:GetParent(), TargetAlpha(self)
+            if region and to then region:SetAlpha(to) end
+            fn(self, ...)
+            self.__euiSetAlpha = region and region:GetAlpha()
+        end
+        g:SetScript("OnFinished", g.__euiFinWrap)
+    end
     finalizer:Show()
 end
-local function KeepStop(g) keepPlaying[g] = nil end
+-- local function KeepStop(g) keepPlaying[g] = nil end
+local function KeepStop(g)
+    keepPlaying[g] = nil
+    local region = g:GetParent()
+    if region and kidsOf[region] then pending[region] = true; finalizer:Show() end
+end
 SetOwn(agMT, "SetToFinalAlpha", function(self, keep)
     self.__euiKeepAlpha = keep and true or false
     if keep and not self.__euiKeepAlphaHooked then

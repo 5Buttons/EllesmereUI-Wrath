@@ -660,6 +660,7 @@ local function StartAddon()
         if KEYRING and id == KEYRING then UnparkKeyring(); return end
         Mirror()
     end)
+    hooksecurefunc("ToggleKeyRing", UnparkKeyring) -- 3.3.5a: KeyRingButton opens it here, never through ToggleBag
     EUI_Bags:HookScript("OnShow", function()
         if mirroring or AnyBlizzBagOpen() then return end
         mirroring = true
