@@ -132,6 +132,25 @@ local addonButtonPoll = nil
 local _mmKeyHidden
 I.mmKeyHiddenSetters[#I.mmKeyHiddenSetters + 1] = function(v) _mmKeyHidden = v end
 
+-- 3.3.5a: Blizzard's buffs hang off ConsolidatedBuffs at a spot made for its 140 map; left of ours while it sits in the corner
+local function PlaceBlizzardBuffs(minimap)
+    local cb = ConsolidatedBuffs
+    local ml, mr, mt = minimap:GetLeft(), minimap:GetRight(), minimap:GetTop()
+    if not (cb and ml and mr and mt) then return end
+    local k = minimap:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    local ur, ut = UIParent:GetRight(), UIParent:GetTop()
+    local x = -180
+    -- shortcut: 26 (the aura bars' default) clears the map's default button column, not a moved one; upgrade if users move it
+    local y = -13
+    if ur - mr * k < 60 and ut - mt * k < 60 then x, y = ml * k - ur - 26, 0 end
+    cb:ClearAllPoints()
+    cb:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", x, y)
+    -- Blizzard's own end state (TemporaryEnchantFrame_Hide, ConsolidatedBuffs_OnHide), before its first update
+    for _, f in ipairs({ BuffFrame, TemporaryEnchantFrame }) do
+        if select(2, f:GetPoint(1)) ~= cb then f:SetPoint("TOPRIGHT", cb, "TOPRIGHT", 0, 0) end
+    end
+end
+
 local function ApplyMinimap()
     if TEMP_DISABLED.minimap then return end
     if InCombatLockdown() then QueueApplyAll(); return end
@@ -1254,7 +1273,8 @@ local function ApplyMinimap()
             end
             minimap:SetPoint(p.position.point, UIParent, p.position.relPoint, px, py)
         else
-            minimap:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -10, -10)
+            -- minimap:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -10, -10)
+            minimap:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", 0, 0) -- 3.3.5a: flush in the corner, as retail's
         end
     end
 
@@ -1266,6 +1286,7 @@ local function ApplyMinimap()
     EBS._ApplyExternalEventButton()
     -- Elements linked to the minimap follow a change of its insets.
     EBS._NotifyMinimapExtent()
+    PlaceBlizzardBuffs(minimap) -- 3.3.5a
 end
 
 -- Blizzard's external event button (a link to an event outside the game,

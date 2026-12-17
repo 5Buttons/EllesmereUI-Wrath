@@ -1329,20 +1329,22 @@ local function CaptureBlizzardMinimap()
     local w, h = minimap:GetWidth(), minimap:GetHeight()
     if w and w > 10 then
         local sz = math.floor(math.max(w, h) * ratio + 0.5)
-        p.mapSize = sz
+        -- p.mapSize = sz
+        p.mapSize = 198 -- 3.3.5a: retail's map size; 3.3.5's own 140 looked tiny next to it
     end
 
     -- Capture center position as CENTER/CENTER offset from UIParent
-    local cx, cy = minimap:GetCenter()
-    if cx and cy then
-        local uiW, uiH = UIParent:GetSize()
-        cx = cx * ratio
-        cy = cy * ratio
-        p.position = {
-            point = "CENTER", relPoint = "CENTER",
-            x = cx - (uiW / 2), y = cy - (uiH / 2),
-        }
-    end
+    -- local cx, cy = minimap:GetCenter()
+    -- if cx and cy then
+    --     local uiW, uiH = UIParent:GetSize()
+    --     cx = cx * ratio
+    --     cy = cy * ratio
+    --     p.position = {
+    --         point = "CENTER", relPoint = "CENTER",
+    --         x = cx - (uiW / 2), y = cy - (uiH / 2),
+    --     }
+    -- end
+    -- 3.3.5a: no Edit Mode spot to keep: no position, so ApplyMinimap's corner fallback places the map (also after a reset)
 
     -- WoW Forever: a new profile starts with our button, then the error-list
     -- addon's (its LibDBIcon name; an absent button costs nothing), on the

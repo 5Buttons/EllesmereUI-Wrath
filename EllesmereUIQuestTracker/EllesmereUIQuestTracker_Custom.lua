@@ -2749,8 +2749,10 @@ local function TakeBlizzardSpot()
         c.customMaxHeight = Clamp(math.floor(h + 0.5), HEIGHT_MIN, HEIGHT_MAX)
     end
     -- The panel's top edge; growing up, the bottom edge of the same area.
-    c.customPos = Anchored({ point = "TOPLEFT", relPoint = "BOTTOMLEFT",
-                             x = math.floor(left + 0.5), y = math.floor(top + 0.5) })
+    -- c.customPos = Anchored({ point = "TOPLEFT", relPoint = "BOTTOMLEFT",
+    --                          x = math.floor(left + 0.5), y = math.floor(top + 0.5) })
+    -- 3.3.5a: Blizzard's size, the owner's spot (1080p, 0.71): flush right, under the map and auras
+    c.customPos = Anchored({ point = "TOPRIGHT", relPoint = "TOPRIGHT", x = 0, y = -318 })
     return true
 end
 

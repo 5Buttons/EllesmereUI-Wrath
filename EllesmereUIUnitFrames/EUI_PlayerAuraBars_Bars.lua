@@ -300,9 +300,14 @@ end
 -- Default anchor when no saved position exists yet. Independent per bar (bars must be
 -- individually movable): the two just get separate default offsets so they don't
 -- overlap before either has been dragged.
+-- local DEFAULT_POS = {
+--     buffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -300, y = -200 },
+--     debuffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -300, y = -260 },
+-- }
+-- 3.3.5a: no Edit Mode spot to seed from (BuffFrame has no AuraContainer): the owner's spots (1080p, 0.71), left of the map
 local DEFAULT_POS = {
-    buffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -300, y = -200 },
-    debuffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -300, y = -260 },
+    buffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -224, y = 0 },
+    debuffs = { point = "TOPRIGHT", relPoint = "TOPRIGHT", x = -224, y = -120 },
 }
 
 local function BarPositionKey(isBuff)
