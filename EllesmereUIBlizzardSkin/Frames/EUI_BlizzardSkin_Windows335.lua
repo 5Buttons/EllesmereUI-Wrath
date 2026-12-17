@@ -869,6 +869,123 @@ do
     EllesmereUI._GossipTextPattern = Pattern  -- harness
 end
 
+-- Spell book (2026-12-16, after EllesmereUI-wotlk's Skins\Spellbook.lua): flat rows on
+-- Blizzard's layout. The spell buttons are secure (SecureFrameTemplate): they keep their
+-- places and sizes, only art and text change. A row: Blizzard's slot background made a
+-- faint plate under icon and text, the icon cropped with a black edge, the name white
+-- (passive grey), the rank grey, a flat hover; the selected spell's row tinted with an
+-- accent edge. Blizzard re-sets the hover art per update, so that runs in post-hooks.
+-- A lone book tab only repeats the title: hidden (alpha, Blizzard shows and hides it).
+local SpellbookLook
+do
+    local function Line(btn, a, b, ax, ay, bx, by)
+        local t = btn:CreateTexture(nil, "OVERLAY")
+        t:SetTexture(0, 0, 0, 1)
+        t:SetPoint(a[1], a[2], a[3], ax, ay)
+        t:SetPoint(b[1], b[2], b[3], bx, by)
+        return t
+    end
+    local function Setup(btn)
+        local d = GetFFD(btn)
+        if d.plate then return d end
+        local name = btn:GetName()
+        local icon = _G[name .. "IconTexture"]
+        d.icon = icon
+        d.plate = _G[name .. "Background"]
+        d.plate:SetTexture(1, 1, 1, 0.03)
+        d.plate:ClearAllPoints()
+        d.plate:SetPoint("TOPLEFT", btn, "TOPLEFT", -4, 4)
+        d.plate:SetSize(154, 45) -- icon 37 + text 4 + 103 (+ 5 px air), 3 px short of the 157 column
+        btn:GetNormalTexture():SetAlpha(0)
+        btn:GetPushedTexture():SetAlpha(0)
+        btn:GetCheckedTexture():SetAlpha(0)
+        d.edges = {
+            Line(btn, { "TOPLEFT", icon, "TOPLEFT" }, { "BOTTOMLEFT", icon, "BOTTOMLEFT" }, -1, 1, -1, -1),
+            Line(btn, { "TOPRIGHT", icon, "TOPRIGHT" }, { "BOTTOMRIGHT", icon, "BOTTOMRIGHT" }, 1, 1, 1, -1),
+            Line(btn, { "TOPLEFT", icon, "TOPLEFT" }, { "TOPRIGHT", icon, "TOPRIGHT" }, -1, 1, 1, 1),
+            Line(btn, { "BOTTOMLEFT", icon, "BOTTOMLEFT" }, { "BOTTOMRIGHT", icon, "BOTTOMRIGHT" }, -1, -1, 1, -1),
+        }
+        for i = 1, 2 do d.edges[i]:SetWidth(1) end
+        for i = 3, 4 do d.edges[i]:SetHeight(1) end
+        d.accent = btn:CreateTexture(nil, "OVERLAY")
+        d.accent:SetWidth(1)
+        d.accent:SetPoint("TOPLEFT", d.plate, "TOPLEFT")
+        d.accent:SetPoint("BOTTOMLEFT", d.plate, "BOTTOMLEFT")
+        WSkin.Font(_G[name .. "SpellName"], nil, nil, nil, 11)
+        WSkin.Font(_G[name .. "SubSpellName"], 0.7, 0.7, 0.7, 10)
+        return d
+    end
+    local function Select(btn)
+        local d = Setup(btn)
+        local on = d.icon:IsShown() and btn:GetChecked()
+        local EG = EllesmereUI.ELLESMERE_GREEN
+        if on then d.plate:SetTexture(EG.r, EG.g, EG.b, 0.10) else d.plate:SetTexture(1, 1, 1, 0.03) end
+        d.accent:SetTexture(EG.r, EG.g, EG.b, 0.6)
+        d.accent:SetAlpha(on and 1 or 0)
+    end
+    local function Update(btn)
+        local d = Setup(btn)
+        local shown = d.icon:IsShown() and 1 or 0
+        d.plate:SetAlpha(shown)
+        for i = 1, 4 do d.edges[i]:SetAlpha(shown) end
+        d.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        local hl = btn:GetHighlightTexture()
+        hl:SetTexture(1, 1, 1, 0.06)
+        hl:SetBlendMode("BLEND")
+        hl:ClearAllPoints()
+        hl:SetAllPoints(d.plate)
+        local id = SpellBook_GetSpellID(btn:GetID())
+        local passive = id and IsPassiveSpell(id, SpellBookFrame.bookType)
+        local c = passive and 0.6 or 0.92
+        _G[btn:GetName() .. "SpellName"]:SetTextColor(c, c, c)
+        Select(btn)
+    end
+    local function BookTabs()
+        -- the skill line tabs' icons, set again by SpellBookFrame_Update: cropped, black edge
+        for i = 1, (MAX_SKILLLINE_TABS or 8) do
+            local tab = _G["SpellBookSkillLineTab" .. i]
+            local n = tab and tab:GetNormalTexture()
+            if n then
+                n:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+                WSkin.BorderRegion(tab, n)
+            end
+        end
+        local shown = 0
+        for i = 1, 3 do
+            local t = _G["SpellBookFrameTabButton" .. i]
+            if t and t:IsShown() then shown = shown + 1 end
+        end
+        for i = 1, 3 do
+            local t = _G["SpellBookFrameTabButton" .. i]
+            if t then
+                t:SetAlpha(shown == 1 and 0 or 1)
+                t:EnableMouse(shown ~= 1)
+            end
+        end
+    end
+    local hooked
+    SpellbookLook = function()
+        for i = 1, (SPELLS_PER_PAGE or 12) do Update(_G["SpellButton" .. i]) end
+        BookTabs()
+        if hooked then return end
+        hooked = true
+        hooksecurefunc("SpellButton_UpdateButton", Update)
+        hooksecurefunc("SpellButton_UpdateSelection", Select)
+        hooksecurefunc("SpellBookFrame_Update", BookTabs)
+        for _, n in ipairs({ "SpellBookPrevPageButton", "SpellBookNextPageButton" }) do
+            local b = _G[n]
+            WSkin.PageButton(b, n == "SpellBookPrevPageButton" and "<" or ">", 10)
+            b:SetSize(22, 22)
+            for _, r in ipairs({ b:GetRegions() }) do
+                if r:GetObjectType() == "FontString" then WSkin.Font(r, 0.85, 0.85, 0.85, 11) end
+            end
+        end
+        WSkin.Checkbox(ShowAllSpellRanksCheckBox)
+        WSkin.Font(ShowAllSpellRanksCheckBoxText, 0.85, 0.85, 0.85, 11)
+        WSkin.Font(SpellBookPageText, 0.85, 0.85, 0.85, 11)
+    end
+end
+
 -- PvP window (wish 2026-12-10 "better skinning for pvp tab"): the 3.3.5 sheet
 -- (UI-Character-PVP: crossed swords, header bars, team frames) goes through
 -- the art list; here dark cards in its place: the honor and arena headers, the
@@ -967,13 +1084,8 @@ local WINDOWS = {
     { key = "playerspells", frames = {
         -- { "SpellBookFrame", STD, tabs = "SpellBookFrameTabButton", title = { "SpellBookTitleText" } } } },
         { "SpellBookFrame", STD, tabs = "SpellBookFrameTabButton", title = { "SpellBookTitleText" },
-          -- the rank text is SubSpellFont's parchment brown; Blizzard never recolours it
-          after = function()
-              for i = 1, (SPELLS_PER_PAGE or 12) do
-                  local fs = _G["SpellButton" .. i .. "SubSpellName"]
-                  if fs then fs:SetTextColor(0.7, 0.7, 0.7) end
-              end
-          end } } },
+          art = { "spellbook-skilllinetab" },
+          after = function() return SpellbookLook() end } } },
     -- DragonUI's talent window (Frames\Talents), built at login by its shim's engine entry.
     { key = "playerspells", frames = {
         { "EUI_TalentFrame", { 0, 0, 0, 0 }, tabs = "EUI_TalentFrameTab", title = { "EUI_TalentFrameTitleText" } },
