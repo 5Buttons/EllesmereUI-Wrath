@@ -579,6 +579,8 @@ end
 -- Pre-allocated rune sorting buffers to avoid per-tick table creation.
 -- Uses parallel arrays instead of tables-of-tables for zero GC pressure.
 local _runeOrder = {}       -- [slot] = rune index (1-6)
+-- 3.3.5a: GetRuneType 1-4 (Blood, Unholy, Frost, Death); colors from EllesmereUI-wotlk
+local RUNE_RGB = { { 0.77, 0.12, 0.23 }, { 0.20, 0.80, 0.20 }, { 0.20, 0.55, 1.00 }, { 0.65, 0.25, 0.85 } }
 local _runeRemaining = {}   -- [rune index] = remaining time
 local _runeStart = {}       -- [rune index] = cooldown start
 local _runeDuration = {}    -- [rune index] = cooldown duration
@@ -1425,6 +1427,14 @@ do
     end
 end
 
+-- 3.3.5a: the Buff Stack Bar's count, by name (an aura carries its own rank's ID); 1 for a buff without stacks
+local function BuffStackCount(bs)
+    local name = GetSpellInfo(bs.buffStacksSpellID or 0)
+    local _, _, _, count = UnitBuff("player", name or "")
+    if not count then return 0 end
+    return count > 0 and count or 1
+end
+
 local function UpdateSecondaryResource()
     -- Blizzard Class Resource Art stands in: the pips are unseen, paint nothing.
     if ns._erbArtOn then return end
@@ -1730,6 +1740,8 @@ local function UpdateSecondaryResource()
                 _runeOrder[j + 1] = key
             end
             local totalRunes = readyN + cdN
+            -- 3.3.5a: every slot has its own rune type; Blizzard's slots (RuneFrame.xml), not sorted
+            _runeOrder[1], _runeOrder[2], _runeOrder[3], _runeOrder[4], _runeOrder[5], _runeOrder[6] = 1, 2, 5, 6, 3, 4
 
             -- Compute pixel-snapped pip geometry (spacing guaranteed >= 1 physical pixel)
             local numPips = 6
@@ -1770,11 +1782,13 @@ local function UpdateSecondaryResource()
                         rf._bgSlot = pos
                         rf._bg:SetTexture(ERB.PipBgColor(sp, rbgPip, (pos - 1) / 5))
                     end
+                    local rt = RUNE_RGB[GetRuneType(runeIdx)] or RUNE_RGB[1] -- 3.3.5a
                     if _runeReady[runeIdx] then
                         -- Ready rune: full brightness + restore background, hide recharge overlay
                         rf._bg:SetAlpha(1)
                         -- The base color at this slot (the fill Gradient, if on).
-                        local pR, pG, pB, pA = r, g, b, a
+                        -- local pR, pG, pB, pA = r, g, b, a
+                        local pR, pG, pB, pA = rt[1], rt[2], rt[3], a -- 3.3.5a: the rune's type color
                         if _pg and not _pgEach then pR, pG, pB, pA = ns.ERB_PipRamp(_pg, pos, numPips, r, g, b, a) end
                         if runeUseThresh then
                             if not _tsBandOn and _tsPartialOnly and pos < _tsThreshCount then
@@ -1848,7 +1862,8 @@ local function UpdateSecondaryResource()
                         elseif runeUseThresh then
                             rf._rechargeBar:SetStatusBarColor(tr * 0.75, tg * 0.75, tb * 0.75, a)
                         else
-                            rf._rechargeBar:SetStatusBarColor(r * 0.75, g * 0.75, b * 0.75, a)
+                            -- rf._rechargeBar:SetStatusBarColor(r * 0.75, g * 0.75, b * 0.75, a)
+                            rf._rechargeBar:SetStatusBarColor(rt[1] * 0.75, rt[2] * 0.75, rt[3] * 0.75, a) -- 3.3.5a
                         end
                         rf._rechargeBar:Show()
                         if sp.useContinuousTexture then PipTextureHelpers.DrawFill(rf, rf._rechargeBar) end
@@ -2275,6 +2290,8 @@ local function UpdateSecondaryResource()
             if sp.enhanceFiveBar and maxC > 5 then maxC = 5 end
         elseif powerType == "TIP_OF_THE_SPEAR" and EllesmereUI and EllesmereUI.GetTipOfTheSpear then
             cur, maxC = EllesmereUI.GetTipOfTheSpear()
+        elseif powerType == "BUFF_STACKS" then -- 3.3.5a: plain pips, no engine slot (_EWC)
+            cur = BuffStackCount(ERB.db.profile.secondary)
         elseif powerType == "WHIRLWIND_STACKS" or powerType == "SWEEPING_STRIKES"
                or powerType == "BUFF_STACKS" then
             -- Engine slot owns the display (EllesmereUI_WarriorCharges): the
@@ -2323,6 +2340,13 @@ local function UpdateSecondaryResource()
                     local rc = EllesmereUI.GetResourceColor(classFile)
                     if rc then r, g, b = rc.r, rc.g, rc.b end
                 end
+            end
+        end
+        -- 3.3.5a: Buff Stack Bar's Color at Max Stacks (the engine slot's on retail)
+        if powerType == "BUFF_STACKS" and cur >= maxC then
+            local bs = ERB.db.profile.secondary
+            if bs.buffStacksFullColor then
+                r, g, b, a = bs.buffStacksFullR or 1, bs.buffStacksFullG or 0.82, bs.buffStacksFullB or 0, bs.buffStacksFullA or 1
             end
         end
 

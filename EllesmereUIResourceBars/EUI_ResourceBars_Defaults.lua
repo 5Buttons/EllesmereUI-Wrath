@@ -124,7 +124,8 @@ local DEFAULTS = {
         },
         primary = {
             -- Off by default on WoW Forever (vanilla content), on everywhere else.
-            enabled     = false,
+            -- enabled     = false,
+            enabled     = true, -- 3.3.5a: retail's default (the import folded IS_FOREVER to true)
             smoothBars  = false,
             width       = 214,
             height      = 14,
@@ -223,7 +224,8 @@ local DEFAULTS = {
         },
         secondary = {
             -- Off by default on WoW Forever (vanilla content), on everywhere else.
-            enabled     = false,
+            -- enabled     = false,
+            enabled     = (select(2, UnitClass("player")) == "DEATHKNIGHT"), -- 3.3.5a: DK runes on
             smoothBars  = false,
             pipWidth    = 214,
             pipHeight   = 20,

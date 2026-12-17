@@ -91,6 +91,22 @@ local function ByLayoutIndex(a, b)
     return (a.layoutIndex or 0) < (b.layoutIndex or 0)
 end
 
+-- 3.3.5a: TotemFrameTotemN keep their parts in named globals; Blizzard's order is the index
+local function Map335()
+    for i = 1, MAX_TOTEMS do
+        local n = "TotemFrameTotem" .. i
+        local b = _G[n]
+        if not b.Icon then
+            b.Icon = _G[n .. "Icon"]
+            b.Icon.Texture = _G[n .. "IconTexture"]
+            b.Icon.Cooldown = _G[n .. "IconCooldown"]
+            b.Duration = _G[n .. "Duration"]
+            b.Border = select(2, b:GetChildren())
+            b.layoutIndex = i
+        end
+    end
+end
+
 local function LayoutTotemBar()
     if not totemBarFrame or not TotemFrame then return end
     local tb = GetTotemSettings()
@@ -136,6 +152,7 @@ local function LayoutTotemBar()
     local buttons = cache.buttons
     if not buttons then buttons = {}; cache.buttons = buttons end
     local count = 0
+    Map335()
     for _, child in ipairs({ TotemFrame:GetChildren() }) do
         if child:IsShown() and child.Icon and child:GetObjectType() == "Button" then
             count = count + 1
@@ -233,11 +250,20 @@ local function LayoutTotemBar()
         -- Blizzard's "Xs" Duration string. The number is C-rendered from the
         -- cooldown (secret-safe, no "s" suffix); we restyle only its FontString
         -- region, so nothing reads the protected duration value.
+        -- if btn.Duration then
+        --     btn.Duration:SetTextColor(0, 0, 0, 0)  -- hide the "Xs" text
+        -- end
+        -- 3.3.5a: cooldowns draw no countdown number; Blizzard's "Xs" text is the timer
         if btn.Duration then
-            btn.Duration:SetTextColor(0, 0, 0, 0)  -- hide the "Xs" text
+            if tb.showTimer then
+                EllesmereUI.ApplyModuleFont(btn.Duration, fontPath, scaledTimerSize, "resourceBars", outlineMode)
+                btn.Duration:SetTextColor(1, 1, 1, 1)
+            else
+                btn.Duration:SetTextColor(0, 0, 0, 0)
+            end
         end
         local cd = btn.Icon and btn.Icon.Cooldown
-        if cd and cd.SetHideCountdownNumbers then
+        if false and cd and cd.SetHideCountdownNumbers then -- 3.3.5a: see the "Xs" text above
             cd:SetHideCountdownNumbers(not tb.showTimer)
             if tb.showTimer then
                 local cdText = GetCooldownNumberFS(cd)
@@ -358,6 +384,7 @@ local function RestoreTotemButtons()
         end
         -- The "Xs" text: its font's own color (Blizzard tints it with SetVertexColor).
         local dur = btn.Duration
+        if dur then dur:SetFontObject(GameFontNormalSmall) end -- 3.3.5a: our timer font off (TotemButtonTemplate's)
         local fo = dur and dur:GetFontObject()
         if fo then dur:SetTextColor(fo:GetTextColor()) end
     end
@@ -458,7 +485,8 @@ local function BuildTotemBar()
         _totemHooked = true
         -- LayoutTotemBar returns at once while the bar is off for this class.
         local function OnTotemUpdate() LayoutTotemBar() end
-        hooksecurefunc(TotemFrame, "Update", OnTotemUpdate)
+        -- hooksecurefunc(TotemFrame, "Update", OnTotemUpdate)
+        TotemFrame:HookScript("OnEvent", OnTotemUpdate) -- 3.3.5a: TotemFrame_OnEvent deals the buttons
         TotemFrame:HookScript("OnShow", OnTotemUpdate)
         if TotemButtonMixin then
             hooksecurefunc(TotemButtonMixin, "OnLoad", function()

@@ -117,6 +117,9 @@ do
     -- ComboFrame, see InitializeFrames).
     ns.UF_HideBlizzardFrame = HandleFrame
 
+    -- 3.3.5a: RuneFrame hangs off UIParent (retail: under PlayerFrame), so it outlived a hidden PlayerFrame
+    RuneFrame:SetParent(PlayerFrame)
+
     -- WoW Forever's Gamepad interface style: the gamepad bar's inspect button
     -- (Y / Triangle) opens the target menu with Blizzard's TargetFrame as its
     -- owner, and a menu closes the first frame its owner is not visible. Under

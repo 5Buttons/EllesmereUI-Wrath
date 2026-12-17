@@ -464,7 +464,7 @@ local function OnEvent(self, event, ...)
             if mh and mh._missLive then ns.ERB_MissingPaint(mh) end
         end
         UpdateSecondaryResource()
-    elseif event == "RUNE_POWER_UPDATE" then
+    elseif event == "RUNE_POWER_UPDATE" or event == "RUNE_TYPE_UPDATE" then -- 3.3.5a: Death runes recolor
         UpdateSecondaryResource()
     elseif event == "UNIT_POWER_POINT_CHARGE" then
         -- The charged set is not in the value early-out's key: drop the memo so
@@ -793,6 +793,7 @@ function ERB:OnEnable()
     eventFrame:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player")
     eventFrame:RegisterUnitEvent("UNIT_MAXPOWER", "player")
     eventFrame:RegisterEvent("RUNE_POWER_UPDATE")
+    eventFrame:RegisterEvent("RUNE_TYPE_UPDATE") -- 3.3.5a
     eventFrame:RegisterEvent("PLAYER_REGEN_DISABLED")
     eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
     eventFrame:RegisterEvent("PLAYER_TARGET_CHANGED")

@@ -115,7 +115,9 @@ function ns.ERB_BuildClassResourceSection(parent, y, ctx)
 
     -- WoW Forever Buff Stack Bar: stacks of one buff in the slot of a class
     -- with no class resource (never over combo points), global storage.
-    if select(2, UnitClass("player")) ~= "ROGUE" then
+    -- if select(2, UnitClass("player")) ~= "ROGUE" then
+    local _bsCls = select(2, UnitClass("player"))
+    if _bsCls ~= "ROGUE" and _bsCls ~= "DEATHKNIGHT" then -- 3.3.5a: runes hold a DK's slot
         -- The bar draws only while Show Class Resource is on (BuildBars), so its
         -- rows grey while that is off; a druid without Cat Form gets Show Class
         -- Resource only once this bar is set up, so the rows stay live while
@@ -132,10 +134,8 @@ function ns.ERB_BuildClassResourceSection(parent, y, ctx)
               tooltip = (select(2, UnitClass("player")) == "DRUID")
                   and "Shows the stacks of one buff on you, such as Maelstrom Weapon, as a class resource bar. Not shown in Cat Form, where combo points use the bar."
                   or "Shows the stacks of one buff on you, such as Maelstrom Weapon, as a class resource bar.",
-              -- disabled = scrOff,
-              -- disabledTooltip = "Show Class Resource",
-              disabled = function() return true end, -- 3.3.5a: fed by the retail aura engine (_G._EWC), not in the port
-              disabledTooltip = "Not available in the 3.3.5 port.", rawTooltip = true,
+              disabled = scrOff, -- 3.3.5a: UnitBuff stacks on plain pips (EUI_ResourceBars_Update.lua)
+              disabledTooltip = "Show Class Resource",
               getValue = function() local p = DB(); return p and p.secondary.buffStacksBar end,
               setValue = function(v)
                   local p = DB(); if not p then return end
@@ -225,15 +225,18 @@ function ns.ERB_BuildClassResourceSection(parent, y, ctx)
                   end },
             },
         })
-        local durOff = function()
-            local p = DB(); return bsOff() or not (p and p.secondary.buffStacksDurText)
-        end
+        -- local durOff = function()
+        --     local p = DB(); return bsOff() or not (p and p.secondary.buffStacksDurText)
+        -- end
+        local durOff = function() return true end -- 3.3.5a: no Duration Text
         local durRow
         durRow, h = W:DualRow(parent, y,
             { type = "toggle", text = "Show Ticks",
               tooltip = "Off: one continuous bar, and the stack text reads as current/max.",
-              disabled = bsOff,
-              disabledTooltip = bsTip,
+              -- disabled = bsOff,
+              -- disabledTooltip = bsTip,
+              disabled = function() return true end, -- 3.3.5a: the retail engine slot's (_EWC); the port paints pips
+              disabledTooltip = "Not available in the 3.3.5 port.", rawTooltip = true,
               getValue = function() local p = DB(); return p and p.secondary.buffStacksTicks ~= false end,
               setValue = function(v)
                   local p = DB(); if not p then return end
@@ -241,8 +244,10 @@ function ns.ERB_BuildClassResourceSection(parent, y, ctx)
               end },
             { type = "toggle", text = "Duration Text",
               tooltip = "The buff's remaining time on the bar.",
-              disabled = bsOff,
-              disabledTooltip = bsTip,
+              -- disabled = bsOff,
+              -- disabledTooltip = bsTip,
+              disabled = function() return true end, -- 3.3.5a: the retail engine slot's (_EWC)
+              disabledTooltip = "Not available in the 3.3.5 port.", rawTooltip = true,
               getValue = function() local p = DB(); return p and p.secondary.buffStacksDurText end,
               setValue = function(v)
                   local p = DB(); if not p then return end

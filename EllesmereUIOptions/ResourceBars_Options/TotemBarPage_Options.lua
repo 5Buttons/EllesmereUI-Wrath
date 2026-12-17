@@ -357,10 +357,8 @@ local function BuildTotemSection(parent, y, S)
         _, h = W:DualRow(parent, y,
             { type = "toggle", text = "Red When Out of Range",
               tooltip = "Tints a totem red while you are out of range of its buff. Only totems that buff you.",
-              -- disabled = totemOff,
-              -- disabledTooltip = req, rawTooltip = raw,
-              disabled = function() return true end, -- 3.3.5a: EUI_ResourceBars_ForeverTotemRange.lua is not loaded
-              disabledTooltip = "Not available in the 3.3.5 port.", rawTooltip = true,
+              disabled = totemOff, -- 3.3.5a: EUI_ResourceBars_TotemRange335.lua
+              disabledTooltip = req, rawTooltip = raw,
               getValue = function() local t = T(); return t and t.rangeTint ~= false end,
               setValue = function(v)
                   local t = T(); if not t then return end

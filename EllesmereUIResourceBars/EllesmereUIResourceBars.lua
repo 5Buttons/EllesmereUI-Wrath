@@ -571,7 +571,8 @@ local function GetSecondaryResource()
     -- WoW Forever: combo points are the only class resource there (Rogue, and
     -- Druid in Cat Form); every other class has none, so the opt-in Buff Stack
     -- Bar may take the empty slot (engine-fed, EllesmereUI_WarriorCharges.lua).
-    if classFile ~= "ROGUE" and not (classFile == "DRUID" and form == 1) then
+    -- if classFile ~= "ROGUE" and not (classFile == "DRUID" and form == 1) then
+    if classFile ~= "ROGUE" and classFile ~= "DEATHKNIGHT" and not (classFile == "DRUID" and form == 1) then -- 3.3.5a: DK runes
         local bs = ERB.db and ERB.db.profile and ERB.db.profile.secondary
         if bs and bs.buffStacksBar and (bs.buffStacksSpellID or 0) > 0 then
             return { power = "BUFF_STACKS", max = bs.buffStacksMax or 5, type = "custom" }
