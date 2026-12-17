@@ -439,6 +439,13 @@ function EllesmereUI.BuildStyleCards(parent, topY, opts)
 
     local display = opts.display == true
     local inUseAlpha = opts.inUseAlpha or 1
+    -- 3.3.5a: the setup wizard's third look, EllesmereUI's frames with the Dragonflight windows
+    if opts.modernCard and not display and not custom then
+        table.insert(DEFS, 2, { key = "modern", r = GOLD_R, g = GOLD_G, b = GOLD_B,
+          title = "Modern Blizzard Style", tag = "DRAGONFLIGHT",
+          caption = "EllesmereUI's frames with the Dragonflight spell book, talents, micro menu, bag bar and game menu.",
+          draw = DrawBlizzMock })
+    end
     -- WoW Forever: its own pick card on that client, second in the row (the
     -- announcement cards never show there).
     -- 3.3.5a: no WoW Forever card (its art is not in this client).

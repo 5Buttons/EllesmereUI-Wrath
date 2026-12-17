@@ -45,7 +45,8 @@ local FOOT_H, FOOT_PAD = 48, 8
 -- skin their windows, Blizzard Style and Classic WoW UI keep Blizzard's.
 local function NaturalSide(style)
     if style == "blizzard" or style == "classic" then return "blizzard" end
-    if EllesmereUIDB and EllesmereUIDB.modernWindows then return "modern" end -- 3.3.5a: Window Look Modern
+    -- if EllesmereUIDB and EllesmereUIDB.modernWindows then return "modern" end -- 3.3.5a: Window Look Modern
+    if style == "modern" then return "modern" end -- 3.3.5a: Modern Blizzard Style (Dragonflight)
     return "eui"
 end
 
@@ -87,9 +88,10 @@ local LIST_TOP, LIST_PAD = -62, 8     -- the item list: below the portrait, 8 in
 local ROW_H, ROW_GAP, ROW_PAD = 42, 3, 4
 local ICON = 34
 local TAB_W = 96
-local TAB_GAP = { eui = 3, blizzard = 8 }   -- Blizzard's tab caps reach past the tab
+local TAB_GAP = { eui = 3, blizzard = 8, modern = 12 }   -- Blizzard's tab caps reach past the tab
 local SELECTED_ROW = 2
 local ICON_PATH = "Interface\\Icons\\"
+local DUI_UI = "Interface\\AddOns\\EllesmereUI\\media\\retail335\\dui\\UI\\" -- 3.3.5a: DragonUI art
 -- Three equipped items, each name in its quality color; widths of the name,
 -- the line under it and the value on the right.
 local ROWS = {
@@ -253,7 +255,30 @@ local function DrawTabs(win, skin, teal, font)
             tab:SetPoint("TOPLEFT", win, "BOTTOMLEFT", 11, -1)
         end
         local label = tab:CreateFontString(nil, "OVERLAY")
-        if stock then
+        if skin == "modern" then
+            -- 3.3.5a: DragonUI's Dragonflight tab (modules/characterpanel/tabs.lua); selected = its Disabled pieces
+            tab:SetSize(TAB_W, 32)
+            local h = sel and 42 or 36
+            local lt = Tex(tab, "BACKGROUND", 0)
+            lt:SetTexture(DUI_UI .. "uiframetabs")
+            lt:SetTexCoord(0.015625, 0.5625, sel and 0.496094 or 0.816406, sel and 0.660156 or 0.957031)
+            lt:SetSize(35, h)
+            lt:SetPoint("TOPLEFT", tab, "TOPLEFT", sel and -4 or -5, 0)
+            local rt = Tex(tab, "BACKGROUND", 0)
+            rt:SetTexture(DUI_UI .. "uiframetabs")
+            rt:SetTexCoord(0.015625, 0.59375, sel and 0.324219 or 0.667969, sel and 0.488281 or 0.808594)
+            rt:SetSize(37, h)
+            rt:SetPoint("TOPRIGHT", tab, "TOPRIGHT", sel and 6 or 5, 0)
+            local mt = Tex(tab, "BACKGROUND", 0)
+            mt:SetTexture(DUI_UI .. "uiframetabs")
+            mt:SetTexCoord(0, 0.015625, sel and 0.00390625 or 0.175781, sel and 0.16796875 or 0.316406)
+            mt:SetHeight(h)
+            mt:SetPoint("TOPLEFT", lt, "TOPRIGHT", 0, 0)
+            mt:SetPoint("TOPRIGHT", rt, "TOPLEFT", 0, 0)
+            local fo = sel and _G.GameFontHighlightSmall or _G.GameFontNormalSmall
+            if fo then label:SetFontObject(fo) else label:SetFont(STANDARD_TEXT_FONT or font, 10, "") end
+            label:SetPoint("CENTER", tab, "CENTER", 0, sel and 0 or 2)
+        elseif stock then
             tab:SetSize(TAB_W, 32)
             local pre = sel and "uiframe-activetab-" or "uiframe-tab-"
             if AtlasOK(pre .. "left") and AtlasOK(pre .. "right") and AtlasOK("_" .. pre .. "center") then
@@ -433,6 +458,81 @@ local function DrawBlizzWindow(win, teal, font)
     DrawTabs(win, "blizzard", teal, font)
 end
 
+-- 3.3.5a: the Modern windows' Dragonflight frame: DragonUI's metal art (utils/atlas.lua) in retail's
+-- PortraitFrameTemplate layout (utils/nineslice.lua), the portrait under its ring.
+local METAL = {
+    TL = { "uiframemetal2x", 75, 75, 0.00195312, 0.294922, 0.298828, 0.591797 },
+    TR = { "uiframemetal2x", 75, 75, 0.298828, 0.591797, 0.00195312, 0.294922 },
+    BL = { "uiframemetal2x", 32, 32, 0.298828, 0.423828, 0.298828, 0.423828 },
+    BR = { "uiframemetal2x", 32, 32, 0.427734, 0.552734, 0.298828, 0.423828 },
+    T  = { "uiframemetalhorizontal2x", 32, 75, 0, 1, 0.00390625, 0.589844 },
+    B  = { "uiframemetalhorizontal2x", 16, 32, 0, 0.5, 0.597656, 0.847656 },
+    L  = { "uiframemetalvertical2x", 75, 16, 0.00195312, 0.294922, 0, 1 },
+    R  = { "uiframemetalvertical2x", 75, 16, 0.298828, 0.591797, 0, 1 },
+}
+local function Metal(parent, key)
+    local p = METAL[key]
+    local t = Tex(parent, "OVERLAY", 0)
+    t:SetTexture(DUI_UI .. p[1])
+    t:SetTexCoord(p[4], p[5], p[6], p[7])
+    t:SetSize(p[2], p[3])
+    return t
+end
+
+local function DrawModernWindow(win, teal, font)
+    local back = Tex(win, "BACKGROUND", -8, 0.06, 0.05, 0.04, 1)
+    back:SetPoint("TOPLEFT", win, "TOPLEFT", 4, -4)
+    back:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -4, 4)
+    local rock = Tex(win, "BACKGROUND", -6)
+    rock:SetTexture("Interface\\FrameGeneral\\UI-Background-Rock", "REPEAT", "REPEAT")
+    rock:SetPoint("TOPLEFT", win, "TOPLEFT", 2, -21)
+    rock:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", -2, 2)
+
+    local pf = CreateFrame("Frame", nil, win)
+    pf:SetAllPoints(win)
+    pf:SetFrameLevel(win:GetFrameLevel() + 1)
+    local portrait = Tex(pf, "ARTWORK", 0)
+    portrait:SetSize(62, 62)
+    portrait:SetPoint("TOPLEFT", win, "TOPLEFT", -5, 7)
+    if not (SetPortraitTexture and pcall(SetPortraitTexture, portrait, "player")) then
+        portrait:SetTexture(0.1, 0.08, 0.05, 1)
+    end
+
+    local edge = CreateFrame("Frame", nil, win)
+    edge:SetAllPoints(win)
+    edge:SetFrameLevel(win:GetFrameLevel() + 3)
+    local tl, tr = Metal(edge, "TL"), Metal(edge, "TR")
+    local bl, br = Metal(edge, "BL"), Metal(edge, "BR")
+    tl:SetPoint("TOPLEFT", win, "TOPLEFT", -13, 16)
+    tr:SetPoint("TOPRIGHT", win, "TOPRIGHT", 4, 16)
+    bl:SetPoint("BOTTOMLEFT", win, "BOTTOMLEFT", -13, -3)
+    br:SetPoint("BOTTOMRIGHT", win, "BOTTOMRIGHT", 4, -3)
+    local t, b, l, r = Metal(edge, "T"), Metal(edge, "B"), Metal(edge, "L"), Metal(edge, "R")
+    t:SetPoint("TOPLEFT", tl, "TOPRIGHT", -4, 0)
+    t:SetPoint("TOPRIGHT", tr, "TOPLEFT", 4, 0)
+    b:SetPoint("BOTTOMLEFT", bl, "BOTTOMRIGHT", 0, 0)
+    b:SetPoint("BOTTOMRIGHT", br, "BOTTOMLEFT", 0, 0)
+    l:SetPoint("TOPLEFT", tl, "BOTTOMLEFT", 0, 0)
+    l:SetPoint("BOTTOMLEFT", bl, "TOPLEFT", 0, 0)
+    r:SetPoint("TOPRIGHT", tr, "BOTTOMRIGHT", 0, 0)
+    r:SetPoint("BOTTOMRIGHT", br, "TOPRIGHT", 0, 0)
+
+    local top = CreateFrame("Frame", nil, win)
+    top:SetAllPoints(win)
+    top:SetFrameLevel(win:GetFrameLevel() + 5)
+    local close = Tex(top, "OVERLAY", 1)
+    close:SetTexture("Interface\\Buttons\\UI-Panel-MinimizeButton-Up")
+    close:SetSize(28, 28)
+    close:SetPoint("TOPRIGHT", win, "TOPRIGHT", 4, 3)
+    local title = TitleText(top, "blizzard", font)
+    title:SetPoint("TOPLEFT", win, "TOPLEFT", 58, -6)
+    title:SetPoint("TOPRIGHT", win, "TOPRIGHT", -24, -6)
+
+    DrawHeader(win, "blizzard", 66)
+    DrawList(win, "blizzard", teal)
+    DrawTabs(win, "modern", teal, font)
+end
+
 -- The window centered in its stage at the largest scale that keeps the
 -- whole art box (overhangs included) inside the stage's padding.
 local function DrawWindowArt(stage, skin, stageW, stageH, teal, font)
@@ -445,6 +545,8 @@ local function DrawWindowArt(stage, skin, stageW, stageH, teal, font)
     win:SetPoint("CENTER", stage, "CENTER", (OV_L - OV_R) / 2, (OV_B - OV_T) / 2)
     if skin == "blizzard" then
         DrawBlizzWindow(win, teal, font)
+    elseif skin == "modern" then -- 3.3.5a
+        DrawModernWindow(win, teal, font)
     else
         DrawEUIWindow(win, teal, font)
     end
@@ -495,11 +597,11 @@ W.Register({
                   title = "EllesmereUI Windows", tag = "MODERN DARK THEME",
                   caption = "Every Blizzard window, from your character sheet to the vendor, in EllesmereUI's dark, flat look.",
                   draw = function(stage) DrawWindowArt(stage, "eui", stageW, stageH, teal, font) end },
-                -- 3.3.5a: the Dragonflight windows (EllesmereUI.ModernWindows); shortcut: previews the flat window, give it its own art if wanted
+                -- 3.3.5a: the Dragonflight windows (EllesmereUI.ModernWindows)
                 { key = "modern", r = teal.r, g = teal.g, b = teal.b,
                   title = "Modern Windows", tag = "DRAGONFLIGHT ART",
                   caption = "The modern spell book, talents and Mounts & Pets, with retail's micro menu, bag bar, game menu and scroll bars.",
-                  draw = function(stage) DrawWindowArt(stage, "eui", stageW, stageH, teal, font) end },
+                  draw = function(stage) DrawWindowArt(stage, "modern", stageW, stageH, teal, font) end },
                 { key = "blizzard", r = GOLD_R, g = GOLD_G, b = GOLD_B,
                   title = "Blizzard's Own Windows", tag = "BLIZZARD ART",
                   caption = "Every window keeps Blizzard's own frames and art. The character sheet keeps EllesmereUI's extra details.",

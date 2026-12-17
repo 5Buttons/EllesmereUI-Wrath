@@ -534,6 +534,7 @@ local function BuildStyleStep(host, st, cx)
         cards = EllesmereUI.BuildStyleCards(holder, -(top + BADGE), {
             buttonText = {
                 eui = "Use EllesmereUI Style",
+                modern = "Use Modern Blizzard Style", -- 3.3.5a
                 -- 3.3.5a: no Blizzard Style / WoW Forever cards.
                 -- blizzard = "Use Blizzard Style",
                 classic = "Use Classic Blizzard Style",
@@ -543,6 +544,7 @@ local function BuildStyleStep(host, st, cx)
             -- picks and moves on.
             badgeText = "DEFAULT",
             badgeKey = DefaultLook(),
+            modernCard = true, -- 3.3.5a: Modern Blizzard Style (Dragonflight)
             cardW = cardW,
             onPick = function(key)
                 st.style = key
@@ -587,6 +589,7 @@ W.Register({
     -- look renders at the open (owner 2026-11-29).
     init = function(st)
         st.style = DefaultLook()
+        if EllesmereUIDB and EllesmereUIDB.modernWindows then st.style = "modern" end -- 3.3.5a: the look in use
     end,
     build = BuildStyleStep,
     apply = function(st)
@@ -596,8 +599,11 @@ W.Register({
         -- fresh WoW Forever install, whose modules still carry the stored
         -- flags of no look until one is written (as the old picker did), and
         -- for a new profile (this session renders the profile it was made from).
+        -- 3.3.5a: Modern = EllesmereUI's frames + the Dragonflight windows (the Windows step's pick overrides)
+        if EllesmereUIDB then EllesmereUIDB.modernWindows = (key == "modern") or nil end
         if key == renderedAtOpen and st.resume and not st.newProfile then return end
-        W.ApplyLook(key)
+        -- W.ApplyLook(key)
+        W.ApplyLook(key == "modern" and "eui" or key)
     end,
 })
 
@@ -1128,6 +1134,7 @@ function W.Show(opts)
     if not (EllesmereUI._setupWizardDue or opts.preview) then return false end
     if not defList[1] or not BuildShell() then return false end
     renderedAtOpen = EllesmereUI.RenderedLook and EllesmereUI.RenderedLook() or nil
+    if renderedAtOpen == "eui" and EllesmereUIDB and EllesmereUIDB.modernWindows then renderedAtOpen = "modern" end -- 3.3.5a
     -- Off: the options addon is turned off (the steps that need it and the
     -- Style step are left out); Gone: it cannot load (turned off, or its load
     -- failed: the steps that need it are left out).
