@@ -608,7 +608,8 @@ function EABR.CurrentDifficultyCat()
         if d == 33 then return "d_timewalking" end
         -- WoW Forever raids report the legacy 40- and 20-player ids; they feed
         -- the Forever section's "Raids" bucket. Retail leaves them unmapped.
-        if EABR.FOREVER and (d == 9 or d == 148) then return "r_normal" end
+        -- if EABR.FOREVER and (d == 9 or d == 148) then return "r_normal" end
+        if EABR.FOREVER and (d == 9 or d == 148 or d == 1 or d == 2) then return "r_normal" end -- 3.3.5a: 10/25 normal are 1/2
     elseif it == "scenario" then
         if d == 208 then return "s_delve" end
     end

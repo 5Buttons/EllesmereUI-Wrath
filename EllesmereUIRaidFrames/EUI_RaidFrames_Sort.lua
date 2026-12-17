@@ -388,7 +388,8 @@ function ns._BuildRaidClassLists(merged, visibleGroups, sortByRole, roleOrder, c
             local m = ns._NLRec(used)
             local unit = tok[i]
             m.name = name
-            m.isPlayer = pin and UnitIsUnit(unit, "player") == true
+            -- m.isPlayer = pin and UnitIsUnit(unit, "player") == true
+            m.isPlayer = pin and UnitIsUnit(unit, "player") and true or false -- 3.3.5a: UnitIsUnit returns 1/nil
             m.rolePri = (sortByRole and rolePri[EllesmereUI.UnitEffectiveRole(unit)]) or 99
             m.classPri = classPri[classToken] or 99
             local g = groups[merged and 1 or subgroup]

@@ -239,7 +239,8 @@ function EABR._StrictAuraFromMe(aura)
     if not isSecret(fromPlayer) and fromPlayer == false then return false end
     local src = aura.sourceUnit
     if src == nil or isSecret(src) then return nil end
-    return UnitIsUnit(src, "player") == true
+    -- return UnitIsUnit(src, "player") == true
+    return UnitIsUnit(src, "player") and true or false -- 3.3.5a: UnitIsUnit returns 1/nil, never true
 end
 
 -- Whether the player's OWN cast of `id` is on `unit`, for the in-combat cache
