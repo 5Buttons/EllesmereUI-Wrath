@@ -647,7 +647,8 @@ local function FireInsecure(slot)
         -- Refused in combat by the game itself, with its own error message.
         -- Nothing to defer to PLAYER_REGEN_ENABLED: a spec change the user
         -- asked for mid-fight and got minutes later is not what they meant.
-        if index then C_SpecializationInfo.SetSpecialization(index) end
+        -- if index then C_SpecializationInfo.SetSpecialization(index) end
+        -- 3.3.5a: no specializations (greyed in the picker); a retail profile's entry does nothing
     end
 end
 
@@ -765,7 +766,10 @@ local function SlotDisplay(slot)
 
     elseif k == "toy" then
         if type(slot.id) ~= "number" then return QUESTION_MARK, slot.name end
-        local _, name, icon = C_ToyBox.GetToyInfo(slot.id)
+        -- local _, name, icon = C_ToyBox.GetToyInfo(slot.id)
+        -- 3.3.5a: no toy box; a toy entry from a retail profile shows its item
+        local _, _, _, _, icon = C_Item.GetItemInfoInstant(slot.id)
+        local name = C_Item.GetItemInfo(slot.id)
         return icon or QUESTION_MARK, name or slot.name
 
     elseif k == "randomhearth" then

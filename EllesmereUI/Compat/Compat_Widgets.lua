@@ -803,6 +803,9 @@ end
 local tt = byType.GameTooltip
 AddMissingOne(tt, "SetSpellByID", function(self, id) self:SetHyperlink("spell:" .. id) end)
 AddMissingOne(tt, "SetItemByID", function(self, id) self:SetHyperlink("item:" .. id) end)
+-- 3.3.5a: a toy is its item, a mount its summon spell
+AddMissingOne(tt, "SetToyByItemID", function(self, id) self:SetHyperlink("item:" .. id) end)
+AddMissingOne(tt, "SetMountBySpellID", function(self, id) self:SetHyperlink("spell:" .. id) end)
 AddMissingOne(tt, "AddInstructionLine", function(self, text) self:AddLine(text, 0.1, 1, 0.1) end)
 AddMissingOne(tt, "AddNormalLine", function(self, text) self:AddLine(text, 1, 0.82, 0) end)
 AddMissingOne(tt, "AddHighlightLine", function(self, text) self:AddLine(text, 1, 1, 1) end)

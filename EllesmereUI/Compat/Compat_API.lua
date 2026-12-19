@@ -879,6 +879,7 @@ CItem.IsItemInRange = function(item, unit)
     if r == nil then return nil end
     return r == 1
 end
+CItem.ItemHasRange = function(item) return ItemHasRange(item) == 1 end
 CItem.GetItemQualityColor = function(q) return GetItemQualityColor(q) end
 CItem.IsItemDataCachedByID = function(id) return GetItemInfo(id) ~= nil end
 CItem.RequestLoadItemDataByID = noop

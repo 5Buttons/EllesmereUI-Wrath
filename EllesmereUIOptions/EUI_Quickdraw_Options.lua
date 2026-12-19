@@ -2387,7 +2387,8 @@ initFrame:SetScript("OnEvent", function(self)
         { label = "Interface Panels", build = InterfacePanelSlots },
         { label = "Target Markers", build = TargetMarkerSlots },
         { label = "World Markers",  build = WorldMarkerSlots, off335 = "Not on 3.3.5: world markers came with Cataclysm." }, -- 3.3.5a: greyed, see ShowAddPaletteMenu
-        { label = "Pings",          build = PingSlots },
+        -- { label = "Pings",          build = PingSlots },
+        { label = "Pings",          build = PingSlots, off335 = "Not on 3.3.5: pings came with Dragonflight." }, -- 3.3.5a: no /ping
         { label = "Hearthstones",   build = HearthstoneSlots },
         { label = "Outfits",        build = OutfitSlots, off335 = "Not on 3.3.5: there are no transmog outfits." },
         { label = "Equipment Sets", build = EquipmentSetSlots },

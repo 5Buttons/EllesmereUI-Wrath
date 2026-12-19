@@ -196,13 +196,14 @@ do
                 elseif skillLine == 186 then flyoutID = 240   -- Mining
                 elseif skillLine == 393 then flyoutID = 238   -- Skinning
                 end
-                if flyoutID then
-                    local numSlots = select(3, GetFlyoutInfo(flyoutID))
-                    for n = 1, (numSlots or 0) do
-                        local spellID, _, isKnown = GetFlyoutSlotInfo(flyoutID, n)
-                        if isKnown then spell = spellID; break end
-                    end
-                end
+                -- 3.3.5a: no spell flyouts and no gathering specializations; the seat stays empty
+                -- if flyoutID then
+                --     local numSlots = select(3, GetFlyoutInfo(flyoutID))
+                --     for n = 1, (numSlots or 0) do
+                --         local spellID, _, isKnown = GetFlyoutSlotInfo(flyoutID, n)
+                --         if isKnown then spell = spellID; break end
+                --     end
+                -- end
             else
                 -- Nth non-passive spell in the profession block: 1 = opener,
                 -- 2 = the profession's native extra action, when it has one.
@@ -240,7 +241,8 @@ ns.ProfessionPositionName = function(index, extra, specialization)
         -- WoW Forever's professions book reads GetProfessions as prof1, prof2,
         -- First Aid, fishing, cooking: there the position is First Aid, named
         -- by its skill line (129) as the client spells it.
-        base = C_TradeSkillUI.GetTradeSkillDisplayName(129)
+        -- base = C_TradeSkillUI.GetTradeSkillDisplayName(129)
+        base = GetSpellInfo(3273) -- 3.3.5a: First Aid's rank-1 spell carries the localized name
         if type(base) ~= "string" or base == "" then base = EllesmereUI.L("First Aid") end
     else base = EllesmereUI.Lf("Profession %1$d", index or 0)
     end
@@ -255,7 +257,8 @@ end
 -- Store the stable outfitID; the secure action uses the reorderable index.
 function ns.OutfitInfo(slot)
     local id = type(slot) == "table" and slot.id or slot
-    local info = type(id) == "number" and C_TransmogOutfitInfo.GetOutfitInfo(id)
+    -- local info = type(id) == "number" and C_TransmogOutfitInfo.GetOutfitInfo(id)
+    local info = nil -- 3.3.5a: no transmog outfits
     return info and not info.isDisabled and info or nil
 end
 

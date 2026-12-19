@@ -659,7 +659,8 @@ function PaletteView:MarkerPip(w, slot, iconSize)
         w.markerPipHost = host
         pip:SetParent(host)
     end
-    host:SetAlphaFromBoolean(IsRaidMarkerActive(WORLD_MARKER_ENGINE[id]), 1, 0)
+    -- host:SetAlphaFromBoolean(IsRaidMarkerActive(WORLD_MARKER_ENGINE[id]), 1, 0)
+    host:SetAlphaFromBoolean(false, 1, 0) -- 3.3.5a: no world markers, so none is ever down
     pip:Show()
 end
 
