@@ -253,26 +253,32 @@ do
             EllesmereUIDB.tooltipFixedPos = nil
             return
         end
-        local c = _G.GameTooltipDefaultContainer
-        if not c or not c.GetLeft then return end
-        local l, b = c:GetLeft(), c:GetBottom()
-        if not l or not b then return end
-        local w, ch = c:GetWidth() or 0, c:GetHeight() or 0
-        local us = UIParent:GetEffectiveScale() or 1
-        if us <= 0 then return end
-        local r = (c:GetEffectiveScale() or us) / us
-        -- Blizzard pins the tooltip's corner to the container corner nearest the
-        -- closest screen corner. Find that point, then park our box so ITS
-        -- matching corner sits exactly there; an idle container may be
-        -- collapsed to a sliver (corners coincide), still correct.
+        -- local c = _G.GameTooltipDefaultContainer
+        -- if not c or not c.GetLeft then return end
+        -- local l, b = c:GetLeft(), c:GetBottom()
+        -- if not l or not b then return end
+        -- local w, ch = c:GetWidth() or 0, c:GetHeight() or 0
+        -- local us = UIParent:GetEffectiveScale() or 1
+        -- if us <= 0 then return end
+        -- local r = (c:GetEffectiveScale() or us) / us
+        -- -- Blizzard pins the tooltip's corner to the container corner nearest the
+        -- -- closest screen corner. Find that point, then park our box so ITS
+        -- -- matching corner sits exactly there; an idle container may be
+        -- -- collapsed to a sliver (corners coincide), still correct.
+        -- local uw, uh = UIParent:GetWidth(), UIParent:GetHeight()
+        -- local ccx = (l + w / 2) * r - uw / 2
+        -- local ccy = (b + ch / 2) * r - uh / 2
+        -- local px = (ccx < 0) and (l * r) or ((l + w) * r)
+        -- local py = (ccy < 0) and (b * r) or ((b + ch) * r)
+        -- prof.tooltipFixedPos = {
+        --     centerX = px + ((ccx < 0) and (FIXED_W / 2) or (-FIXED_W / 2)) - uw / 2,
+        --     centerY = py + ((ccy < 0) and (FIXED_H / 2) or (-FIXED_H / 2)) - uh / 2,
+        -- }
+        -- 3.3.5a: no Edit Mode container; seed at GameTooltip_SetDefaultAnchor's bottom-right spot
         local uw, uh = UIParent:GetWidth(), UIParent:GetHeight()
-        local ccx = (l + w / 2) * r - uw / 2
-        local ccy = (b + ch / 2) * r - uh / 2
-        local px = (ccx < 0) and (l * r) or ((l + w) * r)
-        local py = (ccy < 0) and (b * r) or ((b + ch) * r)
         prof.tooltipFixedPos = {
-            centerX = px + ((ccx < 0) and (FIXED_W / 2) or (-FIXED_W / 2)) - uw / 2,
-            centerY = py + ((ccy < 0) and (FIXED_H / 2) or (-FIXED_H / 2)) - uh / 2,
+            centerX = uw / 2 - CONTAINER_OFFSET_X - 13 - FIXED_W / 2,
+            centerY = CONTAINER_OFFSET_Y + FIXED_H / 2 - uh / 2,
         }
     end
 
