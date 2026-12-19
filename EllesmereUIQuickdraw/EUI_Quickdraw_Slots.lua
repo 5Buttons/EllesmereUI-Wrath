@@ -351,7 +351,8 @@ do
           button = "QuestLogMicroButton",
           label = { "QUESTLOG_BUTTON", "QUEST_LOG" }, default = "Quest Log" },
         { key = "guild",       icon = ART .. "menu-guild.tga",
-          button = "GuildMicroButton",
+          -- button = "GuildMicroButton",
+          fire = function() ToggleFriendsFrame(3) end, -- 3.3.5a: the Friends frame's guild tab (TOGGLEGUILDTAB)
           label = { "GUILD_AND_COMMUNITIES", "GUILD" }, default = "Guild" },
         { key = "groupfinder", icon = ART .. "menu-group.tga",
           button = "LFDMicroButton",
@@ -361,15 +362,17 @@ do
         -- a [Bootstrap] file, so it answers from login however late the panel
         -- itself loads.
         { key = "pvp",         icon = ART .. "menu-pvp.tga",
-          fire = function() if TogglePVPUI then TogglePVPUI() end end,
-          exists = function() return TogglePVPUI ~= nil end,
+          -- fire = function() if TogglePVPUI then TogglePVPUI() end end,
+          -- exists = function() return TogglePVPUI ~= nil end,
+          fire = function() TogglePVPFrame() end, -- 3.3.5a: TOGGLECHARACTER4's call
           label = { "PLAYER_V_PLAYER", "PVP" },  default = "Player vs Player" },
         { key = "adventure",   icon = ART .. "menu-adventure.tga",
           button = "EJMicroButton",
           label = { "ADVENTURE_JOURNAL", "ENCOUNTER_JOURNAL" },
           default = "Adventure Guide" },
         { key = "collections", icon = ART .. "menu-collections.tga",
-          button = "CollectionsMicroButton",
+          -- button = "CollectionsMicroButton",
+          button = "EUICollectionsMicroButton", -- 3.3.5a: the Mounts & Pets window (EUI_Collections335)
           label = "COLLECTIONS",                default = "Collections" },
         { key = "housing",     icon = ART .. "menu-housing.tga",
           button = "HousingMicroButton",
@@ -378,12 +381,14 @@ do
         -- now that the social micro button is gone. Same button the micro menu
         -- data bar block clicks for its Friends entry.
         { key = "social",      icon = ART .. "menu-friends.tga",
-          button = "QuickJoinToastButton",
+          -- button = "QuickJoinToastButton",
+          button = "SocialsMicroButton", -- 3.3.5a: the social micro button still exists
           label = { "SOCIAL_LABEL", "SOCIAL_BUTTON", "FRIENDS" },
           default = "Social" },
         { key = "map",         icon = ART .. "menu-map.tga",
-          fire = function() if ToggleWorldMap then ToggleWorldMap() end end,
-          exists = function() return ToggleWorldMap ~= nil end,
+          -- fire = function() if ToggleWorldMap then ToggleWorldMap() end end,
+          -- exists = function() return ToggleWorldMap ~= nil end,
+          fire = function() ToggleFrame(WorldMapFrame) end, -- 3.3.5a: TOGGLEWORLDMAP's call
           label = { "WORLD_MAP", "WORLDMAP_BUTTON" }, default = "Map" },
         { key = "bags",        icon = ART .. "menu-bags.tga",
           fire = function() if ToggleAllBags then ToggleAllBags() end end,
@@ -411,11 +416,13 @@ do
           fire = function()
               if GameMenuFrame and GameMenuFrame:IsShown() then
                   HideUIPanel(GameMenuFrame)
-              elseif GameMenuFrame_Show then
-                  GameMenuFrame_Show()
+              -- elseif GameMenuFrame_Show then
+              --     GameMenuFrame_Show()
+              else
+                  ShowUIPanel(GameMenuFrame) -- 3.3.5a: what MainMenuMicroButton's OnMouseUp does
               end
           end,
-          exists = function() return GameMenuFrame_Show ~= nil end,
+          -- exists = function() return GameMenuFrame_Show ~= nil end,
           label = "MAINMENU_BUTTON",            default = "Game Menu" },
         { key = "shop",        icon = ART .. "menu-shop.tga", minor = true,
           button = "StoreMicroButton",
