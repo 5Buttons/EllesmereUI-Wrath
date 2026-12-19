@@ -95,6 +95,12 @@ ns.NP_CLASSIC = {
                l = 1/128, r = 127/128, t = 8.93/32, b = 22.06/32, c1 = 23/128, c2 = 118/128,
                capL = 22/9, capR = 9/9, reachL = 20/9, reachR = 4/9,
                pt = 4/32, pb = 26/32, plateTop = 7/9, plateBottom = 6/9 },
+    -- 3.3.5a: an uninterruptible cast swaps in Nameplate-CastBar-Shield, as the client does: the same bar window,
+    -- heavier rims (y6..26, own top/bottom) and a shield-shaped plate (y3..31).
+    castShield = { file = "Interface\\Tooltips\\Nameplate-CastBar-Shield",
+               l = 0, r = 1, t = 6/32, b = 26/32, c1 = 25/128, c2 = 118/128,
+               capL = 25/9, capR = 10/9, reachL = 21/9, reachR = 5/9, top = 5/9, bottom = 6/9,
+               pt = 3/32, pb = 31/32, plateTop = 8/9, plateBottom = 11/9 },
     spark = "Interface\\CastingBar\\UI-CastingBar-Spark",
     shield = "Interface\\CastingBar\\UI-CastingBar-Small-Shield",
     skull = "Interface\\TargetingFrame\\UI-TargetingFrame-Skull",
@@ -214,7 +220,8 @@ function ns.NP_SeatClassicBorder(p, bar, k)
     local C = ns.NP_CLASSIC
     local sheet = p.sheet
     local l, r = sheet.reachL * k, sheet.reachR * k
-    local t, b = C.top * k, C.bottom * k
+    -- local t, b = C.top * k, C.bottom * k
+    local t, b = (sheet.top or C.top) * k, (sheet.bottom or C.bottom) * k -- 3.3.5a: the shield sheet's heavier rims
     for i = 1, 3 do p[i]:ClearAllPoints() end
     -- p[1]:SetPoint("TOPLEFT", bar, "TOPLEFT", -l, t)
     -- p[1]:SetPoint("BOTTOMLEFT", bar, "BOTTOMLEFT", -l, -b)
@@ -346,9 +353,27 @@ function ns.NP_ApplyClassicCastArt(plate, castH)
     -- Above the border art AND above the health bar, as the pool intended:
     -- the cast bar is a plain child of the plate, so the host's own level
     -- alone would drop the icon below the health bar rather than lift it.
-    plate.castIconFrame:SetFrameLevel(math.max(host:GetFrameLevel() + 1, plate.health:GetFrameLevel() + 1))
+    -- plate.castIconFrame:SetFrameLevel(math.max(host:GetFrameLevel() + 1, plate.health:GetFrameLevel() + 1))
+    plate.castIconFrame:SetFrameLevel(math.max(host:GetFrameLevel() + 2, plate.health:GetFrameLevel() + 1)) -- 3.3.5a: over the shield border
     ns.NP_ClassicSpark(plate, k)
-    plate.castShield:SetTexture(C.shield)
+    -- plate.castShield:SetTexture(C.shield)
+    -- 3.3.5a: the shield sheet's border replaces the small shield; it rides castShieldFrame's show/hide.
+    plate.castShield:SetTexture(nil)
+    local sh = plate._classicShieldHost
+    if not sh then
+        sh = CreateFrame("Frame", nil, plate.castShieldFrame)
+        sh:SetAllPoints(cast)
+        sh:EnableMouse(false)
+        plate._classicShieldHost = sh
+        plate._classicShieldArt = ns.NP_ClassicBorderPieces(sh, C.castShield)
+        -- the client hides the normal border while the shield shows (NamePlateFrame.cpp); the cast code uses alpha
+        local shf = plate.castShieldFrame
+        local function Sync() if shf:IsShown() and shf:GetAlpha() > 0 then host:Hide() else host:Show() end end
+        for _, m in ipairs({ "Show", "Hide", "SetAlpha" }) do hooksecurefunc(shf, m, Sync) end
+        Sync()
+    end
+    sh:SetFrameLevel(host:GetFrameLevel() + 1)
+    ns.NP_SeatClassicBorder(plate._classicShieldArt, cast, k)
     plate.castShieldFrame:ClearAllPoints()
     plate.castShieldFrame:SetPoint("TOPLEFT", cast, "TOPLEFT", -C.shieldL * k, C.shieldT * k)
     plate.castShieldFrame:SetPoint("BOTTOMRIGHT", cast, "BOTTOMRIGHT", C.shieldR * k, -C.shieldB * k)
