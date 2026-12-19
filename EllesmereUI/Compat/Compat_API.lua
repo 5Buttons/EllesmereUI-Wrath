@@ -952,11 +952,26 @@ CMount.GetMountInfoByID = function(id)
 end
 CMount.GetMountFromSpell = function(spellID) return CompanionIndex("MOUNT", spellID) and spellID or nil end
 CMount.GetMountUsabilityByID = function() return not (IsIndoors() or UnitAffectingCombat("player")) end
+-- Flying mount summon spells (Spell.dbc auras 78 + 207), from _dev/gen_flyingmounts.py.
+local FLYING_MOUNTS = "3363 31700 32235 32239 32240 32242 32243 32244 32245 32246 32289 32290 32292 32295 32296 32297 32345 37015 39798 39800 39801 39802 39803 39949 40192 40212 41513 41514 41515 41516 41517 41518 42667 42668 43810 43927 44151 44153 44317 44655 44744 44824 44825 44827 46197 46199 48023 49193 51617 51960 54726 54727 55164 58615 59567 59568 59569 59570 59571 59650 59961 59976 59996 60002 60021 60024 60025 61229 61230 61294 61309 61451 61996 61997 62048 63796 63844 63956 63963 64681 64761 64927 65439 66087 66088 67336 69395 71346 71347 71810 72283 72284 72807 72808 74854 74855 75596 75617 75618 75957 75972 76153 76154"
+local flyingMount
 CMount.SummonByID = function(id)
     local i = id ~= 0 and CompanionIndex("MOUNT", id)
     local n = GetNumCompanions("MOUNT")
-    -- shortcut: any mount, so a flying one can fail where flying is off; upgrade with a ground/flying spell list
-    if not i and n > 0 then i = random(n) end
+    if not i and n > 0 then
+        if not flyingMount then
+            flyingMount = {}
+            for sid in FLYING_MOUNTS:gmatch("%d+") do flyingMount[tonumber(sid)] = true end
+        end
+        -- flyers where flying works, ground mounts elsewhere (Azeroth refuses flyers)
+        -- shortcut: IsFlyableArea ignores riding skill and Cold Weather Flying, and scaling mounts count as ground; upgrade if that picks wrong in game
+        local fly, pick = IsFlyableArea() and true or false, {}
+        for k = 1, n do
+            local _, _, sid = GetCompanionInfo("MOUNT", k)
+            if (flyingMount[sid] or false) == fly then pick[#pick + 1] = k end
+        end
+        i = #pick > 0 and pick[random(#pick)] or random(n)
+    end
     if i then CallCompanion("MOUNT", i) end
 end
 local CPet = NS("C_PetJournal")

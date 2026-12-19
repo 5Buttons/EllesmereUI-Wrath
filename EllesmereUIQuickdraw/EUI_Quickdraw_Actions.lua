@@ -1299,6 +1299,10 @@ local function SlotFromCursor()
         -- select(4, GetCursorInfo()) for the id. No fallback to position 2:
         -- that would store a slot number as a spellID and silently create a
         -- slot that casts the wrong thing.
+        -- 3.3.5a: "spell", book slot, book type, no ID: read it from the book (pet spells stay out, as retail's petaction)
+        if b ~= "spell" then return nil end
+        local info = C_SpellBook.GetSpellBookItemInfo(a, Enum.SpellBookSpellBank.Player)
+        c = info and info.spellID
         if type(c) ~= "number" then return nil end
         -- A lower rank than the highest known one is kept as that rank.
         if TopRank(c) ~= c then
@@ -1320,6 +1324,13 @@ local function SlotFromCursor()
         local name = GetMacroInfo(a)
         if not name then return nil end
         return { kind = "macro", id = a, name = name }
+
+    -- 3.3.5a: mounts and pets drag as "companion", list index, "MOUNT" or "CRITTER" (IDs as in C_MountJournal/C_PetJournal)
+    elseif cursorType == "companion" then
+        local _, name, spellID = GetCompanionInfo(b, a)
+        if not spellID then return nil end
+        if b == "MOUNT" then return { kind = "mount", id = spellID, spellID = spellID, name = name } end
+        return { kind = "battlepet", guid = "Critter-" .. spellID }
 
     elseif cursorType == "mount" then
         -- Position 2 is the mountID: Blizzard reads it exactly this way at
