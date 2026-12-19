@@ -66,7 +66,9 @@ local CYCLE_N = 8
 local function CycleSteps(kind)
     local out = {}
     if kind == "cycleraidtarget" then
-        for i = 1, CYCLE_N do out[i] = "/tm " .. i end
+        -- for i = 1, CYCLE_N do out[i] = "/tm " .. i end
+        -- 3.3.5a: no /tm (see ResolveAction)
+        for i = 1, CYCLE_N do out[i] = "/run SetRaidTarget(\"target\"," .. i .. ")" end
     elseif kind == "cycleworldmarker" then
         for i = 1, CYCLE_N do out[i] = "/wm " .. WORLD_MARKER_ENGINE[i] end
     else

@@ -440,7 +440,9 @@ local function ResolveAction(slot, p)
     elseif k == "equipmentset" then
         local name = ns.EquipmentSetInfo(slot)
         if not name then return nil end
-        return "equipmentset", "equipmentset", name
+        -- return "equipmentset", "equipmentset", name
+        -- 3.3.5a: SecureTemplates has no equipmentset action; /equipset is native
+        return "macro", "macrotext", "/equipset " .. name, "macro"
 
     elseif k == "macro" then
         -- Stored by name so reordering the macro list doesn't repoint the
@@ -493,7 +495,9 @@ local function ResolveAction(slot, p)
         -- which was written on the opposite assumption and did not work.
         local id = tonumber(slot.id)
         if not id or id < 0 or id > 8 then return nil end
-        return "macro", "macrotext", "/tm " .. id, "macro"
+        -- return "macro", "macrotext", "/tm " .. id, "macro"
+        -- 3.3.5a: no /tm; SetRaidTarget is not protected here
+        return "macro", "macrotext", "/run SetRaidTarget(\"target\"," .. id .. ")", "macro"
 
     elseif k == "clearmarkers" then
         -- SECURE_ACTIONS.raidtarget's own clear-all branch, which calls
@@ -512,7 +516,9 @@ local function ResolveAction(slot, p)
         -- marks on units the client cannot currently name, which no clear-all
         -- macro can. In a group it needs lead or assist, and quietly does
         -- nothing without them -- the same rule as marking itself.
-        return "raidtarget", "action", "clear-all"
+        -- return "raidtarget", "action", "clear-all"
+        -- 3.3.5a: no raidtarget action or RemoveRaidTargets; each marker moves onto the player, then off
+        return "macro", "macrotext", "/run for i=1,8 do SetRaidTarget(\"player\",i) end SetRaidTarget(\"player\",0)", "macro"
 
     elseif k == "worldmarker" then
         -- Same one-attribute reasoning as /tm above: /wm places a world

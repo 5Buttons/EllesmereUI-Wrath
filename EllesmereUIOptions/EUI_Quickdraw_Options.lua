@@ -950,7 +950,8 @@ initFrame:SetScript("OnEvent", function(self)
         -- The reagent bag is outside that range and easy to forget, but it is
         -- where a lot of players keep their potions and phials -- exactly the
         -- items someone puts on a palette.
-        ScanBag(Enum.BagIndex.ReagentBag)
+        -- ScanBag(Enum.BagIndex.ReagentBag)
+        -- 3.3.5a: no reagent bag
         return out
     end
 
@@ -1304,12 +1305,12 @@ initFrame:SetScript("OnEvent", function(self)
           keywordHint = true },
         { key = "item",      label = "Items",        build = ItemEntries },
         { key = "toy",       label = "Toys",         build = ToyEntries,
-          keywordHint = true },
+          keywordHint = true, off335 = "Not on 3.3.5: there is no toy box." }, -- 3.3.5a: greyed, see ShowPickerCategories
         { key = "macro",     label = "Macros",       build = MacroEntries },
         { key = "emote",     label = "Emotes",       build = EmoteEntries },
         { key = "battlepet", label = "Battle Pets",  build = PetEntries },
         { key = "outfit",    label = "Outfits",      build = OutfitEntries,
-          keepOrder = true },
+          keepOrder = true, off335 = "Not on 3.3.5: there are no transmog outfits." },
         { key = "equipmentset", label = "Equipment Sets",
           build = EquipmentSetEntries },
         -- keepOrder on both: the markers run star to skull, the order every
@@ -1320,7 +1321,8 @@ initFrame:SetScript("OnEvent", function(self)
             { key = "marker_target", label = "Target Markers",
               build = TargetMarkerEntries, keepOrder = true, noSearch = true },
             { key = "marker_world",  label = "World Markers",
-              build = WorldMarkerEntries,  keepOrder = true, noSearch = true },
+              build = WorldMarkerEntries,  keepOrder = true, noSearch = true,
+              off335 = "Not on 3.3.5: world markers came with Cataclysm." },
         } },
         -- keepOrder: the game lists a class's specs in one fixed order that
         -- every character sheet shows, and alphabetising them would be the
@@ -1328,13 +1330,13 @@ initFrame:SetScript("OnEvent", function(self)
         -- by-position block below the fixed one, which is the whole of how the
         -- two tell themselves apart. noSearch: at most eight rows.
         { key = "spec",      label = "Specializations", build = AllSpecEntries,
-          keepOrder = true, noSearch = true },
+          keepOrder = true, noSearch = true, off335 = "Not on 3.3.5: there are no specializations to switch to." },
         -- keepOrder: Profession 1, Profession 2, Cooking, Fishing and
         -- Archaeology (First Aid on WoW Forever) in the fixed order the game
         -- lists them, then the same five positions' second abilities.
         -- noSearch: ten rows.
         { key = "profession", label = "Professions", build = DynamicProfessionEntries,
-          keepOrder = true, noSearch = true },
+          keepOrder = true, noSearch = true, off335 = "Not on 3.3.5: professions are under Spells." },
         -- keepOrder: the panels run in the order the micro menu draws them,
         -- which is the row the player already reads left to right. noSearch:
         -- the whole interface is under twenty rows, and a search box over a
@@ -1548,7 +1550,12 @@ initFrame:SetScript("OnEvent", function(self)
         menu.rows = {}
         function menu:GetRow(i)
             local r = self.rows[i]
-            if r then return r end
+            -- if r then return r end
+            -- 3.3.5a: a pooled row drops a greyed row's look before reuse
+            if r then
+                if r.off335 then r.off335 = nil; r.label:SetTextColor(tR, tG, tB, tA) end
+                return r
+            end
             r = CreateFrame("Button", nil, self.list)
             r:SetHeight(PICK_ROW_H)
             r:SetPoint("TOPLEFT", self.list, "TOPLEFT", 0, -(i - 1) * PICK_ROW_H)
@@ -1567,13 +1574,22 @@ initFrame:SetScript("OnEvent", function(self)
             r.label:SetWordWrap(false)
             r.label:SetMaxLines(1)
             r:SetScript("OnEnter", function(s)
+                -- 3.3.5a: a greyed row explains itself instead of lighting up
+                if s.off335 then return EllesmereUI.ShowWidgetTooltip(s, EllesmereUI.L(s.off335)) end
                 s.hl:SetTexture(1, 1, 1, hlA); s.label:SetTextColor(1, 1, 1, 1)
             end)
             r:SetScript("OnLeave", function(s)
+                if s.off335 then return EllesmereUI.HideWidgetTooltip() end
                 s.hl:SetTexture(1, 1, 1, 0); s.label:SetTextColor(tR, tG, tB, tA)
             end)
             self.rows[i] = r
             return r
+        end
+        -- 3.3.5a: greyed, unclickable row for a category or preset with no 3.3.5 counterpart
+        function menu:Off335(r, tip)
+            r.off335 = tip
+            r.label:SetTextColor(tR, tG, tB, 0.35)
+            r:SetScript("OnClick", nil)
         end
 
         -----------------------------------------------------------------------
@@ -1844,6 +1860,7 @@ initFrame:SetScript("OnEvent", function(self)
                     ShowPickerCategory(cat)
                 end
             end)
+            if cat.off335 then menu:Off335(r, cat.off335) end -- 3.3.5a
             r:Show()
         end
 
@@ -2217,7 +2234,8 @@ initFrame:SetScript("OnEvent", function(self)
             end
         end
         for bag = Enum.BagIndex.Backpack, NUM_BAG_SLOTS do ScanBag(bag) end
-        ScanBag(Enum.BagIndex.ReagentBag)
+        -- ScanBag(Enum.BagIndex.ReagentBag)
+        -- 3.3.5a: no reagent bag
         return out
     end
 
@@ -2328,7 +2346,8 @@ initFrame:SetScript("OnEvent", function(self)
             end
         end
         for bag = Enum.BagIndex.Backpack, NUM_BAG_SLOTS do ScanBag(bag) end
-        ScanBag(Enum.BagIndex.ReagentBag)
+        -- ScanBag(Enum.BagIndex.ReagentBag)
+        -- 3.3.5a: no reagent bag
 
         for i = 1, C_QuestLog.GetNumQuestLogEntries() do
             local info = C_QuestLog.GetInfo(i)
@@ -2367,18 +2386,18 @@ initFrame:SetScript("OnEvent", function(self)
     local PALETTE_PRESETS = {
         { label = "Interface Panels", build = InterfacePanelSlots },
         { label = "Target Markers", build = TargetMarkerSlots },
-        { label = "World Markers",  build = WorldMarkerSlots },
+        { label = "World Markers",  build = WorldMarkerSlots, off335 = "Not on 3.3.5: world markers came with Cataclysm." }, -- 3.3.5a: greyed, see ShowAddPaletteMenu
         { label = "Pings",          build = PingSlots },
         { label = "Hearthstones",   build = HearthstoneSlots },
-        { label = "Outfits",        build = OutfitSlots },
+        { label = "Outfits",        build = OutfitSlots, off335 = "Not on 3.3.5: there are no transmog outfits." },
         { label = "Equipment Sets", build = EquipmentSetSlots },
         { label = "Teleports",      build = TeleportSlots },
         { label = "Potions",        build = PotionSlots },
         { label = "Druid Forms",    build = FormSlots },
         { label = "Stances",        build = StanceSlots },
         { label = "Pets",           build = PetSlots },
-        { label = "Specializations", build = SpecSlots },
-        { label = "Professions",    build = ProfessionSlots },
+        { label = "Specializations", build = SpecSlots, off335 = "Not on 3.3.5: there are no specializations to switch to." },
+        { label = "Professions",    build = ProfessionSlots, off335 = "Not on 3.3.5: professions are under Spells." },
         { label = "Quest Items",    build = QuestItemSlots },
     }
 
@@ -2476,6 +2495,12 @@ initFrame:SetScript("OnEvent", function(self)
         MenuRow(menu, 1, nil, EllesmereUI.L("Empty Action Menu"), function() AddPalette(nil) end)
         local n = 1
         for _, preset in ipairs(PALETTE_PRESETS) do
+            -- 3.3.5a: greyed with its reason; the builder needs retail APIs
+            if preset.off335 then
+                n = n + 1
+                MenuRow(menu, n, nil, EllesmereUI.L(preset.label), nil)
+                menu:Off335(menu.rows[n], preset.off335)
+            else
             local slots, dropped = preset.build()
             if #slots > 0 then
                 n = n + 1
@@ -2491,6 +2516,7 @@ initFrame:SetScript("OnEvent", function(self)
                 MenuRow(menu, n, icon or QUESTION_MARK,
                     EllesmereUI.L(preset.label) .. count,
                     function() AddPalette(preset, slots) end)
+            end
             end
         end
         for i = n + 1, #menu.rows do menu.rows[i]:Hide() end

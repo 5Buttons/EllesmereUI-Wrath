@@ -916,6 +916,74 @@ CEquip.GetItemLocations = function(id)
     return name and GetEquipmentSetLocations(name) or nil
 end
 
+-- C_MountJournal / C_PetJournal over 3.3.5's companions. A mount's ID is its
+-- summon spellID, a pet's GUID "Critter-<spellID>": both survive learning a new
+-- companion, the list index does not. No favorites, so 0 summons any mount.
+local compIdx, compN = { MOUNT = {}, CRITTER = {} }, {}
+local function CompanionIndex(kind, spellID)
+    local n = GetNumCompanions(kind)
+    if compN[kind] ~= n then
+        local map = wipe(compIdx[kind])
+        for i = 1, n do
+            local _, _, sid = GetCompanionInfo(kind, i)
+            if sid then map[sid] = i end
+        end
+        compN[kind] = n
+    end
+    return compIdx[kind][spellID]
+end
+local function CompanionIDs(kind)
+    local ids = {}
+    for i = 1, GetNumCompanions(kind) do
+        local _, _, sid = GetCompanionInfo(kind, i)
+        if sid then ids[#ids + 1] = sid end
+    end
+    return ids
+end
+local CMount = NS("C_MountJournal")
+CMount.GetMountIDs = function() return CompanionIDs("MOUNT") end
+CMount.GetMountInfoByID = function(id)
+    local i = CompanionIndex("MOUNT", id)
+    if not i then return nil end
+    local _, name, sid, icon, active = GetCompanionInfo("MOUNT", i)
+    -- name, spellID, icon, isActive, isUsable, sourceType, isFavorite, isFactionSpecific, faction, hideOnChar, isCollected, mountID
+    return name, sid, icon, active ~= nil, true, nil, false, false, nil, false, true, id
+end
+CMount.GetMountFromSpell = function(spellID) return CompanionIndex("MOUNT", spellID) and spellID or nil end
+CMount.GetMountUsabilityByID = function() return not (IsIndoors() or UnitAffectingCombat("player")) end
+CMount.SummonByID = function(id)
+    local i = id ~= 0 and CompanionIndex("MOUNT", id)
+    local n = GetNumCompanions("MOUNT")
+    -- shortcut: any mount, so a flying one can fail where flying is off; upgrade with a ground/flying spell list
+    if not i and n > 0 then i = random(n) end
+    if i then CallCompanion("MOUNT", i) end
+end
+local CPet = NS("C_PetJournal")
+local function PetIndex(guid)
+    local sid = type(guid) == "string" and tonumber(guid:match("^Critter%-(%d+)$"))
+    return sid and CompanionIndex("CRITTER", sid)
+end
+CPet.GetOwnedPetIDs = function()
+    local ids = CompanionIDs("CRITTER")
+    for k, sid in ipairs(ids) do ids[k] = "Critter-" .. sid end
+    return ids
+end
+CPet.GetPetInfoByPetID = function(guid)
+    local i = PetIndex(guid)
+    if not i then return nil end
+    local creatureID, name, _, icon = GetCompanionInfo("CRITTER", i)
+    -- speciesID, customName, level, xp, maxXp, displayID, isFavorite, name, icon
+    return creatureID, nil, 1, 0, 0, nil, false, name, icon
+end
+CPet.GetPetInfoTableByPetID = function(guid)
+    local _, _, _, _, _, _, _, name, icon = CPet.GetPetInfoByPetID(guid)
+    return name and { name = name, icon = icon } or nil
+end
+CPet.SummonPetByGUID = function(guid)
+    local i = PetIndex(guid)
+    if i then CallCompanion("CRITTER", i) end
+end
+
 -- ItemLocation (retail ItemLocationMixin): a bag slot or a worn slot. Only
 -- what the suite calls; the C_Item functions below take one.
 local LocMixin = {}
@@ -1825,6 +1893,7 @@ end
 --  Retail-feature "is it active" queries: always no on 3.3.5
 --------------------------------------------------------------------------------
 Stub("C_Garrison", "IsOnGarrisonMap", retFalse)
+Def("PlayerHasToy", retFalse)
 Stub("C_Housing", "IsInsideHouseOrPlot", retFalse)
 Stub("C_HouseEditor", "IsHouseEditorActive", retFalse)
 Stub("C_ChallengeMode", "IsChallengeModeActive", retFalse)
