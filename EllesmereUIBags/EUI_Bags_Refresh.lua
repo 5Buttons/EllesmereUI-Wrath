@@ -1401,16 +1401,22 @@ function EUI_BagsWindow:RefreshBags()
     if not EUI_BagsWindow:IsVisible() then return end
     for _, btn in pairs(bagSlots) do btn:GetParent():Hide() end
     local startX, startY = 10, -10
-    local BAG_COLUMNS = 6
-    for i = 0, 5 do
+    -- local BAG_COLUMNS = 6
+    -- for i = 0, 5 do
+    local BAG_COLUMNS = NUM_BAG_SLOTS + 1 -- 3.3.5a: no reagent bag; bag 5 is the first bank bag
+    for i = 0, NUM_BAG_SLOTS do
         local displayIdx = i + 1
         local btn = GetOrCreateBagSlot(displayIdx)
         local parent = btn:GetParent()
         btn:SetID(i)
         parent:Show()
-        local invID = C_Container.ContainerIDToInventoryID(i)
-        local texture = GetInventoryItemTexture("player", invID)
-        local quality = GetInventoryItemQuality("player", invID) or 0
+        -- local invID = C_Container.ContainerIDToInventoryID(i)
+        -- local texture = GetInventoryItemTexture("player", invID)
+        -- local quality = GetInventoryItemQuality("player", invID) or 0
+        -- 3.3.5a: the backpack has no inventory slot; ContainerIDToInventoryID(0) throws
+        local invID = i > 0 and C_Container.ContainerIDToInventoryID(i)
+        local texture = invID and GetInventoryItemTexture("player", invID)
+        local quality = invID and GetInventoryItemQuality("player", invID) or 0
         local free = C_Container.GetContainerNumFreeSlots(i)
         local total = C_Container.GetContainerNumSlots(i)
         if i == 0 then btn.icon:SetTexture(133633)
