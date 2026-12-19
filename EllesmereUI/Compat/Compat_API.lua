@@ -1658,6 +1658,7 @@ Stub("C_PartyInfo", "InviteUnit", function(n) return InviteUnit(n) end)
 Stub("C_PartyInfo", "UninviteUnit", function(n) return UninviteUnit(n) end)
 Stub("C_PartyInfo", "LeaveParty", function() return LeaveParty() end)
 Stub("C_PartyInfo", "ConvertToRaid", function() return ConvertToRaid() end)
+Stub("C_PartyInfo", "DoReadyCheck", function() return DoReadyCheck() end)
 Stub("C_PartyInfo", "IsDelveInProgress", retFalse)
 -- 3.3.5: the loot method is a string, in Enum.LootMethod's order; no Personal loot
 local LOOT_METHODS = { [0] = "freeforall", "roundrobin", "master", "group", "needbeforegreed" }
