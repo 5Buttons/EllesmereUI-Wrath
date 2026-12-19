@@ -737,6 +737,7 @@ CSpell.IsSpellImportant = retFalse
 CSpell.IsPressHoldReleaseSpell = retFalse
 CSpell.IsAutoAttackSpell = function(spell) return spell == 6603 end
 CSpell.RequestLoadSpellData = noop
+CSpell.IsSpellDataCached = function(id) return GetSpellInfo(id) ~= nil end -- 3.3.5a: Spell.dbc ships with the client
 function CSpell.GetBaseSpell(id) return id end
 function CSpell.GetOverrideSpell(id) return id end
 function CSpell.GetSpellPowerCost(spell)

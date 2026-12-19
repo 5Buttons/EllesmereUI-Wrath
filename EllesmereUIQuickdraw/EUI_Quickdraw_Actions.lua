@@ -41,7 +41,9 @@ do
         local top = info and C_Spell.GetSpellInfo(info.name)
         if not top then return id end
         local out = id
-        if top.spellID ~= id and C_SpellBook.IsSpellKnown(top.spellID) then out = top.spellID end
+        -- if top.spellID ~= id and C_SpellBook.IsSpellKnown(top.spellID) then out = top.spellID end
+        -- 3.3.5a: a name lookup has no ID when GetSpellLink(name) fails, and IsSpellKnown(nil) throws
+        if top.spellID and top.spellID ~= id and C_SpellBook.IsSpellKnown(top.spellID) then out = top.spellID end
         memo[id] = out
         return out
     end
