@@ -879,7 +879,9 @@ EllesmereUI.PORT_UNSHIPPED_ADDONS = {
     -- AuraBuff Reminders ships again (2026-12-10): the Forever path, WotLK buffs
     -- EllesmereUICooldownManager = true,
     -- EllesmereUICooldownManager ships (import_module.py)
-    EllesmereUIMythicTimer = true, EllesmereUIDamageMeters = true, EllesmereUIQuickdraw = true,
+    -- EllesmereUIQuickdraw = true,
+    -- EllesmereUIQuickdraw ships (import_module.py)
+    EllesmereUIMythicTimer = true, EllesmereUIDamageMeters = true,
     EllesmereUIGroupFinder = true, EllesmereUIPartyMode = true,
     EllesmereUISimpleLootCouncil = true,
     EllesmereUIWispAndRuin = true,   -- upstream 10.1: held back there, never shipped here
