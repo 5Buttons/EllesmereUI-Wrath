@@ -7,6 +7,7 @@ if not EUI_CLIENT_335 then return end
 local D = "Interface\\AddOns\\EllesmereUI\\media\\atlas\\"
 EUI_COMPAT.ATLAS_RETAIL = {
     ["AdventureMap-combatally-ring"] = { D .. "adventuremap-combatally-ring", 0, 0.90625, 0, 0.90625, 58, 58 }, -- interface/adventuremap/adventuremap
+    ["bag-main"] = { D .. "bag-main", 0, 0.75, 0, 0.75, 96, 96 }, -- interface/containerframe/bagslots2x
     ["housefinder_neighborhood-friends-icon"] = { D .. "housefinder-neighborhood-friends-icon", 0, 1, 0, 1, 32, 32 }, -- interface/housing/housefinderpanel
     ["Map-Filter-Button"] = { D .. "map-filter-button", 0, 0.75, 0, 0.75, 48, 48 }, -- interface/hud/minimapfilter
     ["Map-Filter-Button-down"] = { D .. "map-filter-button-down", 0, 0.75, 0, 0.75, 48, 48 }, -- interface/hud/minimapfilter
