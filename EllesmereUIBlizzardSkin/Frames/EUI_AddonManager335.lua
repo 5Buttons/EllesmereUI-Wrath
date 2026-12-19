@@ -284,6 +284,15 @@ local function MinimalCheck(cb, size)
     hl:SetAlpha(0.3)
 end
 
+-- 3.3.5a: the retail sheet only under Window Look Modern; Standard gets the flat house box with Blizzard's gold tick.
+local function Check(cb, size)
+    if EllesmereUI.ModernWindows() then return MinimalCheck(cb, size) end
+    cb:SetSize(size + 4, size + 4)
+    cb:SetCheckedTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    cb:SetDisabledCheckedTexture("Interface\\Buttons\\UI-CheckBox-Check-Disabled")
+    WSkin.Checkbox(cb, { stockCheck = true, borderInset = 4, hover = 0.06 })
+end
+
 -- A drawn +/- (as the character panes').
 local function Sign(parent)
     local b = CreateFrame("Button", nil, parent)
@@ -331,7 +340,8 @@ for r = 1, ROWS do
     row.check = CreateFrame("CheckButton", nil, row)
     -- row.check:SetSize(16, 16)
     -- WSkin.Checkbox(row.check)
-    MinimalCheck(row.check, 20)
+    -- MinimalCheck(row.check, 20)
+    Check(row.check, 20)
     row.text = Text(row, 12)
     row.text:SetPoint("LEFT", row.check, "RIGHT", 8, 0)
     row.text:SetJustifyH("LEFT")
@@ -482,7 +492,8 @@ local function Style()
     for _, b in ipairs({ enableAll, disableAll, okay, cancel }) do WSkin.Button(b) end
     WSkin.CloseButton(close)
     -- WSkin.Checkbox(outdated)
-    MinimalCheck(outdated, 20)
+    -- MinimalCheck(outdated, 20)
+    Check(outdated, 20)
 end
 
 f:SetScript("OnShow", function()
