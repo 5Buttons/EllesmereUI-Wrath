@@ -1278,10 +1278,13 @@ do
     -- texture takes exactly the one SetColorTexture it took before). Every
     -- writer of such a texture's color goes through Solid.
     local tinted = setmetatable({}, { __mode = "k" })
+    -- 3.3.5a: SetColorTexture became SetTexture; an owner's own SetColorTexture (textured background) still takes the paint
+    local function Fill(tex, r, g, b, a) (rawget(tex, "SetColorTexture") or tex.SetTexture)(tex, r, g, b, a) end
     function G.Solid(tex, dir, sr, sg, sb, sa, er, eg, eb, ea)
         if dir then
             tinted[tex] = true
-            tex:SetTexture(1, 1, 1, 1)
+            -- tex:SetTexture(1, 1, 1, 1)
+            Fill(tex, 1, 1, 1, 1)
             return G.Repaint(tex, dir, sr, sg, sb, sa, er, eg, eb, ea)
         end
         -- White first, then the color: an owner that turns SetColorTexture into
@@ -1291,7 +1294,8 @@ do
             Stale(tex)
             tex:SetVertexColor(1, 1, 1, 1)
         end
-        tex:SetTexture(sr, sg, sb, sa or 1)
+        -- tex:SetTexture(sr, sg, sb, sa or 1)
+        Fill(tex, sr, sg, sb, sa or 1)
         return false
     end
 
