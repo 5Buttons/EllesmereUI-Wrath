@@ -1009,7 +1009,8 @@ local function PadCategoryEntries(root, btn, cat, catIdx, isGroupHeader, isGroup
     if cat.isPinned then
         local pinned = PinnedItems()
         local seen
-        for bag = 0, 5 do
+        -- for bag = 0, 5 do
+        for bag = 0, NUM_BAG_SLOTS do -- 3.3.5a: bag 5 is the first bank bag
             for slot = 1, (pinned and C_Container.GetContainerNumSlots(bag) or 0) do
                 local info = C_Container.GetContainerItemInfo(bag, slot)
                 local link = info and info.itemID and C_Container.GetContainerItemLink(bag, slot)
@@ -1171,7 +1172,8 @@ local function AddItemIcons(lead, seen, idx, cat)
     local recent = cat.isRecent and EUI_Bags._recentItems
     local withSets = cat.isSetGear and not cat.isEquipSet
     local cats = EUI_CategoryManager:GetCategories()
-    for bag = 0, 5 do
+    -- for bag = 0, 5 do
+    for bag = 0, NUM_BAG_SLOTS do -- 3.3.5a: bag 5 is the first bank bag
         for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
             local info = C_Container.GetContainerItemInfo(bag, slot)
             local icon = info and info.iconFileID

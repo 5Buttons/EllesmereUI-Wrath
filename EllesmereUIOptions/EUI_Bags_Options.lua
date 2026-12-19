@@ -1524,6 +1524,9 @@ initFrame:SetScript("OnEvent", function(self)
                   end },
                 { type="toggle", text="Separate 5th Bag Slot Counter",
                   tooltip="Counts the fifth bag apart from your other bags.",
+                  -- 3.3.5a: four bag slots; container 5 is the first bank bag
+                  disabled=function() return true end,
+                  disabledTooltip="Not available in the 3.3.5 port: there is no fifth bag slot.", rawTooltip=true,
                   getValue=function() return db.profile.bagSeparateFifthSlot == true end,
                   setValue=function(v)
                       db.profile.bagSeparateFifthSlot = v

@@ -250,7 +250,8 @@ end
 function EUI_Bags:WarmSlotPool(msBudget)
     local t0 = msBudget and debugprofilestop()
     local total = 0
-    for bag = 0, 5 do
+    -- for bag = 0, 5 do
+    for bag = 0, NUM_BAG_SLOTS do -- 3.3.5a: bag 5 is the first bank bag
         total = total + (C_Container.GetContainerNumSlots(bag) or 0)
     end
     -- Only the pool for the latched display mode is built; mode unknown

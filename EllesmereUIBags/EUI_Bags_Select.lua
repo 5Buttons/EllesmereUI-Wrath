@@ -715,7 +715,8 @@ local function GatherJunkSlots(slots, ids, greys)
     local setGear = EUI_CategoryManager:GetSetGearLookup()
     local pinned = PinnedItems()
     local kept = 0
-    for bag = 0, 5 do
+    -- for bag = 0, 5 do
+    for bag = 0, NUM_BAG_SLOTS do -- 3.3.5a: bag 5 is the first bank bag
         if not (special and special[bag]) then
             for slot = 1, C_Container.GetContainerNumSlots(bag) or 0 do
                 local info = C_Container.GetContainerItemInfo(bag, slot)

@@ -799,7 +799,8 @@ local function StartAddon()
     local function TallyItemCounts(track)
         local counts, order = {}, {}
         local n = 0
-        for bag = 0, 5 do
+        -- for bag = 0, 5 do
+        for bag = 0, NUM_BAG_SLOTS do -- 3.3.5a: bag 5 is the first bank bag
             local numSlots = C_Container.GetContainerNumSlots(bag)
             for slot = 1, numSlots do
                 local info = C_Container.GetContainerItemInfo(bag, slot)

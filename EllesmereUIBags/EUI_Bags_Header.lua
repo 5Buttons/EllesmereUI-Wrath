@@ -349,7 +349,8 @@ local function CreateHeader()
                 -- A WoW Forever special bag's stacks merge only with each other
                 -- (a key of their own), so nothing leaves or enters the bag.
                 local special = ns.SpecialBags()
-                for bag = 0, 5 do
+                -- for bag = 0, 5 do
+                for bag = 0, NUM_BAG_SLOTS do -- 3.3.5a: bag 5 is the first bank bag
                     local numSlots = C_Container.GetContainerNumSlots(bag)
                     for slot = 1, numSlots do
                         local info = C_Container.GetContainerItemInfo(bag, slot)
@@ -828,7 +829,8 @@ local function CreateHeader()
         -- Sort items per category and save the order
         local cats = EUI_CategoryManager:GetCategories()
         local tempItems = {}
-        for bag = 0, 5 do
+        -- for bag = 0, 5 do
+        for bag = 0, NUM_BAG_SLOTS do -- 3.3.5a: bag 5 is the first bank bag
             local numSlots = C_Container.GetContainerNumSlots(bag)
             for slot = 1, numSlots do
                 local info = C_Container.GetContainerItemInfo(bag, slot)

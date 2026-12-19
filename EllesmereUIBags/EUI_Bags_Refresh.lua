@@ -662,7 +662,8 @@ local function FinishRefresh(curY, gridContentW, sidebarW, regularUsed, regularT
         -- Retail: Separate Reagent Slots, the reagent bag on a second line.
         -- WoW Forever: Separate 5th Bag Slot Counter, the fifth bag on the same
         -- line (its header keeps one).
-        local fifth = BP().bagSeparateFifthSlot == true
+        -- local fifth = BP().bagSeparateFifthSlot == true
+        local fifth = false -- 3.3.5a: four bag slots; the option is greyed
         local separate = fifth or (false and BP().bagSeparateReagentSlots == true)
         local countText
         -- A virtual view shows the whole bag, so it counts slots as All Items does.
@@ -772,7 +773,8 @@ function EUI_Bags:RefreshInventory()
     -- the option read first: an off pass makes no Hold call
     local holdOn = BP().bagHoldLayout == true and ns.Hold.On("bags")
 
-    for bag = 0, 5 do
+    -- for bag = 0, 5 do
+    for bag = 0, NUM_BAG_SLOTS do -- 3.3.5a: bag 5 is the first bank bag
         local numSlots = C_Container.GetContainerNumSlots(bag)
         local restricted = special and special[bag]
         if bag == 5 and not fifthApart then
@@ -1169,7 +1171,8 @@ function EUI_Bags:RefreshInventory()
             -- MultiBag: one section per bag that has slots (+ reagent)
             n = #tempItems + #emptySlots
             S = 0
-            for bag = 0, 5 do if C_Container.GetContainerNumSlots(bag) > 0 then S = S + 1 end end
+            -- for bag = 0, 5 do if C_Container.GetContainerNumSlots(bag) > 0 then S = S + 1 end end
+            for bag = 0, NUM_BAG_SLOTS do if C_Container.GetContainerNumSlots(bag) > 0 then S = S + 1 end end -- 3.3.5a: bag 5 is the first bank bag
             if S < 1 then S = 1 end
         else
             -- OneBag / group view: a few sections (pinned/recent/main/reagent,

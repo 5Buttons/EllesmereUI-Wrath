@@ -21,7 +21,8 @@ local function BP() return (EUI._bagsDB and EUI._bagsDB.profile) or _emptyP end
 local DISENCHANT, PICK_LOCK, COMPREHEND = 13262, 1804, 1296017
 local IC_WEAPON, IC_ARMOR, IC_MISC = Enum.ItemClass.Weapon, Enum.ItemClass.Armor, Enum.ItemClass.Miscellaneous
 local ARMOR_COSMETIC = Enum.ItemArmorSubclass.Cosmetic
-local FIRST_BAG, LAST_BAG = Enum.BagIndex.Backpack, Enum.BagIndex.ReagentBag  -- not the bank
+-- local FIRST_BAG, LAST_BAG = Enum.BagIndex.Backpack, Enum.BagIndex.ReagentBag  -- not the bank
+local FIRST_BAG, LAST_BAG = Enum.BagIndex.Backpack, NUM_BAG_SLOTS -- 3.3.5a: no reagent bag; 5+ is the bank
 local SHADE_ALPHA = 0.7
 local ICON_ATLAS = "cursor_cast_64"
 
