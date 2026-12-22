@@ -624,7 +624,7 @@ initFrame:SetScript("OnEvent", function(self)
             -- Inline cog: hide reset button
             EllesmereUI.BuildInlineCog(rgn, {
                 -- title = "Reset Button",
-                title = "Header Buttons", -- 3.3.5a: also the Skada Report button
+                title = "Header Buttons", -- 3.3.5a: also the Report button
                 rows = {
                     { type = "toggle", label = "Hide Reset Button",
                       get = function() return Cfg("hideResetButton") == true end,
@@ -664,7 +664,7 @@ initFrame:SetScript("OnEvent", function(self)
                           if not item then return end
                           if key == "auto" then
                               -- EllesmereUI.ShowWidgetTooltip(item, "Blizzard's own Auto Reset Damage Meter option.")
-                              EllesmereUI.ShowWidgetTooltip(item, "Skada's own Reset on entering instance option.") -- 3.3.5a
+                              EllesmereUI.ShowWidgetTooltip(item, "Resets when you enter an instance. Reloads and corpse runs never reset.") -- 3.3.5a
                           elseif key == "ask" then
                               EllesmereUI.ShowWidgetTooltip(item, "A popup offers the reset. Reloads and corpse runs never ask.")
                           end
@@ -676,24 +676,25 @@ initFrame:SetScript("OnEvent", function(self)
               order  = { "off", "auto", "ask" },
               getValue = function()
                   -- if GetCVarBool("damageMeterResetOnNewInstance") then return "auto" end
-                  -- 3.3.5a: Skada's reset.instance (1 No, 2 Yes, 3 Ask) in place of the retail CVar
-                  local r = Skada.profile.reset.instance
-                  if r == 2 then return "auto" elseif r == 3 then return "ask" end
+                  if Cfg("resetAutoOnInstance") then return "auto" end -- 3.3.5a: no such CVar
                   return Cfg("resetAskOnInstance") and "ask" or "off"
               end,
               setValue = function(v)
                   if InCombatLockdown() then return end
                   -- EllesmereUI.SetCVar("damageMeterResetOnNewInstance", v == "auto" and "1" or "0", "EllesmereUIDamageMeters")
-                  Skada.profile.reset.instance = (v == "auto") and 2 or 1 -- 3.3.5a
-                  if v == "ask" and not Cfg("resetAskOnInstance") then ns.DMAskResetForget() end
+                  -- if v == "ask" and not Cfg("resetAskOnInstance") then ns.DMAskResetForget() end
+                  if v ~= "off" and not (Cfg("resetAskOnInstance") or Cfg("resetAutoOnInstance")) then ns.DMAskResetForget() end
+                  Set("resetAutoOnInstance", v == "auto") -- 3.3.5a
                   Set("resetAskOnInstance", v == "ask")
               end })
         y = y - h
 
-        -- 3.3.5a: Skada supplies the data (Skada adapter); its own windows can stay
+        -- 3.3.5a: these meters also show Skada's modes; its own windows can stay
         _, h = W:DualRow(parent, y,
             { type="toggle", text="Hide Skada Windows",
-              tooltip="Hides Skada's own windows while these meters show its data.",
+              tooltip="Hides Skada's own windows; its modes are in these meters' type menu.",
+              disabled = function() return not Skada end,
+              disabledTooltip = "the Skada addon",
               getValue = function() return Cfg("hideSkadaWindows") ~= false end,
               setValue = function(v) Set("hideSkadaWindows", v); ns.ApplySkadaWindowVisibility() end },
             { type="label", text="" })

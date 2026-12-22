@@ -5474,8 +5474,9 @@ local function BuildStringPopup(title, subtitle, readOnly, onConfirm, confirmLab
     -- Resize scroll child to fit editbox content
     local function RefreshHeight()
         C_Timer.After(0.01, function()
-            local lineH = (editBox.GetLineHeight and editBox:GetLineHeight()) or 14
-            local h = editBox:GetNumLines() * lineH
+            -- local lineH = (editBox.GetLineHeight and editBox:GetLineHeight()) or 14
+            -- local h = editBox:GetNumLines() * lineH
+            local h = editBox:GetHeight() -- 3.3.5a: no GetNumLines; a multi-line box sizes itself to its text
             local sfH = sf:GetHeight() or 100
             -- Only grow scroll child beyond the visible area when content is taller
             if h <= sfH then

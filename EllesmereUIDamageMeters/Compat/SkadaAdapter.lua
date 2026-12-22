@@ -1,13 +1,14 @@
 if EUI_CLIENT_BLOCKED then return end; setfenv(1, EUI_ENV) -- 3.3.5a: client gate + private compat env (EllesmereUI\Compat\Compat_Env.lua)
--- 3.3.5a: Skada backend from the EllesmereUI-wotlk fork (reused with understyx's permission); API and events env-private
+-- 3.3.5a: grown out of the EllesmereUI-wotlk fork's Skada backend (reused with understyx's permission); API and events env-private
 -------------------------------------------------------------------------------
---  EllesmereUIDamageMeters_SkadaAdapter.lua
---  Backend adapter for EllesmereUI Damage Meters using Skada on WotLK 3.3.5a.
---  Provides full C_DamageMeter and C_DeathRecap emulation layer.
+--  SkadaAdapter.lua
+--  C_DamageMeter and C_DeathRecap for WotLK 3.3.5a. The meter's own types come
+--  from Compat\Recorder.lua. Skada, if it runs, adds its other modes as meter
+--  types and Avoidable Damage Taken (its Fails); those read Skada's sets.
 -------------------------------------------------------------------------------
 local addonName, ns = ...
-ns = ns or {}
 local EUI = EllesmereUI
+local Rec = ns.Recorder
 
 -- ---------------------------------------------------------------------------
 --  Enums & Global Namespaces
@@ -44,21 +45,14 @@ local C_DamageMeter, C_DeathRecap = {}, {}
 C.Def("C_DamageMeter", C_DamageMeter)
 C.Def("C_DeathRecap", C_DeathRecap)
 
--- Declare backend on addon namespace
-ns.DamageMeterBackend = "skada"
+local DT, ST = Enum.DamageMeterType, Enum.DamageMeterSessionType
 
--- 3.3.5a port (from the fork's main file): the Skada module each meter type reports through
-ns.DM_TYPE_TO_SKADA = {
-    [Enum.DamageMeterType.DamageDone]           = "Damage",
-    [Enum.DamageMeterType.HealingDone]          = "Healing",
-    [Enum.DamageMeterType.DamageTaken]          = "Damage Taken",
-    [Enum.DamageMeterType.AvoidableDamageTaken] = "Fails",
-    [Enum.DamageMeterType.EnemyDamageTaken]     = "Enemy Damage Taken",
-    [Enum.DamageMeterType.Interrupts]           = "Interrupts",
-    [Enum.DamageMeterType.Dispels]              = "Dispels",
-    [Enum.DamageMeterType.Deaths]               = "Deaths",
+-- Skada's modules the meter has as its own types (Fails is Avoidable Damage Taken)
+local OWN_MODES = {
+    ["Damage"] = true, ["Healing"] = true, ["Damage Taken"] = true, ["Fails"] = true,
+    ["Enemy Damage Taken"] = true, ["Interrupts"] = true, ["Dispels"] = true, ["Deaths"] = true,
 }
--- Public channels Skada also refuses to report to.
+-- Public channels the Report menu leaves out.
 ns.REPORT_IGNORED_CHANNELS = {
     ["Trade"] = true, ["General"] = true, ["LocalDefense"] = true,
     ["LookingForGroup"] = true, ["WorldDefense"] = true, ["GuildRecruitment"] = true,
@@ -127,31 +121,22 @@ local function GetSkada()
 end
 
 -- ---------------------------------------------------------------------------
---  Spell Key Parsing (Skada keys spells as "id.school[.suffix]")
+--  Spell keys: a spell id, or "id.school[.suffix]" (Skada, and the recorder's pet spells)
 -- ---------------------------------------------------------------------------
 local function SplitSpellKey(spellKey)
-    local Skada = GetSkada()
-    if Skada and Skada.Private and Skada.Private.SpellSplit then
-        return Skada.Private.SpellSplit(spellKey)
-    elseif type(spellKey) == "string" and string.find(spellKey, "%.") then
-        local id, sch, sfx = strsplit(".", spellKey, 3)
-        return tonumber(id), tonumber(sch), sfx
-    elseif type(spellKey) == "number" then
-        return spellKey
-    elseif type(spellKey) == "string" then
-        return tonumber(spellKey)
-    end
+    if type(spellKey) == "number" then return spellKey end
+    local id, sch, sfx = strsplit(".", spellKey, 3)
+    return tonumber(id), tonumber(sch), sfx
 end
 
 -- ---------------------------------------------------------------------------
---  Player Identity: class and spec come from us, Skada only supplies numbers.
---
+--  Player Identity
 --  Class: GetPlayerInfoByGUID, which answers for any player the client has seen.
 --  Spec, best first:
 --    1. Signature spells in this set: what they actually played in that fight,
 --       needs no inspect, and stays right after a dual-spec swap.
 --    2. Talents (local player, LibGroupTalents for the group).
---    3. Last talents seen this session, for players who have left the group.
+--    4. The spec stored on the actor, for sets restored after a reload.
 --    4. The spec Skada stored on the actor, for sets restored after a reload.
 -- ---------------------------------------------------------------------------
 -- Deep talents only, and only ones that show up in the combat log. Hunters have
@@ -199,7 +184,7 @@ local function ScanSignatureSpells(spells, names, best)
         -- A suffix marks pet damage ("Frostbolt (Mirror Image)")
         local name = spellID and not suffix and GetSpellInfo(math.abs(spellID))
         local specID = name and names[name]
-        local amount = type(spell) == "table" and spell.amount or 0
+        local amount = type(spell) == "table" and spell.amount or spell
         if specID and amount > best.amount then
             best.specID, best.amount = specID, amount
         end
@@ -225,13 +210,13 @@ end
 
 local function ResolveActorSpec(actor, classFilename)
     local specID = SpecFromActorSpells(actor, classFilename)
-    if specID then return specID end
+    if specID then actor.spec = specID; return specID end
 
     local guid = actor.id
     local detector = EUI and EUI.RoleDetector
     specID = detector and detector:GetSpecIDByGUID(guid, classFilename)
     if specID then
-        _specByGUID[guid] = specID
+        _specByGUID[guid], actor.spec = specID, specID
         return specID
     end
     return (guid and _specByGUID[guid]) or actor.spec
@@ -292,12 +277,14 @@ local function ResolveSpellData(spellKey, isHot)
     end
 
     -- Special fallbacks for WoW melee / auto shot / common IDs
-    if cleanID == 6603 or spellKey == "6603" or spellKey == "Melee" then
-        if not name or name == "" or name == "6603" then name = (Skada and Skada.Locale and Skada.Locale["Melee"]) or "Melee" end
-        if not icon then icon = [[Interface\ICONS\inv_sword_04]] end
-    elseif cleanID == 75 or spellKey == "75" or spellKey == "Auto Shot" then
-        if not name or name == "" or name == "75" then name = (Skada and Skada.Locale and Skada.Locale["Auto Shot"]) or "Auto Shot" end
-        if not icon then icon = [[Interface\ICONS\inv_weapon_bow_07]] end
+    -- The environment's damage, melee and Auto Shot
+    local env = type(spellKey) == "string" and _G["ACTION_ENVIRONMENTAL_DAMAGE_" .. spellKey]
+    if env then
+        name, icon = env, [[Interface\Icons\Spell_Fire_Fire]]
+    elseif cleanID == 6603 then
+        name, icon = ACTION_SWING, [[Interface\Icons\inv_sword_04]]
+    elseif cleanID == 75 then
+        name, icon = name or "Auto Shot", icon or [[Interface\Icons\inv_weapon_bow_07]]
     end
 
     if not name or name == "" then
@@ -331,18 +318,19 @@ end
 -- ---------------------------------------------------------------------------
 --  Death Recap Cache & C_DeathRecap Implementation
 -- ---------------------------------------------------------------------------
-local _deathRecaps = {}
--- 3.3.5a port: one ID per death, not a new one on every refresh
-local _recapIDs = {}
+local _deathRecaps = setmetatable({}, { __mode = "v" })
+local _recapIDs = setmetatable({}, { __mode = "k" })
+local _lastRecap = 0
+-- One ID per death, not a new one on every refresh
 local function RecapID(death)
     local id = _recapIDs[death]
     if not id then
-        id = #_deathRecaps + 1
+        _lastRecap = _lastRecap + 1
+        id = _lastRecap
         _deathRecaps[id], _recapIDs[death] = death, id
     end
     return id
 end
-local function WipeRecaps() wipe(_deathRecaps); wipe(_recapIDs) end
 
 function C_DeathRecap.GetRecapEvents(recapID)
     if not recapID or recapID <= 0 then return nil end
@@ -356,9 +344,7 @@ function C_DeathRecap.GetRecapEvents(recapID)
         local sid, sname, sicon = ResolveSpellData(rawID, isHeal)
 
         local evType = isHeal and "SPELL_HEAL" or "SPELL_DAMAGE"
-        if rawID == "6603" or sid == 6603 or rawID == "Melee" then
-            evType = "SWING_DAMAGE"
-        end
+        if sid == 6603 then evType = "SWING_DAMAGE" end
 
         events[#events + 1] = {
             spellId   = sid,
@@ -366,7 +352,7 @@ function C_DeathRecap.GetRecapEvents(recapID)
             icon      = sicon,
             event     = evType,
             currentHP = logEntry.hp or 0,
-            amount    = logEntry.amt or 0,
+            amount    = math.abs(logEntry.amt or 0),
             overkill  = logEntry.ovk or 0,
             timestamp = logEntry.time or 0,
         }
@@ -382,34 +368,42 @@ function C_DeathRecap.GetRecapMaxHealth(recapID)
 end
 
 -- ---------------------------------------------------------------------------
---  Skada Data Helpers
+--  Sets: the recorder's for the meter's own types, Skada's for its modes
 -- ---------------------------------------------------------------------------
-local function GetSetFromType(sessionType)
+local function FromSkada(dmType)
+    return dmType == DT.AvoidableDamageTaken or type(dmType) == "string"
+end
+
+-- Avoidable Damage Taken without Skada: the tooltip of its greyed-out entries
+function ns.DMTypeMissing(dmType)
+    if dmType == DT.AvoidableDamageTaken and not GetSkada() then
+        return EUI.DisabledTooltip("the Skada addon")
+    end
+end
+
+local function GetSet(dmType, sessionType, sessionID)
+    if not FromSkada(dmType) then
+        if sessionID then return Rec.Get(sessionID) end
+        return sessionType == ST.Overall and Rec.Total() or Rec.Current()
+    end
     local Skada = GetSkada()
     if not Skada then return nil end
-    if sessionType == Enum.DamageMeterSessionType.Overall then
-        return Skada.total
+    if sessionID then
+        -- Skada's segment of the same fight
+        local own, best, diff = Rec.Get(sessionID), nil, 10
+        for _, set in ipairs(own and Skada.sets or {}) do
+            local d = math.abs((set.starttime or 0) - own.starttime)
+            if d < diff then best, diff = set, d end
+        end
+        return best
     end
-    -- Current fight (fall back to last or newest stored segment if idle)
+    if sessionType == ST.Overall then return Skada.total end
     return Skada.current or Skada.last or (Skada.sets and Skada.sets[1])
 end
 
-local function GetSetFromID(sessionID)
-    local Skada = GetSkada()
-    if not Skada or not Skada.sets then return nil end
-    return Skada.sets[sessionID]
-end
-
-local function GetSetDuration(set)
-    if not set then return 0 end
-    if set.GetTime then
-        return set:GetTime() or 0
-    end
-    local Skada = GetSkada()
-    if Skada and Skada.GetSetTime then
-        return Skada:GetSetTime(set) or 0
-    end
-    return set.time or 0
+local function GetSetDuration(dmType, set)
+    if not FromSkada(dmType) then return Rec.Duration(set) end
+    return set and (set.GetTime and set:GetTime() or set.time) or 0
 end
 
 local function ResolveClassFilename(actor, actorName)
@@ -430,29 +424,23 @@ local function ResolveClassFilename(actor, actorName)
     return actor.class or "UNKNOWN"
 end
 
-local function FindActorInSet(set, guid, creatureID, name)
-    if not set or not set.actors then return nil end
-    -- Direct name lookup
-    if name and set.actors[name] then
-        local actor = set.actors[name]
+-- An actor's class and spec icon fields, shared by every row
+local function IsLocal(actor, name)
+    return actor.id == UnitGUID("player") or name == UnitName("player")
+end
+
+-- A creature GUID's entry (0xF13 creature, 0xF15 vehicle), nil for players
+local function CreatureID(guid)
+    if type(guid) == "string" and guid:find("^0xF1[35]") then return tonumber(guid:sub(7, 12), 16) end
+end
+
+local function FindActor(actors, guid, creatureID)
+    if not actors then return nil end
+    if guid and actors[guid] then return actors[guid] end
+    for name, actor in pairs(actors) do
         actor.name = actor.name or name
-        return actor
+        if guid and actor.id == guid or creatureID and CreatureID(actor.id) == creatureID then return actor end
     end
-    -- GUID or fallback name lookup
-    for actorName, actor in pairs(set.actors) do
-        actor.name = actor.name or actorName
-        if guid and (actor.id == guid or actor.name == guid or actorName == guid) then
-            return actor
-        end
-        if creatureID and actor.enemy then
-            local Skada = GetSkada()
-            local cId = (Skada and Skada.GetCreatureId and Skada.GetCreatureId(actor.id)) or tonumber(actor.id)
-            if cId == creatureID then
-                return actor
-            end
-        end
-    end
-    return nil
 end
 
 -- ---------------------------------------------------------------------------
@@ -542,41 +530,14 @@ function virtualWin:reset()
     wipe(self.metadata)
 end
 
-local function FindSkadaMode(nameOrType)
+local function FindSkadaMode(name)
     local Skada = GetSkada()
-    if not Skada or not Skada.GetModes then return nil end
-    local modes = Skada:GetModes()
-    if not modes then return nil end
-    if type(nameOrType) == "table" and nameOrType.Update then
-        return nameOrType
+    for _, mode in ipairs(Skada and Skada.GetModes and Skada:GetModes() or {}) do
+        if mode.moduleName == name then return mode end
     end
-
-    local targetName = nameOrType
-    if nameOrType == Enum.DamageMeterType.DamageDone then targetName = "Damage"
-    elseif nameOrType == Enum.DamageMeterType.HealingDone then targetName = "Healing"
-    elseif nameOrType == Enum.DamageMeterType.DamageTaken then targetName = "Damage Taken"
-    elseif nameOrType == Enum.DamageMeterType.AvoidableDamageTaken then targetName = "Failbot"
-    elseif nameOrType == Enum.DamageMeterType.EnemyDamageTaken then targetName = "Enemy Damage Taken"
-    elseif nameOrType == Enum.DamageMeterType.Interrupts then targetName = "Interrupts"
-    elseif nameOrType == Enum.DamageMeterType.Dispels then targetName = "Dispels"
-    elseif nameOrType == Enum.DamageMeterType.Deaths then targetName = "Deaths"
-    end
-
-    for _, mode in ipairs(modes) do
-        if mode.moduleName == targetName or mode.localeName == targetName or mode.name == targetName then
-            return mode
-        end
-    end
-    local targetLower = string.lower(tostring(targetName or ""))
-    for _, mode in ipairs(modes) do
-        if string.lower(mode.moduleName or "") == targetLower or string.lower(mode.localeName or "") == targetLower then
-            return mode
-        end
-    end
-    return nil
 end
 
-function ns.GetSkadaModes()
+local function GetSkadaModes()
     local Skada = GetSkada()
     if not Skada or not Skada.GetModes then return {} end
     local rawModes = Skada:GetModes()
@@ -591,7 +552,6 @@ function ns.GetSkadaModes()
     end
     return list
 end
-C_DamageMeter.GetAvailableModes = ns.GetSkadaModes
 
 -- 3.3.5a port: Skada's other modes as meter types, keyed by module name like upstream's
 -- WoW Forever "threat" (names, glyphs, home cards, saved types). Glyphs from the fork.
@@ -655,28 +615,15 @@ local skadaModesBoot = CreateFrame("Frame")
 skadaModesBoot:RegisterEvent("PLAYER_LOGIN")
 skadaModesBoot:SetScript("OnEvent", function(self)
     self:UnregisterAllEvents()
-    local builtin = {}
-    for _, m in pairs(ns.DM_TYPE_TO_SKADA) do builtin[m] = true end
-    for _, m in ipairs(ns.GetSkadaModes()) do
+    for _, m in ipairs(GetSkadaModes()) do
         local key = m.moduleName
-        if key and not builtin[key] then
+        if key and not OWN_MODES[key] then
             ns._DM_TYPE_NAMES[key] = m.localeName
             ns._DM_TYPE_ICONS[key] = SKADA_MEDIA .. (SKADA_MODE_ICONS[key] or SKADA_CATEGORY_ICONS[m.category] or "dm_skada_other.tga")
             ns.SKADA_MODE_CATEGORY[key] = m.category
         end
     end
 end)
--- Skada:Report rewrites a mode name ("CC Done" to "Cc Done") and then stops silently when it finds
--- none, so one of its other modes goes over as a filled window. nil for the built-in types.
-function ns.DMSkadaReportWindow(key, setName)
-    local mode, set = ns.SKADA_MODE_CATEGORY[key] and FindSkadaMode(key), GetSkada():GetSet(setName)
-    if not mode or not set then return end
-    virtualWin:reset()
-    virtualWin.selectedset, virtualWin.selectedmode = set, mode
-    for k, v in pairs(mode.metadata or {}) do virtualWin.metadata[k] = v end
-    mode:Update(virtualWin, set)
-    return virtualWin
-end
 -- Skada's modes for a menu, one submenu per Skada category; entry(label, dmType) makes an item (nil skips it).
 function ns.DMSkadaModeItems(items, entry, cur)
     local cats, order = {}, {}
@@ -697,380 +644,81 @@ function ns.DMSkadaModeItems(items, entry, cur)
 end
 
 -- ---------------------------------------------------------------------------
---  Unowned guardian merge
---  Skada merges pets it can resolve, but guardians whose owner it cannot find
---  (Snake Trap's Viper / Venomous Snake, some summons) are kept as their own
---  "Viper" actor, so their damage was missing from the hunter's total. Record
---  group SPELL_SUMMON events by summon name and fold those actors into the
---  summoner when Skada's own "Merge Pets" option is on.
+--  Combat Session Builder (set -> C_DamageMeter structure)
 -- ---------------------------------------------------------------------------
-local summonOwnerByName = {}
-do
-    local GROUP_MASK = 0x00000007 -- AFFILIATION_MINE | PARTY | RAID
-    local PLAYER_MASK = 0x00000400 -- TYPE_PLAYER
-    local band = bit and bit.band
-    local f = (EllesmereUI and EllesmereUI.SafeCreateFrame and EllesmereUI.SafeCreateFrame("Frame")) or CreateFrame("Frame")
-    f:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
-    f:SetScript("OnEvent", function(_, _, _, subEvent, _, srcName, srcFlags, _, dstName)
-        if subEvent ~= "SPELL_SUMMON" or not band or not srcName or not dstName then return end
-        if band(srcFlags or 0, GROUP_MASK) == 0 or band(srcFlags or 0, PLAYER_MASK) == 0 then return end
-        summonOwnerByName[dstName] = srcName
-    end)
-end
+local TOTAL = {
+    [DT.DamageDone] = "damage", [DT.DamageTaken] = "damaged", [DT.AvoidableDamageTaken] = "fail",
+    [DT.Interrupts] = "interrupt", [DT.Dispels] = "dispel",
+}
+local SPELLS = {
+    [DT.DamageDone] = "damagespells", [DT.HealingDone] = "healspells", [DT.DamageTaken] = "damagedspells",
+    [DT.AvoidableDamageTaken] = "failspells", [DT.Interrupts] = "interruptspells", [DT.Dispels] = "dispelspells",
+}
+local function ByAmount(a, b) return a.totalAmount > b.totalAmount end
 
-local function MergePetsEnabled(Skada)
-    local P = Skada and (Skada.profile or (Skada.db and Skada.db.profile))
-    return P and P.mergepets == true
-end
-
--- Owner name for a pet/guardian actor Skada left unmerged, or nil.
-local function UnmergedPetOwner(actor, name)
-    local owner = name and name:match("^.- <(.+)>$")
-    if owner then return owner end
-    -- Unresolved guardians are keyed by name (no unit GUID) and carry no class.
-    local id = actor and actor.id
-    if actor and not actor.class and (id == nil or id == name or not tostring(id):find("^0x")) then
-        return summonOwnerByName[name]
-    end
-end
-
--- Fold pet rows into their owner's row (by name) and drop them from the list.
-local function FoldPetSources(sources)
-    local byName = {}
-    for _, src in ipairs(sources) do
-        if not src._petOwner then byName[src.name] = src end
-    end
-    local out = {}
-    for _, src in ipairs(sources) do
-        local owner = src._petOwner and byName[src._petOwner]
-        if owner then
-            owner.totalAmount = owner.totalAmount + src.totalAmount
-            owner.amountPerSecond = owner.totalAmount / math.max(1, owner._activeTime or 1)
-        else
-            out[#out + 1] = src
-        end
-        src._petOwner = nil
-    end
-    for _, src in ipairs(out) do src._activeTime = nil end
-    return out
-end
-
--- ---------------------------------------------------------------------------
---  Combat Session Builder (Converts Skada Set -> C_DamageMeter structure)
--- ---------------------------------------------------------------------------
-local function BuildCombatSources(set, dmType)
+local function BuildCombatSources(set, dmType, sessionType)
     if not set or not set.actors then return {} end
     local Skada = GetSkada()
-    local setTime = math.max(1, GetSetDuration(set))
-    local isAbsDamage = Skada and Skada.db and Skada.db.profile and Skada.db.profile.absdamage
-    local playerGUID = UnitGUID("player")
-    local playerName = UnitName("player")
-    local mergePets = MergePetsEnabled(Skada)
+    local setTime = math.max(1, GetSetDuration(dmType, set))
+    local playerGUID, playerName = UnitGUID("player"), UnitName("player")
     local sources = {}
 
-    if dmType == Enum.DamageMeterType.DamageDone then
-        for actorName, actor in pairs(set.actors) do
-            if not actor.enemy then
-                local resolvedName = actor.name or actorName
-                actor.name = resolvedName
-                local amount = 0
-                if isAbsDamage and actor.totaldamage then
-                    amount = actor.totaldamage
-                elseif actor.GetDamage then
-                    amount = actor:GetDamage()
-                elseif actor.damage then
-                    amount = actor.damage
-                end
+    if dmType == DT.EnemyDamageTaken then
+        for name, enemy in pairs(set.enemies) do
+            sources[#sources + 1] = {
+                name             = name,
+                sourceGUID       = enemy.id,
+                sourceCreatureID = CreatureID(enemy.id),
+                classFilename    = enemy.class or "MONSTER",
+                totalAmount      = enemy.damaged,
+                amountPerSecond  = enemy.damaged / setTime,
+                isLocalPlayer    = false,
+            }
+        end
+        table.sort(sources, ByAmount)
 
-                if amount and amount > 0 then
-                    local actTime = math.max(1, (actor.GetTime and actor:GetTime(set)) or setTime)
-                    local dps = 0
-                    if actor.GetDPS then
-                        dps = select(1, actor:GetDPS(set))
-                    else
-                        dps = amount / actTime
-                    end
-
-                    local petOwner = mergePets and UnmergedPetOwner(actor, resolvedName) or nil
-                    local cFilename = ResolveClassFilename(actor, resolvedName)
-                    local isLocal = (actor.id == playerGUID) or (resolvedName == playerName) or (Skada and Skada.userGUID and actor.id == Skada.userGUID)
-
-                    sources[#sources + 1] = {
-                        name            = resolvedName,
-                        sourceGUID      = actor.id,
-                        classFilename   = cFilename,
-                        specIconID      = ResolveActorSpecIcon(actor, cFilename),
-                        totalAmount     = amount,
-                        amountPerSecond = dps,
-                        isLocalPlayer   = isLocal,
-                        _activeTime     = actTime,
-                        _petOwner       = petOwner,
-                    }
-                end
+    elseif dmType == DT.Deaths then
+        for name, actor in pairs(set.actors) do
+            local class = actor.deaths and ResolveClassFilename(actor, name)
+            for _, death in ipairs(actor.deaths or {}) do
+                sources[#sources + 1] = {
+                    name             = name,
+                    sourceGUID       = actor.id,
+                    classFilename    = class,
+                    specIconID       = ResolveActorSpecIcon(actor, class),
+                    deathTimeSeconds = sessionType == ST.Overall and death.otime or death.time,
+                    deathRecapID     = RecapID(death),
+                    totalAmount      = 1,
+                    amountPerSecond  = 0,
+                    isLocalPlayer    = IsLocal(actor, name),
+                }
             end
         end
-        if mergePets then sources = FoldPetSources(sources) end
-        table.sort(sources, function(a, b) return a.totalAmount > b.totalAmount end)
+        -- newest first like retail's API; the window turns the list around
+        table.sort(sources, function(a, b) return a.deathTimeSeconds > b.deathTimeSeconds end)
 
-    elseif dmType == Enum.DamageMeterType.HealingDone then
-        for actorName, actor in pairs(set.actors) do
-            if not actor.enemy then
-                local resolvedName = actor.name or actorName
-                actor.name = resolvedName
-                local amount = 0
-                if actor.GetAbsorbHeal then
-                    amount = actor:GetAbsorbHeal()
-                else
-                    amount = (actor.heal or 0) + (actor.absorb or 0)
-                end
-
-                if amount and amount > 0 then
-                    local hps = 0
-                    if actor.GetAHPS then
-                        hps = select(1, actor:GetAHPS(set))
-                    elseif actor.GetHPS then
-                        hps = select(1, actor:GetHPS(set))
-                    else
-                        local actTime = (actor.GetTime and actor:GetTime(set)) or setTime
-                        hps = amount / math.max(1, actTime)
-                    end
-
-                    local cFilename = ResolveClassFilename(actor, resolvedName)
-                    local isLocal = (actor.id == playerGUID) or (resolvedName == playerName) or (Skada and Skada.userGUID and actor.id == Skada.userGUID)
-
-                    sources[#sources + 1] = {
-                        name            = resolvedName,
-                        sourceGUID      = actor.id,
-                        classFilename   = cFilename,
-                        specIconID      = ResolveActorSpecIcon(actor, cFilename),
-                        totalAmount     = amount,
-                        amountPerSecond = hps,
-                        isLocalPlayer   = isLocal,
-                    }
-                end
+    elseif type(dmType) == "number" then
+        for name, actor in pairs(set.actors) do
+            local amount
+            if dmType == DT.HealingDone then amount = (actor.heal or 0) + (actor.absorb or 0)
+            else amount = actor[TOTAL[dmType]] or 0 end
+            if amount > 0 and not actor.enemy then
+                local class = ResolveClassFilename(actor, name)
+                sources[#sources + 1] = {
+                    name            = name,
+                    sourceGUID      = actor.id,
+                    classFilename   = class,
+                    specIconID      = ResolveActorSpecIcon(actor, class),
+                    totalAmount     = amount,
+                    amountPerSecond = amount / setTime,
+                    isLocalPlayer   = IsLocal(actor, name),
+                }
             end
         end
-        table.sort(sources, function(a, b) return a.totalAmount > b.totalAmount end)
+        table.sort(sources, ByAmount)
 
-    elseif dmType == Enum.DamageMeterType.DamageTaken then
-        for actorName, actor in pairs(set.actors) do
-            if not actor.enemy then
-                local resolvedName = actor.name or actorName
-                actor.name = resolvedName
-                local amount = 0
-                if isAbsDamage and actor.totaldamaged then
-                    amount = actor.totaldamaged
-                elseif actor.GetDamageTaken then
-                    amount = actor:GetDamageTaken()
-                elseif actor.damaged then
-                    amount = actor.damaged
-                end
-
-                if amount and amount > 0 then
-                    local dtps = 0
-                    if actor.GetDTPS then
-                        dtps = select(1, actor:GetDTPS(set))
-                    else
-                        local actTime = (actor.GetTime and actor:GetTime(set)) or setTime
-                        dtps = amount / math.max(1, actTime)
-                    end
-
-                    local cFilename = ResolveClassFilename(actor, resolvedName)
-                    local isLocal = (actor.id == playerGUID) or (resolvedName == playerName) or (Skada and Skada.userGUID and actor.id == Skada.userGUID)
-
-                    sources[#sources + 1] = {
-                        name            = resolvedName,
-                        sourceGUID      = actor.id,
-                        classFilename   = cFilename,
-                        specIconID      = ResolveActorSpecIcon(actor, cFilename),
-                        totalAmount     = amount,
-                        amountPerSecond = dtps,
-                        isLocalPlayer   = isLocal,
-                    }
-                end
-            end
-        end
-        table.sort(sources, function(a, b) return a.totalAmount > b.totalAmount end)
-
-    elseif dmType == Enum.DamageMeterType.EnemyDamageTaken then
-        for actorName, actor in pairs(set.actors) do
-            if actor.enemy then
-                local resolvedName = actor.name or actorName
-                actor.name = resolvedName
-                local amount = 0
-                if isAbsDamage and actor.totaldamaged then
-                    amount = actor.totaldamaged
-                elseif actor.GetDamageTaken then
-                    amount = actor:GetDamageTaken()
-                elseif actor.damaged then
-                    amount = actor.damaged
-                end
-
-                if amount and amount > 0 then
-                    local dtps = 0
-                    if actor.GetDTPS then
-                        dtps = select(1, actor:GetDTPS(set))
-                    else
-                        local actTime = (actor.GetTime and actor:GetTime(set)) or setTime
-                        dtps = amount / math.max(1, actTime)
-                    end
-
-                    local cId = (Skada and Skada.GetCreatureId and Skada.GetCreatureId(actor.id)) or tonumber(actor.id)
-                    local cFilename = ResolveClassFilename(actor, resolvedName)
-                    if cFilename == "UNKNOWN" then cFilename = "MONSTER" end
-
-                    sources[#sources + 1] = {
-                        name             = resolvedName,
-                        sourceGUID       = actor.id,
-                        sourceCreatureID = cId,
-                        classFilename    = cFilename,
-                        totalAmount      = amount,
-                        amountPerSecond  = dtps,
-                        isLocalPlayer    = false,
-                    }
-                end
-            end
-        end
-        table.sort(sources, function(a, b) return a.totalAmount > b.totalAmount end)
-
-    elseif dmType == Enum.DamageMeterType.Interrupts then
-        for actorName, actor in pairs(set.actors) do
-            if not actor.enemy then
-                local resolvedName = actor.name or actorName
-                actor.name = resolvedName
-                local count = actor.interrupt or 0
-                if count > 0 then
-                    local cFilename = ResolveClassFilename(actor, resolvedName)
-                    local isLocal = (actor.id == playerGUID) or (resolvedName == playerName) or (Skada and Skada.userGUID and actor.id == Skada.userGUID)
-
-                    sources[#sources + 1] = {
-                        name            = resolvedName,
-                        sourceGUID      = actor.id,
-                        classFilename   = cFilename,
-                        specIconID      = ResolveActorSpecIcon(actor, cFilename),
-                        totalAmount     = count,
-                        amountPerSecond = count / setTime,
-                        isLocalPlayer   = isLocal,
-                    }
-                end
-            end
-        end
-        table.sort(sources, function(a, b) return a.totalAmount > b.totalAmount end)
-
-    elseif dmType == Enum.DamageMeterType.Dispels then
-        for actorName, actor in pairs(set.actors) do
-            if not actor.enemy then
-                local resolvedName = actor.name or actorName
-                actor.name = resolvedName
-                local count = actor.dispel or 0
-                if count > 0 then
-                    local cFilename = ResolveClassFilename(actor, resolvedName)
-                    local isLocal = (actor.id == playerGUID) or (resolvedName == playerName) or (Skada and Skada.userGUID and actor.id == Skada.userGUID)
-
-                    sources[#sources + 1] = {
-                        name            = resolvedName,
-                        sourceGUID      = actor.id,
-                        classFilename   = cFilename,
-                        specIconID      = ResolveActorSpecIcon(actor, cFilename),
-                        totalAmount     = count,
-                        amountPerSecond = count / setTime,
-                        isLocalPlayer   = isLocal,
-                    }
-                end
-            end
-        end
-        table.sort(sources, function(a, b) return a.totalAmount > b.totalAmount end)
-
-    elseif dmType == Enum.DamageMeterType.Deaths then
-        for actorName, actor in pairs(set.actors) do
-            if not actor.enemy then
-                local resolvedName = actor.name or actorName
-                actor.name = resolvedName
-                local cFilename = ResolveClassFilename(actor, resolvedName)
-                local isLocal = (actor.id == playerGUID) or (resolvedName == playerName) or (Skada and Skada.userGUID and actor.id == Skada.userGUID)
-                local deathlogs = actor.deathlog
-
-                if deathlogs and #deathlogs > 0 then
-                    for _, dlog in ipairs(deathlogs) do
-                        -- local recapID = #_deathRecaps + 1
-                        -- _deathRecaps[recapID] = dlog
-
-                        -- local deathOffset = 0
-                        -- if dlog.time and set.starttime and set.starttime > 0 then
-                        --     deathOffset = math.max(0, dlog.time - set.starttime)
-                        -- elseif dlog.time then
-                        --     deathOffset = dlog.time
-                        -- end
-                        -- 3.3.5a port: Skada opens a log at the first hit; only timeod (epoch, like starttime) marks a death
-                        if dlog.timeod then
-                        local recapID = RecapID(dlog)
-                        local deathOffset = math.max(0, dlog.timeod - (set.starttime or dlog.timeod))
-
-                        sources[#sources + 1] = {
-                            name             = resolvedName,
-                            sourceGUID       = actor.id,
-                            classFilename    = cFilename,
-                            specIconID       = ResolveActorSpecIcon(actor, cFilename),
-                            deathTimeSeconds = deathOffset,
-                            deathRecapID     = recapID,
-                            totalAmount      = 1,
-                            amountPerSecond  = 0,
-                            isLocalPlayer    = isLocal,
-                        }
-                        end
-                    end
-                elseif actor.death and actor.death > 0 then
-                    -- 3.3.5a port: Overall keeps a count, no logs: a row per death, like retail
-                    for _ = 1, actor.death do
-                    sources[#sources + 1] = {
-                        name             = resolvedName,
-                        sourceGUID       = actor.id,
-                        classFilename    = cFilename,
-                        specIconID       = ResolveActorSpecIcon(actor, cFilename),
-                        deathTimeSeconds = 0,
-                        -- deathRecapID     = 0,
-                        -- totalAmount      = actor.death,
-                        deathRecapID     = RecapID(actor), -- the window drops ID 0; an actor has no log, so "no recap"
-                        totalAmount      = 1,
-                        amountPerSecond  = 0,
-                        isLocalPlayer    = isLocal,
-                    }
-                    end
-                end
-            end
-        end
-        -- Sort deaths chronologically
-        -- 3.3.5a port: newest first like retail's API; the window turns the list around
-        table.sort(sources, function(a, b)
-            -- return (a.deathTimeSeconds or 0) < (b.deathTimeSeconds or 0)
-            return (a.deathTimeSeconds or 0) > (b.deathTimeSeconds or 0)
-        end)
-
-    elseif dmType == Enum.DamageMeterType.AvoidableDamageTaken then
-        for actorName, actor in pairs(set.actors) do
-            if not actor.enemy then
-                local resolvedName = actor.name or actorName
-                actor.name = resolvedName
-                local count = actor.fail or 0
-                if count > 0 then
-                    local cFilename = ResolveClassFilename(actor, resolvedName)
-                    local isLocal = (actor.id == playerGUID) or (resolvedName == playerName) or (Skada and Skada.userGUID and actor.id == Skada.userGUID)
-
-                    sources[#sources + 1] = {
-                        name            = resolvedName,
-                        sourceGUID      = actor.id,
-                        classFilename   = cFilename,
-                        specIconID      = ResolveActorSpecIcon(actor, cFilename),
-                        totalAmount     = count,
-                        amountPerSecond = count / setTime,
-                        isLocalPlayer   = isLocal,
-                    }
-                end
-            end
-        end
-        table.sort(sources, function(a, b) return a.totalAmount > b.totalAmount end)
     else
-        -- Generic fallback: Run ANY Skada mode via virtual window
+        -- Run a Skada mode via the virtual window
         local mode = FindSkadaMode(dmType)
         if mode and mode.Update then
             virtualWin:reset()
@@ -1133,214 +781,58 @@ end
 --  Combat Session Source Breakdown Builder (Spells / Targets)
 -- ---------------------------------------------------------------------------
 local function BuildSourceBreakdown(set, dmType, guid, creatureID)
-    local actor = FindActorInSet(set, guid, creatureID, (type(guid) == "string" and guid) or nil)
-    if not actor and (dmType == Enum.DamageMeterType.DamageDone or dmType == Enum.DamageMeterType.HealingDone or dmType == Enum.DamageMeterType.DamageTaken or dmType == Enum.DamageMeterType.AvoidableDamageTaken or dmType == Enum.DamageMeterType.EnemyDamageTaken or dmType == Enum.DamageMeterType.Interrupts or dmType == Enum.DamageMeterType.Dispels or dmType == Enum.DamageMeterType.Deaths) then
-        return nil
-    end
+    if not set then return nil end
+    local actor = FindActor(dmType == DT.EnemyDamageTaken and set.enemies or set.actors, guid, creatureID)
+    if not actor and type(dmType) == "number" then return nil end
 
     local resolvedName = (actor and actor.name) or (guid and tostring(guid)) or "Unknown"
-    if actor then actor.name = resolvedName end
-
-    local Skada = GetSkada()
-    local setTime = math.max(1, GetSetDuration(set))
-    local actorTime = (actor and actor.GetTime and actor:GetTime(set)) or setTime
-    local isAbsDamage = Skada and Skada.db and Skada.db.profile and Skada.db.profile.absdamage
+    local setTime = math.max(1, GetSetDuration(dmType, set))
     local combatSpells = {}
     local combatTargets = nil
 
-    if dmType == Enum.DamageMeterType.DamageDone then
-        local targetsMap = {}
-        if actor.damagespells then
-            for sidStr, sp in pairs(actor.damagespells) do
-                local sid, sname, sicon, sschool = ResolveSpellData(sidStr, false)
-                local amt = (isAbsDamage and sp.total) or sp.amount or 0
-                if amt > 0 then
-                    combatSpells[#combatSpells + 1] = {
-                        spellID            = sid,
-                        name               = sname,
-                        icon               = sicon,
-                        spellschool        = sschool,
-                        totalAmount        = amt,
-                        amountPerSecond    = amt / math.max(1, actorTime),
-                        combatSpellDetails = {
-                            hits   = sp.hits or 0,
-                            crits  = sp.crits or 0,
-                            misses = sp.misses or 0,
-                        },
-                    }
-                end
-                if sp.targets then
-                    for tName, tInfo in pairs(sp.targets) do
-                        local tAmt = (isAbsDamage and tInfo.total) or tInfo.amount or 0
-                        if tAmt > 0 then
-                            targetsMap[tName] = (targetsMap[tName] or 0) + tAmt
-                        end
-                    end
-                end
-            end
-            table.sort(combatSpells, function(a, b) return a.totalAmount > b.totalAmount end)
-        end
-
-        local tList = {}
-        for tName, total in pairs(targetsMap) do
-            tList[#tList + 1] = {
-                name            = tName,
-                total           = total,
-                amountPerSecond = total / math.max(1, actorTime),
+    local function AddSpells(list, isHot)
+        for key, amount in pairs(list or {}) do
+            local sid, sname, sicon = ResolveSpellData(key, isHot)
+            combatSpells[#combatSpells + 1] = {
+                spellID            = sid,
+                name               = sname,
+                icon               = sicon,
+                totalAmount        = amount,
+                amountPerSecond    = amount / setTime,
+                combatSpellDetails = {},
             }
         end
-        table.sort(tList, function(a, b) return a.total > b.total end)
-        combatTargets = tList
+    end
 
-    elseif dmType == Enum.DamageMeterType.HealingDone then
-        if actor.healspells then
-            for sidStr, sp in pairs(actor.healspells) do
-                local sid, sname, sicon, sschool = ResolveSpellData(sidStr, true)
-                local amt = sp.amount or 0
-                if amt > 0 then
-                    combatSpells[#combatSpells + 1] = {
-                        spellID            = sid,
-                        name               = sname,
-                        icon               = sicon,
-                        spellschool        = sschool,
-                        totalAmount        = amt,
-                        amountPerSecond    = amt / math.max(1, actorTime),
-                        combatSpellDetails = {
-                            hits     = sp.count or sp.hits or 0,
-                            crits    = sp.c_num or sp.crits or 0,
-                            overheal = sp.o_amt or sp.overheal or 0,
-                        },
-                    }
-                end
-            end
-        end
-        if actor.absorbspells then
-            for sidStr, sp in pairs(actor.absorbspells) do
-                local sid, sname, sicon, sschool = ResolveSpellData(sidStr, false)
-                local amt = sp.amount or 0
-                if amt > 0 then
-                    combatSpells[#combatSpells + 1] = {
-                        spellID            = sid,
-                        name               = sname,
-                        icon               = sicon,
-                        spellschool        = sschool,
-                        totalAmount        = amt,
-                        amountPerSecond    = amt / math.max(1, actorTime),
-                        combatSpellDetails = {
-                            hits = sp.count or sp.hits or 0,
-                        },
-                    }
-                end
-            end
-        end
-        table.sort(combatSpells, function(a, b) return a.totalAmount > b.totalAmount end)
-
-    elseif dmType == Enum.DamageMeterType.DamageTaken then
-        if actor.damagedspells then
-            for sidStr, sp in pairs(actor.damagedspells) do
-                local sid, sname, sicon, sschool = ResolveSpellData(sidStr, false)
-                local amt = (isAbsDamage and sp.total) or sp.amount or 0
-                if amt > 0 then
-                    combatSpells[#combatSpells + 1] = {
-                        spellID            = sid,
-                        name               = sname,
-                        icon               = sicon,
-                        spellschool        = sschool,
-                        totalAmount        = amt,
-                        amountPerSecond    = amt / math.max(1, actorTime),
-                        combatSpellDetails = {},
-                    }
-                end
-            end
-            table.sort(combatSpells, function(a, b) return a.totalAmount > b.totalAmount end)
-        end
-
-    elseif dmType == Enum.DamageMeterType.EnemyDamageTaken then
+    if dmType == DT.EnemyDamageTaken then
         -- For an enemy, breakdown shows the players that dealt damage to it
-        local sources = actor.GetDamageSources and actor:GetDamageSources(set)
-        if sources then
-            for pName, srcInfo in pairs(sources) do
-                local amt = (isAbsDamage and srcInfo.total) or srcInfo.amount or 0
-                if amt > 0 then
-                    local pActor = set.actors and set.actors[pName]
-                    local pClass = (pActor and ResolveClassFilename(pActor, pName)) or srcInfo.class
-                    local pIcon
-                    if pActor then pIcon = ResolveActorSpecIcon(pActor, pClass)
-                    else pIcon = ResolveSpecIcon(srcInfo.spec, pClass) end
-                    combatSpells[#combatSpells + 1] = {
-                        spellID            = 135274, -- Default melee/attack icon
-                        name               = pName,
-                        totalAmount        = amt,
-                        amountPerSecond    = amt / setTime,
-                        combatSpellDetails = {
-                            unitName          = pName,
-                            unitClassFilename = pClass,
-                            specIconID        = pIcon,
-                        },
-                    }
-                end
-            end
-            table.sort(combatSpells, function(a, b) return a.totalAmount > b.totalAmount end)
+        for pName, amount in pairs(actor.sources) do
+            local pActor = set.actors[pName]
+            local pClass = pActor and ResolveClassFilename(pActor, pName)
+            combatSpells[#combatSpells + 1] = {
+                spellID            = 135274, -- Default melee/attack icon
+                name               = pName,
+                totalAmount        = amount,
+                amountPerSecond    = amount / setTime,
+                combatSpellDetails = {
+                    unitName          = pName,
+                    unitClassFilename = pClass,
+                    specIconID        = pActor and ResolveActorSpecIcon(pActor, pClass),
+                },
+            }
         end
+        table.sort(combatSpells, ByAmount)
 
-    elseif dmType == Enum.DamageMeterType.Interrupts then
-        if actor.interruptspells then
-            for sidStr, sp in pairs(actor.interruptspells) do
-                local sid, sname, sicon, sschool = ResolveSpellData(sidStr, false)
-                local count = (type(sp) == "table" and (sp.count or sp.amount)) or (type(sp) == "number" and sp) or 0
-                if count > 0 then
-                    combatSpells[#combatSpells + 1] = {
-                        spellID            = sid,
-                        name               = sname,
-                        icon               = sicon,
-                        spellschool        = sschool,
-                        totalAmount        = count,
-                        amountPerSecond    = count / setTime,
-                        combatSpellDetails = {},
-                    }
-                end
+    elseif type(dmType) == "number" then
+        AddSpells(actor[SPELLS[dmType]], dmType == DT.HealingDone or nil)
+        if dmType == DT.HealingDone then AddSpells(actor.absorbspells) end
+        table.sort(combatSpells, ByAmount)
+        if dmType == DT.DamageDone then
+            combatTargets = {}
+            for tName, total in pairs(actor.targets or {}) do
+                combatTargets[#combatTargets + 1] = { name = tName, total = total, amountPerSecond = total / setTime }
             end
-            table.sort(combatSpells, function(a, b) return a.totalAmount > b.totalAmount end)
-        end
-
-    elseif dmType == Enum.DamageMeterType.Dispels then
-        if actor.dispelspells then
-            for sidStr, sp in pairs(actor.dispelspells) do
-                local sid, sname, sicon, sschool = ResolveSpellData(sidStr, false)
-                local count = (type(sp) == "table" and (sp.count or sp.amount)) or (type(sp) == "number" and sp) or 0
-                if count > 0 then
-                    combatSpells[#combatSpells + 1] = {
-                        spellID            = sid,
-                        name               = sname,
-                        icon               = sicon,
-                        spellschool        = sschool,
-                        totalAmount        = count,
-                        amountPerSecond    = count / setTime,
-                        combatSpellDetails = {},
-                    }
-                end
-            end
-            table.sort(combatSpells, function(a, b) return a.totalAmount > b.totalAmount end)
-        end
-
-    elseif dmType == Enum.DamageMeterType.AvoidableDamageTaken then
-        if actor.failspells then
-            for sidStr, count in pairs(actor.failspells) do
-                local sid, sname, sicon, sschool = ResolveSpellData(sidStr, false)
-                local amt = (type(count) == "table" and (count.count or count.amount)) or (type(count) == "number" and count) or 0
-                if amt > 0 then
-                    combatSpells[#combatSpells + 1] = {
-                        spellID            = sid,
-                        name               = sname,
-                        icon               = sicon,
-                        spellschool        = sschool,
-                        totalAmount        = amt,
-                        amountPerSecond    = amt / setTime,
-                        combatSpellDetails = {},
-                    }
-                end
-            end
-            table.sort(combatSpells, function(a, b) return a.totalAmount > b.totalAmount end)
+            table.sort(combatTargets, function(a, b) return a.total > b.total end)
         end
 
     else
@@ -1402,123 +894,103 @@ end
 -- ---------------------------------------------------------------------------
 
 function C_DamageMeter.GetSessionDurationSeconds(sessionType)
-    local set = GetSetFromType(sessionType)
-    return GetSetDuration(set)
+    return Rec.Duration(GetSet(nil, sessionType))
 end
 
+-- Oldest first, as on retail: the segment menu shows the end of the list
 function C_DamageMeter.GetAvailableCombatSessions()
-    local Skada = GetSkada()
     local list = {}
-    if not Skada or not Skada.sets then return list end
-
-    for idx, set in ipairs(Skada.sets) do
-        list[#list + 1] = {
-            sessionID       = idx,
-            name            = set.name or ("Segment " .. idx),
-            durationSeconds = GetSetDuration(set),
-            inProgress      = (set == Skada.current and not set.stopped),
-            timestamp       = set.starttime or set.time or 0,
+    for i, set in ipairs(Rec.Sets()) do
+        list[i] = {
+            sessionID       = set.id,
+            name            = set.name,
+            durationSeconds = set.time,
+            inProgress      = false,
+            timestamp       = set.starttime,
         }
     end
-
     return list
 end
 
-function C_DamageMeter.GetCombatSessionFromType(sessionType, damageMeterType)
-    local set = GetSetFromType(sessionType)
-    if not set then
-        return { durationSeconds = 0, combatSources = {} }
-    end
+local function Session(dmType, sessionType, sessionID)
+    local set = GetSet(dmType, sessionType, sessionID)
     return {
-        durationSeconds = GetSetDuration(set),
-        combatSources   = BuildCombatSources(set, damageMeterType),
+        durationSeconds = GetSetDuration(dmType, set),
+        combatSources   = BuildCombatSources(set, dmType, sessionType),
     }
 end
-
-function C_DamageMeter.GetCombatSessionFromID(sessionID, damageMeterType)
-    local set = GetSetFromID(sessionID)
-    if not set then
-        return { durationSeconds = 0, combatSources = {} }
-    end
-    return {
-        durationSeconds = GetSetDuration(set),
-        combatSources   = BuildCombatSources(set, damageMeterType),
-    }
+function C_DamageMeter.GetCombatSessionFromType(sessionType, dmType) return Session(dmType, sessionType) end
+function C_DamageMeter.GetCombatSessionFromID(sessionID, dmType) return Session(dmType, nil, sessionID) end
+function C_DamageMeter.GetCombatSessionSourceFromType(sessionType, dmType, guid, creatureID)
+    return BuildSourceBreakdown(GetSet(dmType, sessionType), dmType, guid, creatureID)
 end
-
-function C_DamageMeter.GetCombatSessionSourceFromType(sessionType, damageMeterType, sourceGUID, sourceCreatureID)
-    local set = GetSetFromType(sessionType)
-    if not set then return nil end
-    return BuildSourceBreakdown(set, damageMeterType, sourceGUID, sourceCreatureID)
-end
-
-function C_DamageMeter.GetCombatSessionSourceFromID(sessionID, damageMeterType, sourceGUID, sourceCreatureID)
-    local set = GetSetFromID(sessionID)
-    if not set then return nil end
-    return BuildSourceBreakdown(set, damageMeterType, sourceGUID, sourceCreatureID)
-end
-
-function C_DamageMeter.GetCombatSessionSourceTargets(sessionTypeOrID, playerNameOrGUID, maxTargets)
-    local set
-    if type(sessionTypeOrID) == "number" then
-        set = GetSetFromID(sessionTypeOrID) or GetSetFromType(sessionTypeOrID)
-    else
-        set = GetSetFromType(sessionTypeOrID)
-    end
-    if not set or not set.actors then return nil end
-
-    local actor = FindActorInSet(set, playerNameOrGUID, nil, playerNameOrGUID)
-    if not actor then return nil end
-
-    local Skada = GetSkada()
-    local setTime = math.max(1, GetSetDuration(set))
-    local actorTime = (actor.GetTime and actor:GetTime(set)) or setTime
-    local isAbsDamage = Skada and Skada.db and Skada.db.profile and Skada.db.profile.absdamage
-
-    local targetsMap = {}
-    if actor.damagespells then
-        for _, sp in pairs(actor.damagespells) do
-            if sp.targets then
-                for tName, tInfo in pairs(sp.targets) do
-                    local amt = (isAbsDamage and tInfo.total) or tInfo.amount or 0
-                    if amt > 0 then
-                        targetsMap[tName] = (targetsMap[tName] or 0) + amt
-                    end
-                end
-            end
-        end
-    end
-
-    local list = {}
-    for tName, total in pairs(targetsMap) do
-        list[#list + 1] = {
-            name            = tName,
-            total           = total,
-            amountPerSecond = total / math.max(1, actorTime),
-        }
-    end
-    table.sort(list, function(a, b) return a.total > b.total end)
-
-    if maxTargets and #list > maxTargets then
-        local trimmed = {}
-        for i = 1, maxTargets do trimmed[i] = list[i] end
-        return trimmed
-    end
-
-    return list
+function C_DamageMeter.GetCombatSessionSourceFromID(sessionID, dmType, guid, creatureID)
+    return BuildSourceBreakdown(GetSet(dmType, nil, sessionID), dmType, guid, creatureID)
 end
 
 function C_DamageMeter.ResetAllCombatSessions()
+    Rec.Reset()
     local Skada = GetSkada()
-    if Skada and Skada.Reset then
-        Skada:Reset(true)
-    end
-    -- wipe(_deathRecaps)
-    WipeRecaps()
-    -- if EUI and EUI.API and EUI.API.FireEvent then
-    --     EUI.API.FireEvent("DAMAGE_METER_RESET")
-    -- end
+    if Skada and Skada.Reset then Skada:Reset(true) end   -- its modes show in the same windows
     C.FireSynthetic("DAMAGE_METER_RESET")
+end
+
+-- ---------------------------------------------------------------------------
+--  Report: a window's type and segment as chat lines
+-- ---------------------------------------------------------------------------
+function ns.DMReportLines(dmType, sessionType, sessionID, maxLines)
+    local session = Session(dmType, sessionType, sessionID)
+    local setName = sessionType == ST.Overall and not sessionID and EllesmereUI.L("Overall")
+    if not setName then
+        local own = sessionID and Rec.Get(sessionID) or not sessionID and Rec.Current()
+        setName = own and own.name or EllesmereUI.L("Current")
+    end
+    local dur = session.durationSeconds
+    local lines = { ("%s - %s (%d:%02d)"):format(EllesmereUI.L(ns._DM_TYPE_NAMES[dmType] or "Damage Done"), setName, dur / 60, dur % 60) }
+    local sources = session.combatSources
+    local total = 0
+    for _, src in ipairs(sources) do total = total + src.totalAmount end
+    -- the numbers behind each type's name, as its rows show them
+    local n = #sources
+    for i = 1, math.min(n, maxLines) do
+        local src, value = sources[i], nil
+        if dmType == DT.Deaths then
+            src = sources[n + 1 - i]   -- first death first, as in the window
+            value = ("%d:%02d"):format(src.deathTimeSeconds / 60, src.deathTimeSeconds % 60)
+        elseif src.formattedValue then
+            value = src.formattedValue
+        elseif dmType == DT.Interrupts or dmType == DT.Dispels or dmType == DT.AvoidableDamageTaken then
+            value = src.totalAmount
+        else
+            value = ("%s (%s, %.1f%%)"):format(ns._dmInternals.AbbrevNumber(src.totalAmount), ns._dmInternals.AbbrevNumber(src.amountPerSecond), 100 * src.totalAmount / total)
+        end
+        lines[#lines + 1] = i .. ". " .. src.name .. "  " .. value
+    end
+    return lines
+end
+
+function ns.DMReport(chan, chantype, ...)
+    local lines = ns.DMReportLines(...)
+    for i, line in ipairs(lines) do
+        -- the server drops chat lines with colour codes
+        lines[i] = line:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|", "")
+    end
+    if chan == "text" then
+        EllesmereUI:ShowCopyPopup(EllesmereUI.L("Report"), "", table.concat(lines, "\n"))
+        return
+    end
+    for i, line in ipairs(lines) do
+        if chantype == "self" then
+            DEFAULT_CHAT_FRAME:AddMessage(line)
+        else
+            -- spaced out: ten lines within a second mute the player (the server's chat flood limit)
+            C_Timer.After((i - 1) * 0.15, function()
+                if chantype == "whisper" then SendChatMessage(line, "WHISPER", nil, chan)
+                elseif chantype == "channel" then SendChatMessage(line, "CHANNEL", nil, (GetChannelName(chan)))
+                else SendChatMessage(line, chan:upper()) end
+            end)
+        end
+    end
 end
 
 -- ---------------------------------------------------------------------------
@@ -1603,43 +1075,6 @@ if _G.Skada and _G.Skada.CreateWindow then
     StubSkadaCreateWindow()
 end
 
--- ---------------------------------------------------------------------------
---  Lifecycle Callbacks & Event Hooks
--- ---------------------------------------------------------------------------
-local function HookSkadaCallbacks()
-    local Skada = GetSkada()
-    if not Skada or type(Skada.RegisterCallback) ~= "function" then return end
-
-    if not ns._skadaCallbacksHooked then
-        ns._skadaCallbacksHooked = true
-
-        Skada.RegisterCallback(ns, "Skada_SetCreated", function(_, set)
-            -- wipe(_deathRecaps)
-            WipeRecaps()
-            -- if EUI and EUI.API and EUI.API.FireEvent then
-            --     EUI.API.FireEvent("DAMAGE_METER_CURRENT_SESSION_UPDATED")
-            -- end
-            C.FireSynthetic("DAMAGE_METER_CURRENT_SESSION_UPDATED")
-        end)
-
-        Skada.RegisterCallback(ns, "Skada_SetComplete", function(_, set)
-            -- if EUI and EUI.API and EUI.API.FireEvent then
-            --     EUI.API.FireEvent("DAMAGE_METER_COMBAT_SESSION_UPDATED")
-            -- end
-            C.FireSynthetic("DAMAGE_METER_COMBAT_SESSION_UPDATED")
-        end)
-
-        Skada.RegisterCallback(ns, "Skada_DataReset", function()
-            -- wipe(_deathRecaps)
-            WipeRecaps()
-            -- if EUI and EUI.API and EUI.API.FireEvent then
-            --     EUI.API.FireEvent("DAMAGE_METER_RESET")
-            -- end
-            C.FireSynthetic("DAMAGE_METER_RESET")
-        end)
-    end
-end
-
 -- Initialization frame for Skada hooking and window management
 local adapterInit = (EllesmereUI and EllesmereUI.SafeCreateFrame and EllesmereUI.SafeCreateFrame("Frame")) or (CreateFrame and CreateFrame("Frame"))
 if adapterInit then
@@ -1650,8 +1085,6 @@ if adapterInit then
         if event == "ADDON_LOADED" and arg1 and type(arg1) == "string" and string.lower(arg1) ~= "skada" and string.lower(arg1) ~= "ellesmereuidamagemeters" then
             return
         end
-        HookSkadaCallbacks()
         ns.ApplySkadaWindowVisibility()
     end)
 end
-

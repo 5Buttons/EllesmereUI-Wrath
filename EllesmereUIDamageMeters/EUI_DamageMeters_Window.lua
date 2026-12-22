@@ -253,8 +253,15 @@ local function LayoutMenu(menu, items, onDismiss, isChild)
             if item.children then row._arrow:SetVertexColor(1, 1, 1, disabled and 0.2 or 0.75); row._arrow:Show() end
             if disabled then
                 row._lbl:SetTextColor(0.4, 0.4, 0.4, 0.5)
-                row:SetScript("OnEnter", function() if not isChild and _edmSub then _edmSub:Hide() end end)
-                row:SetScript("OnLeave", nil); row:SetScript("OnClick", nil)
+                -- row:SetScript("OnEnter", function() if not isChild and _edmSub then _edmSub:Hide() end end)
+                -- row:SetScript("OnLeave", nil); row:SetScript("OnClick", nil)
+                -- 3.3.5a: a greyed-out entry says why
+                row:SetScript("OnEnter", function(self)
+                    if not isChild and _edmSub then _edmSub:Hide() end
+                    if item.tooltip then EUI.ShowWidgetTooltip(self, item.tooltip) end
+                end)
+                row:SetScript("OnLeave", item.tooltip and function() EUI.HideWidgetTooltip() end or nil)
+                row:SetScript("OnClick", nil)
             else
                 local active = item.isActive
                 if active and EG then row._lbl:SetTextColor(EG.r, EG.g, EG.b, 1) else row._lbl:SetTextColor(1, 1, 1, 1) end
@@ -860,7 +867,9 @@ local function CreateDMWindow(winIdx)
     W.settingsBtn = MakeHeaderBtn("dm_settings.tga", -(btnPad + 2), "Settings", function()
         -- "Default on M+ Start" submenu: meter type this window switches to when a key starts; "Off" (default) leaves it alone
         local function mStartEntry(label, dmType)
+            local missing = ns.DMTypeMissing(dmType) -- 3.3.5a: Avoidable Damage Taken needs Skada
             return { text = label, isActive = (wdb.mythicStartDMType == dmType),
+                     isDisabled = missing and function() return true end, tooltip = missing,
                      onClick = function() wdb.mythicStartDMType = dmType end }
         end
         local mStartChildren = {
@@ -1014,7 +1023,12 @@ local function CreateDMWindow(winIdx)
 
     W.modeBtn = MakeHeaderBtn("dm_arrow.tga", -(btnSize * 2 + btnPad * 3 + 2), "Switch Meter Type", function()
         local function sel(dmType) return function() W.SetDMType(dmType) end end
-        local function entry(label, dmType) return { text = label, onClick = sel(dmType), isActive = (dmType == W.curDMType) } end
+        -- local function entry(label, dmType) return { text = label, onClick = sel(dmType), isActive = (dmType == W.curDMType) } end
+        local function entry(label, dmType)
+            local missing = ns.DMTypeMissing(dmType) -- 3.3.5a: Avoidable Damage Taken needs Skada
+            return { text = label, onClick = sel(dmType), isActive = (dmType == W.curDMType),
+                     isDisabled = missing and function() return true end, tooltip = missing }
+        end
         local cur = W.curDMType
         local dmActive = (cur == Enum.DamageMeterType.DamageDone or cur == Enum.DamageMeterType.DamageTaken or cur == Enum.DamageMeterType.AvoidableDamageTaken or cur == Enum.DamageMeterType.EnemyDamageTaken)
         local actActive = (cur == Enum.DamageMeterType.Interrupts or cur == Enum.DamageMeterType.Dispels or cur == Enum.DamageMeterType.Deaths)
@@ -1133,24 +1147,11 @@ local function CreateDMWindow(winIdx)
         ns.DMResetAllData()
     end, "reset")
 
-    -- 3.3.5a: Report button (EllesmereUI-wotlk fork): this window's type and segment through
-    -- Skada:Report, so the output (and Copy & Paste) is Skada's own.
-    local function ReportSetName()
-        if W.curSessionID then return W.curSessionID end
-        return (W.curSession == Enum.DamageMeterSessionType.Overall) and "total" or "current"
-    end
+    -- 3.3.5a: Report button (menu from the EllesmereUI-wotlk fork): this window's type and segment into chat
     local function SendReport(chan, chantype)
-        local Skada = _G.Skada
-        local modName = ns.DM_TYPE_TO_SKADA[W.curDMType] or W.curDMType -- a Skada mode's type is its module name
-        if not modName or not Skada:GetModule(modName, true) then
-            Skada:Print(L("This meter type cannot be reported."))
-            return
-        end
         local c = DB()
         c.reportLast = { chan = chan, chantype = chantype }
-        -- Skada resolves custom channel numbers from its own saved setting.
-        if chantype == "channel" then Skada.profile.report.channel = chan end
-        Skada:Report(chan, chantype, modName, ReportSetName(), c.reportLines or 10, ns.DMSkadaReportWindow(modName, ReportSetName()))
+        ns.DMReport(chan, chantype, W.curDMType, W.curSession, W.curSessionID, c.reportLines or 10)
     end
     local function InRaid() return GetNumRaidMembers() > 0 end
     local function InParty() return InRaid() or GetNumPartyMembers() > 0 end
@@ -1193,7 +1194,7 @@ local function CreateDMWindow(winIdx)
                 end,
             },
         }
-        -- Custom chat channels (skip the public spam channels, as Skada does)
+        -- Custom chat channels (skip the public spam channels)
         local chans = {}
         local list = { GetChannelList() }
         for i = 1, #list, 2 do
@@ -2931,7 +2932,8 @@ local function CreateDMWindow(winIdx)
                 -- 3.3.5a: one entry maker, so Skada's modes go into its category submenus
                 local function pin(n, dt)
                     for _, b in ipairs(bookmarks) do if b == dt then return end end
-                    return { text = EllesmereUI.L(n), onClick = function()
+                    local missing = ns.DMTypeMissing(dt)
+                    return { text = EllesmereUI.L(n), isDisabled = missing and function() return true end, tooltip = missing, onClick = function()
                         bookmarks[#bookmarks + 1] = dt; RefreshHome()
                     end }
                 end

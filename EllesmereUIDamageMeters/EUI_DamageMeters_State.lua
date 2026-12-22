@@ -26,7 +26,7 @@ local function ResetButtonHidden(cfg)
     cfg = cfg or DB()
     return cfg.hideResetButton == true
 end
--- 3.3.5a: the Report button (Skada) hides the same way
+-- 3.3.5a: the Report button hides the same way
 local function HeaderButtonHidden(W, btn, cfg)
     cfg = cfg or DB()
     if btn == W.resetBtn then return ResetButtonHidden(cfg) end
@@ -549,7 +549,8 @@ function ns.DMAskResetForget()
 end
 local function CheckAskReset(isLogin, isReload)
     local db = DB()
-    if not (db and db.resetAskOnInstance) then return end
+    -- if not (db and db.resetAskOnInstance) then return end
+    if not (db and (db.resetAskOnInstance or db.resetAutoOnInstance)) then return end
     local id = InRunInstance() and select(8, GetInstanceInfo()) or nil
     local prevID, lastID, corpseRun = _prevInstanceID, _lastInstanceID, _corpseRun
     _prevInstanceID = id
@@ -562,9 +563,9 @@ local function CheckAskReset(isLogin, isReload)
     if isLogin or isReload or not id or id == prevID then return end
     if corpseRun and id == lastID then return end
     -- if GetCVarBool("damageMeterResetOnNewInstance") then return end
-    -- 3.3.5a: no such CVar; Auto (and Skada's own Ask) are Skada's reset.instance (1 = No)
-    if Skada.profile.reset.instance ~= 1 then return end
     if UnitAffectingCombat("player") then return end
+    -- 3.3.5a: no such CVar; Auto resets here, on the entries Ask asks for
+    if db.resetAutoOnInstance then ResetAllData() return end
     -- One of our popups at this loading screen keeps it (a show would replace it).
     if EUI.PopupShowing() then return end
     local sess = C_DamageMeter and C_DamageMeter.GetAvailableCombatSessions and C_DamageMeter.GetAvailableCombatSessions()

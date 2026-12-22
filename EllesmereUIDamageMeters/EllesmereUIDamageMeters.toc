@@ -5,12 +5,15 @@
 ## Notes: Lightweight damage meters with simple but powerful customization.
 ## Author: Ellesmere
 ## Version: 10.1.8
-# 3.3.5a: Skada supplies the data (no C_DamageMeter on 3.3.5)
-# ## Dependencies: EllesmereUI
-## Dependencies: EllesmereUI, Skada
+## Dependencies: EllesmereUI
+# 3.3.5a: Skada, if installed, adds its other modes
+## OptionalDeps: Skada
 ## SavedVariables: EllesmereUIDamageMetersDB
+# 3.3.5a: the recorded fights
+## SavedVariablesPerCharacter: EllesmereUIDamageMetersData
 
-# 3.3.5a: C_DamageMeter/C_DeathRecap from Skada (EllesmereUI-wotlk fork, reused with understyx's permission)
+# 3.3.5a: own combat log evaluation, served as C_DamageMeter/C_DeathRecap (adapter from the EllesmereUI-wotlk fork, reused with understyx's permission)
+Compat\Recorder.lua
 Compat\SkadaAdapter.lua
 
 # Main Luas

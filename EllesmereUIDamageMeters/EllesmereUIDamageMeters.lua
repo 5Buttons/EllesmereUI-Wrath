@@ -145,9 +145,10 @@ local DM_DEFAULTS = {
             refreshRate = 1,
             unsafeRefreshRate = false, -- opt-in: lets refreshRate go below the 0.5s floor
             hideResetButton = false, -- display the "reset data" button on the damage meter header
-            hideSkadaWindows = true, -- 3.3.5a: Skada is the data backend; its own windows stay hidden
-            hideReportButton = false, -- 3.3.5a: the Skada Report button on the header
+            hideSkadaWindows = true, -- 3.3.5a: these meters show Skada's modes; its own windows stay hidden
+            hideReportButton = false, -- 3.3.5a: the Report button on the header
             resetAskOnInstance = false, -- offer a data reset on entering an instance
+            resetAutoOnInstance = false, -- 3.3.5a: reset without asking (retail: a CVar)
             -- toggleWindowsKey (unset by default) is the hotkey that hides/shows every
             -- meter window at once. Runtime only: the hidden state is never saved, so a
             -- reload restores the configured visibility.
