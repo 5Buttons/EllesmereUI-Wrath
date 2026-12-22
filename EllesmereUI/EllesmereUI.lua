@@ -881,7 +881,9 @@ EllesmereUI.PORT_UNSHIPPED_ADDONS = {
     -- EllesmereUICooldownManager ships (import_module.py)
     -- EllesmereUIQuickdraw = true,
     -- EllesmereUIQuickdraw ships (import_module.py)
-    EllesmereUIMythicTimer = true, EllesmereUIDamageMeters = true,
+    -- EllesmereUIDamageMeters = true,
+    -- EllesmereUIDamageMeters ships (import_module.py)
+    EllesmereUIMythicTimer = true,
     EllesmereUIGroupFinder = true, EllesmereUIPartyMode = true,
     EllesmereUISimpleLootCouncil = true,
     EllesmereUIWispAndRuin = true,   -- upstream 10.1: held back there, never shipped here

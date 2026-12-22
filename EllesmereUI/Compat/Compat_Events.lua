@@ -158,6 +158,8 @@ local SYNTH = {
     INVENTORY_SEARCH_UPDATE = true,   -- C_Container.SetItemSearch (Compat_API)
     PLAYER_SWING = true, PLAYER_SWING_RANGE_UPDATE = true,   -- Compat_Swing
     ENCOUNTER_START = true, ENCOUNTER_END = true,   -- LibEncounter-1.0 (below)
+    DAMAGE_METER_CURRENT_SESSION_UPDATED = true, DAMAGE_METER_COMBAT_SESSION_UPDATED = true,
+    DAMAGE_METER_RESET = true,   -- Skada adapter (EllesmereUIDamageMeters\Compat)
 }
 if not C.HAS_AWESOME then
     SYNTH.NAME_PLATE_CREATED = true

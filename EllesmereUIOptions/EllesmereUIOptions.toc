@@ -68,6 +68,7 @@ CooldownManager_Options\SpellPicker_Options.lua
 EUI_CooldownManager_Options.lua
 EUI_CooldownManager_TalentConditions.lua
 EUI_CooldownManager_BarGlowConditions.lua
+EUI_DamageMeters_Options.lua
 EllesmereUIDataBars_Options.lua
 EUI_ForeverEssentials_Options.lua
 EUI_ForeverEssentials_General_Options.lua
@@ -143,6 +144,7 @@ ClickToEdit_Parts\ResourceBars_Parts.lua
 ClickToEdit_Parts\CooldownManager_Parts.lua
 ClickToEdit_Parts\ActionBars_Parts.lua
 ClickToEdit_Parts\AuraBuffReminders_Parts.lua
+ClickToEdit_Parts\DamageMeters_Parts.lua
 ClickToEdit_Parts\Minimap_Parts.lua
 ClickToEdit_Parts\Chat_Parts.lua
 ClickToEdit_Parts\DataBars_Parts.lua

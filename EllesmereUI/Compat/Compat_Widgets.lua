@@ -104,6 +104,8 @@ AddMissing(regionMTs, "SetShown", function(self, shown) if shown then self:Show(
 AddMissing(regionMTs, "SetSize", function(self, w, h) self:SetWidth(w); self:SetHeight(h or w) end)
 AddMissing(regionMTs, "GetSize", function(self) return self:GetWidth(), self:GetHeight() end)
 AddMissing(regionMTs, "IsSnappingToPixelGrid", retFalse)
+-- 3.3.5a: no IsRectValid; a placed region has all four edges (Damage Meters' row range)
+AddMissing(regionMTs, "IsRectValid", function(self) return (self:GetLeft() and self:GetRight() and self:GetTop() and self:GetBottom()) ~= nil end)
 AddMissing(regionMTs, "GetTexelSnappingBias", function() return 0 end)
 AddMissing(regionMTs, "IsIgnoringParentScale", retFalse)
 AddMissing(regionMTs, "IsIgnoringParentAlpha", retFalse)
